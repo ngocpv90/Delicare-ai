@@ -14,7 +14,7 @@ using Serilog.Events;
 namespace AppDelicare.Tests.Admin
 {
     /// <summary>
-    /// ACC-PW-1 (D-157 d, e): User/ChangePasswordOnBehalf + User/SendTempPassword – chỉ quản trị, không cho chính mình, chỉ khi
+    /// ACC-PW-1 (D-157 d, e): User/ChangePasswordOnBehalf (BOT-OFF-5: bỏ SendTempPassword) – chỉ quản trị, không cho chính mình, chỉ khi
     /// mật khẩu tạm còn hạn và khớp, luật mật khẩu, bật / tắt bắt đổi lại, sai 5 lần / 15 phút → khóa, nhật ký không chứa mật khẩu,
     /// danh sách tài khoản có tempPasswordActive.
     /// </summary>
@@ -119,7 +119,7 @@ namespace AppDelicare.Tests.Admin
             using var user = _factory.CreateAuthorizedClient(plain);
             var r = await user.PostAsJsonAsync("/api/User/ChangePasswordOnBehalf", new { id = userId, tempPassword = temp, newPassword = "Moi-Accpw1-b", requireChangeAtLogin = true });
             ((int)r.StatusCode).Should().Be(403);
-            ((int)(await user.PostAsJsonAsync("/api/User/SendTempPassword", new { id = userId, tempPassword = temp })).StatusCode).Should().Be(403);
+            ((int)(await user.PostAsJsonAsync("/api/User/SendTempPassword", new { id = userId, tempPassword = temp })).StatusCode).Should().Be(404, "BOT-OFF-5 (D-208): bỏ gửi mật khẩu tạm qua bot");
 
             // quản trị đổi hộ cho chính mình → từ chối
             (await PostJson(admin, "/api/User/ChangePasswordOnBehalf", new { id = InMemoryApiFactory.UserId, tempPassword = "x", newPassword = "Moi-Accpw1-me", requireChangeAtLogin = false })).Fail("chính mình");
@@ -158,16 +158,6 @@ namespace AppDelicare.Tests.Admin
             {
                 _factory.Clock.FixedNow = null;
             }
-        }
-
-        [Fact]
-        public async Task Send_temp_password_requires_matching_temp_and_bot_link()
-        {
-            Guid userId = await SeedUserAsync("accpw1-d");
-            using var admin = _factory.CreateAuthorizedClient();
-            string temp = (await admin.GetResultAsync($"/api/User/ResetPassword?id={userId}")).Ok().GetString()!;
-            (await PostJson(admin, "/api/User/SendTempPassword", new { id = userId, tempPassword = "sai" })).Fail("không đúng");
-            (await PostJson(admin, "/api/User/SendTempPassword", new { id = userId, tempPassword = temp })).Fail("chưa liên kết bot");
         }
 
         private sealed class CollectingSink : ILogEventSink

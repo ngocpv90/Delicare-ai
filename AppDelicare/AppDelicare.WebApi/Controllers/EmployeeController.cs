@@ -74,11 +74,6 @@ namespace AppDelicare.WebApi.Controllers
         [Security.Permission("adm-employee", PermissionAction.Edit)]
         public Task<IActionResult> RequestAccountMany([FromBody] AppDelicare.Model.Model.EmployeeIdsRequest request) => Run(nameof(RequestAccountMany), () => _service.RequestAccountMany(request));
 
-        /// <summary>Chọn nhiều → Tạo mã liên kết bot (hạn 72 giờ; bỏ qua người đã liên kết).</summary>
-        [HttpPost("CreateBotCodes")]
-        [Security.Permission("adm-employee", PermissionAction.Edit)]
-        public Task<IActionResult> CreateBotCodes([FromBody] AppDelicare.Model.Model.EmployeeIdsRequest request) => Run(nameof(CreateBotCodes), () => _service.CreateBotCodes(request));
-
         private async Task<IActionResult> Run<T>(string action, Func<Task<T>> run)
         {
             try

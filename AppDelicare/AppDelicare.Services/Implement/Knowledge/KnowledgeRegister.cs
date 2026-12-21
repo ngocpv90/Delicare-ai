@@ -260,7 +260,7 @@ namespace AppDelicare.Services.Implement.Knowledge
     {
         public string Code => "KnowledgeTaskDue";
         public string Name => "Nhắc việc giao (công văn, họp)";
-        public string Description => "07:00 – việc theo dõi từ sổ công văn / biên bản họp có hạn đến ngày mai hoặc đã quá hạn → nhắc người được giao qua bot.";
+        public string Description => "07:00 – việc theo dõi từ sổ công văn / biên bản họp có hạn đến ngày mai hoặc đã quá hạn → nhắc người được giao (thông báo web).";
         public string DefaultAt => "07:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)

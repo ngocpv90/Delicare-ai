@@ -47,7 +47,7 @@ namespace AppDelicare.Services.Jobs
     {
         public string Code => "MenuWeekReminder";
         public string Name => "Nhắc thực đơn chung tuần sau";
-        public string Description => "09:00 thứ Tư – chưa có thực đơn chung Đã công bố phủ tuần sau → bot Kế hoạch + COO.";
+        public string Description => "09:00 thứ Tư – chưa có thực đơn chung Đã công bố phủ tuần sau → Kế hoạch + COO (thông báo web).";
         public string DefaultAt => "09:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
@@ -83,7 +83,7 @@ namespace AppDelicare.Services.Jobs
     {
         public string Code => "OrderWeekReminder";
         public string Name => "Nhắc khách chưa đăng ký suất tuần sau";
-        public string Description => "16:00 thứ Sáu – khách có hợp đồng hiệu lực chưa gửi đăng ký suất tuần sau → NV KD phụ trách qua bot.";
+        public string Description => "16:00 thứ Sáu – khách có hợp đồng hiệu lực chưa gửi đăng ký suất tuần sau → NV KD phụ trách (thông báo web).";
         public string DefaultAt => "16:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)

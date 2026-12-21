@@ -16,7 +16,7 @@ namespace AppDelicare.Model.Model
     /// <summary>UI-6.42 (D-123): danh sách "Tài khoản" (User/GetList).</summary>
     public class AccountListRequest
     {
-        /// <summary>EMPLOYEE | SYSTEM | CUSTOMER.</summary>
+        /// <summary>EMPLOYEE | OTHER | SYSTEM | CUSTOMER.</summary>
         public string? Type { get; set; }
         /// <summary>ACTIVE | MUST_CHANGE | LOCKED | RESIGNED_OPEN.</summary>
         public string? Status { get; set; }
@@ -56,7 +56,6 @@ namespace AppDelicare.Model.Model
         public List<string> ListGroup { get; set; } = [];
         public DateTime? LastAccess { get; set; }
         public int? InactiveDays { get; set; }
-        public bool BotLinked { get; set; }
         /// <summary>ACTIVE | MUST_CHANGE | LOCKED | RESIGNED_OPEN.</summary>
         public string Status { get; set; } = "ACTIVE";
         public string? StatusName { get; set; }
@@ -81,7 +80,6 @@ namespace AppDelicare.Model.Model
         public List<Guid> ListGroupId { get; set; } = [];
         public int AccessCount30d { get; set; }
         public List<AccountAccessModel> ListAccess { get; set; } = [];
-        public List<AccountBotModel> ListBot { get; set; } = [];
     }
 
     public class AccountAccessModel
@@ -89,16 +87,6 @@ namespace AppDelicare.Model.Model
         public DateTime? At { get; set; }
         public string? Ip { get; set; }
         public string? Device { get; set; }
-    }
-
-    public class AccountBotModel
-    {
-        public string? Channel { get; set; }
-        public string? Username { get; set; }
-        public string? DisplayName { get; set; }
-        public string? Status { get; set; }
-        public DateTime LinkedAt { get; set; }
-        public DateTime? LastSeenAt { get; set; }
     }
 
     public class AccountBulkResultModel
@@ -124,7 +112,6 @@ namespace AppDelicare.Model.Model
         public List<string> ListPreviousGroup { get; set; } = [];
         /// <summary>UI-6.55: tên đăng nhập đề xuất (yêu cầu cấp tài khoản).</summary>
         public string? UserName { get; set; }
-        public bool BotLinked { get; set; }
         public bool CanApprove { get; set; }
     }
 }
@@ -166,16 +153,18 @@ namespace AppDelicare.Services.Implement
                 var claims = await (from c in db.UserClaim.AsNoTracking()
                                     join g in db.UserGroup.AsNoTracking() on c.UserGroupId equals g.Id
                                     where !c.IsDeleted && !g.IsDeleted
-                                    select new { c.UserId, g.Id, g.Name }).ToListAsync();
+                                    select new { c.UserId, g.Id, g.Name, g.GroupBlock }).ToListAsync();
                 var access = (await db.LocationTracking.AsNoTracking().Where(l => l.CreatedBy != null).GroupBy(l => l.CreatedBy!.Value)
                     .Select(g => new { g.Key, At = g.Max(x => x.CreatedDate) }).ToListAsync()).ToDictionary(x => x.Key, x => x.At);
-                var bots = (await db.UserExternalIdentity.AsNoTracking().Where(i => !i.IsDeleted && i.UserId != null && (i.IdentityStatus == null || i.IdentityStatus == "Active"))
-                    .Select(i => i.UserId!.Value).ToListAsync()).ToHashSet();
                 var scope = await HrRules.OrganizationScopeAsync(db, request.OrganizationUnitId);
                 var items = users.Select(u =>
                 {
                     var e = u.PersonId is { } pid ? empByPerson.GetValueOrDefault(pid) : null;
-                    string kind = !PersonLink.IsInternal(u.AccountType) ? "CUSTOMER" : e != null ? "EMPLOYEE" : "SYSTEM";
+                    // ACC-OTHER (anh 20/12/2026): nội bộ, không gắn nhân viên, có nhóm nghiệp vụ → "Không phải nhân viên";
+                    // còn lại (quản trị, nhóm khối SYSTEM – agent / tích hợp, chưa có nhóm) = tài khoản hệ thống. Không thêm cột – suy từ dữ liệu sẵn có.
+                    var myGroups = claims.Where(c => c.UserId == u.Id).ToList();
+                    bool system = u.IsAdmin || myGroups.Count == 0 || myGroups.Any(c => c.GroupBlock == UserGroupBlocks.System);
+                    string kind = !PersonLink.IsInternal(u.AccountType) ? "CUSTOMER" : e != null ? "EMPLOYEE" : system ? "SYSTEM" : "OTHER";
                     DateTime? last = access.TryGetValue(u.Id, out var at) ? at : null;
                     string status = !u.IsActive ? "LOCKED" : e != null && !EmployeeStatus.IsWorking(e.Status) ? "RESIGNED_OPEN" : EncriptFunctionsHelper.IsTemporary(u.PassWord) ? "MUST_CHANGE" : "ACTIVE";
                     return new AccountItemModel
@@ -185,7 +174,7 @@ namespace AppDelicare.Services.Implement
                         EmployeeId = e?.Id, EmployeeCode = e?.Code ?? e?.EmployeeCode, EmployeeStatus = e?.Status,
                         PositionName = e?.PositionId is { } po ? positions.GetValueOrDefault(po) : null, UnitName = e?.OrganizationUnitId is { } ou ? units.GetValueOrDefault(ou) : null,
                         ListGroup = [.. claims.Where(c => c.UserId == u.Id).Select(c => c.Name ?? string.Empty).OrderBy(x => x)],
-                        LastAccess = last, InactiveDays = last is { } l ? (int)(now - l).TotalDays : null, BotLinked = bots.Contains(u.Id),
+                        LastAccess = last, InactiveDays = last is { } l ? (int)(now - l).TotalDays : null,
                         Status = status, StatusName = StatusName(status),
                         TempPasswordActive = EncriptFunctionsHelper.IsTemporary(u.PassWord) && !EncriptFunctionsHelper.IsTemporaryExpired(u.PassWord, _clock.UtcNow),
                         TempPasswordExpires = EncriptFunctionsHelper.TryGetTemporaryExpiry(u.PassWord, out var tx) && tx > _clock.UtcNow ? tx + (now - _clock.UtcNow) : null,
@@ -349,23 +338,13 @@ namespace AppDelicare.Services.Implement
             DateTime since = _clock.Now.AddDays(-30);
             var access = await db.LocationTracking.AsNoTracking().Where(l => l.CreatedBy == id && !l.IsDeleted).OrderByDescending(l => l.CreatedDate)
                 .Take(30).Select(l => new AccountAccessModel { At = l.CreatedDate, Ip = l.IPv4, Device = l.PcName }).ToListAsync();
-            var bots = await (from i in db.UserExternalIdentity.AsNoTracking()
-                              join c in db.IntegrationChannel.AsNoTracking() on i.IntegrationChannelId equals c.Id into cj
-                              from c in cj.DefaultIfEmpty()
-                              where !i.IsDeleted && i.UserId == id
-                              orderby i.LinkedAt descending
-                              select new AccountBotModel
-                              {
-                                  Channel = c != null ? c.ChannelName ?? c.ChannelCode : null, Username = i.ExternalUsername, DisplayName = i.DisplayName,
-                                  Status = i.IdentityStatus == null || i.IdentityStatus == "Active" ? "Đang liên kết" : "Đã hủy", LinkedAt = i.LinkedAt, LastSeenAt = i.LastSeenAt,
-                              }).ToListAsync();
             var emp = user.PersonId is { } pid ? await db.Employee.AsNoTracking().Where(e => e.PersonId == pid && !e.IsDeleted).Select(e => (Guid?)e.Id).FirstOrDefaultAsync() : null;
             return Result<AccountOverviewModel>.Success(new AccountOverviewModel
             {
                 Account = item, EmployeeId = emp,
                 ListGroupId = await db.UserClaim.AsNoTracking().Where(c => !c.IsDeleted && c.UserId == id && c.UserGroupId != null).Select(c => c.UserGroupId!.Value).ToListAsync(),
                 AccessCount30d = await db.LocationTracking.AsNoTracking().CountAsync(l => l.CreatedBy == id && !l.IsDeleted && l.CreatedDate >= since),
-                ListAccess = access, ListBot = bots,
+                ListAccess = access,
             }, ConstantHelper.Message.GetAllSuccessfully);
         }
 
@@ -380,7 +359,6 @@ namespace AppDelicare.Services.Implement
                 var emps = await db.Employee.AsNoTracking().Where(e => empIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id);
                 var positions = await db.Position.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name);
                 var units = await db.OrganizationUnit.AsNoTracking().ToDictionaryAsync(o => o.Id, o => o.Name);
-                var bots = (await db.UserExternalIdentity.AsNoTracking().Where(i => !i.IsDeleted && i.EmployeeId != null && (i.IdentityStatus == null || i.IdentityStatus == "Active")).Select(i => i.EmployeeId!.Value).ToListAsync()).ToHashSet();
                 var names = await InfoPanelRules.UserNamesAsync(db, [.. reqs.Select(r => r.RequestedBy)]);
                 var perms = await _permissionService.GetAsync(_currentActor.RequireActor().UserId);
                 bool canApprove = _permissionService.IsAllowed(perms, AccountLifecycleCodes.ScreenId, PermissionAction.Approve) || perms.IsAdmin;
@@ -399,7 +377,7 @@ namespace AppDelicare.Services.Implement
                         EmployeeId = e?.Id, EmployeeName = e?.FullName, EmployeeCode = e?.Code ?? e?.EmployeeCode,
                         PositionName = e?.PositionId is { } po ? positions.GetValueOrDefault(po) : null, UnitName = e?.OrganizationUnitId is { } ou ? units.GetValueOrDefault(ou) : null,
                         RequestedByName = names.NameOf(r.RequestedBy), RequestedAt = r.RequestedAt, ListGroup = p?.Groups ?? [], ListPreviousGroup = p?.PreviousGroups ?? [], UserName = p?.UserName,
-                        BotLinked = e != null && bots.Contains(e.Id), CanApprove = canApprove,
+                        CanApprove = canApprove,
                     };
                 }).ToList();
                 return Results<AccountPendingModel>.Success(list, ConstantHelper.Message.GetAllSuccessfully);

@@ -15,14 +15,14 @@ self.addEventListener('push', e => {
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: n.tag || undefined,
-    data: { url: n.url || '/#/quan-tri/home' },
+    data: { url: n.url || '/index.html#/quan-tri/home' },
   }));
 });
 
 // Bấm thông báo → mở đúng màn cần xử lý (dùng lại cửa sổ đang mở nếu có).
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || '/#/quan-tri/home';
+  const url = (e.notification.data && e.notification.data.url) || '/index.html#/quan-tri/home';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const w = list.find(c => 'focus' in c);
     if (w) { w.navigate && w.navigate(url); return w.focus(); }

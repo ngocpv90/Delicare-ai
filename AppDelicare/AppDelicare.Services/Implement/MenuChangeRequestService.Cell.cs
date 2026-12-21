@@ -32,7 +32,7 @@ namespace AppDelicare.Services.Implement
             var rows = await (from o in db.Order.AsNoTracking()
                               join l in db.OrderLine.AsNoTracking() on o.Id equals l.OrderId
                               where !o.IsDeleted && !l.IsDeleted && o.MealDate >= mealDate && o.MealDate < next && !ClosedOrderStatuses.Contains(o.Status!)
-                                    && l.MenuId == menuId && l.MealType == mealType && (l.MenuOptionNo == null || l.MenuOptionNo == option) && l.Quantity > 0
+                                    && l.MenuId == menuId && l.MealType == mealType && (l.MenuOptionNo ?? 1) == option && l.Quantity > 0
                               select new { o.Id, o.CustomerId, l.Quantity }).ToListAsync();
             return new CellScope(mealDate, rows.Select(r => (r.Id, r.CustomerId, r.Quantity)).ToList());
         }
@@ -92,6 +92,11 @@ namespace AppDelicare.Services.Implement
                 if (!model.SameCategory) model.ListBlock.Add("Món thay khác nhóm món");
                 if (!model.HasRecipe) model.ListBlock.Add("Món thay chưa có công thức khóa");
                 if (!model.FcOk) model.ListBlock.Add($"FC% suất {model.FcPct:0.#}% vượt mục tiêu {_rules.KpiIngredientToRevenueMaxPct:0.#}%");
+                // MENU-SET-4 (D-207 h): tự duyệt thêm điều kiện trong trần của bữa (giá suất chuẩn × FC mục tiêu); chưa đặt giá chuẩn → bỏ qua.
+                if (_rules.Menu.StandardPrice(mealType) is > 0 and var std && cost > Math.Round(std * _rules.KpiIngredientToRevenueMaxPct / 100m, 0))
+                {
+                    model.ListBlock.Add($"Giá NL suất {cost:#,0} vượt trần bữa {Math.Round(std * _rules.KpiIngredientToRevenueMaxPct / 100m, 0):#,0}");
+                }
                 if (!model.BeforeCutoff) model.ListBlock.Add($"Đã qua giờ chốt {model.CutoffAt:HH:mm dd/MM}");
                 model.AutoApprove = model.ListBlock.Count == 0;
             }

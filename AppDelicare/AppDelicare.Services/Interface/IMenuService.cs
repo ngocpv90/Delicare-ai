@@ -16,6 +16,16 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<Menu>> GetById(Guid id);
         /// <summary>BE2.1 (spec 6.2 GET menus): thực đơn + lineCount, assignedCustomerCount, orderedMeals.</summary>
         public Task<IResults<AppDelicare.Model.Model.MenuListItemModel>> GetList(AppDelicare.Model.Request.Custom.MenuListRequest request);
+        // MENU-SET-1 (D-207 a, b): Danh sách menu
+        public Task<IResult<AppDelicare.Model.Model.MenuSetListModel>> GetSetList(AppDelicare.Model.Model.MenuSetSearchRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuSetDetailModel>> GetSetDetail(Guid id);
+        public Task<IResults<AppDelicare.Model.Model.MenuSetDishOptionModel>> GetSetDishes();
+        public Task<IResult<AppDelicare.Model.Model.MenuSetPreviewModel>> PreviewSet(AppDelicare.Model.Model.MenuSetSaveRequest request);
+        public Task<IResult<Guid>> InsertSet(AppDelicare.Model.Model.MenuSetSaveRequest request);
+        public Task<IResult<Guid>> UpdateSet(AppDelicare.Model.Model.MenuSetSaveRequest request);
+        public Task<IResult<Guid>> CopySet(Guid id);
+        public Task<IResult<bool>> SaveSetActive(Guid id, bool active);
+        public Task<List<(Guid Id, string? Code, string? Name, Guid? CreatedBy)>> RefreshSetCapsAsync(IEnumerable<Guid>? dishIds = null);
         // <summary>T13 + T46B.1 (spec 6.2): lịch tuần, đổi trạng thái, sao chép, in thực đơn gửi khách.</summary>
         public Task<IResult<AppDelicare.Model.Model.MenuCalendarModel>> GetCalendar(Guid id, string? mealType, decimal? sellingPrice, Guid? customerId, Guid? contractId, DateTime? on);
         public Task<IResult<bool>> Approve(AppDelicare.Model.Request.Custom.MenuActionRequest request);
@@ -26,8 +36,19 @@ namespace AppDelicare.Services.Interface
         /// <summary>UI-6.11 (D-89): thực đơn tuần – lưới, sửa ô, gợi ý món, điền hàng, chép ngày, gửi duyệt, tự lập nháp.</summary>
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> GetWeek(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SaveCell(AppDelicare.Model.Model.MenuCellRequest request);
-        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> FillRow(AppDelicare.Model.Model.MenuFillRowRequest request);
-        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> CopyDay(AppDelicare.Model.Model.MenuCopyDayRequest request);
+        // MENU-SET-2 (D-207 c, d): thực đơn tuần theo menu
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SetCell(AppDelicare.Model.Model.MenuSetCellRequest request);
+        public Task<IResults<AppDelicare.Model.Model.MenuWeekSetOptionModel>> GetCellSets(AppDelicare.Model.Model.MenuSetCellRequest request);
+        // MENU-SET-3: menu thêm theo khách (lựa chọn LC2.. của thực đơn tuần) – gọi từ OrderService.
+        public Task<List<AppDelicare.Model.Model.MenuWeekSetOptionModel>> SetOptionsForMealAsync(string mealType);
+        public Task<(int? OptionNo, bool Created, string? Error)> EnsureSetOptionAsync(Guid menuId, string mealType, DateTime mealDate, Guid setId);
+        public Task<int> CleanupSetOptionsAsync(Guid menuId, DateTime mealDate);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekMarginModel>> GetWeekMargin(AppDelicare.Model.Model.MenuWeekRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SuggestWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ClearWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> RecallWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ReturnWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<bool>> ApprovePublish(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResults<AppDelicare.Model.Model.MenuDishSuggestionModel>> SuggestDish(AppDelicare.Model.Model.MenuSuggestRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SubmitWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuAutoDraftResultModel>> AutoDraft(DateTime? weekStart, Guid? sourceId = null, bool blank = false);

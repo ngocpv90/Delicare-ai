@@ -10,7 +10,7 @@ updated: 2026-11-28
 
 
 - Nhóm quyền: **OPS-POS** (1.5 Vận hành điểm phát – quản lý / nhân viên điểm phát tại công trường / nhà máy) và **SAL-CS** (2.3 Chăm sóc khách hàng).
-- Bot dùng: **Vận hành** – phân hệ 🍱 Điểm phát (OPS-POS) và 📣 CSKH (SAL-CS); QR dán tại điểm phát. Trưởng CSKH được cấp thêm bot **Điều hành**.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
 - Việc chính: theo dõi xe đến, đối chiếu số suất nhận / phục vụ thực tế, ghi phản ánh khách hàng và xử lý trong hạn (SLA).
 
 ## 2. Màn hình được dùng
@@ -44,11 +44,11 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Thời điểm | Việc | Ở đâu |
 |---|---|---|
-| Trước bữa | Xem **Xe đến hôm nay** (giờ dự kiến, số suất) | bot `/xeden` |
-| Xe đến | Tài xế ghi bàn giao (POD); điểm phát kiểm số suất, nhiệt độ, người nhận | `log-execution` / bot tài xế |
-| Sau bữa | **Ghi suất phục vụ thực tế** (phục vụ / trả về / hủy) | `crm-reconciliation` / bot `/doisoat` |
-| Có vấn đề | **Ghi phản ánh** (thiếu suất, chất lượng, giờ giao…) | `log-complaint` / bot |
-| Trong hạn SLA | CSKH nhận xử lý → đã xử lý → đóng | `log-complaint` / bot `/phananh` |
+| Trước bữa | Xem xe đến hôm nay (giờ dự kiến, số suất) | `log-execution` |
+| Xe đến | Tài xế ghi bàn giao (POD); điểm phát kiểm số suất, nhiệt độ, người nhận | `log-execution` |
+| Sau bữa | **Ghi suất phục vụ thực tế** (phục vụ / trả về / hủy) | `crm-reconciliation` |
+| Có vấn đề | **Ghi phản ánh** (thiếu suất, chất lượng, giờ giao…) | `log-complaint` |
+| Trong hạn SLA | CSKH nhận xử lý → đã xử lý → đóng | `log-complaint` |
 | Cuối ngày | Kế toán / KD **Chốt** đối soát | `crm-reconciliation` |
 
 ## 4. Thao tác từng bước
@@ -69,11 +69,11 @@ Màn trả lời: kỳ này thu được bao nhiêu, đã chốt / còn treo bao
    - **Chuỗi Đặt → Sản xuất → Đóng gói → Giao → Nhận:** số hụt / dư giữa từng khâu (số, %; "nấu dư" khi sản xuất nhiều hơn đặt); bấm thanh **Giao** / **Khách nhận** hoặc ô **Đóng gói → Giao**, **Giao → Khách nhận** → bảng lọc đơn hụt ở khâu đó (khâu sản xuất chỉ có số tổng).
 5. **Điểm giao hụt nhiều nhất** (6 điểm, suất khách nhận − lỗi Delicare so với đặt, %, số đơn) và **Giảm trừ do lỗi Delicare theo lý do** (tiền, suất, số đơn; "Chưa chọn lý do" tô cam) – bấm một dòng → bảng lọc theo điểm giao / lý do. Các thẻ lọc hiện trên bảng, bấm ✕ để bỏ.
 6. **Bảng "Đơn đối soát"** – tab **Chờ xác nhận · Có chênh lệch · Chờ chốt · Đã chốt · Tất cả** (mở màn: Kế toán vào *Có chênh lệch*, Điểm phát vào *Chờ xác nhận*, người chỉ xem vào *Tất cả*; quay lại màn giữ kỳ, khách, tab). Ô tìm số đơn / khách / điểm giao (gõ không dấu được).
-   - Cột: chọn · Đơn · ngày ăn (▸ xem theo buổi / lựa chọn) · Khách / điểm giao · Đặt · **Giao** (đỏ khi khác đặt) · **Khách nhận** (đỏ khi khác giao) · **Phục vụ** (mặc định = khách nhận, chữ mờ, không cần nhập) · Trả về · **Lỗi do Delicare** (> 0 bắt buộc chọn **Lý do lỗi**) · **Tính tiền** = nhận − lỗi · Thành tiền (giá cố định lúc chốt đơn) · **Trạng thái** + nguồn (bàn giao / bot điểm phát / nhập web / tự chốt). Dòng **Tổng** cuối bảng theo bộ lọc; chân bảng chọn 10 / 20 / 50 / 100 dòng/trang. Trên điện thoại bảng cuộn ngang.
+   - Cột: chọn · Đơn · ngày ăn (▸ xem theo buổi / lựa chọn) · Khách / điểm giao · Đặt · **Giao** (đỏ khi khác đặt) · **Khách nhận** (đỏ khi khác giao) · **Phục vụ** (mặc định = khách nhận, chữ mờ, không cần nhập) · Trả về · **Lỗi do Delicare** (> 0 bắt buộc chọn **Lý do lỗi**) · **Tính tiền** = nhận − lỗi · Thành tiền (giá cố định lúc chốt đơn) · **Trạng thái** + nguồn (bàn giao / bot điểm phát – chỉ dữ liệu trước 21/12/2026 / nhập web / tự chốt). Dòng **Tổng** cuối bảng theo bộ lọc; chân bảng chọn 10 / 20 / 50 / 100 dòng/trang. Trên điện thoại bảng cuộn ngang.
    - Sửa ô → dòng tô vàng, **tự được chọn**, tiền và các khối phía trên tự tính lại; **Enter xuống dòng dưới cùng cột**. Đơn theo lựa chọn: bấm **▸** để ghi phục vụ từng lựa chọn (tổng tự cộng).
    - Chọn dòng → thanh thao tác **Xác nhận N đơn** (chặn dòng có lỗi chưa chọn lý do) · **Bỏ chọn**. Dòng không lưu được hiện riêng trong hộp kết quả, các dòng khác vẫn lưu. Ràng buộc như cũ: phục vụ + trả về + hủy ≤ số khách nhận; lỗi ≤ số khách nhận.
    - Dòng **Đã chốt**: chỉ xem, nút **In** biên bản đối soát (PDF). Tính tiền (BIZ-1.4, D-77 d): theo số khách ký nhận trừ suất lỗi Delicare; khách không dùng hết không giảm tiền; phục vụ chỉ để dự báo.
-7. **Bot điểm phát (D-86 c):** 2 giờ sau khi bạn ký nhận bàn giao (cấu hình `BusinessRules:ReconcilePromptMinutes`), bot Vận hành hỏi "đã phục vụ đủ chưa?" với 2 nút: **✅ Đã phục vụ đủ** (1 chạm → phục vụ = khách nhận, dòng tự xác nhận, nguồn *Bot*) hoặc **✏️ Nhập số khác** (màn số điền sẵn số khách nhận).
+7. **Nhắc đối soát (D-86 c):** 2 giờ sau khi bạn ký nhận bàn giao (cấu hình `BusinessRules:ReconcilePromptMinutes`), hệ thống gửi thông báo "đã phục vụ đủ chưa?" → mở **Đối soát suất** (`crm-reconciliation`) xác nhận (cột Phục vụ điền sẵn = khách nhận) hoặc sửa số. Nút trả lời 1 chạm trên bot đã bỏ (D-208).
 
 **Quyền:** Điểm phát (OPS-POS), Trưởng KD, **Kế toán** (FIN-ACC – chốt phần còn lại) sửa / xác nhận / chốt; NV KD, CSKH chỉ xem.
 
@@ -119,16 +119,10 @@ Ghi số khay / hộp khách trả và xem số còn ở khách: `09_GIAO_VAN.md
 | Nhập nội dung phản ánh | Điền nội dung |
 | Không chuyển … sang … | Bước chuyển không hợp lệ |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-**🍱 Điểm phát** (OPS-POS):
-- 🚚 **Xe đến hôm nay** (`/xeden`) – chuyến tới điểm mình: giờ dự kiến, số suất, trạng thái.
-- 🧮 **Đối soát suất** (`/doisoat`) – chọn đơn đã giao → số suất phục vụ thực tế trên **màn số** (điền sẵn số khách đã nhận – chưa có thì số đã giao, −10 / −1 / +1 / +10, ✅ Xác nhận).
-- 📣 **Phản ánh tại điểm** – chọn khách → mức độ (🔴 / 🟡 / ⚪) → gõ nội dung (chữ tự do – vẫn gõ tay).
-- **QR tại điểm phát** (`?start=LOC_<mã>`): mở thông tin điểm phát.
-
-**📣 CSKH** (SAL-CS):
-- 📋 **Phản ánh đang mở** (`/phananh`) – mỗi phản ánh: **🙋 Nhận xử lý**, **✅ Đã xử lý** (gõ cách xử lý), **💬 Ghi chú**.
-- ⏱ **Sắp quá hạn** (`/saphan`) – phản ánh còn < 60′ tới hạn.
-- 📣 **Ghi phản ánh** (`/ghiphananh`) – khách → mức → nội dung.
-- Thông báo: 🟡 phản ánh mới, 🔴 phản ánh sắp / quá hạn SLA, 🔴 báo thiếu suất (leo thang COO 15′, CEO 45′).
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- **Điểm phát:** xe đến hôm nay (`log-execution`), đối soát suất (`crm-reconciliation`), ghi phản ánh tại điểm (`log-complaint`).
+- **CSKH:** phản ánh đang mở / sắp quá hạn, nhận xử lý → đã xử lý, ghi phản ánh – làm trên màn **Phản ánh** (`log-complaint`).
+- Mã QR in trước đây để mở bot (kệ / vị trí, dây chuyền, xe, phiếu in) không còn mở bot – tra trên web bằng ô tìm kiếm đầu trang hoặc màn tương ứng. QR chấm công (trang `/cc`) và tem lô vẫn dùng.
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 🟡 phản ánh mới, 🔴 phản ánh sắp / quá hạn SLA, 🔴 báo thiếu suất (leo thang COO 15′, CEO 45′).

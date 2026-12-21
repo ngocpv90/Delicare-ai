@@ -531,14 +531,14 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// ORD-OPT-1.3 (D-74 c): lựa chọn của dòng đơn. Có gửi → phải 1–9 và có trong thực đơn áp dụng (loại suất, thứ của ngày ăn);
-        /// không gửi → thực đơn chỉ 1 lựa chọn thì = lựa chọn đó, còn lại NULL (dòng không theo lựa chọn – GAP-MRP-03).
+        /// không gửi → LC1 – menu mặc định (MENU-SET-4, D-207 j; thực đơn cũ không có LC1 → lựa chọn nhỏ nhất); chưa có thực đơn → NULL.
         /// </summary>
         private async Task<(int? Option, string? Error)> OptionOfLineAsync(int? requested, Guid? menuId, string? mealType, DateTime day)
         {
             var options = await MenuOptionRules.OptionsAsync(_unitOfWork.DbContext, menuId, mealType, day);
             if (requested == null)
             {
-                return (options.Count == 1 ? options[0].OptionNo : null, null);
+                return (options.Count > 0 ? options.Min(o => o.OptionNo) : null, null);
             }
             if (menuId == null)
             {
@@ -1194,7 +1194,7 @@ namespace AppDelicare.Services.Implement
                     Quantity = l.Quantity, UnitPrice = l.UnitPrice, LineAmount = l.LineAmount, Note = l.Note,
                     ForecastQuantity = forecast.ByLine.GetValueOrDefault(l.Id),
                     MenuOptionNo = l.MenuOptionNo,
-                    OptionDishText = l.MenuOptionNo is { } no ? MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == no)?.DishText : null,
+                    OptionDishText = MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == (l.MenuOptionNo ?? 1))?.Label,
                 }).ToList(),
             };
         }

@@ -443,7 +443,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Bước tính chung (không ghi): đơn Đã chốt × thực đơn → món × suất (chia đều lựa chọn + dự phòng), món × công thức → nhu cầu theo nguyên liệu,
+        /// Bước tính chung (không ghi): đơn Đã chốt × thực đơn → món × suất (theo lựa chọn; không chọn → LC1 – MENU-SET-4), món × công thức → nhu cầu theo nguyên liệu,
         /// tồn xuất được / bị chặn, tồn an toàn, thiếu, NCC gợi ý + MOQ. <paramref name="extraIngredients"/> (nguyên liệu → đơn vị dự phòng): nguyên liệu
         /// phải có dòng kết quả dù không còn nhu cầu (CalculateTopUp – dòng nhu cầu / đề nghị mua cũ), nhu cầu = 0.
         /// </summary>
@@ -508,7 +508,7 @@ namespace AppDelicare.Services.Implement
                     continue;
                 }
                 // ORD-OPT-1.6 (D-74 e): dòng theo lựa chọn → đúng món của lựa chọn × số suất (dự phòng MrpOptionQtyBufferPct, mặc định 0);
-                // dòng cũ NULL → GAP-MRP-03 (chia đều + MrpOptionBufferPct khi ≥ 2 lựa chọn) – ProductionRules.LinePortions.
+                // dòng không chọn / lựa chọn không còn → LC1 menu mặc định (MENU-SET-4, D-207 j – bỏ chia đều) – ProductionRules.LinePortions.
                 if (optionMissing)
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.MrpOptionNotInMenu, orderNo[line.OrderId], line.MealType, line.MenuOptionNo, menuNames.GetValueOrDefault(line.MenuId.Value)));
@@ -938,7 +938,7 @@ namespace AppDelicare.Services.Implement
         /// T14 (spec 7.1 calculate, BUSINESS_RULES §3, Pilot P5) – bấm tay thay job 20:30, trong 1 transaction:
         /// <list type="number">
         /// <item>Đơn <b>Đã chốt</b> (Locked) có ngày ăn = ngày sản xuất × thực đơn của dòng đơn (MenuLine cùng loại suất, thứ của ngày) → món × suất.
-        /// Thực đơn có nhiều lựa chọn (SequenceNo) → suất chia đều cho các lựa chọn rồi cộng dự phòng <c>MrpOptionBufferPct</c> mỗi lựa chọn (T14.1, GAP-MRP-03).</item>
+        /// Dòng theo lựa chọn (SequenceNo) → món của lựa chọn đó; dòng không chọn → LC1 menu mặc định (MENU-SET-4, D-207 j – thay chia đều GAP-MRP-03).</item>
         /// <item>Món × công thức: bản đã khóa hiệu lực tại ngày (SnapshotJson; thiếu thì dòng định lượng), không có thì bản Đã duyệt mới nhất (cảnh báo).
         /// Nhu cầu = định lượng tinh × suất ÷ suất chuẩn (StandardOutputQty, mặc định BusinessRules 100) ÷ (1 − % chế biến ExpectedWasteRate) ÷ (1 − % sơ chế) (BIZ-1.1), % sơ chế = RecipeLine.WastePercent,
         /// trống thì Ingredient.StandardWastePercent; quy đổi về đơn vị cơ sở của nguyên liệu qua UomConversion.</item>

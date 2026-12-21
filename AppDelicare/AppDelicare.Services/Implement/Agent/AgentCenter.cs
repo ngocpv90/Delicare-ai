@@ -233,7 +233,7 @@ namespace AppDelicare.Services.Implement.Agent
             [CommonService.AlertCode.TemperatureOutOfRange] = new("QA", "Chất lượng", "QA, Trưởng bếp", ["Kiểm tra thiết bị, đo lại nhiệt độ", "Cách ly hàng trong khu vực nếu vượt ngưỡng kéo dài"], "Ngay", "không còn lần đo ngoài ngưỡng trong cửa sổ theo dõi", "Nhật ký nhiệt độ"),
             [CommonService.AlertCode.ComplaintOverdue] = new("CSKH", "CSKH", "CSKH, Kinh doanh", ["Liên hệ khách, cập nhật hướng xử lý phản ánh quá hạn"], "Ngay", "phản ánh quá hạn đã xử lý / đóng", "Phản ánh khách hàng"),
             [CommonService.AlertCode.ComplaintOpen] = new("CSKH", "CSKH", "CSKH", ["Phân công và cập nhật tiến độ phản ánh đang mở"], "Trong hạn xử lý", "phản ánh đã xử lý / đóng", "Phản ánh khách hàng"),
-            [CommonService.AlertCode.OutboundFailed] = new("VIVI", "IT", "IT", ["Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"], "Trong ngày", "không còn tin gửi lỗi", "Tin nhắn gửi đi"),
+            [CommonService.AlertCode.OutboundFailed] = new("VIVI", "IT", "IT", ["Kiểm tra kênh gửi (Zalo / web) và gửi lại tin lỗi"], "Trong ngày", "không còn tin gửi lỗi", "Tin nhắn gửi đi"),
             [CommonService.AlertCode.AccountResignedOpen] = new("HR", "Nhân sự", "IT, Nhân sự", ["Khóa tài khoản của nhân viên đã nghỉ"], "Trong ngày", "tài khoản đã khóa", "Tài khoản"),
             [CommonService.AlertCode.ShiftShort] = new("HR", "Nhân sự", "Nhân sự, Trưởng bộ phận", ["Bổ sung người vào ca đang thiếu"], "Trước ngày làm", "ca đủ người", "Phân ca"),
             [CommonService.AlertCode.CleanTraysShort] = new("PKG", "Hộp khay", "Tổ vệ sinh, Giao vận", ["Ưu tiên vệ sinh khay cho chuyến sáng mai", "Báo Giao vận nếu phải dùng hộp thay thế"], "Trước ca giao", "đủ khay sạch cho ngày mai", "Vệ sinh khay hộp"),
@@ -379,8 +379,8 @@ namespace AppDelicare.Services.Implement.Agent
                 : complaints.Count > 0 ? NewStep(D[10], "WARN", $"{complaints.Count} phản ánh đang mở")
                 : NewStep(D[10], "OK", "Không có phản ánh tồn"));
 
-            // 12. Báo cáo cuối ngày (job DailyReport)
-            var report = await db.AnalyticsRefreshLog.AsNoTracking().Where(r => r.JobCode == "DailyReport" && r.StartedAt >= d0 && r.StartedAt < d1)
+            // 12. Báo cáo cuối ngày – BOT-OFF-3 (D-208 g): bỏ job bot DailyReport → bản tin chiều Ban GĐ dựng bằng mẫu (job BriefingEveningBod, AI-25.4)
+            var report = await db.AnalyticsRefreshLog.AsNoTracking().Where(r => r.JobCode == "BriefingEveningBod" && r.StartedAt >= d0 && r.StartedAt < d1)
                 .OrderByDescending(r => r.StartedAt).Select(r => new { r.RunStatus, r.CompletedAt, r.StartedAt }).FirstOrDefaultAsync();
             steps.Add(report?.RunStatus == "Succeeded" ? NewStep(D[11], "OK", $"Đã gửi lúc {(report.CompletedAt ?? report.StartedAt):HH:mm}")
                 : report?.RunStatus == "Failed" ? NewStep(D[11], "BAD", "Job Báo cáo cuối ngày lỗi")

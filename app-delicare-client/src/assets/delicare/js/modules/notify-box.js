@@ -1,0 +1,70 @@
+/* NOTIFY-WEB-1 (D-208 e, f – docs/claude/NOTIFY_WEB_CHANNEL.md): hộp Thông báo của chính người đăng nhập.
+ * Bot Telegram đã bỏ → mọi tin nhắc / báo cho từng người nằm ở kênh WEB; chuông hiện tab "Thông báo" (tin của tôi) cạnh tab "Cảnh báo".
+ *  - Đọc: OutboundMessage/GetMine (chỉ tin của mình, 30 ngày). Đánh dấu đã đọc: OutboundMessage/MarkRead (1 tin hoặc tất cả).
+ *  - Bấm tin → mở màn theo mã mẫu / tiền tố khóa sự kiện (§4); không có màn hoặc không có quyền → Trang chủ.
+ *  - Đẩy ra điện thoại (Firebase) làm sau khi có khóa – sw.js đã sẵn chỗ nhận. */
+(function () {
+  const { esc, icon: I } = UTIL;
+  const box = { list: null, unread: 0, at: 0, busy: false };
+  // Mã mẫu → màn (so khớp theo tiền tố, dòng trên ưu tiên).
+  const BY_TYPE = [['WORK_TASK', 'home'], ['APPROVAL', 'wf-inbox'], ['QC_HOLD', 'home'], ['QC_REVIEW', 'home'], ['QC_INCOMING', 'qc-inspection'], ['CORE_TEMP', 'prod-kitchen-today'],
+    ['FOODSAFETY', 'qc-checklist-result'], ['CHECKLIST', 'qc-checklist-result'], ['IOT_', 'qc-temperature'], ['TRIP_', 'log-today'], ['ROUTE_', 'log-my-trip'], ['PO_', 'scm-po'],
+    ['MENU_', 'menu-menu'], ['PLAN_', 'prod-plan'], ['COMPLAINT', 'crm-complaint'], ['SHIFT', 'hr-my?me=1'], ['SWAP', 'hr-my?me=1'], ['LEAVE', 'hr-my?me=1'], ['ATTENDANCE', 'hr-attendance'], ['AGENT', 'int-log']];
+  // Tiền tố khóa sự kiện của tin soạn sẵn (MANUAL_TEXT) → màn (§4).
+  const BY_KEY = [['ACCOUNT_LOCK_DAILY', 'adm-user'], ['SHIFT_WEEK_REMIND', 'hr-shift-assign'], ['SWAP_CONSENT_RESULT', 'hr-leave'], ['ORDER_MISSING_CUTOFF', 'crm-order'], ['ORDER_WEEK_AUTO', 'crm-order-week'],
+    ['MENU_SUBMIT', 'menu-menu'], ['MENU_CHANGE_RELEASED', 'menu-change-request'], ['BILLING_', 'crm-billing'], ['ACC_VOUCHER_DIGEST', 'acc-voucher'], ['ACC_PERIOD_REMIND', 'acc-period'],
+    ['PR_AUTO_PO', 'scm-po'], ['PACKAGING_', 'log-packaging-norm'], ['SUPPLIER_RETURN', 'scm-supplier-return'], ['RECON_PROMPT', 'crm-reconciliation'], ['MINSTOCK', 'scm-inv-balance'],
+    ['KSHOLD', 'scm-kstore'], ['KLEFT', 'scm-kstore'], ['KRECV', 'scm-kstore'], ['PCHK', 'scm-prep'], ['WASTEALERT', 'prod-waste']];
+  const hit = (map, v) => { const k = String(v || '').toUpperCase(); const m = k && map.find(x => k.startsWith(x[0])); return m ? m[1] : ''; };
+  function target(m) {
+    const to = hit(BY_KEY, m.eventKey) || hit(BY_TYPE, m.messageType) || 'home';
+    const id = to.split('?')[0];
+    return APP.FN && APP.FN[id] && Store.perm(id).access !== false ? to : 'home';
+  }
+  const two = n => (n < 10 ? '0' : '') + n;
+  function when(v) {
+    const d = new Date(v); if (isNaN(d)) return '';
+    const mins = Math.round((Date.now() - d) / 60000);
+    if (mins < 1) return 'Vừa xong'; if (mins < 60) return mins + ' phút trước'; if (mins < 24 * 60 && d.getDate() === new Date().getDate()) return two(d.getHours()) + ':' + two(d.getMinutes()) + ' hôm nay';
+    return two(d.getHours()) + ':' + two(d.getMinutes()) + ' ' + two(d.getDate()) + '/' + two(d.getMonth() + 1);
+  }
+  function pull(force) {
+    if (!Store.isLive || box.busy || (!force && Date.now() - box.at < 27000)) return Promise.resolve();
+    if (((window.DC_HOST || {}).user || {}).mustChangePassword) return Promise.resolve();
+    box.busy = true;
+    return Store.query('OutboundMessage/GetMine', { take: 50 }).then(x => {
+      box.busy = false; box.at = Date.now();
+      const d = x && x.ok && (x.data || (x.raw && x.raw.data)); if (!d) return;
+      box.list = d.listItem || []; box.unread = d.unread || 0;
+      APP.inboxUnread = box.unread; APP.updateCounts && APP.updateCounts();
+    }).catch(() => { box.busy = false; });
+  }
+  const row = m => `<div class="alert nb-item ${m.isRead ? 'nb-read' : ''}" data-nb="${m.id}" role="button" tabindex="0"><div class="alert-ico ${m.level === 'URGENT' ? 'red' : m.isRead ? 'gray' : 'green'}">${I(m.level === 'URGENT' ? 'alert' : 'bell')}</div><div class="alert-copy"><b>${esc(m.title || 'Thông báo')}</b>${(m.lines || []).slice(0, 4).map(l => `<small>${esc(l)}</small>`).join('')}<small class="nb-time">${m.level === 'URGENT' ? 'Khẩn · ' : ''}${when(m.queuedAt)}</small></div>${m.isRead ? '' : '<span class="nb-dot" title="Chưa đọc"></span>'}</div>`;
+  function html() {
+    if (!box.list) return '<div class="empty">Đang tải thông báo…</div>';
+    if (!box.list.length) return '<div class="empty">Chưa có thông báo nào trong 30 ngày gần đây</div>';
+    return `<div class="nb-bar"><span class="small muted">${box.unread ? box.unread + ' tin chưa đọc' : 'Đã đọc hết'}</span>${box.unread ? '<button class="btn sm" data-nb-all>Đánh dấu đã đọc hết</button>' : ''}</div><div class="alert-list">${box.list.map(row).join('')}</div>`;
+  }
+  function mark(id) {
+    const fd = new FormData(); if (id) fd.append('id', id);
+    return Store.act('OutboundMessage/MarkRead', { form: fd, quiet: true }).then(() => {
+      (box.list || []).forEach(m => { if (!id || m.id === id) { if (!m.isRead) box.unread = Math.max(0, box.unread - 1); m.isRead = true; } });
+      if (!id) box.unread = 0;
+      APP.inboxUnread = box.unread; APP.updateCounts && APP.updateCounts();
+    });
+  }
+  function mount(pane, close) {
+    if (!pane) return;
+    const draw = () => { pane.innerHTML = html(); };
+    pane.onclick = e => {
+      if (e.target.closest('[data-nb-all]')) { mark(null).then(draw); return; }
+      const it = e.target.closest('[data-nb]'); if (!it) return;
+      const m = (box.list || []).find(x => x.id === it.dataset.nb); if (!m) return;
+      const go = target(m);
+      (m.isRead ? Promise.resolve() : mark(m.id)).then(() => { close(); if (m.url && /^https?:\/\//.test(m.url) && go === 'home') window.open(m.url, '_blank', 'noopener'); else APP.go(go); });
+    };
+    pane.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.nb) e.target.click(); };
+    pull(true).then(draw);
+  }
+  APP.inbox = { pull, html, mount, get unread() { return box.unread; } };
+})();

@@ -228,6 +228,19 @@ namespace AppDelicare.Services.Implement
             {
                 return invalid;
             }
+            // MENU-SET-1 (D-207 a): ngừng món đang có trong menu đang dùng của Danh sách menu → chặn + liệt kê menu.
+            if (string.Equals(request.Status, "Inactive", StringComparison.OrdinalIgnoreCase) && !string.Equals(exist.Status, "Inactive", StringComparison.OrdinalIgnoreCase))
+            {
+                var db = _unitOfWork.DbContext;
+                var sets = await (from l in db.MenuLine.AsNoTracking()
+                                  join m in db.Menu.AsNoTracking() on l.MenuId equals m.Id
+                                  where l.DishId == exist.Id && !l.IsDeleted && !m.IsDeleted && m.MenuType == MenuSetRules.Type && m.Status != MenuSetRules.Inactive
+                                  select m.Code + " " + m.Name).Distinct().ToListAsync();
+                if (sets.Count > 0)
+                {
+                    return string.Format(ConstantHelper.Message.MenuSetDishInUse, string.Join(", ", sets.OrderBy(x => x).Take(10)) + (sets.Count > 10 ? $" … (+{sets.Count - 10})" : string.Empty));
+                }
+            }
             var update = _mapper.Map(request, exist);
             update.CategoryId = update.DishCategoryId ?? update.CategoryId;
             _unitOfWork.DishRepository.Update(update);

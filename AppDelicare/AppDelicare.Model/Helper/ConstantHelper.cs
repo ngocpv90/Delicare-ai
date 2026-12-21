@@ -123,7 +123,7 @@ namespace AppDelicare.Model.Helper
             // UI-6.39 (D-120)
             public static readonly string HrAnnualOver = "Phép năm còn {0} ngày – đơn {1} ngày vượt phép năm.";
             public static readonly string HrLeaveTeamShort = "Ca {0} {1}: tổ còn {2} / cần {3} người nếu duyệt.";
-            public static readonly string HrSwapAwaitingConsent = "Đã gửi đơn {0} – chờ người nhận đồng ý (bot / Việc của tôi).";
+            public static readonly string HrSwapAwaitingConsent = "Đã gửi đơn {0} – chờ người nhận đồng ý (Trang chủ › Việc của tôi).";
             public static readonly string HrSwapConsentNotTarget = "Chỉ người nhận ca mới trả lời được đơn này.";
             public static readonly string HrSwapConsentClosed = "Đơn đang ở trạng thái {0} – không trả lời được.";
             public static readonly string HrSwapConsentRejected = "Đã từ chối nhận ca – đã báo người xin.";
@@ -151,8 +151,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string HrAssignManyDone = "Đã lưu {0} ô{1}";
             public static readonly string HrCopyWeekSame = "Tuần chép đến phải khác tuần nguồn.";
             public static readonly string HrCopyWeekDone = "Đã chép {0} ca sang tuần {1} · bỏ qua {2} ô.";
-            public static readonly string HrConfirmDone = "Đã xác nhận {0} ca{1}"; // UG-1 C-21: SHIFT_CONFIRMED đã gửi qua bot (BOT-1.7)
-            public static readonly string HrConfirmNotified = " – đã gửi thông báo qua bot cho nhân viên đã liên kết";
+            public static readonly string HrConfirmDone = "Đã xác nhận {0} ca{1}"; // UG-1 C-21: SHIFT_CONFIRMED – thông báo web (BOT-OFF, D-208)
+            public static readonly string HrConfirmNotified = " – đã gửi thông báo cho nhân viên";
             public static readonly string HrMarkAbsentDone = "Đã đánh Vắng {0} ca hết giờ mà không vào ca";
             public static readonly string HrUserNoUnit = "Tài khoản chưa gắn với nhân viên có đơn vị / tổ – không lọc được \"tổ tôi\"";
             public static readonly string HrUserNoEmployee ="Tài khoản chưa gắn với nhân viên – nhờ phòng Nhân sự gắn ở màn Nhân viên › Đối chiếu tài khoản (D-82)";
@@ -241,6 +241,24 @@ namespace AppDelicare.Model.Helper
             public static readonly string GroupUsersRemoved = "Đã bỏ {0} tài khoản khỏi nhóm, bỏ qua {1}";
             public static readonly string GroupRetireBlocked = "Không ngừng dùng được: nhóm còn {0} tài khoản, {1}";
             public static readonly string GroupRetired = "Đã ngừng dùng nhóm";
+            // ADM-GRP-1 (D-206) – kiểu nhóm, ngừng / dùng lại / xóa / sao chép / đặt lại theo chuẩn.
+            public static readonly string GroupNoAccounts = "Nhóm ngừng dùng / nhóm của agent không nhận tài khoản";
+            public static readonly string GroupHeadNeedsBase = "{0}: chưa ở nhóm gốc {1}";
+            public static readonly string GroupAlreadyRetired = "Nhóm đã ngừng dùng";
+            public static readonly string GroupNotRetired = "Nhóm đang dùng – không cần dùng lại";
+            public static readonly string GroupRetireNotAllowed = "Không ngừng dùng được: {0}";
+            public static readonly string GroupReceiverRequired = "Nhóm còn {0} tài khoản – chọn nhóm nhận tài khoản trước khi ngừng";
+            public static readonly string GroupReceiverInvalid = "Nhóm nhận phải là nhóm đang dùng khác, không phải nhóm cộng thêm hay nhóm của agent";
+            public static readonly string GroupSoleApprover = "nhóm là nhóm duyệt duy nhất của: {0} – cấp quyền duyệt cho nhóm khác trước";
+            public static readonly string GroupRetiredMoved = "Đã ngừng dùng nhóm, chuyển {0} tài khoản sang {1}";
+            public static readonly string GroupReactivated = "Đã dùng lại nhóm";
+            public static readonly string GroupBlockRequired = "Chọn khối đang dùng cho nhóm";
+            public static readonly string GroupDeleteConfirm = "Gõ đúng mã nhóm {0} để xác nhận xóa";
+            public static readonly string GroupDeleteBlocked = "Chưa xóa được: {0}";
+            public static readonly string GroupDeleted = "Đã xóa nhóm";
+            public static readonly string GroupCopied = "Đã tạo nhóm {0}, chép {1} dòng quyền";
+            public static readonly string GroupResetDone = "Đã đặt lại {0} ô theo ma trận chuẩn";
+            public static readonly string GroupNoStandard = "Nhóm không có ma trận chuẩn (nhóm tạo tay)";
             public static readonly string RoleSavedMany = "Đã lưu {0} thay đổi quyền";
             public static readonly string MenuNotFound = "Menu không tồn tại: {0}";
             public static readonly string MenuCycle = "Sắp xếp tạo vòng lặp cha – con";
@@ -260,6 +278,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string AccountEmployeeNoCode = "Nhân viên chưa có mã – không đặt được tên đăng nhập";
             public static readonly string AccountEmployeeNotWorking = "Nhân viên không còn làm việc – không cấp / mở lại tài khoản";
             public static readonly string AccountNoGroup = "Chưa chọn nhóm quyền cho tài khoản";
+            public static readonly string AccountPersonNoName = "Nhập họ tên người dùng tài khoản";
             public static readonly string AccountGroupUnknown = "Không có nhóm quyền: {0}";
             public static readonly string AccountNoUser = "Nhân viên chưa có tài khoản";
             public static readonly string AccountNotLocked = "Tài khoản đang mở – không cần mở lại";
@@ -687,6 +706,49 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuCellInvalid = "Ô thực đơn không hợp lệ (buổi / ngày)";
             public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa{2}";
             public static readonly string MenuWeekBlockedFc = ", {0} suất FC% vượt mục tiêu";
+            // MENU-SET-1 (D-207 a, b): Danh sách menu
+            public static readonly string MenuSetNoName = "Nhập tên menu";
+            public static readonly string MenuSetNoMeal = "Chọn ít nhất một bữa gắn";
+            public static readonly string MenuSetNoDish = "Chọn ít nhất một món";
+            public static readonly string MenuSetDupDish = "Món bị chọn 2 lần: {0}";
+            public static readonly string MenuSetDishNotFound = "Có món không còn trong danh mục món";
+            public static readonly string MenuSetDishInactive = "Món đã ngừng: {0}";
+            public static readonly string MenuSetDishNoRecipe = "Món chưa có công thức khóa: {0}";
+            public static readonly string MenuSetOverCap = "Vượt trần {0} – đổi món rẻ hơn hoặc bỏ bữa đó. Không lưu được ở trạng thái Đang dùng";
+            public static readonly string MenuSetCreated = "Đã tạo menu {0}";
+            public static readonly string MenuSetCopied = "Đã sao chép thành menu {0} (đang Ngừng – sửa rồi bật Đang dùng)";
+            public static readonly string MenuSetDishInUse = "Món đang có trong menu đang dùng: {0} – bỏ món khỏi các menu này hoặc ngừng menu trước";
+            // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu
+            public static readonly string MenuWeekSetOverCap = "Menu \"{0}\" vượt trần giá của bữa – không dùng được";
+            public static readonly string OrderSetNoDefault = "Ô này chưa có menu mặc định trong thực đơn tuần – chưa thêm menu được";
+            public static readonly string OrderSetIsDefault = "Menu \"{0}\" đang là menu mặc định của bữa – chọn menu khác";
+            public static readonly string OrderSetTooManyOptions = "Bữa này đã có 9 lựa chọn trong ngày – không thêm được menu";
+            public static readonly string OrderSetMaxPerMeal = "Điểm giao đã có {0} menu cho bữa này (tối đa {0}) – bỏ bớt menu thêm trước";
+            public static readonly string OrderSetDefaultShort = "Suất mặc định chỉ còn {0} – không chuyển được {1} suất sang menu thêm";
+            public static readonly string OrderSetNotFound = "Không tìm thấy menu thêm này của điểm giao trong ngày";
+            public static readonly string OrderSetNeedSet = "Chọn menu cần thêm";
+            public static readonly string OrderSetDayLocked = "{0} – thêm / đổi menu sau giờ chốt dùng Đổi món";
+            public static readonly string OrderSetNoMenu = "Ngày {0} chưa có thực đơn tuần cho bữa này";
+            public static readonly string OrderSetSaved = "Đã lưu: {0} – {1} suất (mặc định còn {2})";
+            public static readonly string OrderSetRemoved = "Đã bỏ menu thêm – {0} suất trở về menu mặc định";
+            public static readonly string MenuWeekSetUnusable = "Menu \"{0}\" đang ngừng hoặc có món chưa có công thức khóa – không dùng được";
+            public static readonly string MenuWeekSetWrongMeal = "Menu \"{0}\" không gắn bữa {1}";
+            public static readonly string MenuWeekSetSameDay = "Menu \"{0}\" đã dùng ở bữa khác trong ngày – chọn menu khác";
+            public static readonly string MenuWeekSuggestNote = "{0}/28 ô, buộc lặp {1}";
+            public static readonly string MenuWeekSuggested = "Đã gợi ý {0}/28 ô – buộc lặp {1} ô, còn trống {2} ô";
+            public static readonly string MenuWeekCleared = "Đã xóa trắng 28 ô";
+            public static readonly string MenuWeekStateInvalid = "Thực đơn đang ở bước \"{0}\" – không làm được thao tác này";
+            public static readonly string MenuWeekRecalled = "Đã rút lại thực đơn {0} về Nháp để sửa";
+            public static readonly string MenuWeekReturnNeedReason = "Nhập lý do trả lại";
+            public static readonly string MenuWeekReturned = "Đã trả lại thực đơn {0} cho người lập";
+            public static readonly string MenuWeekSubmittedLocked = "Thực đơn đã gửi COO duyệt – khóa sửa. Muốn sửa: bấm Rút lại để sửa";
+            public static readonly string MenuWeekAlreadySubmitted = "Thực đơn đã gửi duyệt – chờ COO duyệt hoặc trả lại";
+            public static readonly string MenuWeekAutoSuggested = "Đã tạo thực đơn tuần {0} và gợi ý {1}/28 ô (buộc lặp {2} ô)";
+            public static readonly string MenuWeekApprovedPublished = "Đã duyệt và công bố thực đơn tuần";
+            public static readonly string MenuImportOldFormat = "Tệp theo mẫu cũ (từng món) – tải mẫu mới (theo mã menu) rồi điền lại";
+            public static readonly string MenuImportSetPreview = "Khớp {0} ô, {1} ô lỗi – xem lỗi rồi Ghi";
+            public static readonly string MenuImportSetApplied = "Đã ghi {0} ô vào thực đơn ({1} ô lỗi bỏ qua)";
+            public static readonly string MenuImportSetNotFound = "Không có menu mã / tên này";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";
@@ -980,7 +1042,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string WorkTaskOutOfScope = "Người / vai nhận ngoài đơn vị anh / chị phụ trách";
             public static readonly string WorkTaskDueInvalid = "Hạn phải từ bây giờ trở đi";
             public static readonly string WorkTaskSeverityInvalid = "Mức việc không hợp lệ";
-            public static readonly string WorkTaskCreated = "Đã giao việc – người nhận thấy trên Trang chủ và nhận tin bot";
+            public static readonly string WorkTaskCreated = "Đã giao việc – người nhận thấy trên Trang chủ và nhận thông báo";
             public static readonly string WorkTaskNotAssignee = "Chỉ người nhận việc mới làm được thao tác này";
             public static readonly string WorkTaskNotAssigner = "Chỉ người giao việc (hoặc trưởng đơn vị) mới làm được thao tác này";
             public static readonly string WorkTaskNotNew = "Việc đã được nhận làm";
@@ -993,8 +1055,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string WorkTaskDoneAlready = "Việc đã được đánh dấu Đã xử lý";
             public static readonly string WorkTaskAutoClosedAlready = "Việc đã tự đóng – nguồn đã xử lý";
             public static readonly string WorkTaskCancelled = "Đã hủy việc";
-            public static readonly string WorkTaskNudged = "Đã nhắc – người nhận nhận tin bot";
-            public static readonly string WorkTaskNudgedNoBot = "Đã nhắc – người nhận chưa liên kết bot, việc vẫn hiện trên Trang chủ của họ";
+            public static readonly string WorkTaskNudged = "Đã nhắc – người nhận nhận thông báo";
+            public static readonly string WorkTaskNudgedNoBot = "Đã nhắc – việc vẫn hiện trên Trang chủ của người nhận";
             public static readonly string WorkTaskNudgeTooSoon = "Đã nhắc lúc {0} – nhắc lại được từ {1} (tối đa 1 lần / 2 giờ)";
             public static readonly string AlertWorkTaskTitle = "Việc được giao";
             public static readonly string AlertWorkTaskDetail = "{0} việc của bạn đang mở · {1} quá hạn · {2} việc bạn giao đã quá hạn";
@@ -1192,7 +1254,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalRemindOnlyRequester = "Chỉ người gửi được nhắc người duyệt";
             public static readonly string ApprovalRemindTooSoon = "Đã nhắc lúc {0:HH:mm dd/MM} – nhắc lại được sau {1:HH:mm dd/MM}";
             public static readonly string ApprovalRemindNoApprover = "Cấp đang chờ chưa có người được phân quyền duyệt – báo quản trị cấp quyền";
-            public static readonly string ApprovalReminded = "Đã nhắc {0} người duyệt qua bot";
+            public static readonly string ApprovalReminded = "Đã nhắc {0} người duyệt";
             public static readonly string ApprovalPlanNoReject = "Kế hoạch sản xuất giữ Nháp không có thao tác từ chối – sửa kế hoạch trên màn Kế hoạch sản xuất rồi duyệt";
             /// <summary>FIX-E2E-1.2 (D-163 b – N1): hạn theo mốc nghiệp vụ.</summary>
             public static readonly string ApprovalMilestonePassed = "Đã qua {0} – không gửi duyệt được nữa";
@@ -1451,7 +1513,7 @@ namespace AppDelicare.Model.Helper
             /// <summary>QA-1.1 (D-190 b ⑤): POST_REVIEW – trọng yếu Không đạt đã ghi khắc phục, mẻ không bị giữ.</summary>
             public static readonly string CriticalFailPostReview = "Tiêu chí trọng yếu KHÔNG ĐẠT: {0} – đã ghi khắc phục, mẻ đi tiếp. Lỗi nghiêm trọng: Bếp trưởng Tạm giữ / Loại mẻ; QA hậu kiểm sau";
             public static readonly string CriticalFailNoBatch = "Tiêu chí trọng yếu KHÔNG ĐẠT: {0} – QA xử lý ngay";
-            public static readonly string CriticalFailAlertLater = "Đã gửi cảnh báo qua bot Telegram cho QA / trưởng ca (người đã liên kết bot) – chi tiết trong danh sách lỗi trọng yếu";
+            public static readonly string CriticalFailAlertLater = "Đã gửi cảnh báo cho QA / trưởng ca – chi tiết trong danh sách lỗi trọng yếu";
             public static readonly string CriticalFailOpen = "Tiêu chí ATTP trọng yếu chưa đạt (kiểm lại sau khắc phục): {0}";
             public static readonly string BatchesCriticalFailOpen = "Mẻ có tiêu chí ATTP trọng yếu chưa đạt: {0}";
             public static readonly string CleaningInspectionNotFound = "Không tìm thấy phiếu kiểm tra vật dụng thu hồi";
@@ -1573,6 +1635,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string CustomerImportDateInvalid = "Ngày không đúng (dd/mm/yyyy)";
             public static readonly string CustomerImportTimeInvalid = "Giờ không đúng (HH:mm)";
             public static readonly string CustomerImportRecipientNotContact = "Người nhận {0} chưa có ở sheet Nguoi_lien_he của khách này";
+            public static readonly string CustomerImportRecipientPhoneMismatch = "SĐT nhận {0} không khớp SĐT của người liên hệ {1} ({2}) – sửa SĐT nhận hoặc để trống để lấy SĐT người liên hệ";
             public static readonly string CustomerImportQueued = "Đã đưa {0} khách hàng vào hàng đợi nhập – xem tiến độ ở hộp thoại hoặc Lịch sử nhập.";
             public static readonly string CustomerImportDone = "Đã nhập: tạo {0} · cập nhật {1} · bỏ qua {2} · lỗi {3}";
             public static readonly string CodeGeneratedNote = "(tự sinh khi lưu)";
@@ -1591,23 +1654,21 @@ namespace AppDelicare.Model.Helper
             // UI-6.36 (D-117)
             public static readonly string EmployeeNameRequired = "Nhập họ tên nhân viên.";
             public static readonly string EmployeePhoneInvalid = "Số điện thoại \"{0}\" không đúng định dạng (10 số, bắt đầu bằng 0).";
-            public static readonly string EmployeePhoneDuplicate = "Số này đang dùng cho {0} ({1}) – số điện thoại dùng để gắn tài khoản, bot và chấm công nên không được trùng.";
+            public static readonly string EmployeePhoneDuplicate = "Số này đang dùng cho {0} ({1}) – số điện thoại dùng để gắn tài khoản và chấm công nên không được trùng.";
             public static readonly string EmployeeAlreadyResigned = "Nhân viên đã nghỉ việc.";
             public static readonly string EmployeeResignBeforeHire = "Ngày nghỉ việc phải từ ngày vào làm ({0}).";
             public static readonly string EmployeeResignReasonRequired = "Chọn lý do nghỉ việc.";
-            public static readonly string EmployeeResigned = "Đã cho {0} nghỉ việc – tài khoản đã khóa, liên kết bot đã gỡ.";
+            public static readonly string EmployeeResigned = "Đã cho {0} nghỉ việc – tài khoản đã khóa, liên kết nhận tin đã gỡ.";
             public static readonly string EmployeeResignScheduled = "Đã hẹn {0} nghỉ việc từ {1} – tài khoản tự khóa vào ngày đó.";
             public static readonly string EmployeeStatusInvalid = "Trạng thái chỉ được Tạm nghỉ hoặc Quay lại làm.";
             public static readonly string EmployeeStatusSame = "Nhân viên đang ở trạng thái {0}.";
             public static readonly string EmployeeSetInactive = "Đã chuyển sang Tạm nghỉ – tài khoản tạm khóa.";
             public static readonly string EmployeeSetActive = "Đã cho quay lại làm – đã gửi yêu cầu mở lại tài khoản (nếu có).";
             public static readonly string EmployeeBulkAccount = "Đã gửi {0} đề nghị cấp tài khoản cho IT · bỏ qua {1} người (đã có / đang chờ).";
-            public static readonly string EmployeeBulkBot = "Đã tạo {0} mã liên kết bot (hạn 72 giờ) · bỏ qua {1} người.";
-            public static readonly string EmployeeAlertNoBot = "Chưa liên kết bot Telegram – không nhận được thông báo ca, duyệt đơn";
             public static readonly string EmployeeAlertPending = "{0} đơn nghỉ / đổi ca đang chờ duyệt";
             public static readonly string EmployeeAlertNotCheckedIn = "Có ca hôm nay ({0}) đã tới giờ mà chưa vào ca";
             public static readonly string EmployeeAlertOutOfRadius = "{0} lần chấm công ngoài bán kính trong 7 ngày";
-            public static readonly string EmployeeAlertNoPhone = "Thiếu số điện thoại – không liên kết bot bằng SĐT được";
+            public static readonly string EmployeeAlertNoPhone = "Thiếu số điện thoại – không đối chiếu tài khoản theo SĐT được";
             public static readonly string SupplierTrendRangeInvalid = "Khoảng tháng không hợp lệ (từ ≤ đến, tối đa 24 tháng)";
             public static readonly string SupplierAlertPoOverdue = "{0} đơn mua trễ hạn giao: {1}";
             public static readonly string SupplierAlertIssueOverdue = "{0} sự cố quá hạn xử lý";
@@ -1617,7 +1678,6 @@ namespace AppDelicare.Model.Helper
             // ---------------------------------------------------------------- FE-E.2 – mã QR
             public static readonly string QrBatchSizeInvalid = "Cần 1–200 nội dung để vẽ mã QR";
             public static readonly string QrTextInvalid = "Nội dung mã QR trống hoặc dài quá 512 ký tự";
-            public static readonly string QrBotMissing = "Chưa khai báo bot Vận hành (username) đang hoạt động – không lập được link QR";
         }
 
         public class TypeSave

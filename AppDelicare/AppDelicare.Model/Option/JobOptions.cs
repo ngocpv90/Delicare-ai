@@ -14,6 +14,12 @@ namespace AppDelicare.Model.Option
 
         /// <summary>Giờ chạy hằng ngày "HH:mm" (giờ VN). Trống = dùng giờ mặc định của job.</summary>
         public string? At { get; set; }
+
+        /// <summary>
+        /// BOT-OFF-1 (D-208 c, GAP-BOTOFF-1): chạy theo chu kỳ N giây thay cho giờ hằng ngày (bỏ qua <see cref="At"/>). Trống = dùng chu kỳ mặc định của job
+        /// (0 = job hằng ngày). Nhỏ nhất 30 giây (vòng hỏi của AppDelicare.Job). Không lưu lịch trong DB.
+        /// </summary>
+        public int? EverySeconds { get; set; }
     }
 
     /// <summary>T23: tài khoản dịch vụ ghi CreatedBy / ModifiedBy cho job (CurrentActor ActorType.System).</summary>

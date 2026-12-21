@@ -76,14 +76,15 @@ namespace AppDelicare.Tests.Agent
                 var vol = Regex.Match(block, @"- ([a-z0-9-]+):/opt/data");
                 vol.Success.Should().BeTrue($"hermes-{g} có volume dữ liệu");
                 volumes.Add(vol.Groups[1].Value);
-                (block.Contains("TELEGRAM_BOT_TOKEN_TRO_LY") == (g == "vivi")).Should().BeTrue("chỉ hermes-vivi chạy bot Trợ lý");
+                block.Should().NotContain("TELEGRAM", "D-208: bỏ bot Trợ lý Telegram");
 
                 string cfg = File.ReadAllText(Path.Combine(root, "app-delicare-agents", "hermes", g + ".config.example.yaml"));
                 Regex.Matches(cfg, @"X-Agent-Code: ([A-Z]+)").Select(x => x.Groups[1].Value).Should().BeEquivalentTo(agents, $"mẫu config {g}: MCP đúng agent của nhóm");
                 Regex.IsMatch(cfg, @"(sk-ant|bot\d{6,}:|AGENT_KEY_[A-Z]+:\s*""?[A-Za-z0-9]{16,})").Should().BeFalse("mẫu không chứa khóa thật");
+                cfg.Should().NotContain("bot_token", "D-208: Hermes không còn gateway Telegram");
             }
             volumes.Should().OnlyHaveUniqueItems("mỗi container 1 volume, không dùng chung SQLite");
-            Service(compose, "hermes-vivi").Should().Contain("hermes-data:/opt/data", "giữ volume cũ – lịch sử bot Trợ lý còn nguyên");
+            Service(compose, "hermes-vivi").Should().Contain("hermes-data:/opt/data", "giữ volume cũ – lịch sử hội thoại còn nguyên");
 
             foreach (string svc in new[] { "api", "toolgateway" })
             {
@@ -122,9 +123,12 @@ namespace AppDelicare.Tests.Agent
                 Keys(block).Should().BeEquivalentTo(agents, $"{file}: hermes-{g} chỉ giữ khóa agent của nhóm");
                 block.Should().Contain("<<: *hermes").And.Contain("<<: *hermes-env").And.Contain("../../app-delicare-agents:/opt/app-delicare-agents:ro");
                 volumes.Add(Regex.Match(block, @"- ([a-z0-9-]+):/opt/data").Groups[1].Value);
-                (block.Contains("TELEGRAM_BOT_TOKEN_TRO_LY") == (g == "vivi")).Should().BeTrue("chỉ hermes-vivi chạy bot Trợ lý");
+                block.Should().NotContain("TELEGRAM", "D-208: bỏ bot Trợ lý Telegram");
             }
             volumes.Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
+            compose.Should().NotContain("Telegram__").And.NotContain("Messaging__Mode");
+            // BOT-OFF-5: khóa ký mã liên kết dùng cho Zalo khách (CustomerChannel) – phải còn ở api.
+            compose.Should().Contain("Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}", "Zalo khách cần khóa ký mã liên kết (D-208 n)");
             Regex.IsMatch(compose, @"^x-hermes: &hermes\n  profiles: \[""hermes""\]", RegexOptions.Multiline).Should().BeTrue($"{file}: Hermes chỉ chạy khi gọi profile hermes");
 
             string tg = Service(compose, "toolgateway");
@@ -145,15 +149,16 @@ namespace AppDelicare.Tests.Agent
             string api = Service(compose, "api");
             api.Should().Contain("*agent-api-env").And.Contain("knowledge:/app/App_Data/Knowledge").And.Contain("../../app-delicare-agents:/app/app-delicare-agents:ro");
             Service(compose, "job").Should().Contain("knowledge:/app/App_Data/Knowledge").And.Contain("../../app-delicare-agents:/app/app-delicare-agents:ro").And.Contain("Agent__SchedulesFile");
-            Service(compose, "messaging").Should().Contain("Messaging__WebUrl");
+            Service(compose, "messaging").Should().NotContain("Messaging__WebUrl"); // BOT-OFF-6 (D-208): nút 🌐 thuộc bot Telegram đã gỡ
             Regex.IsMatch(compose, @"^volumes:\n(?:  .*\n)*  knowledge:", RegexOptions.Multiline).Should().BeTrue("volume knowledge khai báo");
 
             string example = File.ReadAllText(Path.Combine(root, "deploy", "docker", env));
-            foreach (string k in all.Select(a => "AGENT_KEY_" + a).Concat(["HERMES_API_KEY", "ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN_TRO_LY", "HERMES_MODEL_DEFAULT", "HERMES_MODEL_SCHEDULED", "AGENT_MONTHLY_BUDGET"]))
+            foreach (string k in all.Select(a => "AGENT_KEY_" + a).Concat(["HERMES_API_KEY", "ANTHROPIC_API_KEY", "HERMES_MODEL_DEFAULT", "HERMES_MODEL_SCHEDULED", "AGENT_MONTHLY_BUDGET"]))
             {
                 Regex.IsMatch(example, $@"^{k}=", RegexOptions.Multiline).Should().BeTrue($"{env} có {k}");
             }
-            Regex.IsMatch(example, @"^(AGENT_KEY_[A-Z]+|HERMES_API_KEY|ANTHROPIC_API_KEY|TELEGRAM_BOT_TOKEN_TRO_LY)=\S", RegexOptions.Multiline).Should().BeFalse("env mẫu không có khóa thật");
+            Regex.IsMatch(example, @"^(AGENT_KEY_[A-Z]+|HERMES_API_KEY|ANTHROPIC_API_KEY)=\S", RegexOptions.Multiline).Should().BeFalse("env mẫu không có khóa thật");
+            example.Should().NotContain("TELEGRAM_", "D-208: bỏ khóa bot Telegram");
         }
 
         [Fact]

@@ -75,13 +75,11 @@ namespace AppDelicare.Tests.Agent
                 }
                 var vivi = await db.UserGroup.FirstAsync(g => g.Code == "AGENT_VIVI");
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = vivi.Id, ObjectMenuId = menu.Id, AllowAccess = true });
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "TELEGRAM_VH", ChannelName = "VH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Vh, BotCode = "VH", BotName = "Vận hành", BotStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, người nhận = UserId
                 db.User.Add(new User { Id = user, UserName = "ns-a255", IsActive = true, AccountType = "INTERNAL" });
                 db.UserGroup.Add(new UserGroup { Id = group, Name = "NS-A255", Code = "NS-A255" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = user, UserGroupId = group });
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true });
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = user, IntegrationChannelId = Vh, ExternalUserId = "92551", LinkedAt = Now, IdentityStatus = "Active" });
             });
             return f;
         }

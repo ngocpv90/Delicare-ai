@@ -6,13 +6,14 @@ using AppDelicare.Services.Interface;
 
 namespace AppDelicare.Services.Jobs
 {
-    // UI-6.11 (D-89 a, b): thứ Hai 06:00 tự lập nháp thực đơn chung tuần sau (nhân bản tuần N − MenuCycleWeeks); 08:00 bot bếp / kế hoạch "đã có bản nháp – N ô cần xem".
+    // UI-6.11 (D-89 a): thứ Hai 06:00 tự lập nháp thực đơn chung tuần sau – MENU-SET-2 (D-207 c, thay D-89 b): khung 28 ô + Gợi ý cả tuần theo Danh sách menu;
+    // 08:00 bot bếp / kế hoạch "đã có bản nháp – N ô cần xem" (nội dung tin giữ nguyên – D-207 l).
 
     public sealed class MenuAutoDraftJob(IMenuService menus) : IScheduledJob
     {
         public string Code => "MenuAutoDraft";
         public string Name => "Tự lập nháp thực đơn tuần sau";
-        public string Description => "06:00 thứ Hai – tạo thực đơn chung tuần sau (Nháp) bằng cách nhân bản tuần cùng vị trí trong chu kỳ 4 tuần; đã có thì bỏ qua.";
+        public string Description => "06:00 thứ Hai – tạo thực đơn chung tuần sau (Nháp) và tự gợi ý cả tuần (28 ô) từ Danh sách menu; đã có thì bỏ qua.";
         public string DefaultAt => "06:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)

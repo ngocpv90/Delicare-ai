@@ -88,7 +88,7 @@ Có ba luồng: đọc, ghi 2 pha và sự kiện. Cả ba đều đi qua `ToolG
 
 ### 5.1 Đọc – trả lời ngay
 
-1. Người dùng hỏi qua bot Trợ lý hoặc ô chat trên web, ví dụ "Ngày mai thiếu nguyên liệu gì?". Vivi giao câu hỏi cho PROC.
+1. Người dùng hỏi qua ô chat trên web (Trung tâm Agent / khung trợ lý nổi), ví dụ "Ngày mai thiếu nguyên liệu gì?". Vivi giao câu hỏi cho PROC.
 2. PROC gọi công cụ `du_bao_thieu_hut` bằng khóa của mình.
 3. `ToolGateway` kiểm tra theo thứ tự:
 - khóa hợp lệ và ánh xạ được sang `User AGENT_PROC`;
@@ -108,7 +108,7 @@ Có ba luồng: đọc, ghi 2 pha và sự kiện. Cả ba đều đi qua `ToolG
 - `PayloadJson` = lệnh, bản xem trước và agent đề xuất;
 - `DueAt` = 15 phút sau.
 
-3. Người có quyền nhận nút xác nhận trên bot Điều hành hoặc trên màn duyệt tổng. Đây là loại duyệt mới, quyền xác nhận cấp qua mục menu cấp 2 như mọi loại duyệt khác.
+3. Người có quyền xác nhận trên web: Trung tâm Agent / khung trợ lý nổi hoặc màn duyệt tổng (D-208: bỏ nút xác nhận trên bot Điều hành Telegram). Đây là loại duyệt mới, quyền xác nhận cấp qua mục menu cấp 2 như mọi loại duyệt khác.
 4. Người dùng bấm duyệt thì `AgentWriteApprovalHandler.ApproveAsync` tra `AgentCommandRegistry` và gọi method Service thật. Người thao tác ghi nhận là **người duyệt**, kèm `AgentCode`. Gọi lại nhiều lần vẫn chỉ ghi một lần (`IdempotencyKey`).
 5. Nếu PO vượt ngưỡng 50 triệu, method Service tự tạo thêm bước duyệt Giám đốc như hiện nay. Agent không đi vòng qua được quy tắc nào.
 
@@ -124,16 +124,16 @@ Có ba luồng: đọc, ghi 2 pha và sự kiện. Cả ba đều đi qua `ToolG
 
 3. Hermes dùng cronjob có sẵn, 5 phút gọi `lay_su_kien(since)` một lần. Vivi phân mỗi sự kiện cho đúng agent.
 4. Sự cố gấp (nhiệt độ ATTP, xe trễ lớn) thì lõi đẩy thẳng sang API server nội bộ của Hermes, không chờ lần quét tiếp theo.
-5. Agent gửi tin qua `OutboundMessage`, để bot Vận hành / Điều hành chuyển tới đúng người. Tin chỉ gửi một lần nhờ `IdempotencyKey`.
+5. Agent gửi tin qua `OutboundMessage` kênh WEB (chuông thông báo; đẩy điện thoại khi bạn FE nối Firebase – `NOTIFY_WEB_CHANNEL.md`; D-208 bỏ bot Vận hành / Điều hành). Tin chỉ gửi một lần nhờ `IdempotencyKey`.
 
 
 ### 5.4 Hai đường trả lời: không AI và có AI (D-143, anh chốt 2026-11-28)
 
 | Đường | Khi nào | Cơ chế | Chi phí |
 |---|---|---|---|
-| **Hỏi nhanh** | Câu dựng sẵn (`app-delicare-agents/<MÃ>/quick.yaml` – 72 câu / 13 agent), nút trên web, bot Vận hành / Điều hành | API `Agent/RunQuick` → công cụ trong `AgentToolRegistry` bằng quyền người hỏi → mẫu trình bày (`QUICK_FORMAT.md`) | **0 token**, trả ngay |
+| **Hỏi nhanh** | Câu dựng sẵn (`app-delicare-agents/<MÃ>/quick.yaml` – 72 câu / 13 agent), nút trên web | API `Agent/RunQuick` → công cụ trong `AgentToolRegistry` bằng quyền người hỏi → mẫu trình bày (`QUICK_FORMAT.md`) | **0 token**, trả ngay |
 | **Bản tin / cảnh báo theo giờ** | `ban-tin.yaml`, sự kiện mỗi 5′ | `AppDelicare.Job` ghép câu nhanh theo mẫu → `OutboundMessage` | **0 token** (nhận xét AI tắt mặc định) |
-| **Chat AI** | Câu gõ tự do, "Phân tích thêm", bot Trợ lý | Hermes + mô hình AI → MCP → ToolGateway (quyền agent ∩ người hỏi) | Tính token |
+| **Chat AI** | Câu gõ tự do, "Phân tích thêm" trên web | Hermes + mô hình AI → MCP → ToolGateway (quyền agent ∩ người hỏi) | Tính token |
 | **Việc AI theo lịch** | Chỉ việc cần suy luận (`schedules.json` `mode: ai`) | Hermes cron | Tính token |
 
 ## 6. Tính năng phát sinh thêm
@@ -145,7 +145,7 @@ Có 23 tính năng mới chia 5 nhóm. Người dùng sẽ thấy 4 màn mới:
 - loại "Lệnh của agent" trong màn duyệt tổng;
 - ô chat Vivi.
 
-Bên cạnh đó có thêm bot Trợ lý trên Telegram, sau này thêm Zalo cho khách. Cột "Đợt" khớp với lộ trình ở mục 9.
+Kênh ngoài web chỉ còn Zalo cho khách (D-208 bỏ bot Trợ lý Telegram). Cột "Đợt" khớp với lộ trình ở mục 9.
 
 | # | Nhóm | Tính năng | Chỗ làm | Đợt |
 |---|---|---|---|---|
@@ -157,7 +157,7 @@ Bên cạnh đó có thêm bot Trợ lý trên Telegram, sau này thêm Zalo cho
 | 6 | Cổng công cụ | Nhật ký mọi lệnh, giới hạn tần suất, công tắc tắt từng agent hoặc tắt hết, chế độ chỉ đọc toàn cục | ToolGateway | 1 |
 | 7 | Cổng công cụ | Nguồn sự kiện cho agent (`lay_su_kien`) | Services | 1 |
 | 8 | Agent & Hermes | 13 cấu hình agent (SOUL, kỹ năng, bộ câu nghiệm thu) | `app-delicare-agents/` | 1–4 |
-| 9 | Agent & Hermes | Bot Trợ lý trên Telegram, chỉ cho tài khoản đã liên kết `UserExternalIdentity` | Hermes | 1 |
+| 9 | Agent & Hermes | ~~Bot Trợ lý trên Telegram~~ – **bỏ theo D-208 (BOT-OFF-5)**, dùng ô chat trên web | Hermes | 1 |
 | 10 | Agent & Hermes | Bản tin tự động: 07:00 (Ban GĐ), 17:00 (cuối ngày), sau khóa đơn và sau MRP | Hermes cron + VIVI | 1 |
 | 11 | Agent & Hermes | Hỏi đáp tự nhiên trên toàn bộ số liệu, theo đúng quyền người hỏi | Hermes + ToolGateway | 1 |
 | 12 | Agent & Hermes | Cảnh báo chủ động kèm nhận xét và phương án (ATTP, xe trễ, thiếu nguyên liệu, duyệt quá hạn) | Hermes + `OutboundMessage` | 2 |
@@ -165,7 +165,7 @@ Bên cạnh đó có thêm bot Trợ lý trên Telegram, sau này thêm Zalo cho
 | 14 | Trung tâm agent (web) | Dòng hoạt động: agent nào gọi gì, lúc nào, kết quả ra sao | `AgentController.GetActivity` | 1 |
 | 15 | Trung tâm agent (web) | Hàng chờ xác nhận lệnh agent trong màn duyệt tổng | Duyệt tổng hiện có + loại mới | 2 |
 | 16 | Trung tâm agent (web) | Chi phí AI theo agent, ngày, tháng; cảnh báo khi dùng tới 80% ngân sách | `AgentController.GetCost` | 2 |
-| 17 | Trung tâm agent (web) | Ô chat với Vivi trên web, dùng chung lịch sử với bot Trợ lý | `AgentController.Chat` → API server của Hermes | 2 |
+| 17 | Trung tâm agent (web) | Ô chat với Vivi trên web (D-208: không còn bot Trợ lý Telegram) | `AgentController.Chat` → API server của Hermes | 2 |
 | 18 | Kho tri thức | Cây thư mục, đọc ghi chú (markdown, `[[liên kết]]`), tìm toàn văn | `KnowledgeController` + `knowledge.js` | 1 |
 | 19 | Kho tri thức | Soạn và sửa ghi chú, SOP có duyệt, lịch sử sửa | `KnowledgeService` + `AuditChange` | 2 |
 | 20 | Kho tri thức | Tự xuất từ lõi: bản tin, KPI, sự cố, thực đơn tuần, hồ sơ khách tóm tắt | `KnowledgeService.Export` + job | 1 |
@@ -465,7 +465,7 @@ Giữ nguyên `docker-compose.yml` hiện tại, chỉ thêm container `toolgate
 | `api` | Thêm `AgentController`, `KnowledgeController` | SQL Server, volume `knowledge` |
 | `job` | Thêm job xuất kho tri thức, job hết hạn đề xuất | SQL Server, volume `knowledge` |
 | `toolgateway` (mới) | MCP `/mcp`, REST `/tools/*`; chỉ mở trong mạng nội bộ | Services, volume `knowledge` |
-| `hermes` | Cấu hình từ `app-delicare-agents/`; MCP trỏ vào `toolgateway`; tắt terminal, file, code, browser, web | `toolgateway`, Telegram |
+| `hermes` | Cấu hình từ `app-delicare-agents/`; MCP trỏ vào `toolgateway`; tắt terminal, file, code, browser, web | `toolgateway` (D-208: không còn Telegram) |
 | `messaging` | Không đổi | `api` |
 
 **Bố trí Hermes:**
@@ -486,7 +486,7 @@ Giữ nguyên `docker-compose.yml` hiện tại, chỉ thêm container `toolgate
 - Mô hình: Sonnet cho Vivi và các phân tích, Haiku cho việc theo lịch. Đặt giới hạn chi tiêu cứng ở nhà cung cấp; `AgentService` cảnh báo khi dùng tới 80%.
 
 
-**Bổ sung D-142 (2026-11-28):** người được hỏi bot Trợ lý = quyền Xem mục `ai-bot-tro-ly` trên ma trận quyền cũ (bỏ `Agent:AskingGroups`); tab "Bot Trợ lý" trong Trung tâm Agent; một liên kết Telegram dùng chung 3 bot; compose staging / production có `toolgateway` (không mở ra ngoài), volume `knowledge`, 3 container Hermes (profile `hermes`) – ROADMAP AI-23, AI-24.
+**Bổ sung D-142 (2026-11-28) – phần bot Trợ lý / liên kết Telegram đã bỏ theo D-208 (21/12/2026), quyền dùng Trợ lý trên web giữ nguyên:** người được hỏi bot Trợ lý = quyền Xem mục `ai-bot-tro-ly` trên ma trận quyền cũ (bỏ `Agent:AskingGroups`); tab "Bot Trợ lý" trong Trung tâm Agent; một liên kết Telegram dùng chung 3 bot; compose staging / production có `toolgateway` (không mở ra ngoài), volume `knowledge`, 3 container Hermes (profile `hermes`) – ROADMAP AI-23, AI-24.
 
 ## 9. Lộ trình và việc cần anh chốt
 
@@ -495,7 +495,7 @@ Làm 4 đợt, nối tiếp R1 khi lõi đã chạy trên server. Phải qua đ�
 1. **Đợt 1 – Chỉ đọc**
 - T30 `ToolGateway` và công cụ đọc; T31 danh tính agent; T43 cấu hình VIVI, WH, KITCHEN, QA, KNOW.
 - T50 kho tri thức: màn đọc và tìm, xuất tự động.
-- Trung tâm agent: danh sách và nhật ký. Bot Trợ lý. Bản tin 07:00 / 17:00.
+- Trung tâm agent: danh sách và nhật ký. ~~Bot Trợ lý~~ (bỏ – D-208). Bản tin 07:00 / 17:00.
 - Cửa qua: bộ câu nghiệm thu của 5 agent đúng số; 2 tuần bản tin không sai số; chi phí trong ngân sách.
 
 2. **Đợt 2 – Ghi 2 pha**
@@ -519,7 +519,7 @@ Làm 4 đợt, nối tiếp R1 khi lõi đã chạy trên server. Phải qua đ�
 - **Kho tri thức theo phương án B** (file markdown trên volume, màn trong app) hay A hoặc C (mục 7).
 - **Thêm agent KNOW**, nâng tổng số lên 13, và gộp thực đơn vào PLAN.
 - **Ngân sách AI theo tháng** và mô hình mặc định. Em đề xuất Sonnet cho Vivi, Haiku cho việc theo lịch.
-- **Người xác nhận** từng loại đề xuất, và ai được dùng bot Trợ lý ở Đợt 1. Em đề xuất chỉ Ban GĐ và các trưởng bộ phận.
+- **Người xác nhận** từng loại đề xuất, và ai được dùng Trợ lý (trên web – D-208) ở Đợt 1. Em đề xuất chỉ Ban GĐ và các trưởng bộ phận.
 - **Thời điểm bắt đầu R2:** sau khi lõi lên server thật và chạy thử một khách, hay làm song song ngay từ bây giờ.
 
 ## 10. Màn hình theo mockup (`docs/frontend-handoff/assets/ai-agent/`)
@@ -536,8 +536,8 @@ Các file `*.dc.html` là mockup dạng canvas: đọc phần markup (style inli
 | `Flow.dc.html` | Luồng liên phòng: chuỗi sự kiện → agent → đề xuất → duyệt theo `CorrelationId` (chốt đơn → MRP → mua hàng → kho…) | `ai-flow` | AI-11 |
 | `Knowledge.dc.html` | Kho tri thức: cây thư mục 10–99, đọc ghi chú markdown, `[[liên kết]]`, liên kết ngược, tìm không dấu, soạn / duyệt SOP | `knowledge` (+ mục quyền theo thư mục) | AI-5, AI-12 |
 | `Approval.dc.html` | Loại duyệt "Lệnh của agent" trong màn Phê duyệt tổng: bản xem trước lệnh, agent đề xuất, lý do + SOP dẫn chiếu, hết hạn 15′ | `wf-inbox?type=ai-agent-cmd` (theo mẫu HR-ACC-1.6) | AI-9 |
-| `Assistant.dc.html` | Bot Trợ lý (Telegram, Hermes) 390px: hỏi đáp, bản tin, nút xác nhận đề xuất | – (Hermes) | AI-7, AI-8 |
-| `BotOps.dc.html` | Bot Vận hành 390px nhận tin chủ động của agent qua `OutboundMessage` | – (`messaging`) | AI-11 |
+| `Assistant.dc.html` | Bot Trợ lý (Telegram, Hermes) 390px – **mockup lịch sử, bỏ theo D-208** | – (Hermes) | AI-7, AI-8 |
+| `BotOps.dc.html` | Bot Vận hành 390px – **mockup lịch sử, bỏ theo D-208** (tin chủ động của agent nay ghi kênh WEB) | – | AI-11 |
 | `Zalo.dc.html` | Zalo OA cho khách (CSKH) | – | AI-19 |
 | `Icons.dc.html` | Bộ icon 13 agent (màu chữ / nền, path SVG 24×24) → xuất thành `src/assets/delicare/img/agents/<MÃ>.svg`, dùng chung web + bot | – | AI-6 |
 | `Help.dc.html` | Nút "?" tại màn (ví dụ Nhận hàng): ngăn hướng dẫn 3 tab, "Chỉ cho tôi", phản hồi | mọi màn (page-header) | AI-22.3 |

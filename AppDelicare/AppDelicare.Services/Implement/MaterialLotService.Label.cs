@@ -102,11 +102,15 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<LotCodeModel>.Fail($"Không tìm thấy lô \"{LotCodeRules.Parse(code) ?? code?.Trim()}\"");
                 }
+                var ing = await db.Ingredient.AsNoTracking().Where(i => i.Id == lot.IngredientId)
+                    .Select(i => new { i.Code, i.Name, UnitId = i.BaseUnitId ?? i.BaseUomId }).FirstOrDefaultAsync();
+                string? unitName = ing?.UnitId == null ? null
+                    : await db.UnitMeasure.AsNoTracking().Where(u => u.Id == ing.UnitId).Select(u => u.Name).FirstOrDefaultAsync();
                 var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue);
                 return Result<LotCodeModel>.Success(new LotCodeModel
                 {
                     Id = lot.Id, LotNumber = LotCodeRules.LotNumberOf(lot), IngredientId = lot.IngredientId,
-                    IngredientName = await db.Ingredient.AsNoTracking().Where(i => i.Id == lot.IngredientId).Select(i => i.Name).FirstOrDefaultAsync(),
+                    IngredientCode = ing?.Code, IngredientName = ing?.Name, UnitName = unitName,
                     ExpiryDate = lot.ExpiryDate, Status = lot.Status, BlockReason = InventoryLotRules.BlockReason(lot, _clock.Today),
                     ListBalance = [.. rows.Where(r => r.OnHandQuantity != 0).Select(r => new LotCodeBalanceModel
                     {

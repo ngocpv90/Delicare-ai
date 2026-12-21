@@ -252,7 +252,14 @@ namespace AppDelicare.Services.Implement
                 (model.SubmittedAt, model.SubmitNote) = LastSubmit(menu.Note);
                 model.SourceNote = StripMarks(menu.Note);
             }
-            model.CanSubmit = menu != null && model.Editable && model.EmptyCells == 0 && model.MissingRecipe == 0 && (model.FcOver == 0 || !_rules.MenuFcBlocksSubmit); // MENU-FC: FC vượt chỉ cảnh báo khi tắt cờ
+            // MENU-SET-2 (D-207 c, d): 28 ô theo menu + bước tuần (gửi duyệt khóa sửa); bỏ dùng MenuFcBlocksSubmit (FC theo trần của menu).
+            await FillWeekSetsAsync(model, menu, lines, monday, prices);
+            if (model.WeekState == StateSubmitted)
+            {
+                model.Editable = false;
+            }
+            model.CanSubmit = menu != null && model.Editable && model.WeekState is StateDraft or StateReturned && model.EmptyCells == 0 && model.MissingRecipe == 0;
+            model.CanApprove = model.WeekState == StateSubmitted && model.EmptyCells == 0 && model.MissingRecipe == 0;
             return model;
         }
 
@@ -298,28 +305,17 @@ namespace AppDelicare.Services.Implement
             return sb.ToString();
         }
 
-        /// <summary>Lần gửi duyệt gần nhất trong Menu.Note: dòng "[Gửi duyệt dd/MM/yyyy HH:mm] ghi chú".</summary>
+        /// <summary>Lần gửi duyệt gần nhất trong Menu.Note: dòng "[Gửi duyệt dd/MM/yyyy HH:mm( · người)] ghi chú".</summary>
         internal static (DateTime? At, string? Note) LastSubmit(string? note)
         {
-            var line = (note ?? string.Empty).Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith(SubmitMark, StringComparison.Ordinal));
-            if (line == null)
-            {
-                return (null, null);
-            }
-            int close = line.IndexOf(']');
-            if (close < 0)
-            {
-                return (null, null);
-            }
-            DateTime? at = DateTime.TryParseExact(line[SubmitMark.Length..close], "dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t) ? t : null;
-            string rest = line[(close + 1)..].Trim();
-            return (at, rest.Length > 0 ? rest : null);
+            var m = ParseMarks(note).LastOrDefault(x => x.Mark == SubmitMark);
+            return (m?.At, m?.Text);
         }
 
-        /// <summary>Ghi chú thực đơn bỏ các dòng gửi duyệt / duyệt (đã hiện riêng).</summary>
+        /// <summary>Ghi chú thực đơn bỏ các dòng dấu gửi duyệt / rút lại / trả lại / gợi ý / duyệt (đã hiện riêng ở Lịch sử).</summary>
         internal static string? StripMarks(string? note)
         {
-            var keep = (note ?? string.Empty).Split('\n').Where(l => !l.TrimStart().StartsWith(SubmitMark, StringComparison.Ordinal) && !l.TrimStart().StartsWith(ApproveMark, StringComparison.Ordinal));
+            var keep = (note ?? string.Empty).Split('\n').Where(l => !AllMarks.Any(m => l.TrimStart().StartsWith(m, StringComparison.Ordinal)));
             string s = string.Join("\n", keep).Trim();
             return s.Length > 0 ? s : null;
         }
@@ -351,6 +347,7 @@ namespace AppDelicare.Services.Implement
             var menu = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId && !m.IsDeleted);
             return menu == null ? (null, ConstantHelper.Message.RecordNotFoundMessage)
                 : menu.Status != MenuStatus.Draft ? (null, ConstantHelper.Message.MenuWeekNotDraft)
+                : edit && WeekStateOf(menu) == StateSubmitted ? (null, ConstantHelper.Message.MenuWeekSubmittedLocked)
                 : edit && WeekLockError(menu) is { } locked ? (null, locked)
                 : (menu, null);
         }
@@ -421,70 +418,6 @@ namespace AppDelicare.Services.Implement
             {
                 Id = Guid.NewGuid(), MenuId = menuId, DishId = dishId.Value, MealType = mealType, SequenceNo = option, DayOfWeek = day, SortOrder = sort, PortionQty = 1, IsRequired = true,
             });
-        }
-
-        /// <summary>Điền cả hàng: 7 ngày cùng món cho (buổi, lựa chọn, nhóm).</summary>
-        public async Task<IResult<MenuWeekModel>> FillRow(MenuFillRowRequest request)
-        {
-            try
-            {
-                var (menu, error) = await EditableMenuAsync(request.MenuId);
-                if (error != null)
-                {
-                    return Result<MenuWeekModel>.Fail(error);
-                }
-                string mealType = (request.MealType ?? string.Empty).Trim().ToUpperInvariant();
-                for (int day = 1; day <= 7; day++)
-                {
-                    await ApplyCellAsync(menu!.Id, mealType, Math.Max(1, request.OptionNo), request.CategoryId, day, request.DishId, Math.Max(0, request.Slot));
-                    await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                }
-                return Result<MenuWeekModel>.Success(await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today)), ConstantHelper.Message.SaveSuccess);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " FillRow: ", ex.ToString()));
-                throw;
-            }
-        }
-
-        /// <summary>Chép cả cột ngày (mọi buổi) sang ngày khác – ngày đích bị thay toàn bộ.</summary>
-        public async Task<IResult<MenuWeekModel>> CopyDay(MenuCopyDayRequest request)
-        {
-            try
-            {
-                var (menu, error) = await EditableMenuAsync(request.MenuId);
-                if (error != null)
-                {
-                    return Result<MenuWeekModel>.Fail(error);
-                }
-                if (request.FromDay is < 1 or > 7 || request.ToDay is < 1 or > 7 || request.FromDay == request.ToDay)
-                {
-                    return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuCellInvalid);
-                }
-                var db = _unitOfWork.DbContext;
-                var all = await db.MenuLine.Where(l => l.MenuId == menu!.Id && !l.IsDeleted && (l.DayOfWeek == request.FromDay || l.DayOfWeek == request.ToDay)).ToListAsync();
-                foreach (var l in all.Where(l => l.DayOfWeek == request.ToDay))
-                {
-                    l.IsDeleted = true;
-                    _unitOfWork.MenuLineRepository.Update(l);
-                }
-                foreach (var l in all.Where(l => l.DayOfWeek == request.FromDay))
-                {
-                    _unitOfWork.MenuLineRepository.Add(new MenuLine
-                    {
-                        Id = Guid.NewGuid(), MenuId = l.MenuId, DishId = l.DishId, MealType = l.MealType, SequenceNo = l.SequenceNo, PortionQty = l.PortionQty, IsRequired = l.IsRequired,
-                        DayOfWeek = request.ToDay, SortOrder = l.SortOrder, StandardQuantity = l.StandardQuantity, Note = l.Note,
-                    });
-                }
-                await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                return Result<MenuWeekModel>.Success(await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today)), ConstantHelper.Message.SaveSuccess);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " CopyDay: ", ex.ToString()));
-                throw;
-            }
         }
 
         /// <summary>
@@ -580,18 +513,20 @@ namespace AppDelicare.Services.Implement
                 }
                 DateTime monday = OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today);
                 var w = await BuildWeekAsync(monday);
+                if (w.WeekState == StateSubmitted)
+                {
+                    return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuWeekAlreadySubmitted, w);
+                }
                 if (!w.CanSubmit)
                 {
-                    string fcPart = _rules.MenuFcBlocksSubmit && w.FcOver > 0 ? string.Format(ConstantHelper.Message.MenuWeekBlockedFc, w.FcOver) : string.Empty;
-                    return Result<MenuWeekModel>.Fail(string.Format(ConstantHelper.Message.MenuWeekBlocked, w.EmptyCells, w.MissingRecipe, fcPart), w);
+                    return Result<MenuWeekModel>.Fail(string.Format(ConstantHelper.Message.MenuWeekBlocked, w.EmptyCells, w.MissingRecipe, string.Empty), w);
                 }
                 // MENU-FC-1 (D-196): ghi lần gửi + ghi chú người gửi vào Menu.Note (cột sẵn có, AuditChange tự ghi) – COO thấy ở màn duyệt / Việc của tôi.
                 string? note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
                 using (var tran = await _unitOfWork.OpenTransaction())
                 {
                     var entity = _unitOfWork.MenuRepository.GetSingle(m => m.Id == menu.Id && !m.IsDeleted);
-                    string line = $"{SubmitMark}{_clock.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}] {note}".TrimEnd();
-                    entity!.Note = string.IsNullOrWhiteSpace(entity.Note) ? line : $"{entity.Note}\n{line}";
+                    entity!.Note = AppendNote(entity.Note, await MarkLineAsync(SubmitMark, note));
                     _unitOfWork.MenuRepository.Update(entity);
                     await _unitOfWork.MenuRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
@@ -617,8 +552,8 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Tự lập nháp tuần (job thứ Hai 06:00 / nút tay): đã có thực đơn chung cho tuần → bỏ qua; nguồn = tuần N − <c>MenuCycleWeeks</c> (4), thiếu → tuần gần nhất có món;
-        /// <paramref name="sourceId"/> (nút tay "nhân bản tuần chọn") ưu tiên; <paramref name="blank"/> = khung trống mẫu chuẩn.
+        /// Tự lập nháp tuần (job thứ Hai 06:00 / nút tay): đã có thực đơn chung cho tuần → bỏ qua. MENU-SET-2 (D-207 c): mặc định tạo khung rồi Gợi ý cả tuần theo Danh sách menu;
+        /// <paramref name="sourceId"/> = nhân bản tuần chọn; <paramref name="blank"/> = khung trống (không gợi ý).
         /// </summary>
         public async Task<IResult<MenuAutoDraftResultModel>> AutoDraft(DateTime? weekStart, Guid? sourceId = null, bool blank = false)
         {
@@ -636,15 +571,13 @@ namespace AppDelicare.Services.Implement
                 }
                 var db = _unitOfWork.DbContext;
                 Menu? source = null;
-                if (!blank)
+                // MENU-SET-2: chỉ nhân bản khi người dùng chọn tuần nguồn; mặc định tạo khung rồi gợi ý cả tuần theo menu (bỏ nhân bản chu kỳ 4 tuần – D-89 b).
+                if (!blank && sourceId is { } sid)
                 {
-                    source = sourceId is { } sid ? await db.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == sid && !m.IsDeleted)
-                        : await WeekMenuAsync(monday.AddDays(-7 * Math.Max(1, _rules.MenuCycleWeeks)));
-                    if (source == null || !await db.MenuLine.AnyAsync(l => l.MenuId == source.Id && !l.IsDeleted))
+                    source = await db.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == sid && !m.IsDeleted);
+                    if (source == null)
                     {
-                        var withLines = await db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom < monday && db.MenuLine.Any(l => l.MenuId == m.Id && !l.IsDeleted))
-                            .OrderByDescending(m => m.EffectiveFrom).FirstOrDefaultAsync();
-                        source = sourceId == null ? withLines : source;
+                        return Result<MenuAutoDraftResultModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
                     }
                 }
                 Menu created;
@@ -668,7 +601,7 @@ namespace AppDelicare.Services.Implement
                         created = new Menu
                         {
                             Id = Guid.NewGuid(), Code = code, Name = $"Thực đơn chung tuần {monday:dd/MM/yyyy}", VersionNo = 1, EffectiveFrom = monday, EffectiveTo = monday.AddDays(6),
-                            Status = MenuStatus.Draft, MenuType = MenuScope.Common, Note = "Khung trống mẫu chuẩn",
+                            Status = MenuStatus.Draft, MenuType = MenuScope.Common, Note = blank ? "Khung trống" : null,
                         };
                         _unitOfWork.MenuRepository.Add(created);
                         await _unitOfWork.MenuRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
@@ -684,6 +617,12 @@ namespace AppDelicare.Services.Implement
                 result.MenuId = created.Id;
                 result.MenuCode = created.Code;
                 result.Message = source != null ? string.Format(ConstantHelper.Message.MenuWeekDrafted, created.Code, source.Code) : string.Format(ConstantHelper.Message.MenuWeekBlankCreated, created.Code);
+                if (source == null && !blank)
+                {
+                    // MENU-SET-2 (D-207 c – thay D-89 b): tự lập = khung trống + Gợi ý cả tuần theo Danh sách menu.
+                    var (filled, forced) = await ApplySuggestionAsync(created);
+                    result.Message = string.Format(ConstantHelper.Message.MenuWeekAutoSuggested, created.Code, filled, forced);
+                }
                 return Result<MenuAutoDraftResultModel>.Success(result, result.Message);
             }
             catch (Exception ex)

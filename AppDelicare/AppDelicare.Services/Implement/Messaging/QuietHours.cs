@@ -11,8 +11,11 @@ namespace AppDelicare.Services.Implement.Messaging
     {
         public static QuietPlan None => new([], []);
 
-        public DateTime? For(Guid identityId) => NotBefore.GetValueOrDefault(identityId);
+        public DateTime? For(Guid key) => NotBefore.GetValueOrDefault(key);
     }
+
+    /// <summary>BOT-OFF-2 (D-208 d): người nhận để xét giờ yên lặng – khóa riêng của dòng tin (người dùng / nhân viên trên kênh WEB, định danh trên kênh bot).</summary>
+    public sealed record QuietPerson(Guid Key, Guid? UserId, Guid? EmployeeId);
 
     /// <summary>
     /// BOT-2.3 (BOT_TELEGRAM §5.3 – PROPOSED, cấu hình <c>Messaging:QuietHours</c>): giờ yên lặng theo phân ca.
@@ -23,13 +26,14 @@ namespace AppDelicare.Services.Implement.Messaging
     /// tất cả (không để mất tin khẩn – leo thang BOT-2.2 dựa vào tin đã gửi).</item>
     /// <item>Tin leo thang (<c>NotificationRequest.Escalation</c>) → gửi ngay, không xét ca.</item>
     /// </list>
-    /// Người ↔ nhân viên: EmployeeId của định danh bot, không có thì theo tài khoản (<see cref="HrRules.ResolveEmployeeAsync"/>). Ca = ShiftAssignment (PlannedStart / PlannedEnd), bỏ ca Vắng.
+    /// Người ↔ nhân viên: EmployeeId người nhận, không có thì theo tài khoản (<see cref="HrRules.ResolveEmployeeAsync"/>). Ca = ShiftAssignment (PlannedStart / PlannedEnd), bỏ ca Vắng.
     /// </summary>
     public static class QuietHours
     {
         private static readonly string[] Counted = [ShiftAssignmentStatus.Planned, ShiftAssignmentStatus.Confirmed, ShiftAssignmentStatus.CheckedIn, ShiftAssignmentStatus.Completed];
 
-        public static async Task<QuietPlan> PlanAsync(DatabaseContext db, IReadOnlyList<ResolvedRecipient> recipients, string level, DateTime now,
+        /// <summary>BOT-OFF-2: giờ yên lặng theo người dùng / nhân viên (không cần định danh bot).</summary>
+        public static async Task<QuietPlan> PlanAsync(DatabaseContext db, IReadOnlyList<QuietPerson> recipients, string level, DateTime now,
             QuietHoursOptions options, bool escalation, CancellationToken ct = default)
         {
             if (!options.Enabled || escalation || recipients.Count == 0)
@@ -50,7 +54,7 @@ namespace AppDelicare.Services.Implement.Messaging
                         byUser[uid] = employee;
                     }
                 }
-                employeeOf[r.IdentityId] = employee;
+                employeeOf[r.Key] = employee;
             }
             var employees = employeeOf.Values.Where(e => e != null).Select(e => e!.Value).Distinct().ToList();
             int lead = Math.Max(0, options.LeadMinutes);
@@ -66,7 +70,7 @@ namespace AppDelicare.Services.Implement.Messaging
             bool urgent = level == MessagingCode.Level.Urgent;
             foreach (var r in recipients)
             {
-                var mine = employeeOf[r.IdentityId] is { } e && shiftsOf.TryGetValue(e, out var list) ? list : null;
+                var mine = employeeOf[r.Key] is { } e && shiftsOf.TryGetValue(e, out var list) ? list : null;
                 DateTime? next = mine?.Where(s => s.Start.AddMinutes(-lead) > now).Select(s => (DateTime?)s.Start.AddMinutes(-lead)).Min();
                 bool onDuty = mine?.Any(s => s.Start.AddMinutes(-lead) <= now && now <= s.End) == true;
                 if (onDuty)
@@ -78,18 +82,18 @@ namespace AppDelicare.Services.Implement.Messaging
                     // Có phân ca nhưng đang ngoài ca.
                     if (urgent)
                     {
-                        plan.Skip.Add(r.IdentityId);
+                        plan.Skip.Add(r.Key);
                     }
                     else
                     {
-                        plan.NotBefore[r.IdentityId] = next;
+                        plan.NotBefore[r.Key] = next;
                     }
                     continue;
                 }
                 // Không có phân ca (hoặc hết ca trong khoảng tìm) → khung giờ hành chính.
                 if (!urgent && DayWindow(now, options) is { } wake)
                 {
-                    plan.NotBefore[r.IdentityId] = wake;
+                    plan.NotBefore[r.Key] = wake;
                 }
             }
             if (urgent && plan.Skip.Count == recipients.Count)

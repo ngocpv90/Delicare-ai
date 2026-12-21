@@ -138,6 +138,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -338,6 +339,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -538,6 +540,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -562,11 +565,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/scm-transfer', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-stockcount', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/scm-disposal', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/scm-disposal', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/scm-label', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-reservation', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
@@ -739,6 +742,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/menu-menu', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-PLAN', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/menu-assignment', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-PLAN', N'#/menu-change-request', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-PLAN', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -939,6 +943,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -1061,13 +1066,13 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/adm-access-log', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/int-log', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/kpi-refresh', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/adm-merge-conflict', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/adm-merge-conflict', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/int-outbound', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-SCM', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
@@ -1140,6 +1145,7 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -1340,6 +1346,7 @@ INSERT INTO @R VALUES
     (N'OPS-KSTORE', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -1540,6 +1547,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -1559,7 +1567,8 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-inv-balance', 1, 1, 1, 1, 1, 1, 1),
     (N'OPS-SCM-HEAD', N'#/scm-docs', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-wh-status', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM-HEAD', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
+    (N'OPS-SCM-HEAD', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0);
+INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-transfer', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
@@ -1567,8 +1576,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-disposal', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
-    (N'OPS-SCM-HEAD', N'#/scm-inv-txn', 1, 1, 1, 0, 1, 1, 0);
-INSERT INTO @R VALUES
+    (N'OPS-SCM-HEAD', N'#/scm-inv-txn', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-reservation', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-inv-policy', 1, 1, 1, 1, 0, 0, 1),
@@ -1741,6 +1749,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-recipe', 1, 1, 1, 0, 0, 0, 0),
@@ -1941,6 +1950,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -2058,7 +2068,8 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/adm-objectmenu', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/adm-document', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT-HEAD', N'#/adm-job', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/adm-job', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/adm-audit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/adm-access-log', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/int-log', 0, 0, 0, 0, 0, 0, 0),
@@ -2068,8 +2079,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT-HEAD', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-KIT-HEAD', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
@@ -2142,6 +2152,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -2342,6 +2353,7 @@ INSERT INTO @R VALUES
     (N'OPS-DRV', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-DRV', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -2542,6 +2554,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -2556,7 +2569,8 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/scm-requirement', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-pr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/scm-kstore', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/scm-kstore', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-POS', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-inv-balance', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-docs', 0, 0, 0, 0, 0, 0, 0),
@@ -2569,8 +2583,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-label', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-lot', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/scm-inv-txn', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-POS', N'#/scm-inv-txn', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-reservation', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -2743,6 +2756,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -2943,6 +2957,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/menu-menu', 1, 1, 1, 1, 0, 0, 1),
+    (N'SAL-SALES', N'#/menu-set', 1, 1, 1, 0, 0, 1, 0),
     (N'SAL-SALES', N'#/menu-assignment', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-SALES', N'#/menu-change-request', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-SALES', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -3055,7 +3070,8 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/knowledge?folder=70-hs', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/adm-user', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/adm-usergroup', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/adm-usergroup', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/adm-permission', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/adm-objectmenu', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/sys-import', 0, 0, 0, 0, 0, 0, 0),
@@ -3070,8 +3086,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-SALES', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
@@ -3144,6 +3159,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -3344,6 +3360,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-menu', 1, 1, 1, 1, 0, 0, 1),
+    (N'SAL-HEAD', N'#/menu-set', 1, 1, 1, 0, 0, 1, 0),
     (N'SAL-HEAD', N'#/menu-assignment', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/menu-change-request', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -3544,6 +3561,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -3553,7 +3571,8 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/scm-po', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-supplier', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-CS', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-requirement', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-pr', 0, 0, 0, 0, 0, 0, 0),
@@ -3571,8 +3590,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-label', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-lot', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/scm-inv-txn', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-CS', N'#/scm-inv-txn', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-reservation', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -3745,6 +3763,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -3945,6 +3964,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC-HEAD', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -4052,7 +4072,8 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/knowledge?folder=05', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/knowledge?folder=15', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/knowledge?folder=20-hd', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC-HEAD', N'#/knowledge?folder=40-hd', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC-HEAD', N'#/knowledge?folder=40-hd', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/knowledge?folder=60-ct', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/knowledge?folder=70-hs', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
@@ -4072,8 +4093,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC-HEAD', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-ACC-HEAD', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
@@ -4146,6 +4166,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -4346,6 +4367,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR-HEAD', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -4546,11 +4568,13 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/menu-dish-cat', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/menu-dish-cat', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-IT', N'#/scm-purchase', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
@@ -4573,8 +4597,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/scm-disposal', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-label', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-IT', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-reservation', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
@@ -4747,6 +4770,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -4947,6 +4971,7 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC-HEAD', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
@@ -5049,7 +5074,8 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/knowledge?folder=96', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/knowledge?folder=97', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/knowledge?folder=98', 0, 0, 0, 0, 0, 0, 0),
-    (N'SEC-HEAD', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
+    (N'SEC-HEAD', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/knowledge?folder=bod', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/knowledge?folder=05', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/knowledge?folder=15', 0, 0, 0, 0, 0, 0, 0),
@@ -5074,8 +5100,7 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
-    (N'SEC-HEAD', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SEC-HEAD', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
@@ -5148,6 +5173,7 @@ INSERT INTO @R VALUES
     (N'SEC', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),

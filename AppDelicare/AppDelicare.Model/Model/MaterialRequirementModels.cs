@@ -77,7 +77,7 @@ namespace AppDelicare.Model.Model
         public string? DishName { get; set; }
         /// <summary>Số suất phải nấu (đã gồm dự phòng lựa chọn).</summary>
         public decimal Portions { get; set; }
-        /// <summary>T14.1: phần suất dự phòng cộng thêm do thực đơn có ≥ 2 lựa chọn (<c>BusinessRules:MrpOptionBufferPct</c>), đã nằm trong <c>Portions</c>.</summary>
+        /// <summary>Phần suất dự phòng (<c>BusinessRules:MrpOptionQtyBufferPct</c>), đã nằm trong <c>Portions</c>. MENU-SET-4: không còn dự phòng chia đều lựa chọn.</summary>
         public decimal BufferPortions { get; set; }
         public Guid? RecipeId { get; set; }
         public string? RecipeVersion { get; set; }

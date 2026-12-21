@@ -94,6 +94,37 @@ namespace AppDelicare.Tests.Hr
             (await f.QueryAsync(db => db.ShiftSwapRequest.AsNoTracking().Where(s => s.Id == late).Select(s => s.RequestStatus).SingleAsync())).Should().Be("Cancelled");
         }
 
+        /// <summary>BOT-OFF-1 (D-208 c): đơn nhường ca quá hạn chờ người nhận → job "Kiểm tra định kỳ" (OpsWatch, container job) tự hủy; chạy lại không đổi thêm.</summary>
+        [Fact]
+        public async Task Ops_watch_job_cancels_swap_waiting_consent_past_deadline()
+        {
+            using var f = new InMemoryApiFactory();
+            Guid system = Guid.NewGuid();
+            f.Settings["SystemUsers:JobUserId"] = system.ToString();
+            f.Clock.FixedNow = Now;
+            var w = await SeedAsync(f);
+            await f.SeedAsync(db => { db.User.Add(new User { Id = system, UserName = "system-639", IsActive = true }); return Task.CompletedTask; });
+            using var admin = f.CreateAuthorizedClient();
+            DateTime d5 = Now.Date.AddDays(5);
+            Guid a4 = Guid.NewGuid();
+            await f.SeedAsync(db => { db.ShiftAssignment.Add(new ShiftAssignment { Id = a4, EmployeeId = w.E1, ShiftId = w.Shift, WorkDate = d5, PlannedStart = d5.AddHours(6), PlannedEnd = d5.AddHours(14), AssignmentStatus = "Planned" }); return Task.CompletedTask; });
+            Guid late = (await admin.PostFormAsync("/api/ShiftSwapRequest/Create", ("CurrentShiftAssignmentId", a4), ("TargetEmployeeId", w.E3), ("Reason", "Nhường ca BOT-OFF"))).Ok().GetProperty("request").GetProperty("id").GetGuid();
+            f.Clock.FixedNow = Now.AddHours(25);
+            var sent = new List<long>();
+            for (int i = 0; i < 2; i++)
+            {
+                using var scope = f.Services.CreateScope();
+                var job = scope.ServiceProvider.GetServices<AppDelicare.Services.Jobs.IScheduledJob>().Single(j => j.Code == AppDelicare.Services.Jobs.OpsWatchJob.JobCode);
+                using (scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(system), "job-639"))
+                {
+                    var outcome = await job.RunAsync(f.Clock.Now, CancellationToken.None);
+                    outcome.Status.Should().Be(AppDelicare.Services.Jobs.JobRunStatus.Succeeded, outcome.Message);
+                    outcome.Message.Should().NotContain("Lỗi");
+                }
+                (await f.QueryAsync(db => db.ShiftSwapRequest.AsNoTracking().Where(s => s.Id == late).Select(s => s.RequestStatus).SingleAsync())).Should().Be("Cancelled");
+            }
+        }
+
         [Fact]
         public async Task Annual_leave_remaining_and_preview_show_dropped_shifts_and_team_shortage()
         {

@@ -22,5 +22,6 @@ namespace AppDelicare.Model.Entity
         [Column(TypeName = "decimal(18,4)")]
         public decimal? StandardQuantity { get; set; }
         public string? Note { get; set; }
+        public Guid? SourceMenuId { get; set; }
     }
 }

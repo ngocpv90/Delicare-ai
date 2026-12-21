@@ -101,12 +101,72 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        public async Task<IResult<AccountCreatedModel>> CreateForPerson(UserCreateForPersonRequest request)
+        {
+            string fullName = (request.FullName ?? string.Empty).Trim(), phone = (request.PhoneNumber ?? string.Empty).Trim();
+            if (fullName.Length == 0)
+            {
+                return Result<AccountCreatedModel>.Fail(ConstantHelper.Message.AccountPersonNoName);
+            }
+            using var tran = await unitOfWork.OpenTransaction();
+            try
+            {
+                var groups = ParseGroups(request.Groups);
+                if (groups.Count == 0)
+                {
+                    unitOfWork.RollbackTransaction();
+                    return Result<AccountCreatedModel>.Fail(ConstantHelper.Message.AccountNoGroup);
+                }
+                // Cùng luật nhóm với tài khoản nhân viên: không cấp nhóm hệ thống / nhóm cũ ở đây (tài khoản máy – tab Tài khoản hệ thống, chỉ quản trị).
+                var (groupIds, groupError) = await GroupIdsAsync(groups, employeeOnly: true);
+                if (groupError != null)
+                {
+                    unitOfWork.RollbackTransaction();
+                    return Result<AccountCreatedModel>.Fail(groupError);
+                }
+                await LockUserNamesAsync();
+                string userName = string.IsNullOrWhiteSpace(request.UserName) ? await SuggestForAsync(fullName, [], includePending: false) : request.UserName.Trim().ToLowerInvariant();
+                string? error = userName.Length == 0 ? ConstantHelper.Message.AccountPersonNoName
+                    : UserNameRules.FormatError(userName) is { } formatError ? formatError
+                    : await UserNameExistsAsync(userName) ? string.Format(ConstantHelper.Message.AccountUserNameTakenSuggest, userName, await SuggestForAsync(fullName, [], includePending: false))
+                    : null;
+                if (error != null)
+                {
+                    unitOfWork.RollbackTransaction();
+                    return Result<AccountCreatedModel>.Fail(error);
+                }
+                var person = new Person { Id = Guid.NewGuid(), FullName = fullName, PhoneNumber = phone.Length > 0 ? phone : null };
+                Db.Person.Add(person);
+                await Db.SaveChangesAsync(ConstantHelper.TypeSave.Insert);
+                string temp = EncriptFunctionsHelper.GenerateTemporaryPassword();
+                var user = new User
+                {
+                    Id = Guid.NewGuid(), UserName = userName, PersonId = person.Id, IsActive = true, IsAdmin = false, IsDefault = false, AccountType = PersonLink.Internal,
+                    PassWord = EncriptFunctionsHelper.GenerateTemporaryPasswordHash(temp, clock.UtcNow.Add(EncriptFunctionsHelper.TemporaryPasswordLifetime)),
+                };
+                Db.User.Add(user);
+                await Db.SaveChangesAsync(ConstantHelper.TypeSave.Insert);
+                await SetGroupsAsync(user.Id, groupIds);
+                unitOfWork.CommitTransaction();
+                Log.Information("[AccountLifecycle] Tạo tài khoản {UserName} ({UserId}) cho người không phải nhân viên, nhóm {Groups}", userName, user.Id, groups);
+                // Bot gửi theo nhân viên – người ngoài chưa có kênh → mật khẩu tạm trả cho người tạo xem 1 lần (không log, không lưu bản rõ).
+                return Result<AccountCreatedModel>.Success(new AccountCreatedModel { UserId = user.Id, UserName = userName, Groups = groups, FullName = fullName, TemporaryPassword = temp },
+                    ConstantHelper.Message.SaveSuccess);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreateForPerson: ", ex.ToString()));
+                unitOfWork.RollbackTransaction();
+                throw;
+            }
+        }
+
         public Task<IResult<AccountCreatedModel>> TakeCreated(Guid employeeId)
         {
             var created = cache.Get<AccountCreatedModel>(CreatedKey(employeeId));
             cache.Remove(CreatedKey(employeeId));
             return Task.FromResult<IResult<AccountCreatedModel>>(created == null
-                ? Result<AccountCreatedModel>.Fail("Không còn mật khẩu tạm để xem (đã xem, đã gửi qua bot hoặc quá 30 phút) – dùng Đặt lại mật khẩu ở màn Tài khoản")
+                ? Result<AccountCreatedModel>.Fail("Không còn mật khẩu tạm để xem (đã xem hoặc quá 30 phút) – dùng Đặt lại mật khẩu ở màn Tài khoản")
                 : Result<AccountCreatedModel>.Success(created, ConstantHelper.Message.GetAllSuccessfully));
         }
 
@@ -179,7 +239,7 @@ namespace AppDelicare.Services.Implement
                 bool itAdd = permissions.IsAllowed(perms, AccountLifecycleCodes.ScreenId, PermissionAction.Add);
                 bool itEdit = permissions.IsAllowed(perms, AccountLifecycleCodes.ScreenId, PermissionAction.Edit);
                 bool working = EmployeeStatus.IsWorking(e.Status);
-                if (user == null && pending == null && working && hr)
+                if (user == null && pending == null && working && hr && !itAdd) // anh 20/12/2026: ai tạo thẳng được thì không phải đề nghị chờ duyệt
                 {
                     m.Actions.Add("request");
                 }
@@ -486,7 +546,7 @@ namespace AppDelicare.Services.Implement
                 {
                     result.EscalatedRequests = await approvals.EscalateAfterLockAsync(held, locked);
                     result.NotifiedRequests = await approvals.NotifyRequesterLeftAsync(locked, e.FullName);
-                    Log.Information("[AccountLifecycle] Khóa tài khoản {User} của nhân viên {Employee} (nghỉ việc) – thu hồi {Ids} liên kết bot, leo thang {Esc}, báo {Notified}",
+                    Log.Information("[AccountLifecycle] Khóa tài khoản {User} của nhân viên {Employee} (nghỉ việc) – thu hồi {Ids} liên kết nhận tin, leo thang {Esc}, báo {Notified}",
                         locked, employeeId, identities.Count, result.EscalatedRequests, result.NotifiedRequests);
                 }
             }
@@ -872,7 +932,7 @@ namespace AppDelicare.Services.Implement
             {
                 Template = NotificationCatalog.ManualText, EmployeeIds = [e.Id], BotCode = MessagingCode.BotVanHanh,
                 Data = new { text = $"🔐 Tài khoản web của bạn đã được tạo.\nTên đăng nhập: {userName}\nMật khẩu tạm: {temp}\nĐổi mật khẩu khi đăng nhập lần đầu (hạn 24 giờ)." },
-                IdempotencyKey = $"ACCOUNT_CREATED:{user.Id:N}",
+                IdempotencyKey = $"ACCOUNT_CREATED:{user.Id:N}", Secret = true, // BOT-OFF-2: có mật khẩu → không ghi kênh WEB
             });
             cache.Set(CreatedKey(e.Id), new AccountCreatedModel
             {

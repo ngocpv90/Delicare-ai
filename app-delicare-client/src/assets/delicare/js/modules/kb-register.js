@@ -1,6 +1,6 @@
 /* AI-22.4 (D-141 i): Kho tài liệu – Sổ công văn đến / đi (vùng 05), Biên bản họp giao ban (vùng 15), Việc tôi được giao.
  * Số vào sổ máy chủ tự cấp theo năm (VD / VI-YYYY-NNNN, BH-YYYY-NNN). Giao người xử lý + hạn / việc giao trong họp → việc theo dõi (98): người được giao bấm Xong,
- * 07:00 nhắc qua bot khi sắp / quá hạn. API: Knowledge/GetRegister · UploadFile · CreateMeeting · GetAssignees · GetMyTasks · SetTask. */
+ * 07:00 thông báo nhắc khi sắp / quá hạn. API: Knowledge/GetRegister · UploadFile · CreateMeeting · GetAssignees · GetMyTasks · SetTask. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const TODAY = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -41,7 +41,7 @@
   function dispatchForm(fd, type, done) {
     const isIn = type === 'cong-van-den';
     UI.modal({
-      title: isIn ? 'Vào sổ công văn đến' : 'Vào sổ công văn đi', size: 'md', sub: 'Số vào sổ do hệ thống cấp (VD / VI-năm-số thứ tự). Giao người xử lý + hạn → thành việc theo dõi, nhắc qua bot khi sắp / quá hạn.',
+      title: isIn ? 'Vào sổ công văn đến' : 'Vào sổ công văn đi', size: 'md', sub: 'Số vào sổ do hệ thống cấp (VD / VI-năm-số thứ tự). Giao người xử lý + hạn → thành việc theo dõi, có thông báo nhắc khi sắp / quá hạn.',
       body: `<label class="field"><span>Tệp văn bản (PDF / Word / ảnh)</span><input type="file" class="input" id="dfFile" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"></label>
         <div class="grid2"><label class="field"><span>Số / ký hiệu văn bản</span><input class="input" id="dfNo" placeholder="vd 125/CV-SYT"></label><label class="field"><span>Ngày văn bản</span><input type="date" class="input" id="dfDay" value="${TODAY()}"></label></div>
         <label class="field"><span>${isIn ? 'Nơi gửi' : 'Nơi nhận'}</span><input class="input" id="dfParty"></label>

@@ -197,10 +197,7 @@ namespace AppDelicare.Tests.Agent
             Guid other = await UserAsync(f, "nv-a26-other", ("#/int-log", false));
             await f.SeedAsync(db =>
             {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Dh, ChannelCode = "TELEGRAM_DH", ChannelName = "DH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Dh, BotCode = "DH", BotName = "Điều hành", BotStatus = "Active" });
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = boss, IntegrationChannelId = Dh, ExternalUserId = "2601", LinkedAt = DateTime.Today, IdentityStatus = "Active" });
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = other, IntegrationChannelId = Dh, ExternalUserId = "2602", LinkedAt = DateTime.Today, IdentityStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Dh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, người nhận = UserId
                 return Task.CompletedTask;
             });
             DateTime now = f.Clock.Now;
@@ -215,7 +212,7 @@ namespace AppDelicare.Tests.Agent
             (await AsAsync(f, boss, s => s.CheckAlertsAsync(now.AddMinutes(2)))).Should().Be(0, "cùng sự cố không báo lại");
             var msgs = await f.QueryAsync(db => db.OutboundMessage.AsNoTracking().Where(m => m.MessageType == NotificationCatalog.AgentMonitorAlert).ToListAsync());
             msgs.Should().ContainSingle();
-            msgs[0].RecipientExternalId.Should().Be("2601", "chỉ người có quyền Thêm Nhật ký tích hợp (FIN-IT)");
+            msgs[0].RecipientExternalId.Should().Be(boss.ToString(), "chỉ người có quyền Thêm Nhật ký tích hợp (FIN-IT)");
 
             var detail = (await AsAsync(f, boss, s => s.GetAgentDetail("WH"))).Data!;
             detail.State.Should().Be("err");

@@ -255,7 +255,7 @@
     const n = APP.aprCount != null ? APP.aprCount : live.alerts ? (pendAlert ? pendAlert.n : 0) : Store.isLive ? 0 : Store.rows('ApprovalRequest').filter(a => ['Pending', 'InProgress'].includes(a.RequestStatus)).length;
     const c = document.getElementById('inboxCount'); if (c) { c.textContent = n; c.style.display = n ? '' : 'none'; }
     // FIX-E2E-1.6 #50: số trên chuông = số LOẠI cảnh báo (đã gộp theo loại, lọc theo quyền ở máy chủ); tổng mục ở chú thích.
-    const nc = document.getElementById('notifyCount'); if (nc) { nc.textContent = list.length; nc.title = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) + ' mục trong ' + list.length + ' loại cảnh báo' : ''; }
+    const nc = document.getElementById('notifyCount'); if (nc) { nc.textContent = list.length + (APP.inboxUnread || 0); nc.title = live.alerts ? (APP.inboxUnread ? APP.inboxUnread + ' thông báo chưa đọc · ' : '') + list.reduce((s, a) => s + (a.n || 0), 0) + ' mục trong ' + list.length + ' loại cảnh báo' : ''; }
   }
   APP.updateCounts = updateCounts;
   // ---------- RETAIL-2: đơn khách lẻ mới (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo, không biết xem ở đâu) ----------
@@ -307,6 +307,7 @@
   // RETAIL-2: hỏi chuông mỗi 30 giây (máy chủ vẫn đệm 60 giây, đơn khách lẻ mới làm mới đệm ngay) – đơn mới hiện trong ≤ 30 giây.
   const ALERT_TTL = 30000;
   function pullAlerts() {
+    if (Store.isLive && APP.inbox) APP.inbox.pull();   // NOTIFY-WEB-1 (D-208): tin của tôi trên kênh WEB – cùng nhịp 30 giây với chuông
     if (!Store.isLive || live.busy) return;
     const br = Store.ctx.branch || '';
     if (live.branch === br && Date.now() - live.at < ALERT_TTL - 3000) return; // chừa 3 giây: hẹn giờ lệch vài ms không làm mất trọn một lượt hỏi
@@ -335,7 +336,7 @@
     Store.rows('QCInspectionLine').filter(l => l.Result === 'HOLD').forEach(l => a.push({ c: 'red', i: 'shield', t: 'QC tạm giữ: ' + Store.label('Ingredient', l.IngredientId), s: (l.Remark || '') + ' · QCInspectionLine.Result = HOLD', go: 'qc-inspection' }));
     const tl = Store.rows('TemperatureLog').filter(x => x.IsWithinRange === 0); if (tl.length) a.push({ c: 'orange', i: 'thermo', t: tl.length + ' lần đo nhiệt độ ngoài ngưỡng (48h)', s: 'TemperatureLog.IsWithinRange = 0', go: 'qc-temperature' });
     const cp = Store.rows('CustomerComplaint').filter(x => ['Open', 'InProgress'].includes(x.ComplaintStatus)); if (cp.length) a.push({ c: 'orange', i: 'msg', t: cp.length + ' phản ánh đang mở', s: 'CustomerComplaint.ComplaintStatus', go: 'log-complaint' });
-    const om = Store.rows('OutboundMessage').filter(x => x.MessageStatus === 'Failed'); if (om.length) a.push({ c: 'red', i: 'bot', t: om.length + ' tin nhắn Bot gửi lỗi', s: 'OutboundMessage.MessageStatus = Failed', go: 'int-outbound' });
+    const om = Store.rows('OutboundMessage').filter(x => x.MessageStatus === 'Failed'); if (om.length) a.push({ c: 'red', i: 'bot', t: om.length + ' tin nhắn gửi lỗi', s: 'OutboundMessage.MessageStatus = Failed', go: 'int-outbound' });
     const exp = Store.rows('MaterialLot').filter(l => l.Status === 'Available' && l.ExpiryDate && l.ExpiryDate.slice(0, 10) <= U.addDays(Store.ctx.date, 2)); if (exp.length) a.push({ c: 'orange', i: 'lot', t: exp.length + ' lô sắp hết hạn trong 2 ngày', s: 'MaterialLot.ExpiryDate (FEFO)', go: 'scm-lot' });
     return a;
   };
@@ -589,7 +590,7 @@
     // MENU-6 (D-201 j): mã đã thành tab → màn chủ đúng tab (giữ tham số khác, vd ?user= của Nhật ký truy cập); Trung tâm Agent › Giao việc không có quyền ai-agents → Trang chủ ④.
     if (Store.isLive && MENU6_OLD[id]) { const rest = Object.entries(params).filter(([k]) => k !== 'tab').map(([k, v]) => '&' + encodeURIComponent(k) + '=' + encodeURIComponent(v)).join(''); location.replace(APP.href(MENU6_OLD[id] + rest)); return; }
     if (Store.isLive && id === 'ai-agents' && params.tab === 'tasks' && window.DC_HOST && DC_HOST.perm && !(DC_HOST.user || {}).isAdmin && DC_HOST.perm('ai-agents').access !== true) { location.replace(APP.href('home?tab=assigned')); return; }
-    if (Store.isLive && KHO_OLD[id]) { location.replace(APP.href(KHO_OLD[id] + (params.id && id === 'scm-lot' ? '&id=' + encodeURIComponent(params.id) : params.id && id === 'hr-swap' ? '&swap=' + encodeURIComponent(params.id) : ''))); return; }
+    if (Store.isLive && KHO_OLD[id]) { location.replace(APP.href(KHO_OLD[id] + (params.id && id === 'scm-lot' ? '&id=' + encodeURIComponent(params.id) : params.id && id === 'hr-swap' ? '&swap=' + encodeURIComponent(params.id) : params.g && id === 'adm-permission' ? '?id=' + encodeURIComponent(params.g) : ''))); return; } // ADM-GRP-1: #/adm-permission?g= → trang nhóm
     if (Store.isLive && id === 'prod-workstation') { location.replace(APP.href('prod-line?tab=ws' + (params.id ? '&id=' + encodeURIComponent(params.id) : ''))); return; }
     const up = Store.isLive && PARENT_OF[id];
     if (up) {
@@ -714,18 +715,11 @@
     UI.modal({
       title: 'Tài khoản', sub: (u.userName || '') + (u.userGroupName ? ' · ' + u.userGroupName : ''), size: 'sm',
       body: `<div class="kv"><div><label>Họ tên</label><span>${esc(u.fullName || '–')}</span></div><div><label>Tên đăng nhập</label><span>${esc(u.userName || '–')}</span></div><div><label>Nhóm người dùng</label><span>${esc(u.userGroupName || (u.isAdmin ? 'Quản trị hệ thống' : '–'))}</span></div><div><label>Quản trị</label><span>${u.isAdmin ? UI.badge('Active') : 'Không'}</span></div></div>
-        <div class="grid mt">${Store.mode === 'demo' ? `<button class="btn" id="accRole">${I('users')} Đổi vai trò xem (DEMO)</button>` : ''}${UI.telegramLink && Store.isLive ? `<button class="btn" id="accTg">${I('msg')} Liên kết Telegram</button>` : ''}<button class="btn" id="accPwd">${I('key')} Đổi mật khẩu</button><button class="btn danger" id="accOut">${I('reset')} Đăng xuất</button></div><div id="accBot" class="mt"></div>`,
+        <div class="grid mt">${Store.mode === 'demo' ? `<button class="btn" id="accRole">${I('users')} Đổi vai trò xem (DEMO)</button>` : ''}<button class="btn" id="accPwd">${I('key')} Đổi mật khẩu</button><button class="btn danger" id="accOut">${I('reset')} Đăng xuất</button></div>`,
       onMount: (m, close) => {
         const r = m.querySelector('#accRole'); if (r) r.onclick = () => { close(); chooseRole(); };
-        const tg = m.querySelector('#accTg'); if (tg) tg.onclick = () => { close(); UI.telegramLink(); };
         m.querySelector('#accPwd').onclick = () => { close(); changePassword(); };
         m.querySelector('#accOut').onclick = () => { close(); H.logout(); };
-        // AI-23.3 (D-142): khối Bot Trợ lý – chỉ người có quyền "Dùng bot Trợ lý"; chưa liên kết Telegram → hướng dẫn liên kết qua bot Vận hành (dùng chung).
-        if (Store.isLive) Store.query('Agent/GetMyAssistant').then(x => {
-          const d = x.ok && x.data, box = m.querySelector('#accBot'); if (!d || !d.allowed || !box) return;
-          box.innerHTML = `<div class="acc-bot"><b>Bot Trợ lý</b>${!d.active ? '<div class="small muted">Bot Trợ lý đang tạm dừng.</div>' : !d.link ? '<div class="small muted">Bot Trợ lý chưa có địa chỉ – liên hệ quản trị.</div>' : `<div class="ac-qr">${d.qrSvg || ''}</div><a class="btn primary" href="${esc(d.link)}" target="_blank" rel="noopener">${I('msg')} Mở bot @${esc(d.username)}</a>`}${d.linked ? '<div class="small muted">Tài khoản Telegram đã liên kết – hỏi Trợ lý bằng lời trên Telegram.</div>' : `<div class="small">Chưa liên kết Telegram: liên kết 1 lần qua bot Vận hành (dùng chung cho Vận hành, Điều hành, Trợ lý).</div>${UI.telegramLink ? `<button class="btn" id="accBotLink">${I('msg')} Liên kết Telegram</button>` : ''}`}</div>`;
-          const lk = box.querySelector('#accBotLink'); if (lk) lk.onclick = () => { close(); UI.telegramLink(); };
-        });
       }
     });
   }
@@ -774,8 +768,9 @@
   }
   function notifications() {
     const a = APP.alerts();
-    UI.drawer({ title: 'Cảnh báo & công việc', sub: a.length + (live.alerts ? ' loại cảnh báo · cập nhật mỗi 30 giây' : ' mục · tính từ dữ liệu DEMO'), width: 480, tabs: [{ label: 'Tất cả', html: `<div class="alert-list">${a.map((x, i) => `<div class="alert"><div class="alert-ico ${x.c}">${I(x.i)}</div><div class="alert-copy"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button class="btn sm" data-go2="${x.go}">Xử lý →</button></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div>` }],
-      onMount: (d, close) => d.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { close(); APP.go(b.dataset.go2); }) });
+    const nb = Store.isLive && APP.inbox;   // NOTIFY-WEB-1 (D-208 f): tab Thông báo = tin gửi riêng cho tôi (thay tin bot); tab Cảnh báo = việc chung theo quyền
+    UI.drawer({ title: nb ? 'Thông báo' : 'Cảnh báo & công việc', sub: a.length + (live.alerts ? ' loại cảnh báo · cập nhật mỗi 30 giây' : ' mục · tính từ dữ liệu DEMO'), width: 480, tabs: [...(nb ? [{ label: 'Thông báo' + (APP.inbox.unread ? ' (' + APP.inbox.unread + ')' : ''), html: '<div data-nb-pane>' + APP.inbox.html() + '</div>' }] : []), { label: nb ? 'Cảnh báo (' + a.length + ')' : 'Tất cả', html: `<div class="alert-list">${a.map((x, i) => `<div class="alert"><div class="alert-ico ${x.c}">${I(x.i)}</div><div class="alert-copy"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button class="btn sm" data-go2="${x.go}">Xử lý →</button></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div>` }],
+      onMount: (d, close) => { d.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { close(); APP.go(b.dataset.go2); }); if (nb) APP.inbox.mount(d.querySelector('[data-nb-pane]'), close); } });
   }
   function help() {
     const live = API_MODE();

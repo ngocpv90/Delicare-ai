@@ -11,7 +11,7 @@ updated: 2026-12-10
 
 
 - Nhóm quyền: **OPS-SCM** (1.2 Mua hàng và Kho) – dùng chung với nhân viên kho (`05_KHO.md`). Người lập phiếu **không tự duyệt** phiếu của mình; quyền duyệt nằm ở mục **Phê duyệt › Phiếu mua** (gán theo nhóm quyền, mặc định COO / CEO).
-- Bot dùng: **Vận hành** (phân hệ 📦 Kho & mua hàng); người có quyền duyệt dùng bot **Điều hành** (duyệt / từ chối cả phiếu).
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7). Người có quyền duyệt duyệt trên màn **Phê duyệt**.
 - Việc chính: xem kế hoạch mua tuần (thiếu / dư theo nguyên liệu × ngày giao), lập phiếu mua, gửi NCC gộp, ghi NCC xác nhận / báo thiếu, quản lý bảng giá NCC.
 
 ## 2. Màn hình được dùng
@@ -31,7 +31,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | X + Thêm (IX) |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
+| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X |
@@ -83,7 +83,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Thứ 6 20:00 | Chốt suất tuần sau (Kinh doanh) → Kế hoạch mua tuần có số cần cho tuần sau | – |
 | Trong ngày | Mở **Mua hàng › Kế hoạch mua tuần**, xem ô **thiếu / dư** → **Lập phiếu mua** (Ngày mai / Tuần tới / Tất cả còn thiếu / chọn ngày) → *Lập phiếu & gửi duyệt*. Một ngày lập nhiều phiếu khi phát sinh | `scm-purchase` |
-| 14:00 · 19:30 · 20:15 | Hệ thống **chỉ tính lại + nhắc** (không tự lập đề nghị / đơn): thẻ *Việc của tôi* + bot – "Ngày mai còn thiếu chưa lên phiếu", "Phiếu chờ duyệt có hàng giao ngày mai" (gửi người có quyền duyệt), "Đơn đã duyệt chưa gửi NCC" | tự động nhắc |
+| 14:00 · 19:30 · 20:15 | Hệ thống **chỉ tính lại + nhắc** (không tự lập đề nghị / đơn): thẻ *Việc của tôi* + thông báo – "Ngày mai còn thiếu chưa lên phiếu", "Phiếu chờ duyệt có hàng giao ngày mai" (gửi người có quyền duyệt), "Đơn đã duyệt chưa gửi NCC" | tự động nhắc |
 | Sau khi phiếu được duyệt | **Mua hàng › Gửi NCC**: mỗi dòng = 1 NCC × 1 ngày giao (gộp mọi phần đã duyệt chưa gửi) → ✉ tin nhắn / ⬇ Excel / PDF → **Ghi đã gửi** (chọn kênh) | `scm-purchase?tab=send` |
 | Trước 20:00 | Gửi xong mọi NCC có hàng giao ngày mai; gọi NCC chưa xác nhận → **NCC đã xác nhận** / **Báo thiếu** | `scm-purchase?tab=send` |
 | Sau 20:00 | Ngày mai còn thiếu → thẻ *Thiếu nguyên liệu sau giờ chốt* + báo bếp trưởng (dùng tồn / mua ngoài / đổi món). Lập phiếu cho ngày giao ngày mai sau 20:00 bị chặn | – |
@@ -124,7 +124,7 @@ Một mục menu, **3 tab**: **Kế hoạch mua tuần · Phiếu mua · Gửi N
   - **Từ chối phần đã chọn** – **lý do bắt buộc** → đơn của nhóm đó **Hủy**, phần đó hiện lại "thiếu" trên kế hoạch.
   - Trạng thái phiếu: Chờ duyệt → **Đã duyệt / Duyệt một phần / Từ chối**.
 - ⛔ Người lập phiếu không duyệt phiếu của mình (nút ẩn, máy chủ cũng chặn).
-- **Bot Điều hành:** ⏳ Chờ tôi duyệt → duyệt / từ chối **cả phiếu** (duyệt từng phần làm trên web).
+- **Duyệt trên điện thoại:** mở màn **Phê duyệt** trên web – duyệt cả phiếu hoặc từng phần (bot Điều hành đã ngừng – D-208).
 
 ### 4.3 Đơn mua (PO) – `scm-po` (tra cứu)
 Màn **chỉ để tra cứu**: không còn **Tạo mới**, **Gửi duyệt**, **Lập PO** từ đề nghị (máy chủ chặn: "Đơn mua chỉ sinh từ phiếu mua đã duyệt…"). Nút **Gửi NCC** trên dòng mở **Mua hàng › Gửi NCC**.
@@ -187,7 +187,7 @@ Bấm một dòng ở **Phiếu mua**, **Đơn mua** hoặc **Nguyên liệu** �
 ### 4.7 Chọn nhà cung cấp theo giá thực sau sơ chế (SCB-1.5)
 Điều hành › **Hao hụt & nhà cung cấp** (`dash-waste`): tab **Nhà cung cấp** đánh giá từng NCC trong tháng (hao hụt sơ chế so chuẩn, giao thiếu, sự cố chưa xong, giao đúng hạn, **tiền mất thêm**, nhãn *Tốt / Theo dõi / Cần xem lại*) – cùng số ở hồ sơ NCC › tab **Hao hụt**; tab **Nguyên liệu** so các NCC của cùng một nguyên liệu theo **giá thực = giá mua ÷ (1 − hao hụt sơ chế)**, nhãn **rẻ nhất** / **ít mẫu**, biểu đồ hao hụt 6 tháng theo NCC, cảnh báo giao thiếu so phiếu giao NCC. Mua hàng / Trưởng mua hàng có nút **Xuất Excel** để gửi kèm khi đàm phán giá. Cách tính chi tiết: HDSD Ban điều hành mục *Hao hụt & nhà cung cấp*.
 
-**Đề xuất chuẩn hao hụt (SCB-4.2, D-161 j):** tab **Chuẩn hao hụt** của màn này – hệ thống tính **trung vị** hao hụt đo 60 ngày theo nguyên liệu × NCC × khâu (sơ chế / giao); dòng đủ 8 phiếu trở lên chọn được. Tích dòng → sửa số ở ô **Đề xuất** nếu cần (mặc định = trung vị) → **Gửi đề xuất** → chọn ngày áp dụng → lãnh đạo duyệt ở **Phê duyệt › Chuẩn hao hụt**. Chuẩn được duyệt dùng làm dải cảnh báo (chuẩn ± 3 × độ lệch trung vị) trên màn và tin bot hằng sáng.
+**Đề xuất chuẩn hao hụt (SCB-4.2, D-161 j):** tab **Chuẩn hao hụt** của màn này – hệ thống tính **trung vị** hao hụt đo 60 ngày theo nguyên liệu × NCC × khâu (sơ chế / giao); dòng đủ 8 phiếu trở lên chọn được. Tích dòng → sửa số ở ô **Đề xuất** nếu cần (mặc định = trung vị) → **Gửi đề xuất** → chọn ngày áp dụng → lãnh đạo duyệt ở **Phê duyệt › Chuẩn hao hụt**. Chuẩn được duyệt dùng làm dải cảnh báo (chuẩn ± 3 × độ lệch trung vị) trên màn và thông báo hằng sáng.
 
 **Mua thẳng mã sơ chế sẵn (SCB-1.4b, D-162 f):** NCC giao hàng đã sơ chế → ô chọn nguyên liệu ở form **giá NCC**, **Lập phiếu mua** cho chọn cả mã **… (sơ chế)** (không cho mã đã nấu). Nhận hàng mã sơ chế nhập kho thẳng, không qua phiếu sơ chế. So sánh: hồ sơ nguyên liệu tab **Dạng & sơ chế** – thẻ mã sơ chế hiện **Mua sơ chế sẵn** (giá NCC thấp nhất đang hiệu lực) và **Mua thô ÷ (1 − hao hụt)** (giá thô thấp nhất ÷ (1 − hao hụt TB 30 ngày)), kèm dòng "… đang rẻ hơn". Màn Hao hụt & nhà cung cấp có dòng nhãn **mua sơ chế sẵn** (hao hụt 0, giá thực = giá mua) cạnh các NCC hàng thô.
 
@@ -238,12 +238,9 @@ Chỉ có khi công ty bật **đặt hàng theo tuần** (quản trị bật `P
 | PO còn phiếu nhập chưa ghi sổ: … | Nhân viên kho ghi sổ / hủy phiếu trước khi đóng |
 | Nhà cung cấp đang ngừng giao dịch | Chọn NCC khác |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **📦 Kho & mua hàng** (bot Vận hành):
-- 🥬 **NL ngày mai** (`/nlmai`) – nhu cầu + thiếu hụt ngày mai.
-- 🧾 **PO sắp về / trễ** (`/po`).
-- 🚛 **Hàng về hôm nay** (`/hangve`).
-- 📦 **Tồn dưới mức** (`/ton`), ⌛ **Cận date** (`/candate`).
-- Thông báo: ngày mai còn thiếu chưa lên phiếu, đơn đã duyệt chưa gửi NCC, thiếu sau giờ chốt, PO trễ hẹn, 🔴 QC đầu vào không đạt.
-- Người có quyền **Duyệt phiếu mua** (bot Điều hành): **⏳ Chờ tôi duyệt** → duyệt / từ chối **cả phiếu** – mức rủi ro **cao**, xác nhận 2 bước (xem `20_BOT_TELEGRAM.md`); duyệt từng phần làm trên web.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Nguyên liệu ngày mai, PO sắp về / trễ, hàng về hôm nay, tồn dưới mức, cận date: xem trên các màn ở mục 2.
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): ngày mai còn thiếu chưa lên phiếu, đơn đã duyệt chưa gửi NCC, thiếu sau giờ chốt, PO trễ hẹn, 🔴 QC đầu vào không đạt.
+- Người có quyền **Duyệt phiếu mua**: duyệt / từ chối trên màn **Phê duyệt** (`wf-inbox`) – cả phiếu hoặc từng phần (`12_QUAN_LY_DUYET.md`).

@@ -99,6 +99,8 @@ namespace AppDelicare.Services.Interface
         IngredientCategory,
         /// <summary>Sản phẩm bán lẻ – <c>SPL-NNNNN</c> (RetailProduct.Code, RETAIL-1).</summary>
         RetailProduct,
+        /// <summary>Menu của Danh sách menu – <c>MS-NNNNN</c> (Menu.Code khi MenuType = 'SET', MENU-SET / D-207 a; thực đơn tuần giữ NU-).</summary>
+        MenuSet,
     }
 
     /// <summary>

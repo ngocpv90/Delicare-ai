@@ -9,6 +9,10 @@ namespace AppDelicare.Model.Helper
         public const string ProviderTelegram = "TELEGRAM";
         /// <summary>AI-19 (D-06): Zalo OA – bot khách hàng (ZALO_KH).</summary>
         public const string ProviderZalo = "ZALO";
+        /// <summary>BOT-OFF-2 (D-208 e): kênh WEB – 1 dòng OutboundMessage / người nhận (RecipientExternalId = UserId), điểm nối Firebase của bạn FE
+        /// (docs/claude/NOTIFY_WEB_CHANNEL.md). Chưa có bộ gửi: dòng nằm Queued.</summary>
+        public const string ProviderWeb = "WEB";
+        public const string ChannelWeb = "WEB";
 
         /// <summary>Mã bot (BotConfiguration.BotCode) – giống nhau ở mọi môi trường, chỉ khác token.</summary>
         public const string BotVanHanh = "VH";
@@ -41,6 +45,8 @@ namespace AppDelicare.Model.Helper
             public const string Blocked = "Blocked";
             /// <summary>Hoàn tác / hết hạn – không gửi.</summary>
             public const string Cancelled = "Cancelled";
+            /// <summary>NOTIFY-WEB-1 (D-208 f, PROPOSED – BA/PO CONFIRM): người nhận đã mở / đánh dấu đã đọc tin kênh WEB.</summary>
+            public const string Read = "Read";
         }
 
         public static class Identity

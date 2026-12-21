@@ -69,7 +69,9 @@ namespace AppDelicare.Services.Implement
                     .ToListAsync();
                 var orderIds = orders.Select(o => o.Id).ToList();
                 var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0)
-                    .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity }).ToListAsync();
+                    .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity, l.MenuId, l.UnitPrice }).ToListAsync();
+                // MENU-SET-3 (D-207 g): tên menu theo lựa chọn của ngày (Menu trong ngày, ▸ số theo menu, báo FC theo giá khách).
+                var dayOptions = await MenuOptionRules.ForMenusAsync(db, lines.Where(l => l.MenuId != null).Select(l => l.MenuId!.Value), day);
                 var pending = await db.ApprovalRequest.AsNoTracking()
                     .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress"))
                     .Select(a => new { a.Id, a.BusinessId, a.BusinessType, a.RequestedBy }).ToListAsync();
@@ -173,11 +175,37 @@ namespace AppDelicare.Services.Implement
                             }
                             foreach (var mg in lines.Where(l => l.OrderId == o.Id).GroupBy(l => l.MealType ?? string.Empty))
                             {
-                                row.ListMeal.Add(new OrderDayMealModel
+                                var opts = MenuOptionRules.Of(dayOptions, mg.First().MenuId, mg.Key);
+                                int defNo = opts.Count > 0 ? opts.Min(x => x.OptionNo) : 1;
+                                var meal = new OrderDayMealModel
                                 {
                                     MealType = mg.Key, Quantity = mg.Sum(x => x.Quantity),
-                                    ListOption = [.. mg.GroupBy(x => x.MenuOptionNo ?? 1).OrderBy(x => x.Key).Select(x => new OrderDayOptionModel { OptionNo = x.Key, Quantity = x.Sum(y => y.Quantity) })],
-                                });
+                                    ListOption = [.. mg.GroupBy(x => x.MenuOptionNo ?? defNo).OrderBy(x => x.Key).Select(x =>
+                                    {
+                                        var info = opts.FirstOrDefault(y => y.OptionNo == x.Key);
+                                        decimal? price = x.Select(y => y.UnitPrice).FirstOrDefault(y => y is > 0);
+                                        decimal? fcPct = price is > 0 && info?.Cost > 0 ? Math.Round(info.Cost / price.Value * 100m, 1) : null;
+                                        return new OrderDayOptionModel
+                                        {
+                                            OptionNo = x.Key, Quantity = x.Sum(y => y.Quantity), SetName = info?.SetName ?? info?.DishText, SetCode = info?.SetCode,
+                                            IsDefault = x.Key == defNo, FcPct = fcPct, FcOver = fcPct > _rules.KpiIngredientToRevenueMaxPct,
+                                        };
+                                    })],
+                                };
+                                row.ListMeal.Add(meal);
+                            }
+                            row.HasExtra = row.ListMeal.Any(m => m.ListOption.Any(x => !x.IsDefault));
+                            row.MenuText = string.Join(" · ", row.ListMeal.Where(m => m.ListOption.Any(x => x.SetName != null))
+                                .OrderBy(m => MenuService.MealRank(m.MealType))
+                                .Select(m => MenuService.MealName(m.MealType) + ": " + string.Join(" · ", m.ListOption.Select(x => $"{x.SetName} {DeliveryRules.Num(x.Quantity)}"))));
+                            if (row.HasExtra)
+                            {
+                                row.ListAttention.Add(new OrderDayAttentionModel { Code = "MENU_EXTRA", Label = "Có menu thêm", Tone = "info" });
+                            }
+                            int fcOver = row.ListMeal.Sum(m => m.ListOption.Count(x => x.FcOver));
+                            if (fcOver > 0)
+                            {
+                                row.ListAttention.Add(new OrderDayAttentionModel { Code = "FC_OVER", Label = $"Vượt FC theo giá khách ({fcOver} menu)", Tone = "info" });
                             }
                             if (o.Status == OrderStatus.Cancelled)
                             {

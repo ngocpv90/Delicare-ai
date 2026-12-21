@@ -108,7 +108,8 @@ namespace AppDelicare.Tests.HrAccount
             (await PostJson(admin, "/api/UserGroup/AddUsers", new { userGroupId = g2, userIds = new[] { member } })).Should().Contain("\"done\":1");
             (await PostJson(admin, "/api/UserGroup/RemoveUsers", new { userGroupId = g1, userIds = new[] { member } })).Should().Contain("\"done\":1");
             (await PostJson(admin, "/api/UserGroup/Retire", new { id = g1 })).Should().Contain("\"responseCode\":200");
-            (await _factory.QueryAsync(db => db.UserGroup.AsNoTracking().Where(g => g.Id == g1).Select(g => g.IsDeleted).SingleAsync())).Should().BeTrue();
+            // ADM-GRP-1 (D-206): Ngừng dùng = chuyển khối LEGACY (giữ quyền + lịch sử), không xóa mềm.
+            (await _factory.QueryAsync(db => db.UserGroup.AsNoTracking().Where(g => g.Id == g1).Select(g => g.GroupBlock).SingleAsync())).Should().Be("LEGACY");
         }
 
         [Fact]

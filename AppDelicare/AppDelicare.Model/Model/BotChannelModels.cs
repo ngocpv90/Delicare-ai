@@ -1,55 +1,10 @@
 namespace AppDelicare.Model.Model
 {
-    /// <summary>BOT-1.1: container messaging gửi 1 update thô (JSON) – đã kiểm secret webhook / polling bên messaging.</summary>
-    public class BotUpdateRequest
-    {
-        /// <summary>VH / DH (BotConfiguration.BotCode).</summary>
-        public string? BotCode { get; set; }
-        /// <summary>update_id của Telegram – khóa chống trùng TG:{botCode}:{updateId}.</summary>
-        public long? UpdateId { get; set; }
-        public string? ExternalUserId { get; set; }
-        public string? ExternalConversationId { get; set; }
-        public string? ExternalMessageId { get; set; }
-        /// <summary>message / callback_query / my_chat_member…</summary>
-        public string? MessageType { get; set; }
-        /// <summary>Update gốc (chuỗi JSON).</summary>
-        public string? PayloadJson { get; set; }
-    }
-
-    public class BotUpdateResultModel
-    {
-        public Guid Id { get; set; }
-        /// <summary>true = update đã nhận trước đó (gửi lại an toàn, không tạo dòng mới).</summary>
-        public bool Duplicate { get; set; }
-        public string? ProcessingStatus { get; set; }
-    }
-
     public class BotClaimRequest
     {
         /// <summary>Lọc theo bot; trống = mọi bot Telegram.</summary>
         public string? BotCode { get; set; }
         public int? Max { get; set; }
-    }
-
-    public class BotInboundItemModel
-    {
-        public Guid Id { get; set; }
-        public string? BotCode { get; set; }
-        public string? ExternalUserId { get; set; }
-        public string? ExternalConversationId { get; set; }
-        public string? ExternalMessageId { get; set; }
-        public string? MessageType { get; set; }
-        public string? PayloadJson { get; set; }
-        public DateTime ReceivedAt { get; set; }
-    }
-
-    public class BotCompleteInboundRequest
-    {
-        public Guid? Id { get; set; }
-        /// <summary>Processed / Failed / Ignored.</summary>
-        public string? Status { get; set; }
-        public string? Error { get; set; }
-        public string? CorrelationId { get; set; }
     }
 
     public class BotOutboundItemModel
@@ -74,22 +29,6 @@ namespace AppDelicare.Model.Model
         public string? ProviderMessageId { get; set; }
         public string? Error { get; set; }
         public int? HttpStatus { get; set; }
-    }
-
-    /// <summary>BOT-1.1 (Catalog 217): gửi tay 1 tin văn bản cho người dùng đã liên kết bot (màn #/int-outbound).</summary>
-    public class OutboundMessageEnqueueRequest
-    {
-        public string? BotCode { get; set; }
-        public Guid? UserId { get; set; }
-        public Guid? EmployeeId { get; set; }
-        public string? Text { get; set; }
-    }
-
-    public class OutboundEnqueueResultModel
-    {
-        /// <summary>Số tin đã xếp hàng (mỗi định danh đang Active 1 tin).</summary>
-        public int Queued { get; set; }
-        public List<Guid> MessageIds { get; set; } = [];
     }
 
     /// <summary>BOT-1.1 (Catalog 219): hội thoại của 1 người trên 1 bot (tin vào + tin ra, mới nhất trước).</summary>
@@ -127,8 +66,8 @@ namespace AppDelicare.Model.Model
     }
 
     /// <summary>
-    /// BOT-1.1: yêu cầu xếp tin vào outbox (NotificationService.Enqueue). Người nhận theo UserId / EmployeeId (định danh đang Active trên bot đích);
-    /// <c>BotCode</c> trống → chọn theo phạm vi mẫu tin (NotificationCatalog).
+    /// BOT-1.1: yêu cầu xếp tin vào outbox (NotificationService.Enqueue). Người nhận theo UserId / EmployeeId – BOT-OFF-5 (D-208): 1 dòng kênh WEB / người;
+    /// <c>BotCode</c> không còn tác dụng (bot Telegram đã gỡ) – giữ để không sửa hàng loạt chỗ gọi.
     /// </summary>
     public class NotificationRequest
     {
@@ -146,5 +85,32 @@ namespace AppDelicare.Model.Model
         public DateTime? NotBefore { get; set; }
         /// <summary>BOT-2.3: tin leo thang – bỏ qua giờ yên lặng theo ca (BOT_TELEGRAM §5.3: người ngoài ca vẫn nhận 🔴 khi là bậc leo thang).</summary>
         public bool Escalation { get; set; }
+        /// <summary>BOT-OFF-2 (D-208 e, h): tin có mật khẩu – KHÔNG BAO GIỜ ghi kênh WEB (hộp Thông báo / FCM).</summary>
+        public bool Secret { get; set; }
+    }
+
+    /// <summary>NOTIFY-WEB-1 (D-208 f): một tin trong hộp Thông báo của người đăng nhập (kênh WEB).</summary>
+    public class WebInboxItemModel
+    {
+        public Guid Id { get; set; }
+        /// <summary>Mã mẫu tin (NOTIFY_WEB_CHANNEL §4) – giao diện dùng để chọn màn mở khi bấm.</summary>
+        public string? MessageType { get; set; }
+        public string? Title { get; set; }
+        public List<string> Lines { get; set; } = [];
+        /// <summary>URGENT / NORMAL / DIGEST.</summary>
+        public string? Level { get; set; }
+        public string? Scope { get; set; }
+        public string? CorrelationId { get; set; }
+        /// <summary>Khóa sự kiện (không kèm người nhận) – tiền tố cho biết loại việc của tin MANUAL_TEXT.</summary>
+        public string? EventKey { get; set; }
+        public DateTime QueuedAt { get; set; }
+        public bool IsRead { get; set; }
+        public string? Url { get; set; }
+    }
+
+    public class WebInboxModel
+    {
+        public int Unread { get; set; }
+        public List<WebInboxItemModel> ListItem { get; set; } = [];
     }
 }

@@ -145,6 +145,20 @@ namespace AppDelicare.Model.Model
         public string? UserName { get; set; }
     }
 
+    /// <summary>ACC-OTHER (anh 20/12/2026): User/CreateForPerson – tài khoản đăng nhập cho người KHÔNG phải nhân viên (cộng tác viên, tư vấn, người của đối tác…):
+    /// Person + User INTERNAL không gắn Employee, nhóm nghiệp vụ (không nhóm hệ thống / nhóm cũ). Người có quyền Thêm adm-user tạo thẳng, không qua duyệt.</summary>
+    public class UserCreateForPersonRequest
+    {
+        [MaxLength(200)]
+        public string? FullName { get; set; }
+        [MaxLength(30)]
+        public string? PhoneNumber { get; set; }
+        [MaxLength(30)]
+        public string? UserName { get; set; }
+        [MaxLength(1000)]
+        public string? Groups { get; set; }
+    }
+
     /// <summary>UI-6.55 (D-150 a): tạo tài khoản cho nhiều nhân viên – kiểm hết trước (trùng giữa các dòng), lỗi dòng nào báo dòng đó, không lỗi mới tạo cả lô trong một giao dịch.</summary>
     public class UserCreateForEmployeesRequest
     {

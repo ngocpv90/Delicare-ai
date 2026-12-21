@@ -58,7 +58,6 @@ namespace AppDelicare.Model.Model
         public string? StationCode { get; set; }
         public string? StationName { get; set; }
         public string? AreaName { get; set; }
-        public string? BotLink { get; set; }
     }
 
     /// <summary>ATT-QR-1 (D-158 c, d): kết quả quét QR – trạm, người, việc dự kiến (Vào / Ra ca).</summary>

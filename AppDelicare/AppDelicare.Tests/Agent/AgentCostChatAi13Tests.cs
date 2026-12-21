@@ -40,8 +40,7 @@ namespace AppDelicare.Tests.Agent
             Guid ceo = Guid.NewGuid(), g = Guid.NewGuid();
             await f.SeedAsync(async db =>
             {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Dh, ChannelCode = "TELEGRAM_DH", ChannelName = "DH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Dh, BotCode = "DH", BotName = "Điều hành", BotStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Dh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, người nhận = UserId
                 db.User.Add(new User { Id = ceo, UserName = "ceo-a13", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = g, Name = "CEO-A13", Code = "CEO-A13" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = ceo, UserGroupId = g });
@@ -52,7 +51,6 @@ namespace AppDelicare.Tests.Agent
                     db.ObjectMenu.Add(menu);
                 }
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = g, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = ceo, IntegrationChannelId = Dh, ExternalUserId = "8801", LinkedAt = DateTime.Today, IdentityStatus = "Active" });
             });
             var r1 = await CallAsync(f, "VIVI", "bao_chi_phi", new { mo_hinh = "m1", token_vao = 1200, token_ra = 300, chi_phi = 20m, don_vi = "USD", luot = "t1" });
             r1.Status.Should().Be(200, r1.Message);
@@ -63,7 +61,7 @@ namespace AppDelicare.Tests.Agent
             await CallAsync(f, "QA", "bao_chi_phi", new { chi_phi = 350_000m, don_vi = "VND", luot = "t2", token_vao = 100, token_ra = 50 });
             var at85 = await f.QueryAsync(db => db.OutboundMessage.Where(m => m.MessageType == NotificationCatalog.AgentCostAlert).ToListAsync());
             at85.Should().ContainSingle("85 % ≥ 80 % → 1 tin");
-            at85[0].RecipientExternalId.Should().Be("8801");
+            at85[0].RecipientExternalId.Should().Be(ceo.ToString()); // BOT-OFF-5 (D-208): kênh WEB – UserId
             await CallAsync(f, "QA", "bao_chi_phi", new { chi_phi = 10_000m, don_vi = "VND", luot = "t3" });
             (await f.QueryAsync(db => db.OutboundMessage.CountAsync(m => m.MessageType == NotificationCatalog.AgentCostAlert))).Should().Be(1, "cùng ngưỡng tháng không gửi lại");
             await CallAsync(f, "QA", "bao_chi_phi", new { chi_phi = 200_000m, don_vi = "VND", luot = "t4" });

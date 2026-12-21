@@ -8,7 +8,7 @@ updated: 2026-12-04
 ## 1. Bạn là ai
 
 - Nhóm quyền: **CEO**, **CEO-PMO**, **COO**, **FIN-ACC** (Kế toán). Theo seed hiện tại các nhóm này **chỉ xem** màn nghiệp vụ (không sửa), CEO / COO có quyền **Duyệt** (`12_QUAN_LY_DUYET.md`), FIN-ACC duyệt kiểm kê cấp 2.
-- Bot dùng: **Điều hành** (📊) – tổng quan, việc mở, KPI, tiến độ bếp, giao vận trực tiếp, tồn & thiếu hụt, truy xuất; nhận cảnh báo 🔴 liên phòng ban và leo thang.
+- Bot: đã ngừng (D-208) – tổng quan, KPI, tiến độ, giao vận, tồn, truy xuất xem trên web (mục 7); cảnh báo 🔴 liên phòng ban và leo thang nhận qua thông báo.
 - Việc chính: theo dõi số liệu ngày / ca, duyệt, xử lý sự cố leo thang, xem Chỉ số theo ngày / tháng, giá thành suất.
 
 ## 2. Màn hình được dùng
@@ -88,11 +88,11 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 
 | Thời điểm | Việc | Ở đâu |
 |---|---|---|
-| 07:00 | Đọc **bản tin sáng** (bot) | bot Điều hành |
-| Trong ngày | Theo dõi dashboard, nhận cảnh báo 🔴, nhận xử lý sự cố leo thang | `dash-exec` / bot |
-| Khi có yêu cầu | Duyệt PR, PO, hợp đồng, công thức, kiểm kê, điều chỉnh tồn, kế hoạch SX, thực đơn, đơn nghỉ | `wf-inbox`, `prod-plan`, `menu-menu` / bot |
-| 17:00 | Đọc **báo cáo cuối ngày** (bot) | bot |
-| 20:05 | Bot 🔴 điểm giao chưa có số lúc chốt (KD phụ trách + Trưởng KD + COO) – 18:00 NV KD đã nhận thẻ việc Kinh doanh | bot |
+| 07:00 | Đọc **bản tin sáng** | thông báo |
+| Trong ngày | Theo dõi dashboard, nhận cảnh báo 🔴, theo dõi sự cố leo thang | `dash-exec` / thông báo |
+| Khi có yêu cầu | Duyệt PR, PO, hợp đồng, công thức, kiểm kê, điều chỉnh tồn, kế hoạch SX, thực đơn, đơn nghỉ | `wf-inbox`, `prod-plan`, `menu-menu` |
+| 17:00 | Đọc **báo cáo cuối ngày** | thông báo |
+| 20:05 | 🔴 Điểm giao chưa có số lúc chốt (KD phụ trách + Trưởng KD + COO) – 18:00 NV KD đã nhận thẻ việc Kinh doanh | thông báo |
 | Cuối tháng | Chỉ số theo tháng, giá thành suất | `kpi-monthly`, `cost-meal` |
 
 ## 4. Thao tác từng bước
@@ -100,7 +100,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 ### 4.1 Dashboard điều hành – `dash-exec`
 **Chọn kỳ ở tab Tổng quan (KH-TEST-1, D-199):** đầu thanh lọc có **Ngày · Khoảng ngày · Tháng · Quý · Năm** (mặc định **Ngày** = màn như cũ: Ca, việc hôm nay, đơn theo ngày). Chọn kỳ khác → **bảng chỉ số cộng dồn của kỳ**: Suất đã giao · Ngày có giao hàng · Doanh thu · Nguyên vật liệu (2 dòng tiền chỉ hiện với tài khoản được xem Kết quả kinh doanh) · % nguyên vật liệu / doanh thu · Hoàn thành kế hoạch SX · Giao đúng giờ · Độ chính xác tồn kho · Phản ánh khách – mỗi dòng có **Kỳ trước** (tháng / quý / năm liền trước; khoảng ngày → cùng số ngày liền trước), **Thay đổi** (xanh = tốt, cam = xấu) và **Nguồn**. Tháng / Quý / Năm đổi bằng **◀ ▶**; Khoảng ngày chọn Từ – Đến (≤ 366 ngày). Ô Ca khóa ("Chỉ chọn ca khi xem một ngày"). Số suất / doanh thu / nguyên vật liệu cùng nguồn **Kết quả kinh doanh** → tháng khớp báo cáo; quý = tổng 3 tháng. Tỷ lệ chỉ số = tổng tử số ÷ tổng mẫu số cả kỳ (bình quân theo khối lượng), không phải trung bình cộng các ngày.
 1. **Bảng điều hành có 3 tab** (UI-6.52, D-139): **Tổng quan · Chỉ số kinh doanh · Giá vốn & lãi gộp** – tab hiện theo quyền. Menu Điều hành chỉ còn **Bảng điều hành · Phê duyệt · Trung tâm Agent**; link cũ `#/kpi-daily`, `#/kpi-monthly`, `#/cost-meal` tự mở đúng tab. {target: dash-filter}
-   **Bộ lọc chung** (một thanh cho cả 3 tab): ô **ngày** – bấm mở lịch, chọn mọi ngày đã qua, tối đa **hôm nay + 7**; nút **◀ ▶** lùi / tiến 1 ngày; **Hôm nay**; **Ca** (chỉ tab Tổng quan – 2 tab kia ô Ca mờ, "Không chia theo ca"); **Chi nhánh** = ô Đơn vị làm việc trên thanh trên cùng. **Mở từ menu luôn là hôm nay**; chuyển tab giữ ngày / ca đang chọn; link có `?date=` (cảnh báo, bot) mở đúng ngày. Số liệu do máy chủ tính, tự làm mới sau 60 giây.
+   **Bộ lọc chung** (một thanh cho cả 3 tab): ô **ngày** – bấm mở lịch, chọn mọi ngày đã qua, tối đa **hôm nay + 7**; nút **◀ ▶** lùi / tiến 1 ngày; **Hôm nay**; **Ca** (chỉ tab Tổng quan – 2 tab kia ô Ca mờ, "Không chia theo ca"); **Chi nhánh** = ô Đơn vị làm việc trên thanh trên cùng. **Mở từ menu luôn là hôm nay**; chuyển tab giữ ngày / ca đang chọn; link có `?date=` (cảnh báo, thông báo) mở đúng ngày. Số liệu do máy chủ tính, tự làm mới sau 60 giây.
    - Tab **Chỉ số kinh doanh**: công tắc Theo ngày (30 ngày **kết thúc tại ngày chọn**) / Theo tháng (12 tháng kết thúc tại tháng của ngày chọn); lọc nhóm chỉ tiêu.
    - Tab **Giá vốn & lãi gộp**: tháng = **tháng của ngày chọn** (không còn ◀ ▶ tháng riêng); lọc theo chi nhánh (khách thuộc chi nhánh, gồm đơn vị con); 3 tab con giữ nguyên; "Xu hướng theo ngày" đánh dấu ◆ ngày đang chọn.
    - Người chỉ có quyền Chỉ số / Giá vốn (không có Tổng quan): mục **Bảng điều hành** vẫn hiện, mở thẳng tab được phép.
@@ -122,7 +122,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 5. Khối **Cảnh báo & công việc** (theo quyền tài khoản): mỗi việc có **Mở** → tới màn xử lý.
 
 ### 4.2 Chỉ số theo ngày / tháng – `kpi-daily`, `kpi-monthly`
-**Tự tính (BIZ-3.5):** KPI ngày tự tính lúc **22:00**; KPI tháng tính lúc **01:00** cho tháng của hôm qua (ngày 1 chốt số tháng trước). Job lỗi → bot báo IT. Nút làm mới tay vẫn dùng được.
+**Tự tính (BIZ-3.5):** KPI ngày tự tính lúc **22:00**; KPI tháng tính lúc **01:00** cho tháng của hôm qua (ngày 1 chốt số tháng trước). Job lỗi → thông báo IT. Nút làm mới tay vẫn dùng được.
 1. Chip nhóm: **Tất cả**, Sản xuất, Chất lượng, Giao hàng, Kho, Tài chính, Bao bì, Khách hàng.
 2. Mỗi chỉ tiêu: nhóm, tên, nhãn **Đạt / Chưa đạt / Thiếu dữ liệu / Không có mục tiêu / Chưa có số**, giá trị gần nhất, mục tiêu (≥ / ≤), ngày / tháng, biểu đồ đường có vạch mục tiêu.
 3. **Làm mới số liệu** – chỉ quản trị hệ thống thấy; tính lại và báo *"Đã làm mới N chỉ tiêu · M chỉ tiêu thiếu dữ liệu"*. Lịch tự tính KPI hằng ngày / tháng hiện **đang tắt** → số liệu chỉ có sau khi quản trị bấm làm mới.
@@ -153,24 +153,13 @@ Không có chứng từ riêng; xem trạng thái chứng từ ở `91_PHU_LUC.m
 | Nhập sổ AMIS: sổ "Trùng sổ" | Cùng sổ có ở 2 tệp – chọn 1 tệp ở khối cam (không cộng hai lần) |
 | Không thấy *Nhập sổ AMIS* trong **Thao tác ▾** | Chỉ người có quyền Nhập mục Kết quả kinh doanh (Kế toán); người khác chỉ xem |
 
-## 7. Trên bot Điều hành
+## 7. Trên điện thoại (bot Điều hành đã ngừng từ 21/12/2026 – D-208)
 
-| Nút | Lệnh | Nội dung |
-|---|---|---|
-| 📊 Tổng quan hôm nay | `/tongquan` | Suất kế hoạch, đơn, tiến độ SX, giao, QC, nhân sự, phản ánh |
-| 🚨 Việc đang mở | `/viecmo` | Sự cố / cảnh báo chưa xử lý, người nhận |
-| 🎯 KPI 7 ngày | `/kpi` | Chỉ tiêu 7 ngày |
-| 📅 Chỉ số theo tháng | `/kpithang` | Chỉ tiêu tháng |
-| 📈 Tiến độ bếp | `/tiendobep` | Mẻ theo trạng thái, suất đạt / kế hoạch |
-| 🗺 Giao vận trực tiếp | `/giaovantt` | Chuyến đang chạy, điểm trễ |
-| 📦 Tồn & thiếu hụt | `/tonthieu` | Tồn dưới mức, thiếu hụt MRP |
-| 🔍 Truy xuất | `/truyxuat` | Gõ số chứng từ (`DH-…`, `LO-…`, `ME-…`, `PO-…`, `CX-…`, mã `KHB-…`… – số cũ `PH-…` / `NL-…` vẫn tra được) hoặc tên để tra. Gợi ý trên bot ghi `DH-…` nhưng số đơn hàng là `PH-…` (C-21) |
-
-- **Thông báo:** 07:00 bản tin sáng, 17:00 báo cáo cuối ngày, cảnh báo 🔴 (ATTP trọng yếu, thiếu suất, xe chưa rời bếp, điểm trễ, nhiệt độ IoT), yêu cầu duyệt quá hạn, job hệ thống lỗi.
-- **Thẻ sự cố:** **🛠 Nhận xử lý**, **✅ Đã xử lý**, trả lời tin để ghi chú. Chưa ai nhận → leo thang theo bậc (vd ATTP trọng yếu 10′ → COO, 30′ → CEO-PMO; thiếu suất 15′ → COO, 45′ → CEO).
+- Tổng quan hôm nay, việc đang mở, KPI, tiến độ bếp, giao vận, tồn & thiếu hụt: **Bảng điều hành** (`dash-exec`) và các màn ở mục 2, mở trên điện thoại. Truy xuất: gõ số chứng từ / mã vào ô tìm kiếm đầu trang.
+- **Thông báo** (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 07:00 bản tin sáng, 17:00 báo cáo cuối ngày, cảnh báo 🔴 (ATTP trọng yếu, thiếu suất, xe chưa rời bếp, điểm trễ, nhiệt độ IoT), yêu cầu duyệt quá hạn, job hệ thống lỗi.
+- **Sự cố:** nút **Nhận xử lý / Đã xử lý** chỉ có ở bot cũ, **chưa có trên web** (GAP-BOTOFF-4) → sự cố vẫn **leo thang theo bậc** như cũ (vd ATTP trọng yếu 10′ → COO, 30′ → CEO-PMO; thiếu suất 15′ → COO, 45′ → CEO); xử lý trên màn liên quan.
 - **Giờ yên lặng:** người không có phân ca (văn phòng, quản lý) nhận tin 🟡 / ⚪ trong 07:00–21:00, ngoài khung thì hẹn tới 07:00 hôm sau; tin 🔴 và tin leo thang gửi ngay.
-- Duyệt trên bot: `12_QUAN_LY_DUYET.md` mục 7.
-
+- Duyệt trên điện thoại: `12_QUAN_LY_DUYET.md` mục 7.
 
 ## Giá vốn & lãi gộp (UI-6.27, D-108) – `cost-meal`
 Mục **Điều hành › Giá vốn & lãi gộp** thay 3 màn cũ (Giá thành chuẩn · Giá thành thực tế · Giá vốn suất ăn – link cũ mở màn này tab Theo món). Đọc theo **tháng** (◀ ▶; tháng hiện tại tính tới hôm nay), **Xuất Excel**.
@@ -199,7 +188,7 @@ Nhóm **Điều hành** nay gồm: **Bảng điều hành · Chỉ số kinh doa
 - **So NCC theo giá thực sau sơ chế** (SCB-1.4b – D-162 c: **chỉ phiếu 1 NCC hoặc phiếu đo đối chứng**; phiếu gộp nhiều NCC vẫn vào hao hụt tổng nhưng không vào so NCC, số phiếu gộp ghi dưới tiêu đề bảng; dòng **mua sơ chế sẵn** = NCC giao thẳng mã sơ chế, hao hụt 0): giá mua, hao hụt, **giá thực = tiền mua ÷ kg sau sơ chế = giá mua ÷ (1 − hao hụt)**; NCC giá thực thấp nhất của mỗi nguyên liệu gắn nhãn **rẻ nhất** (NCC giá mua rẻ hơn chưa chắc rẻ hơn sau sơ chế). Ít hơn `BusinessRules:Waste:FewSamplesPerMonth` (mặc định 3) phiếu trong tháng → nhãn **ít mẫu** (số chưa đủ tin cậy).
 - **Biểu đồ nguyên liệu 6 tháng:** (đường từng NCC chỉ từ phiếu không trộn) hao hụt sơ chế từng NCC của nguyên liệu chọn ở ô bên phải (mặc định nguyên liệu nhiều phiếu nhất), đường nét đứt = TB chung; đường cam nét đứt = **chuẩn đã duyệt** (nếu có), dưới tiêu đề ghi dải bình thường hiện tại.
 - **Cảnh báo bất thường (SCB-4.2 – theo dải):** phiếu sơ chế / dòng phiếu nhập có hao hụt **vượt** dải bình thường. Dải lấy theo thứ tự: (1) **chuẩn đã duyệt** còn hiệu lực ngày đó (ưu tiên chuẩn đúng NCC, không có → chuẩn chung) ± max(K × độ lệch trung vị, `Waste:MinBandPct`) khi đủ `Waste:MinSamples` phiếu (mặc định K = 3, 8 phiếu, tối thiểu ± 1 điểm), chưa đủ phiếu → ± `Waste:AlertDeltaPct`; (2) chưa có chuẩn nhưng đủ phiếu trong `Waste:StandardDays` ngày (mặc định 60) → **trung vị ± K × độ lệch trung vị**; (3) còn lại → TB `Waste:AvgDays` ngày ± `Waste:AlertDeltaPct` (sơ chế) / giao thiếu > `Waste:AlertDeltaPct` % (giao). Cột Hao hụt ghi căn cứ dải (vd "trung vị 10% ± 1,5 (20 phiếu)"). Hao hụt thấp hơn dải không báo (PROPOSED). Nút **Xem phiếu** mở phiếu nhập / màn Sơ chế.
-- **Tin bot hằng sáng (job `WasteAlertDaily`, 07:30):** các phiếu ngoài dải của **hôm qua** gửi 1 tin / ngày qua bot Vận hành cho nhóm `Waste:AlertGroups` (mặc định Trưởng mua hàng, Mua hàng, Bếp); không có phiếu ngoài dải → không gửi.
+- **Tin hằng sáng (job `WasteAlertDaily`, 07:30):** các phiếu ngoài dải của **hôm qua** gửi 1 thông báo / ngày cho nhóm `Waste:AlertGroups` (mặc định Trưởng mua hàng, Mua hàng, Bếp); không có phiếu ngoài dải → không gửi.
 - **Tab Chuẩn hao hụt:** mỗi dòng = nguyên liệu × NCC (hoặc *Chung mọi NCC*) × khâu (Sơ chế / Giao), có số phiếu, **trung vị** ± độ lệch trung vị của `Waste:StandardDays` ngày tới hôm qua, **chuẩn hiện tại** (từ ngày), dải bình thường. Lọc nhanh Tất cả / Sơ chế / Giao. Người có quyền **Thêm** trên màn (Mua hàng, Trưởng mua hàng) tích các dòng đủ phiếu (ô **Đề xuất** điền sẵn = trung vị, sửa được) → **Gửi đề xuất** → chọn ngày áp dụng (không trước hôm nay) + ghi chú → yêu cầu duyệt vào **Phê duyệt › Chuẩn hao hụt** (mặc định Giám đốc vận hành, Giám đốc). Duyệt → chuẩn ghi vào hệ thống (người duyệt, thời điểm, số phiếu + trung vị lúc đề xuất); chuẩn cũ cùng dòng đóng ở ngày trước ngày áp dụng mới. Từ chối → không đổi gì. Dòng ít phiếu không chọn được; dòng đang chờ duyệt có nhãn **Chờ duyệt** và không đề xuất lại được tới khi duyệt xong. Chuẩn không sửa / xóa tay.
 - **Tab Định mức vs thực xuất:** mặc định theo tháng đang chọn ở đầu màn; nút **Khoảng ngày** chọn Từ – Đến (tối đa 31 ngày). Cột **Tiền chênh** = chênh × giá vốn bình quân đã xuất trong kỳ; dòng cuối = tổng tiền xuất vượt định mức (= khâu Nấu). Bấm dòng → Sổ sản xuất › Mẻ. Định mức = công thức (ảnh chụp lúc phát hành lệnh) × suất kế hoạch của mẻ, gồm % hao hụt công thức; thực = phiếu xuất đã ghi sổ của mẻ + cấp từ kho bảo quản − trả lại kho bảo quản − thành phẩm dư quy đổi. Xem **Theo nguyên liệu** (chênh lệch lớn nhất lên đầu) hoặc **Theo món**. Chênh > 5 % tô đỏ, < −5 % tô cam; đơn vị công thức khác đơn vị kho → ghi *khác đơn vị*, không tính chênh. **Thành phẩm dư** (món đã nấu nhận vào kho bảo quản) quy về nguyên liệu cùng gốc của mẻ = kg chín ÷ hệ số chín (tỷ lệ chín trung bình đã cân) rồi trừ khỏi thực xuất; ô Thực xuất ghi nhỏ *đã trừ dư …*, file Excel có cột *Thành phẩm dư quy đổi (đã trừ)*.
 - **Tab Kiểm kê & hủy:** nút chọn **Kiểm kê thiếu** (kèm tiền) / **Hủy hàng** (kèm tiền), lọc theo kho, ô tìm; bảng mặt hàng · kho · chênh số lượng · chênh tiền (phiếu kiểm kê **đã ghi sổ**, âm = thiếu) hoặc hàng hủy (bút toán hủy theo giá vốn). Bấm dòng → Chứng từ kho.

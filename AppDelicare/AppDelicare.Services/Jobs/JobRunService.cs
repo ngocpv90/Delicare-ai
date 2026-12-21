@@ -46,6 +46,37 @@ namespace AppDelicare.Services.Jobs
 
         private TimeSpan At(IScheduledJob job) => JobSchedule.ParseAt(Schedule(job).At, job.DefaultAt);
 
+        /// <summary>BOT-OFF-1 (D-208 c, GAP-BOTOFF-1): chu kỳ (giây) của job chạy nhiều lần trong ngày – <c>Jobs:&lt;mã&gt;:EverySeconds</c> hoặc mặc định của job; 0 = hằng ngày.</summary>
+        private int Every(IScheduledJob job) => Schedule(job).EverySeconds is { } s ? (s <= 0 ? 0 : Math.Max(s, MinEverySeconds)) : job.DefaultEverySeconds;
+
+        public const int MinEverySeconds = 30;
+
+        /// <summary>Lượt chạy theo chu kỳ không có việc gì: ghi nhật ký tối đa 1 dòng / N phút ("vẫn chạy") – tránh 288 dòng trống / ngày (GAP-BOTOFF-1).</summary>
+        public const int IdleLogMinutes = 60;
+
+        /// <summary>Lần thử gần nhất của job chu kỳ trong tiến trình này (kể cả lượt không ghi nhật ký) – để tính lượt kế tiếp.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> LastAttempt = new(StringComparer.OrdinalIgnoreCase);
+
+        private static DateTime? Latest(string code, Dictionary<string, JobRunResultModel> logged)
+        {
+            DateTime? a = LastAttempt.TryGetValue(code, out DateTime t) ? t : null, b = logged.GetValueOrDefault(code)?.StartedAt;
+            return a is null ? b : b is null ? a : (a > b ? a : b);
+        }
+
+        /// <summary>Lượt kế tiếp của job chu kỳ: lượt gần nhất + k × chu kỳ (lượt trống không ghi nhật ký vẫn chạy đều) – chưa chạy lần nào = ngay.</summary>
+        private static DateTime NextPeriodic(DateTime? last, int every, DateTime now)
+        {
+            if (last is not { } l)
+            {
+                return now;
+            }
+            double k = Math.Max(1, Math.Ceiling((now - l).TotalSeconds / every));
+            DateTime next = l.AddSeconds(k * every);
+            return next <= now ? next.AddSeconds(every) : next;
+        }
+
+        private static string EveryText(int seconds) => seconds % 60 == 0 ? $"Mỗi {seconds / 60} phút" : $"Mỗi {seconds} giây";
+
         private IScheduledJob? Find(string? code)
             => _jobs.FirstOrDefault(j => string.Equals(j.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -53,34 +84,44 @@ namespace AppDelicare.Services.Jobs
         {
             DateTime now = _clock.Now;
             var last = await LastRunsAsync();
-            return _jobs.Select(job =>
+            var list = _jobs.Select(job =>
             {
                 TimeSpan at = At(job);
+                int every = Every(job);
+                var lastRun = last.GetValueOrDefault(job.Code);
                 return new JobInfoModel
                 {
                     JobCode = job.Code,
                     JobName = job.Name,
                     Description = job.Description,
                     Enabled = Schedule(job).Enabled,
-                    At = at.ToString(@"hh\:mm"),
-                    NextRunAt = JobSchedule.NextRun(now, at),
-                    LastRun = last.GetValueOrDefault(job.Code),
+                    At = every > 0 ? EveryText(every) : at.ToString(@"hh\:mm"),
+                    EverySeconds = every,
+                    NextRunAt = every > 0 ? NextPeriodic(Latest(job.Code, last), every, now) : JobSchedule.NextRun(now, at),
+                    LastRun = lastRun,
                 };
-            }).Concat(AppDelicare.Services.Implement.Messaging.BotWatchService.Checks.Select(c =>
+            }).ToList();
+            // UI-6.49 (5) → BOT-OFF-1: 17 việc con của Kiểm tra định kỳ – hiện ngay dưới job cha; số tin / lỗi đọc từ nhật ký lượt gần nhất của job cha.
+            if (list.FirstOrDefault(j => j.JobCode == OpsWatchJob.JobCode) is { } parent)
             {
-                // UI-6.49 (5): nhắc việc chạy trong vòng kiểm bot – hiện cùng màn Job (nhãn "chạy trong bot").
-                bool ran = AppDelicare.Services.Implement.Messaging.BotWatchService.LastRuns.TryGetValue(c.Code, out var r);
-                return new JobInfoModel
+                var children = AppDelicare.Services.Implement.Messaging.OpsWatchService.Checks.Select(c =>
                 {
-                    JobCode = "BOT:" + c.Code, JobName = c.Name, Description = c.Description, Enabled = true, At = "Mỗi lần kiểm bot", RunsInBot = true,
-                    NextRunAt = now.AddMinutes(1),
-                    LastRun = ran ? new JobRunResultModel
+                    var (sent, error) = OpsWatchJob.ParseCheck(parent.LastRun?.Message, c.Name);
+                    return new JobInfoModel
                     {
-                        JobCode = "BOT:" + c.Code, JobName = c.Name, Trigger = "Bot", StartedAt = r.At, CompletedAt = r.At,
-                        RunStatus = r.Error ? JobRunStatus.Failed : JobRunStatus.Succeeded, RowsProcessed = r.Sent, Message = r.Error ? "Lỗi – xem log" : $"Đã gửi {r.Sent} tin",
-                    } : null,
-                };
-            })).ToList();
+                        JobCode = OpsWatchJob.JobCode + ":" + c.Code, JobName = c.Name, Description = c.Description, Enabled = parent.Enabled,
+                        At = "Trong Kiểm tra định kỳ", RunsInBot = true, ParentJobCode = OpsWatchJob.JobCode, EverySeconds = parent.EverySeconds, NextRunAt = parent.NextRunAt,
+                        LastRun = parent.LastRun is { } p ? new JobRunResultModel
+                        {
+                            JobCode = OpsWatchJob.JobCode + ":" + c.Code, JobName = c.Name, RunId = p.RunId, Trigger = p.Trigger, StartedAt = p.StartedAt, CompletedAt = p.CompletedAt,
+                            RunStatus = error || p.RunStatus == JobRunStatus.Failed ? JobRunStatus.Failed : JobRunStatus.Succeeded, RowsProcessed = sent,
+                            Message = error ? "Lỗi – xem nhật ký máy chủ" : sent > 0 ? $"Đã gửi {sent} tin" : "Không có việc cần nhắc",
+                        } : null,
+                    };
+                }).ToList();
+                list.InsertRange(list.IndexOf(parent) + 1, children);
+            }
+            return list;
         }
 
         public async Task<List<string>> GetDueJobCodes()
@@ -89,8 +130,10 @@ namespace AppDelicare.Services.Jobs
             var last = await LastRunsAsync();
             return _jobs
                 .Where(job => Schedule(job).Enabled)
-                .Where(job => JobSchedule.DueSlot(now, At(job)) is { } slot
-                              && !(last.GetValueOrDefault(job.Code) is { } run && run.StartedAt >= slot))
+                .Where(job => Every(job) is int every && every > 0
+                    // BOT-OFF-1: job chu kỳ – tới hạn khi lượt gần nhất (nhật ký hoặc lượt không ghi của tiến trình này) đã quá N giây.
+                    ? Latest(job.Code, last) is not { } prev || now >= prev.AddSeconds(every)
+                    : JobSchedule.DueSlot(now, At(job)) is { } slot && !(last.GetValueOrDefault(job.Code) is { } run && run.StartedAt >= slot))
                 .Select(job => job.Code)
                 .ToList();
         }
@@ -148,19 +191,33 @@ namespace AppDelicare.Services.Jobs
                 Trigger = trigger,
                 StartedAt = _clock.Now,
             };
+            // BOT-OFF-1 (GAP-BOTOFF-1): job chu kỳ chạy theo lịch – chỉ ghi nhật ký lượt có việc / lỗi + 1 dòng "vẫn chạy" mỗi IdleLogMinutes phút.
+            bool periodic = Every(job) > 0 && trigger == JobTrigger.Schedule;
+            if (periodic)
+            {
+                LastAttempt[job.Code] = run.StartedAt;
+            }
             await using var runLock = await _gate.TryAcquireAsync(job.Code, cancellationToken);
             if (runLock == null)
             {
                 run.RunStatus = JobRunStatus.Locked;
                 run.CompletedAt = _clock.Now;
                 run.Message = ConstantHelper.Message.JobAlreadyRunning;
-                await InsertLogAsync(run, actor.UserId);
+                if (!periodic)
+                {
+                    await InsertLogAsync(run, actor.UserId);
+                }
                 Log.Warning("[Job] {JobCode} {Trigger}: đang có lần chạy khác – bỏ qua (RunId {RunId})", job.Code, trigger, run.RunId);
                 return Result<JobRunResultModel>.Fail(run.Message);
             }
             run.RunStatus = JobRunStatus.Running;
-            await InsertLogAsync(run, actor.UserId);
-            Log.Information("[Job] {JobCode} {Trigger} bắt đầu (RunId {RunId}, actor {Actor})", job.Code, trigger, run.RunId, actor);
+            DateTime? lastLogged = periodic ? (await LastRunsAsync()).GetValueOrDefault(job.Code)?.StartedAt : null;
+            if (!periodic)
+            {
+                await InsertLogAsync(run, actor.UserId);
+            }
+            Log.Write(periodic ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Information,
+                "[Job] {JobCode} {Trigger} bắt đầu (RunId {RunId}, actor {Actor})", job.Code, trigger, run.RunId, actor);
             JobOutcome outcome;
             try
             {
@@ -179,13 +236,20 @@ namespace AppDelicare.Services.Jobs
             run.TargetDate = outcome.TargetDate;
             run.Message = outcome.Message;
             run.CompletedAt = _clock.Now;
-            await UpdateLogAsync(run, actor.UserId);
+            if (!periodic)
+            {
+                await UpdateLogAsync(run, actor.UserId);
+            }
+            else if (run.RunStatus != JobRunStatus.Succeeded || run.RowsProcessed > 0 || lastLogged is null || run.StartedAt >= lastLogged.Value.AddMinutes(IdleLogMinutes))
+            {
+                await InsertLogAsync(run, actor.UserId);
+            }
             if (run.RunStatus == JobRunStatus.Failed)
             {
                 await NotifyFailedAsync(job, run, actor);
             }
-            Log.Information("[Job] {JobCode} xong: {RunStatus}, {Rows} dòng, ngày {TargetDate:dd/MM/yyyy} – {Message}",
-                job.Code, run.RunStatus, run.RowsProcessed, run.TargetDate, run.Message);
+            Log.Write(periodic && run.RunStatus == JobRunStatus.Succeeded && run.RowsProcessed == 0 ? Serilog.Events.LogEventLevel.Debug : Serilog.Events.LogEventLevel.Information,
+                "[Job] {JobCode} xong: {RunStatus}, {Rows} dòng, ngày {TargetDate:dd/MM/yyyy} – {Message}", job.Code, run.RunStatus, run.RowsProcessed, run.TargetDate, run.Message);
             return run.RunStatus == JobRunStatus.Failed
                 ? Result<JobRunResultModel>.Fail(string.Format(ConstantHelper.Message.JobFailed, job.Code, run.Message))
                 : Result<JobRunResultModel>.Success(run, run.Message ?? ConstantHelper.Message.SaveSuccess);

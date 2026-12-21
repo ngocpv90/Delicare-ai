@@ -17,7 +17,7 @@ namespace AppDelicare.Tests.Agent
     {
         private static readonly Guid Dh = Guid.Parse("a25a25a2-0000-4000-8000-0000000000d1");
 
-        private static async Task<Guid> UserAsync(InMemoryApiFactory f, string name, string[] screens, bool linked = true)
+        private static async Task<Guid> UserAsync(InMemoryApiFactory f, string name, string[] screens)
         {
             Guid user = Guid.NewGuid(), group = Guid.NewGuid();
             await f.SeedAsync(async db =>
@@ -36,10 +36,6 @@ namespace AppDelicare.Tests.Agent
                     }
                     db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true });
                 }
-                if (linked)
-                {
-                    db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = user, IntegrationChannelId = Dh, ExternalUserId = "77" + name.Length + user.ToString("N")[..6], LinkedAt = DateTime.Today, IdentityStatus = "Active" });
-                }
             });
             return user;
         }
@@ -51,8 +47,7 @@ namespace AppDelicare.Tests.Agent
             f.CreateAuthorizedClient().Dispose();
             await f.SeedAsync(db =>
             {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Dh, ChannelCode = "TELEGRAM_DH", ChannelName = "DH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Dh, BotCode = "DH", BotName = "Điều hành", BotStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Dh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, người nhận = UserId
                 return Task.CompletedTask;
             });
             var tools = AgentToolRegistry.All.Where(t => t.ScreenId != null).Select(t => t.ScreenId!).Distinct().ToArray();

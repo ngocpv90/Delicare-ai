@@ -17,20 +17,17 @@ namespace AppDelicare.Services.Implement.Messaging
 {
     /// <summary>
     /// BOT-1.1 (D-62): kho tin của kênh tin nhắn cho container <c>messaging</c> (API nội bộ <c>BotChannel/*</c>, khóa client) và màn quản trị web.
+    /// BOT-OFF-5 (D-208): bỏ bot Telegram – chỉ còn hộp thư gửi đi của Zalo khách (ClaimOutbound / MarkOutbound) + màn quản trị (Gửi lại, Hội thoại).
     /// <list type="bullet">
-    /// <item><b>ReceiveUpdate</b>: lưu update thô, chống trùng <c>IdempotencyKey = TG:{bot}:{update_id}</c> bằng đọc khóa <c>UPDLOCK, HOLDLOCK</c> trong transaction
-    /// (chưa có unique index – GAP-INT-02); ghi <c>IntegrationLog</c> IN.</item>
-    /// <item><b>ClaimInbound / ClaimOutbound</b>: lấy việc bằng <c>READPAST, UPDLOCK, ROWLOCK</c> → 2 lần lấy song song không trùng dòng; dòng giữ quá
+    /// <item><b>ClaimOutbound</b>: lấy việc bằng <c>READPAST, UPDLOCK, ROWLOCK</c> → 2 lần lấy song song không trùng dòng; dòng giữ quá
     /// <c>Messaging:LeaseMinutes</c> được lấy lại. Outbound: tôn trọng <c>notBefore</c> (GAP-INT-03) và giãn cách thử lại <c>Messaging:RetryDelaysMinutes</c>.</item>
-    /// <item><b>CompleteInbound / MarkOutbound</b>: chỉ nhận dòng đang Processing / Sending; Blocked → định danh chuyển Blocked (người dùng chặn bot).</item>
+    /// <item><b>MarkOutbound</b>: chỉ nhận dòng đang Sending; Blocked → định danh chuyển Blocked (người nhận chặn kênh).</item>
     /// </list>
     /// API nội bộ ghi dưới tài khoản <c>system</c>. DB InMemory (test) không chạy SQL thô → dùng truy vấn EF tương đương (không song song).
     /// </summary>
-    public class BotChannelService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IConfiguration configuration,
-        IOptionsMonitor<MessagingOptions> options, INotificationService notifications) : IBotChannelService
+    public partial class BotChannelService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IConfiguration configuration,
+        IOptionsMonitor<MessagingOptions> options) : IBotChannelService
     {
-        private static readonly HashSet<string> CompleteStatuses = new(StringComparer.OrdinalIgnoreCase)
-            { MessagingCode.Inbound.Processed, MessagingCode.Inbound.Failed, MessagingCode.Inbound.Ignored };
         private static readonly HashSet<string> MarkStatuses = new(StringComparer.OrdinalIgnoreCase)
             { MessagingCode.Outbound.Sent, MessagingCode.Outbound.Failed, MessagingCode.Outbound.Blocked };
 
@@ -38,157 +35,11 @@ namespace AppDelicare.Services.Implement.Messaging
 
         // ---------------------------------------------------------------- API nội bộ (container messaging)
 
-        public async Task<IResult<BotUpdateResultModel>> ReceiveUpdate(BotUpdateRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.BotCode) || request.UpdateId == null)
-            {
-                return Result<BotUpdateResultModel>.Fail(ConstantHelper.Message.BotUpdateInvalid);
-            }
-            if ((request.PayloadJson?.Length ?? 0) > Options.MaxUpdateLength)
-            {
-                return Result<BotUpdateResultModel>.Fail(string.Format(ConstantHelper.Message.BotUpdateTooLarge, Options.MaxUpdateLength));
-            }
-            string bot = request.BotCode.Trim().ToUpperInvariant();
-            var db = unitOfWork.DbContext;
-            var bots = await RecipientResolver.ActiveBotsAsync(db);
-            if (!bots.TryGetValue(bot, out Guid channelId))
-            {
-                return Result<BotUpdateResultModel>.Fail(string.Format(ConstantHelper.Message.BotUnknown, bot));
-            }
-            if (!TrySystemUser(out Guid systemUser))
-            {
-                return Result<BotUpdateResultModel>.Fail(ConstantHelper.Message.JobUserMissing);
-            }
-            string key = $"TG:{bot}:{request.UpdateId}";
-            DateTime now = clock.Now;
-            using var scope = currentActor.BeginScope(ActorInfo.ForSystem(systemUser));
-            using var tran = await unitOfWork.OpenTransaction();
-            try
-            {
-                var existing = await FindInboundLockedAsync(key);
-                if (existing != null)
-                {
-                    AddLog(channelId, MessagingCode.Log.In, MessagingCode.Log.OpReceive, key, now, MessagingCode.Log.StatusDuplicate, null, request.PayloadJson);
-                    await unitOfWork.IntegrationLogRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
-                    unitOfWork.CommitTransaction();
-                    return Result<BotUpdateResultModel>.Success(new BotUpdateResultModel { Id = existing.Value.Id, Duplicate = true, ProcessingStatus = existing.Value.Status },
-                        ConstantHelper.Message.BotUpdateDuplicate);
-                }
-                var message = new InboundMessage
-                {
-                    Id = Guid.NewGuid(),
-                    IntegrationChannelId = channelId,
-                    ExternalMessageId = MessagingRules.Truncate(request.ExternalMessageId, 255),
-                    ExternalConversationId = MessagingRules.Truncate(request.ExternalConversationId, 255),
-                    ExternalUserId = MessagingRules.Truncate(request.ExternalUserId, 255),
-                    MessageType = MessagingRules.Truncate(request.MessageType, 50),
-                    PayloadJson = request.PayloadJson,
-                    ReceivedAt = now,
-                    ProcessingStatus = MessagingCode.Inbound.Received,
-                    IdempotencyKey = key,
-                    CorrelationId = MessagingRules.Truncate(currentActor.CorrelationId, 100),
-                };
-                unitOfWork.InboundMessageRepository.Add(message);
-                AddLog(channelId, MessagingCode.Log.In, MessagingCode.Log.OpReceive, key, now, MessagingCode.Log.StatusSuccess, null, request.PayloadJson);
-                await unitOfWork.InboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
-                unitOfWork.CommitTransaction();
-                return Result<BotUpdateResultModel>.Success(new BotUpdateResultModel { Id = message.Id, ProcessingStatus = message.ProcessingStatus },
-                    ConstantHelper.Message.BotUpdateReceived);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " ReceiveUpdate: ", ex.ToString()));
-                unitOfWork.RollbackTransaction();
-                throw;
-            }
-        }
-
-        public async Task<IResults<BotInboundItemModel>> ClaimInbound(BotClaimRequest request)
-        {
-            var db = unitOfWork.DbContext;
-            var bots = await RecipientResolver.ActiveBotsAsync(db);
-            var channels = ChannelsFor(bots, request.BotCode);
-            if (channels.Count == 0 || !TrySystemUser(out Guid systemUser))
-            {
-                return Results<BotInboundItemModel>.Success([], ConstantHelper.Message.GetAllSuccessfully);
-            }
-            int max = Math.Clamp(request.Max ?? Options.MaxClaim, 1, Math.Max(1, Options.MaxClaim));
-            using var scope = currentActor.BeginScope(ActorInfo.ForSystem(systemUser));
-            DateTime now = clock.Now, lease = now.AddMinutes(-Math.Max(1, Options.LeaseMinutes));
-            var botOf = bots.ToDictionary(kv => kv.Value, kv => kv.Key);
-            List<InboundMessage> claimed;
-            if (db.Database.IsRelational())
-            {
-                using var tran = await unitOfWork.OpenTransaction();
-                // Trả dữ liệu ngay từ OUTPUT – không đọc lại bảng (lần đọc lại có thể chạm dòng người khác đang khóa).
-                claimed = (await unitOfWork.Connection.QueryAsync<InboundMessage>("""
-                    WITH c AS (
-                        SELECT TOP (@max) m.*
-                        FROM dbo.InboundMessage m WITH (READPAST, UPDLOCK, ROWLOCK)
-                        WHERE m.IsDeleted = 0 AND m.IntegrationChannelId IN @channels
-                          AND (m.ProcessingStatus = @received OR (m.ProcessingStatus = @processing AND m.ModifiedDate < @lease))
-                        ORDER BY m.ReceivedAt, m.Id)
-                    UPDATE c SET ProcessingStatus = @processing, ModifiedDate = @now, ModifiedBy = @by
-                    OUTPUT inserted.Id, inserted.IntegrationChannelId, inserted.ExternalUserId, inserted.ExternalConversationId, inserted.ExternalMessageId,
-                           inserted.MessageType, inserted.PayloadJson, inserted.ReceivedAt;
-                    """, new { max, channels, received = MessagingCode.Inbound.Received, processing = MessagingCode.Inbound.Processing, lease, now, by = systemUser },
-                    unitOfWork.Transaction)).ToList();
-                unitOfWork.CommitTransaction();
-            }
-            else
-            {
-                var rows = await db.InboundMessage.Where(m => !m.IsDeleted && channels.Contains(m.IntegrationChannelId)
-                        && (m.ProcessingStatus == MessagingCode.Inbound.Received || (m.ProcessingStatus == MessagingCode.Inbound.Processing && m.ModifiedDate < lease)))
-                    .OrderBy(m => m.ReceivedAt).Take(max).ToListAsync();
-                rows.ForEach(m => { m.ProcessingStatus = MessagingCode.Inbound.Processing; m.ModifiedDate = now; m.ModifiedBy = systemUser; });
-                await db.SaveChangesAsync();
-                claimed = rows;
-            }
-            var items = claimed.OrderBy(m => m.ReceivedAt).Select(m => new BotInboundItemModel
-            {
-                Id = m.Id, BotCode = botOf.GetValueOrDefault(m.IntegrationChannelId), ExternalUserId = m.ExternalUserId, ExternalConversationId = m.ExternalConversationId,
-                ExternalMessageId = m.ExternalMessageId, MessageType = m.MessageType, PayloadJson = m.PayloadJson, ReceivedAt = m.ReceivedAt,
-            }).ToList();
-            return Results<BotInboundItemModel>.Success(items, ConstantHelper.Message.GetAllSuccessfully);
-        }
-
-        public async Task<IResult<bool>> CompleteInbound(BotCompleteInboundRequest request)
-        {
-            if (request.Id == null || string.IsNullOrWhiteSpace(request.Status) || !CompleteStatuses.Contains(request.Status))
-            {
-                return Result<bool>.Fail(string.Format(ConstantHelper.Message.BotStatusInvalid, request.Status));
-            }
-            if (!TrySystemUser(out Guid systemUser))
-            {
-                return Result<bool>.Fail(ConstantHelper.Message.JobUserMissing);
-            }
-            using var scope = currentActor.BeginScope(ActorInfo.ForSystem(systemUser));
-            var message = await unitOfWork.DbContext.InboundMessage.FirstOrDefaultAsync(m => m.Id == request.Id && !m.IsDeleted);
-            if (message == null)
-            {
-                return Result<bool>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
-            }
-            if (message.ProcessingStatus != MessagingCode.Inbound.Processing)
-            {
-                return Result<bool>.Fail(ConstantHelper.Message.BotMessageNotClaimed);
-            }
-            message.ProcessingStatus = CompleteStatuses.First(s => s.Equals(request.Status, StringComparison.OrdinalIgnoreCase));
-            message.ErrorMessage = MessagingRules.Truncate(request.Error, 2000);
-            if (!string.IsNullOrWhiteSpace(request.CorrelationId))
-            {
-                message.CorrelationId = MessagingRules.Truncate(request.CorrelationId, 100);
-            }
-            unitOfWork.InboundMessageRepository.Update(message);
-            await unitOfWork.InboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-            return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
-        }
-
         public async Task<IResults<BotOutboundItemModel>> ClaimOutbound(BotClaimRequest request)
         {
             var db = unitOfWork.DbContext;
-            // AI-19: bot khách Zalo (ZALO_KH) lấy tin theo mã bot; lấy chung (không mã bot) vẫn chỉ Telegram như cũ.
-            var bots = string.IsNullOrWhiteSpace(request.BotCode) ? await RecipientResolver.ActiveBotsAsync(db)
-                : await RecipientResolver.ActiveBotsAsync(db, default, MessagingCode.ProviderTelegram, MessagingCode.ProviderZalo);
+            // AI-19 + BOT-OFF-5 (D-208): chỉ còn bot khách Zalo (ZALO_KH) lấy tin.
+            var bots = await RecipientResolver.ActiveBotsAsync(db, default, MessagingCode.ProviderZalo);
             var channels = ChannelsFor(bots, request.BotCode);
             if (channels.Count == 0 || !TrySystemUser(out Guid systemUser))
             {
@@ -291,7 +142,7 @@ namespace AppDelicare.Services.Implement.Messaging
                     }
                     logStatus = MessagingCode.Log.StatusFailed;
                     break;
-                default: // Blocked: người dùng chặn bot → không thử lại, định danh Blocked.
+                default: // Blocked: người nhận chặn kênh (Zalo) → không thử lại, định danh Blocked.
                     message.LastError = MessagingRules.Truncate(request.Error, 2000);
                     logStatus = MessagingCode.Log.StatusBlocked;
                     var identities = await db.UserExternalIdentity.Where(i => !i.IsDeleted && i.IntegrationChannelId == message.IntegrationChannelId
@@ -312,24 +163,6 @@ namespace AppDelicare.Services.Implement.Messaging
 
         // ---------------------------------------------------------------- màn quản trị web (Catalog 216–219)
 
-        public async Task<IResult<bool>> ReprocessInbound(Guid id)
-        {
-            var message = await unitOfWork.DbContext.InboundMessage.FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted);
-            if (message == null)
-            {
-                return Result<bool>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
-            }
-            if (message.ProcessingStatus is not (MessagingCode.Inbound.Failed or MessagingCode.Inbound.Ignored))
-            {
-                return Result<bool>.Fail(ConstantHelper.Message.BotReprocessInvalid);
-            }
-            message.ProcessingStatus = MessagingCode.Inbound.Received;
-            message.ErrorMessage = null;
-            unitOfWork.InboundMessageRepository.Update(message);
-            await unitOfWork.InboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-            return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
-        }
-
         public async Task<IResult<bool>> RetryOutbound(Guid id)
         {
             var message = await unitOfWork.DbContext.OutboundMessage.FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted);
@@ -347,47 +180,6 @@ namespace AppDelicare.Services.Implement.Messaging
             unitOfWork.OutboundMessageRepository.Update(message);
             await unitOfWork.OutboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Update);
             return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
-        }
-
-        public async Task<IResult<OutboundEnqueueResultModel>> EnqueueManual(OutboundMessageEnqueueRequest request)
-        {
-            int maxLen = Options.MaxManualTextLength;
-            string? text = request.Text?.Trim();
-            if (string.IsNullOrEmpty(text) || text.Length > maxLen)
-            {
-                return Result<OutboundEnqueueResultModel>.Fail(string.Format(ConstantHelper.Message.BotTextRequired, maxLen));
-            }
-            if (request.UserId == null && request.EmployeeId == null)
-            {
-                return Result<OutboundEnqueueResultModel>.Fail(ConstantHelper.Message.BotRecipientRequired);
-            }
-            string bot = string.IsNullOrWhiteSpace(request.BotCode) ? MessagingCode.BotVanHanh : request.BotCode.Trim().ToUpperInvariant();
-            var actor = currentActor.RequireActor();
-            using var tran = await unitOfWork.OpenTransaction();
-            try
-            {
-                var ids = await notifications.EnqueueAsync(new NotificationRequest
-                {
-                    Template = NotificationCatalog.ManualText,
-                    BotCode = bot,
-                    UserIds = request.UserId is { } u ? [u] : [],
-                    EmployeeIds = request.EmployeeId is { } e ? [e] : [],
-                    Data = new { text, sentBy = actor.UserId },
-                });
-                unitOfWork.CommitTransaction();
-                if (ids.Count == 0)
-                {
-                    return Result<OutboundEnqueueResultModel>.Fail(string.Format(ConstantHelper.Message.BotRecipientNotLinked, bot));
-                }
-                return Result<OutboundEnqueueResultModel>.Success(new OutboundEnqueueResultModel { Queued = ids.Count, MessageIds = ids },
-                    string.Format(ConstantHelper.Message.BotEnqueued, ids.Count));
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " EnqueueManual: ", ex.ToString()));
-                unitOfWork.RollbackTransaction();
-                throw;
-            }
         }
 
         public async Task<IResult<ConversationResultModel>> GetConversation(ConversationSearchRequest request)
@@ -453,50 +245,7 @@ namespace AppDelicare.Services.Implement.Messaging
             }, ConstantHelper.Message.GetAllSuccessfully);
         }
 
-        /// <summary>BOT-1.4: tin đã gửi (có message_id) cùng sự việc – messaging sửa đồng loạt thẻ ở mọi người nhận (đã duyệt / đã nhận xử lý).</summary>
-        public async Task<IResults<BotCorrelatedMessageModel>> GetCorrelated(BotCorrelatedRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.CorrelationId))
-            {
-                return Results<BotCorrelatedMessageModel>.Success([], ConstantHelper.Message.GetAllSuccessfully);
-            }
-            var db = unitOfWork.DbContext;
-            var botOf = (await RecipientResolver.ActiveBotsAsync(db)).ToDictionary(kv => kv.Value, kv => kv.Key);
-            string corr = request.CorrelationId.Trim();
-            var rows = await db.OutboundMessage.AsNoTracking()
-                .Where(m => !m.IsDeleted && m.CorrelationId == corr && m.MessageStatus == MessagingCode.Outbound.Sent && m.ProviderMessageId != null)
-                .OrderBy(m => m.SentAt).Take(200).ToListAsync();
-            return Results<BotCorrelatedMessageModel>.Success(rows.Where(m => botOf.ContainsKey(m.IntegrationChannelId)).Select(m => new BotCorrelatedMessageModel
-            {
-                Id = m.Id, BotCode = botOf[m.IntegrationChannelId], ExternalConversationId = m.ExternalConversationId ?? m.RecipientExternalId,
-                ProviderMessageId = m.ProviderMessageId, MessageType = m.MessageType,
-            }).ToList(), ConstantHelper.Message.GetAllSuccessfully);
-        }
-
         // ---------------------------------------------------------------- nội bộ
-
-        /// <summary>Đọc dòng cùng khóa với khóa phạm vi giữ tới hết transaction (SQL Server) – request thứ 2 chờ request 1 commit rồi thấy dòng đã có.</summary>
-        private async Task<(Guid Id, string Status)?> FindInboundLockedAsync(string key)
-        {
-            var db = unitOfWork.DbContext;
-            if (db.Database.IsRelational())
-            {
-                var row = await unitOfWork.Connection.QueryFirstOrDefaultAsync<LockedRow>("""
-                    SELECT TOP (1) m.Id, m.ProcessingStatus AS Status FROM dbo.InboundMessage m WITH (UPDLOCK, HOLDLOCK)
-                    WHERE m.IdempotencyKey = @key AND m.IsDeleted = 0
-                    """, new { key }, unitOfWork.Transaction);
-                return row == null ? null : (row.Id, row.Status);
-            }
-            var found = await db.InboundMessage.AsNoTracking().Where(m => m.IdempotencyKey == key && !m.IsDeleted)
-                .Select(m => new { m.Id, m.ProcessingStatus }).FirstOrDefaultAsync();
-            return found == null ? null : (found.Id, found.ProcessingStatus);
-        }
-
-        private sealed class LockedRow
-        {
-            public Guid Id { get; set; }
-            public string Status { get; set; } = string.Empty;
-        }
 
         private void AddLog(Guid channelId, string direction, string operation, string? key, DateTime now, string status, int? httpStatus,
             string? payload, string? correlationId = null, string? error = null)

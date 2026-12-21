@@ -30,6 +30,16 @@ namespace AppDelicare.Model.Model
         public bool AllowPrint { get; set; }
         public bool AllowExport { get; set; }
         public bool AllowImport { get; set; }
+        // ADM-GRP-1 (D-206)
+        /// <summary>Mức gần nhất cho 5 nút (kể cả tổ hợp tùy chỉnh) – PermissionKinds.ClassOf.</summary>
+        public string LevelClass { get; set; } = UserRoleLevels.None;
+        /// <summary>Mức chuẩn (ma trận CodeGen) – null khi nhóm tạo tay hoặc mục ngoài ma trận.</summary>
+        public string? StdLevel { get; set; }
+        /// <summary>7 cờ chuẩn A·Ad·E·D·P·X·I – giao diện gửi đúng cờ này khi chọn lại mức chuẩn.</summary>
+        public string? StdBits { get; set; }
+        public bool IsApproval { get; set; }
+        /// <summary>Mục duyệt: các nhóm đang dùng khác cũng được duyệt.</summary>
+        public List<string> ListApprover { get; set; } = [];
     }
 
     public class RoleLevelsModel
@@ -40,6 +50,14 @@ namespace AppDelicare.Model.Model
         public List<RoleLevelItemModel> ListItem { get; set; } = [];
         /// <summary>Mã mức → nhãn hiển thị (để FE không tự đặt tên).</summary>
         public Dictionary<string, string> Levels { get; set; } = UserRoleLevels.Labels;
+        // ADM-GRP-1 (D-206)
+        public string Kind { get; set; } = AppDelicare.Services.Implement.PermissionKinds.Manual;
+        public bool HasStandard { get; set; }
+        public bool IsRetired { get; set; }
+        public Guid? BaseGroupId { get; set; }
+        public string? BaseGroupCode { get; set; }
+        public string? BaseGroupName { get; set; }
+        public List<string> Agents { get; set; } = [];
     }
 
     public class RoleChangeItem
@@ -153,6 +171,7 @@ namespace AppDelicare.Services.Implement
                 {
                     ObjectMenuId = m.Id, ParentId = m.ParentId, ParentName = m.ParentId != null && names.TryGetValue(m.ParentId.Value, out var p) ? p : null,
                     Name = m.Name, MetaLink = m.MetaLink, LevelShow = m.LevelShow ?? 0, OrderShow = m.OrderShow ?? 0, Level = UserRoleLevels.Of(r),
+                    LevelClass = PermissionKinds.ClassOf(r, m.MetaLink), IsApproval = PermissionKinds.IsApproval(m.MetaLink),
                     AllowAccess = r.AllowAccess, AllowAdd = r.AllowAdd, AllowEdit = r.AllowEdit, AllowDelete = r.AllowDelete,
                     AllowPrint = r.AllowPrint, AllowExport = r.AllowExport, AllowImport = r.AllowImport,
                 };
@@ -183,10 +202,67 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<RoleLevelsModel>.Fail(ConstantHelper.Message.GroupNotFound);
             }
-            return Result<RoleLevelsModel>.Success(new RoleLevelsModel { UserGroupId = g.Id, Code = g.Code, Name = g.Name, ListItem = await LevelsAsync(userGroupId, null) }, ConstantHelper.Message.GetAllSuccessfully);
+            var items = await LevelsAsync(userGroupId, null);
+            // ADM-GRP-1 (D-206): mức chuẩn từng mục (ma trận CodeGen) + nhóm khác cùng được duyệt (tab Quyền duyệt).
+            bool std = PermissionKinds.HasStandard(g.Code);
+            foreach (var it in items.Where(i => i.LevelShow == 2 && PermissionKinds.IsManaged(i.MetaLink)))
+            {
+                it.StdBits = std ? PermissionKinds.StdBits(g.Code, it.MetaLink) : null;
+                it.StdLevel = it.StdBits == null ? null : PermissionKinds.ClassOf(it.StdBits, it.IsApproval);
+            }
+            var db = _unitOfWork.DbContext;
+            var aprIds = items.Where(i => i.IsApproval).Select(i => i.ObjectMenuId).ToList();
+            var approvers = await (from r in db.UserRole.AsNoTracking()
+                                   join x in db.UserGroup.AsNoTracking() on r.UserGroupId equals x.Id
+                                   where aprIds.Contains(r.ObjectMenuId!.Value) && r.UserGroupId != g.Id && !r.IsDeleted && r.AllowAccess && r.AllowEdit && !x.IsDeleted
+                                         && (x.GroupBlock == null || x.GroupBlock != PermissionKinds.LegacyBlock) && (x.Code == null || !x.Code.StartsWith(PermissionKinds.AgentPrefix))
+                                   select new { r.ObjectMenuId, x.Name }).ToListAsync();
+            items.Where(i => i.IsApproval).ToList().ForEach(i => i.ListApprover = [.. approvers.Where(a => a.ObjectMenuId == i.ObjectMenuId).Select(a => a.Name ?? string.Empty).Distinct().OrderBy(n => n)]);
+            string? baseCode = PermissionKinds.BaseOf(g.Code);
+            var baseGroup = baseCode == null ? null : await db.UserGroup.AsNoTracking().FirstOrDefaultAsync(x => !x.IsDeleted && x.Code == baseCode);
+            return Result<RoleLevelsModel>.Success(new RoleLevelsModel
+            {
+                UserGroupId = g.Id, Code = g.Code, Name = g.Name, ListItem = items,
+                Kind = PermissionKinds.Of(g.Code), HasStandard = std, IsRetired = string.Equals(g.GroupBlock, PermissionKinds.LegacyBlock, StringComparison.OrdinalIgnoreCase),
+                BaseGroupId = baseGroup?.Id, BaseGroupCode = baseCode, BaseGroupName = baseGroup?.Name ?? baseCode, Agents = PermissionKinds.AgentsOf(g.Code),
+            }, ConstantHelper.Message.GetAllSuccessfully);
         }
 
-        public async Task<IResult<int>> SaveMany(RoleSaveManyRequest request)
+        public Task<IResult<int>> SaveMany(RoleSaveManyRequest request) => SaveManyCore(request, "RoleSaveMany", null);
+
+        /// <summary>ADM-GRP-1 (D-206): đưa ô lệch ma trận chuẩn về đúng 7 cờ chuẩn – chỉ ô lệch (so theo mức), ô đúng chuẩn không đổi.</summary>
+        public async Task<IResult<int>> ResetToStandard(Guid userGroupId)
+        {
+            var g = await _unitOfWork.UserGroupRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(x => x.Id == userGroupId && !x.IsDeleted);
+            if (g == null)
+            {
+                return Result<int>.Fail(ConstantHelper.Message.GroupNotFound);
+            }
+            if (!PermissionKinds.HasStandard(g.Code))
+            {
+                return Result<int>.Fail(ConstantHelper.Message.GroupNoStandard);
+            }
+            var items = (await LevelsAsync(g.Id, null)).Where(i => i.LevelShow == 2 && PermissionKinds.IsManaged(i.MetaLink)).ToList();
+            var changes = new List<RoleChangeItem>();
+            foreach (var it in items)
+            {
+                string bits = PermissionKinds.StdBits(g.Code, it.MetaLink)!;
+                if (PermissionKinds.ClassOf(bits, it.IsApproval) == it.LevelClass)
+                {
+                    continue;
+                }
+                changes.Add(new RoleChangeItem
+                {
+                    ObjectMenuId = it.ObjectMenuId, Level = UserRoleLevels.Custom,
+                    AllowAccess = bits[0] == '1', AllowAdd = bits[1] == '1', AllowEdit = bits[2] == '1', AllowDelete = bits[3] == '1',
+                    AllowPrint = bits[4] == '1', AllowExport = bits[5] == '1', AllowImport = bits[6] == '1',
+                });
+            }
+            var r = await SaveManyCore(new RoleSaveManyRequest { UserGroupId = g.Id, Items = changes }, UserGroupService.ResetAction, "Đặt lại theo ma trận chuẩn");
+            return r.ResponseCode == 200 ? Result<int>.Success(r.Data, string.Format(ConstantHelper.Message.GroupResetDone, r.Data)) : r;
+        }
+
+        private async Task<IResult<int>> SaveManyCore(RoleSaveManyRequest request, string auditAction, string? auditTitle)
         {
             var g = await _unitOfWork.UserGroupRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(x => x.Id == request.UserGroupId && !x.IsDeleted);
             if (g == null)
@@ -258,8 +334,8 @@ namespace AppDelicare.Services.Implement
                     var actor = _services.GetService<ICurrentActor>()?.Actor?.UserId;
                     db.AuditChange.Add(new AuditChange
                     {
-                        Id = Guid.NewGuid(), IdChange = g.Id, EntityName = nameof(UserGroup), Action = "RoleSaveMany",
-                        Changes = string.Join("\n", log), CreatedDate = _services.GetRequiredService<IClock>().Now, CreatedBy = actor,
+                        Id = Guid.NewGuid(), IdChange = g.Id, EntityName = nameof(UserGroup), Action = auditAction,
+                        Changes = auditTitle == null ? string.Join("\n", log) : string.Concat(auditTitle, ":\n", string.Join("\n", log)), CreatedDate = _services.GetRequiredService<IClock>().Now, CreatedBy = actor,
                     });
                     await db.SaveChangesAsync(anyInsert ? ConstantHelper.TypeSave.Insert : ConstantHelper.TypeSave.Update);
                 }
@@ -289,6 +365,20 @@ namespace AppDelicare.Services.Implement
                 return Result<UserGroupPreviewModel>.Fail(ConstantHelper.Message.GroupNotFound);
             }
             var levels = await LevelsAsync(g.Id, request.Items);
+            // ADM-GRP-1 (D-202 d): nhóm cộng thêm dùng kèm nhóm gốc → menu thật = hợp 2 nhóm.
+            if (PermissionKinds.BaseOf(g.Code) is { } baseCode
+                && await _unitOfWork.UserGroupRepository.GetAll().AsNoTracking().Where(x => !x.IsDeleted && x.Code == baseCode).Select(x => (Guid?)x.Id).FirstOrDefaultAsync() is { } baseId)
+            {
+                var baseLevels = (await LevelsAsync(baseId, null)).ToDictionary(x => x.ObjectMenuId);
+                foreach (var l in levels)
+                {
+                    if (baseLevels.TryGetValue(l.ObjectMenuId, out var b))
+                    {
+                        l.AllowAccess |= b.AllowAccess; l.AllowAdd |= b.AllowAdd; l.AllowEdit |= b.AllowEdit; l.AllowDelete |= b.AllowDelete;
+                        l.AllowPrint |= b.AllowPrint; l.AllowExport |= b.AllowExport; l.AllowImport |= b.AllowImport;
+                    }
+                }
+            }
             var menus = (await ActiveMenusAsync()).ToDictionary(m => m.Id);
             var visible = levels.Where(l => l.AllowAccess).ToList();
             // Nhóm menu cấp 1 hiện khi có màn con được xem.

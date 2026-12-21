@@ -40,7 +40,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         /// <summary>KHM-1.1 (D-167 f): nút mở đúng khối NCC ở Kế hoạch mua (khi đã cấu hình Agent:WebBaseUrl).</summary>
         private NotificationButton[]? BlockButtons(Guid? supplierId, DateTime date)
             => configuration[$"{AppDelicare.Model.Option.AgentOptions.Section}:WebBaseUrl"] is { Length: > 0 } web
-                ? [new NotificationButton("Mở khối NCC", Url: web.TrimEnd('/') + "/" + BlockLink(supplierId, date))] : null;
+                ? [new NotificationButton("Mở khối NCC", Url: web.TrimEnd('/') + "/index.html" + BlockLink(supplierId, date))] : null; // QR-FIX-1: tránh "/" bị chuyển hướng mất "#/…"
 
         private static string Day(DateTime d) => d.ToString("dd/MM", CultureInfo.InvariantCulture);
 

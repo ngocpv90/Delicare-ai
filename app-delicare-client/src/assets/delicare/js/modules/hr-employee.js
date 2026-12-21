@@ -1,9 +1,9 @@
 /* UI-6.36 (D-117): "Nhân viên" theo nghiệp vụ nhân sự.
  * - Danh sách (adm-employee): 4 chỉ số bấm để lọc, chip trạng thái có số đếm (mặc định Đang làm việc), đơn vị dạng cây có tìm (gồm đơn vị con), chức vụ, tìm;
- *   cột Mã · Họ tên (SĐT) · Đơn vị · Chức vụ · Ngày vào làm · Tài khoản · Bot · Trạng thái; chọn nhiều → Đề nghị cấp tài khoản / Tạo mã liên kết bot / Xuất Excel;
- *   Nhập từ Excel; tab Đối chiếu tài khoản chỉ khi còn người chưa gắn – Employee/GetList, RequestAccountMany, CreateBotCodes.
+ *   cột Mã · Họ tên (SĐT) · Đơn vị · Chức vụ · Ngày vào làm · Tài khoản · Trạng thái; chọn nhiều → Đề nghị cấp tài khoản / Xuất Excel (BOT-OFF-4, D-208: bỏ cột / mã liên kết bot);
+ *   Nhập từ Excel; tab Đối chiếu tài khoản chỉ khi còn người chưa gắn – Employee/GetList, RequestAccountMany.
  * - Form "Thêm nhân viên" riêng (APP.employeeForm) 3 nhóm: Thông tin cá nhân (SĐT báo trùng khi gõ – Employee/CheckPhone) · Công việc (đơn vị cây có tìm) ·
- *   Tài khoản & bot (nhóm quyền gợi ý theo chức vụ – Employee/GetPositionGroups). Sửa dùng cùng form, không có nhóm Tài khoản & bot. Lưu → mở hồ sơ.
+ *   Tài khoản (nhóm quyền gợi ý theo chức vụ – Employee/GetPositionGroups). Sửa dùng cùng form, không có nhóm Tài khoản. Lưu → mở hồ sơ.
  * - Hồ sơ: hộp Cho nghỉ việc (APP.employeeResign – PreviewResign / Resign), Tạm nghỉ / Quay lại làm (SetStatus), dải việc cần làm cho người mới (employee360.js).
  * Chế độ DEMO giữ màn cũ. */
 (function () {
@@ -15,7 +15,7 @@
   const ACC = { ACTIVE: ['Có', 'green'], LOCKED: ['Đã khóa', 'gray'], PENDING: ['Chờ IT duyệt', 'orange'], NONE: ['Chưa có', 'orange'] };
   const accOf = r => ACC[String(r.accountStatus || '').toUpperCase()] || ACC.NONE; // API trả None / Pending / Active / Locked
   // UI-6.55 (D-150 a): nhân viên cho hộp tạo tài khoản dùng chung (modules/account-create.js).
-  const empOf = r => ({ id: r.id, fullName: r.fullName, code: r.code, positionId: r.positionId, positionName: r.positionName, unitName: r.organizationUnitName, botLinked: r.botLinked });
+  const empOf = r => ({ id: r.id, fullName: r.fullName, code: r.code, positionId: r.positionId, positionName: r.positionName, unitName: r.organizationUnitName });
   const STATUS = [['Active', 'Đang làm việc'], ['Inactive', 'Tạm nghỉ'], ['Resigned', 'Đã nghỉ việc'], ['ALL', 'Tất cả']];
   const TABLES = ['Employee', 'ShiftAssignment', 'User', 'ApprovalRequest'];
 
@@ -68,10 +68,9 @@
       const posName = v => (rows.find(r => r.positionId === v) || {}).positionName || Store.label('Position', v) || '';
       const bulk = (k, ids, clear) => {
         const sel = rows.filter(r => ids.includes(String(r.id)));
-        if (k === 'xls') { U.csv(sel, [['code', 'Mã'], ['fullName', 'Họ tên'], ['phone', 'Điện thoại'], ['organizationUnitName', 'Đơn vị'], ['positionName', 'Chức vụ'], ['hireDate', 'Ngày vào làm'], ['accountStatusName', 'Tài khoản'], ['bot', 'Bot'], ['statusName', 'Trạng thái']].map(([c, l]) => ({ k: c, label: l, text: r => c === 'hireDate' ? U.date(r.hireDate) : c === 'bot' ? (r.botLinked ? 'Đã liên kết' : 'Chưa') : (r[c] || '') })), `Nhan_vien_${Store.ctx.date}.csv`); UI.toast('Đã xuất ' + sel.length + ' dòng', 'ok'); return; }
+        if (k === 'xls') { U.csv(sel, [['code', 'Mã'], ['fullName', 'Họ tên'], ['phone', 'Điện thoại'], ['organizationUnitName', 'Đơn vị'], ['positionName', 'Chức vụ'], ['hireDate', 'Ngày vào làm'], ['accountStatusName', 'Tài khoản'], ['statusName', 'Trạng thái']].map(([c, l]) => ({ k: c, label: l, text: r => c === 'hireDate' ? U.date(r.hireDate) : (r[c] || '') })), `Nhan_vien_${Store.ctx.date}.csv`); UI.toast('Đã xuất ' + sel.length + ' dòng', 'ok'); return; }
         if (k === 'acc') return UI.confirm(`Đề nghị cấp tài khoản web cho <b>${U.num(ids.length)}</b> người? Mỗi người một yêu cầu cho IT, nhóm quyền gợi ý theo chức vụ; người đã có / đang chờ tài khoản được bỏ qua.`, () => Store.act('Employee/RequestAccountMany', { json: { listId: ids }, tables: TABLES }).then(r => { if (!r.ok) return; const d = r.data || {}; UI.toast(esc(r.res && r.res.responseMessage || ''), d.skipped ? 'warn' : 'ok'); if ((d.listSkipped || []).length) UI.modal({ title: 'Người được bỏ qua', size: 'md', body: `<ul>${d.listSkipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` }); clear(); load(); }), { ok: 'Gửi đề nghị' });
         if (k === 'create') { const s2 = sel.filter(r => accK(r) === 'NONE'); if (!s2.length) return UI.toast('Chọn nhân viên chưa có tài khoản (người đang chờ IT duyệt / đã có được bỏ qua)', 'warn'); return APP.accountCreateBulk(s2.map(empOf), () => { clear(); load(); }); }
-        if (k === 'bot') return Store.act('Employee/CreateBotCodes', { json: { listId: ids } }).then(r => { if (!r.ok) return; codesDlg(r.data || {}); clear(); });
       };
       // UI-6.55 (D-150 a): nút dòng theo quyền – IT / quản trị Tạo tài khoản, Nhân sự Yêu cầu cấp tài khoản, đã có → Xem tài khoản ›.
       const accBtn = r => accK(r) === 'NONE' ? (r.status !== 'Active' ? '' : itAdd ? `<button class="btn sm primary" data-acx="create" data-id="${r.id}">Tạo tài khoản</button>` : canEdit ? `<button class="btn sm" data-acx="request" data-id="${r.id}">Yêu cầu cấp tài khoản</button>` : '')
@@ -88,7 +87,6 @@
           list2: { item: 'nhân viên', unit: 'người', placeholder: 'Tìm tên, mã, số điện thoại…', tabsEl: el.querySelector('[data-dltabs]'),
             tabs: [{ k: 'all', label: 'Tất cả', pred: () => true },
               { k: 'noacc', label: 'Chưa có tài khoản', warn: true, pred: r => working(r) && (accK(r) === 'NONE' || accK(r) === 'PENDING') },
-              { k: 'nobot', label: 'Chưa liên kết bot', warn: true, pred: r => working(r) && !r.botLinked },
               { k: 'new', label: `Mới vào (≤ ${EMP_NEW_DAYS} ngày)`, pred: r => working(r) && !!r.hireDate && U.day(r.hireDate) >= since && U.day(r.hireDate) <= today }],
             filters: [{ k: 'st', label: 'Trạng thái', get: r => r.status, order: STATUS.filter(s => s[0] !== 'ALL').map(s => s[0]), fmt: v => (STATUS.find(s => s[0] === v) || [v, v])[1] },
               { k: 'unit', label: 'Đơn vị', get: r => unitChain(r.organizationUnitId), fmt: v => unitName(v) || 'Đơn vị khác' },
@@ -97,14 +95,13 @@
             searchText: r => [r.code, String(r.phone || '').replace(/\D/g, ''), r.userName].join(' ') },
           select: { set: st.sel, wire: (bb, ids, clear) => bb.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bulk(b.dataset.bk, ids, clear)),
             bar: ids => { const nNone = rows.filter(r => ids.includes(String(r.id)) && accK(r) === 'NONE').length;
-              return `${itAdd ? `<button class="btn sm primary" data-bk="create">Tạo tài khoản cho ${U.num(nNone)} người</button>` : canEdit ? '<button class="btn sm primary" data-bk="acc">Đề nghị cấp tài khoản</button>' : ''}${canEdit ? '<button class="btn sm" data-bk="bot">Tạo mã liên kết bot</button>' : ''}<button class="btn sm" data-bk="xls">Xuất Excel</button>`; } },
+              return `${itAdd ? `<button class="btn sm primary" data-bk="create">Tạo tài khoản cho ${U.num(nNone)} người</button>` : canEdit ? '<button class="btn sm primary" data-bk="acc">Đề nghị cấp tài khoản</button>' : ''}<button class="btn sm" data-bk="xls">Xuất Excel</button>`; } },
           cols: [{ k: 'code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.code || '')}</span>` },
             { k: 'fullName', label: 'Họ tên', text: r => [r.fullName, r.phone].join(' '), sortv: r => r.fullName || '', render: r => `<span class="dl-nm">${esc(r.fullName || '')}</span><div class="small muted">${esc(r.phone || '')}</div>` },
             { k: 'positionName', label: 'Chức vụ', text: r => r.positionName || '', sortv: r => r.positionName || 'zz', render: r => esc(r.positionName || '') },
             { k: 'unit', label: 'Đơn vị', text: r => r.organizationUnitName || '', sortv: r => (r.organizationUnitName || 'zz') + '|' + (r.fullName || ''), render: r => esc(r.organizationUnitName || '') },
             { k: 'acc', label: 'Tài khoản', text: r => [accOf(r)[0], r.userName].join(' '), sortv: r => ['NONE', 'PENDING', 'ACTIVE', 'LOCKED'].indexOf(accK(r)), render: r => { const a = accOf(r), b = accBtn(r); return `<div class="dl-multi">${UI.tag(a[0], a[1])}${r.userName ? `<span class="small muted mono">${esc(r.userName)}</span>` : ''}${b || ''}</div>`; } },
             { k: 'status', label: 'Trạng thái', text: r => r.statusName || '', sortv: r => r.statusName || '', render: r => `${UI.tag(r.statusName || '', r.status === 'Active' ? 'green' : '')}${r.scheduledResignDate ? `<div class="small warn">Nghỉ từ ${U.date(r.scheduledResignDate)}</div>` : ''}` },
-            { k: 'bot', label: 'Bot', text: r => (r.botLinked ? 'Đã liên kết' : 'Chưa'), sortv: r => (r.botLinked ? 1 : 0), render: r => (r.botLinked ? UI.tag('Đã liên kết', 'green') : UI.tag('Chưa', '')) },
             { k: 'hireDate', label: 'Ngày vào làm', text: r => (r.hireDate ? U.date(r.hireDate) : ''), sortv: r => (r.hireDate ? U.day(r.hireDate) : ''), render: r => (r.hireDate ? U.date(r.hireDate) : '') }],
           after: tb => tb.querySelectorAll('[data-acx]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = rows.find(z => z.id === b.dataset.id);
             if (b.dataset.acx === 'view') return APP.go('adm-user-detail?id=' + encodeURIComponent(r.userId));
@@ -122,14 +119,6 @@
       load();
     });
   });
-  function codesDlg(d) {
-    const list = d.listCode || [];
-    UI.modal({ title: 'Mã liên kết bot (hạn 72 giờ)', size: 'lg', onMount: m => UI.fillQr && UI.fillQr(m),
-      body: `${d.skipped ? `<div class="notice warn mb">${I('alert')}<div>Bỏ qua ${U.num(d.skipped)} người: ${(d.listSkipped || []).map(esc).join('; ')}</div></div>` : ''}${list.length ? `<div class="small muted mb">Đưa mã / QR cho từng người: mở Telegram → bấm liên kết (hoặc gửi mã cho bot). In trang này để phát tay.</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">${list.map(c => `<div class="card" style="padding:10px;text-align:center"><b>${esc(c.fullName || '')}</b><div class="small muted">${esc(c.code || '')}</div>${c.deepLink && UI.qrSlot ? `<div class="tg-qr">${UI.qrSlot(c.deepLink, 140)}</div>` : ''}<div style="font-size:18px;font-weight:800;letter-spacing:2px">${esc(c.linkCode || '')}</div><div class="small muted">hết hạn ${esc(U.dt ? U.dt(c.expiresAt) : c.expiresAt)}</div></div>`).join('')}</div>` : '<div class="empty">Không tạo mã nào.</div>'}`,
-      foot: `<button class="btn" data-close>Đóng</button>${list.length ? '<button class="btn primary" id="cdPrint">In danh sách mã</button>' : ''}`,
-      onMount2: null });
-    const p = document.querySelector('#cdPrint'); if (p) p.onclick = () => window.print();
-  }
   function importDlg() {
     UI.modal({ title: 'Nhập nhân viên từ Excel', size: 'md',
       body: `<ol class="small"><li>Tải file mẫu, điền mỗi dòng một người: Họ tên*, Mã đơn vị, Mã chức vụ, Điện thoại, Email, Ngày vào làm (yyyy-MM-dd). Mã nhân viên trống → hệ thống tự cấp.</li><li>Nạp file. Dòng lỗi (thiếu họ tên, số điện thoại sai / trùng người đang làm…) được bỏ qua và liệt kê sau khi nạp.</li></ol><input type="file" id="ixF" hidden accept=".xlsx,.xlsm">`,
@@ -164,9 +153,8 @@
             <div class="field"><label>Đơn vị *</label><span id="efU"></span></div>
             <div class="field"><label>Chức vụ *</label><select class="select" id="efPo"><option value="">— Chọn chức vụ —</option>${Store.rows('Position').filter(p => !p.IsDeleted).map(p => `<option value="${p.Id}" ${p.Id === r.PositionId ? 'selected' : ''}>${esc(p.Name || p.Code || '')}</option>`).join('')}</select></div>
             <div class="field"><label>Ngày vào làm *</label><input class="input" type="date" id="efH" value="${r.HireDate ? U.day(r.HireDate) : today}"></div></div>
-          ${edit ? '<div class="small muted mt">Đổi trạng thái (Tạm nghỉ / Quay lại làm / Cho nghỉ việc) bằng nút trên hồ sơ.</div>' : `<div class="panel-title mt">Tài khoản & bot</div>
-            <label class="row-flex" style="gap:6px"><input type="checkbox" id="efAcc"> Cấp tài khoản web</label><div class="small muted" id="efGr" style="margin-left:22px"></div>
-            <label class="row-flex mt" style="gap:6px"><input type="checkbox" id="efBot" checked> Tạo mã liên kết bot (hiện mã / QR sau khi lưu)</label>`}`,
+          ${edit ? '<div class="small muted mt">Đổi trạng thái (Tạm nghỉ / Quay lại làm / Cho nghỉ việc) bằng nút trên hồ sơ.</div>' : `<div class="panel-title mt">Tài khoản</div>
+            <label class="row-flex" style="gap:6px"><input type="checkbox" id="efAcc"> Cấp tài khoản web</label><div class="small muted" id="efGr" style="margin-left:22px"></div>`}`,
         foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="efGo">${edit ? 'Lưu' : 'Lưu & mở hồ sơ'}</button>`,
         onMount: (m, close) => {
           APP.unitPicker(m.querySelector('#efU'), { value: unit, allowEmpty: false, placeholder: 'Tìm đơn vị…', id: 'efUi', onChange: v => { unit = v; } });
@@ -182,7 +170,7 @@
             if (!unit) return UI.toast('Chọn đơn vị', 'err'); if (!v('efPo')) return UI.toast('Chọn chức vụ', 'err'); if (!v('efH')) return UI.toast('Chọn ngày vào làm', 'err');
             const form = { FullName: v('efN'), Phone: v('efP'), Gender: v('efG'), DateOfBirth: v('efB'), Email: v('efE'), Address: v('efA'), OrganizationUnitId: unit, PositionId: v('efPo'), HireDate: v('efH') };
             if (edit) form.Id = r.Id;
-            const acc = !edit && m.querySelector('#efAcc').checked, bot = !edit && m.querySelector('#efBot').checked;
+            const acc = !edit && m.querySelector('#efAcc').checked;
             if (acc) { form.RequestWebAccount = true; form.AccountGroups = groupsFor(v('efPo')).join(','); }
             go.disabled = true;
             Store.act(edit ? 'Employee/Update' : 'Employee/Insert', { form, method: edit ? 'PUT' : 'POST', tables: ['Employee', 'ApprovalRequest'], quiet: true }).then(res => {
@@ -193,9 +181,7 @@
               Store.query('Employee/GetList', { status: 'Active', keyword: form.Phone }).then(x => {
                 const hit = ((x.data && x.data.listItem) || []).find(e => e.fullName === form.FullName) || ((x.data && x.data.listItem) || [])[0];
                 if (!hit) return APP.refresh();
-                const open = () => APP.go('adm-employee-360?id=' + hit.id);
-                if (!bot) return open();
-                Store.act('TelegramLink/CreateCodeForEmployee', { form: { EmployeeId: hit.id } }).then(t => { open(); if (t.ok && !t.demo && APP.showTelegramCode) setTimeout(() => APP.showTelegramCode(t.data), 400); });
+                APP.go('adm-employee-360?id=' + hit.id);
               });
             });
           };
@@ -224,7 +210,7 @@
       } });
   };
   APP.employeeSetStatus = (emp, status, done) => UI.confirm(status === 'Inactive'
-    ? `Chuyển <b>${esc(emp.FullName || '')}</b> sang Tạm nghỉ? Tài khoản web và bot tạm khóa cho tới khi quay lại làm.`
+    ? `Chuyển <b>${esc(emp.FullName || '')}</b> sang Tạm nghỉ? Tài khoản web tạm khóa cho tới khi quay lại làm.`
     : `Cho <b>${esc(emp.FullName || '')}</b> quay lại làm? Nếu có tài khoản đang khóa, hệ thống gửi yêu cầu mở lại cho IT.`, note =>
     Store.act('Employee/SetStatus', { json: { id: emp.Id, status, note }, tables: TABLES }).then(x => { if (!x.ok) return; UI.toast(esc(x.res && x.res.responseMessage || 'Đã cập nhật'), 'ok'); done && done(); }),
     { ok: status === 'Inactive' ? 'Tạm nghỉ' : 'Quay lại làm', input: 'Ghi chú (không bắt buộc)' });
