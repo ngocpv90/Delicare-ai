@@ -1,5 +1,5 @@
 /* PWA-2: thanh điều hướng dưới kiểu ứng dụng (điện thoại / máy tính bảng dọc ≤ 820 px – app.css ẩn ở màn rộng).
- *  [Mục theo vai trò] · Trợ lý AI · [Chấm công – nút tròn giữa] · Thông báo · Menu. Trang chủ = bấm logo đầu trang (anh chốt 20/12/2026).
+ *  [Mục theo vai trò] · Chấm công · Trợ lý AI · Thông báo · Menu (PWA-5, anh chốt 21/12/2026: Chấm công là nút thứ hai, không còn nút tròn giữa). Trang chủ = bấm logo đầu trang (anh chốt 20/12/2026).
  *  PWA-4 (anh chốt 21/12/2026): bỏ mục "Việc" – mục đầu là màn làm việc chính của vai trò, mỗi vai trò một biểu tượng riêng
  *    (tài xế → Chuyến, bếp → Bếp, đóng gói, sơ chế, kho…); quản trị / quản lý (xem được Bảng điều hành) → Báo cáo.
  *    Chọn theo quyền màn đang có (Store.perm), không theo tên nhóm; không khớp vai trò nào → giữ "Việc". Việc cần làm vẫn ở Trang chủ (logo).
@@ -14,8 +14,8 @@
   const bar = document.createElement('nav');
   bar.id = 'dcTabbar'; bar.className = 'dc-tabbar'; bar.setAttribute('aria-label', 'Điều hướng nhanh');
   bar.innerHTML = `<a class="tb-i" data-tb="role" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
+    <button type="button" class="tb-i" data-tb="ck" id="tbCheck">${I('pin')}<span>Chấm công</span></button>
     <button type="button" class="tb-i" data-tb="ai">${I('msg')}<span>Trợ lý AI</span></button>
-    <div class="tb-mid"><button type="button" class="tb-ck" id="tbCheck" aria-label="Chấm công">${I('pin')}</button><span>Chấm công</span></div>
     <button type="button" class="tb-i" data-tb="bell">${I('bell')}<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b></button>
     <button type="button" class="tb-i" data-tb="menu">${I('menu')}<span>Menu</span></button>`;
   wrap.appendChild(bar);
