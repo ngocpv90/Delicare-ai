@@ -142,15 +142,15 @@ public static partial class Seeds
         // AI-6 (D-133): nhóm "Tri thức" – Kho tri thức + mục quyền từng thư mục (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn; không lên sidebar – điều hướng trong màn).
         new("#/group/13", "Tài liệu & Tri thức", ["Tri thức"], 980, "knowledge", ["knowledge", "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
             "knowledge?folder=05", "knowledge?folder=15", "knowledge?folder=20-hd", "knowledge?folder=40-hd", "knowledge?folder=60-ct", "knowledge?folder=70-hs", "knowledge?folder=80-hdsd"]), // AI-22.1 (D-141, §7.9): vùng tài liệu doanh nghiệp
-        // MENU-6 (D-201 d): gộp nhóm "Nhật ký & Tích hợp" (#/group/09 – tắt) vào Quản trị hệ thống: 9 mục trên thanh bên (… · Nhật ký hệ thống · Tin nhắn & bot);
-        // Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống, Tin đến / Kênh / Bot / Liên kết chat = tab của Tin nhắn & bot (giữ dòng + quyền, MenuTabs).
+        // MENU-6 (D-201 d): gộp nhóm "Nhật ký & Tích hợp" (#/group/09 – tắt) vào Quản trị hệ thống: 9 mục trên thanh bên (… · Nhật ký hệ thống · Kênh tin nhắn – BOT-OFF-4, D-208 k);
+        // Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống, Tin đến / Kênh / Bot / Liên kết chat = tab của Kênh tin nhắn (giữ dòng + quyền, MenuTabs).
         new("#/group/10", "Quản trị hệ thống", [], 1000, "admin",
         [
             "adm-user", "adm-usergroup", "adm-permission", "adm-objectmenu", "sys-import", "adm-document",
             "adm-job", "adm-audit", "adm-access-log", "int-log", "kpi-refresh", "adm-merge-conflict", "int-outbound", "int-inbound", "int-channel", "int-bot", "int-identity",
             "bot-van-hanh", "bot-dieu-hanh",
         ]),
-        // bot-van-hanh / bot-dieu-hanh: mục "quyền vào bot" (D-62, seed Integration_Telegram) – chỉ sắp chỗ, quyền KHÔNG do ma trận này quản (FE không hiện trên sidebar).
+        // bot-van-hanh / bot-dieu-hanh: mục "quyền vào bot" (D-62) – BOT-OFF-4 (D-208 k): ngừng (IsActive = 0, Ui6HiddenLinks), giữ dòng + quyền cũ để tra cứu; ma trận không quản.
         // MENU-6 (D-201 d): nhóm cũ – các mục chuyển sang Quản trị hệ thống; dòng nhóm giữ, tắt (Ui6HiddenLinks).
         new("#/group/09", "Nhật ký & Tích hợp", ["Tích hợp & Chỉ số", "Tích hợp & KPI"], 1050, "kpi", []),
         // AI-6 (D-133): nhóm "Trợ lý AI" – AI-21 (D-138 a): bỏ khỏi sidebar (IsActive = 0, giữ dòng), các mục chuyển vào nhóm Điều hành.
@@ -238,7 +238,7 @@ public static partial class Seeds
         ["ai-tasks"] = ("Giao việc", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
         ["dash-pl"] = ("Kết quả kinh doanh", "RPT"), // RPT-1.1 (D-140 a): tab Kết quả kinh doanh của Bảng điều hành – mục quyền ẩn
         // AI-25.4 (D-143): mục quyền nhận bản tin dựng bằng mẫu (ban-tin.yaml muc_quyen) – ẩn khỏi sidebar.
-        ["ai-bot-tro-ly"] = ("Dùng bot Trợ lý", "AI"), // AI-23.1 (D-142): người hỏi Trợ lý qua Telegram / web phải có quyền Xem (thay Agent:AskingGroups)
+        ["ai-bot-tro-ly"] = ("Dùng Trợ lý AI", "AI"), // AI-23.1 (D-142): người hỏi Trợ lý trên web phải có quyền Xem (thay Agent:AskingGroups); BOT-OFF-4 (D-208 k): đổi tên, bỏ bot Telegram
         ["ai-ban-tin-sang"] = ("Bản tin sáng – Ban GĐ", "AI"),
         ["ai-ban-tin-chieu"] = ("Báo cáo cuối ngày – Ban GĐ", "AI"),
         ["ai-ban-tin-kho"] = ("Bản tin kho buổi sáng", "AI"),
@@ -812,7 +812,7 @@ public static partial class Seeds
     [
         ("acc-amis-recon", "Chốt sổ tháng"),
         ("adm-access-log", "Nhật ký hệ thống"), ("int-log", "Nhật ký hệ thống"), ("kpi-refresh", "Nhật ký hệ thống"),
-        ("int-inbound", "Tin nhắn & bot"), ("int-channel", "Tin nhắn & bot"), ("int-bot", "Tin nhắn & bot"), ("int-identity", "Tin nhắn & bot"),
+        ("int-inbound", "Kênh tin nhắn"), ("int-channel", "Kênh tin nhắn"), ("int-bot", "Kênh tin nhắn"), ("int-identity", "Kênh tin nhắn"),
     ];
 
     /// <summary>UI-6.29 (D-110): mục Kho ẩn → màn cha (khớp ScreenMap.HiddenScreenParent, DB/scripts/UI629_kho_menu.sql).</summary>

@@ -91,11 +91,11 @@ Mã và số chứng từ do **máy chủ tự sinh khi lưu** – trên form ô
 | `XN-` | Yêu cầu duyệt |
 | `DN-` / `DC-` | Đơn nghỉ / đơn đổi ca |
 
-Chứng từ lập **trước 19/11/2026** giữ số cũ (`PH-…`, `KH-…`, `NL-…-<NCC>-NN`) – vẫn tìm, in, mở trên bot bình thường.
+Chứng từ lập **trước 19/11/2026** giữ số cũ (`PH-…`, `KH-…`, `NL-…-<NCC>-NN`) – vẫn tìm, in, mở bình thường.
 
 **Mã do người đặt** (ca `CA1`, đơn vị tính `KG`, khu / vị trí kho, dây chuyền…): tự chuyển chữ hoa không dấu, chỉ gồm A–Z, 0–9, `-`, `_`; mã đã được dùng (đã có phân ca, mẻ, tồn kho…) thì không sửa được.
 
-Gõ mã / số trên bot hoặc ô tìm kiếm toàn cục để mở nhanh.
+Gõ mã / số vào ô tìm kiếm toàn cục để mở nhanh.
 
 ## 3. Ngưỡng và giờ mặc định
 
@@ -128,11 +128,11 @@ Gõ mã / số trên bot hoặc ô tìm kiếm toàn cục để mở nhanh.
 |---|---|
 | 00:15 | Quét lô hết hạn |
 | 00:30 | Quét hợp đồng hết hạn |
-| 07:00 | Thẻ ngày (mọi người có việc), bản tin sáng (bot) |
+| 07:00 | Bản tin sáng (thông báo); việc hôm nay xem ở Trang chủ (thay Thẻ ngày – D-208) |
 | 08:00 | Chốt vắng ca hôm qua |
 | 16:00 | Nhắc bàn giao người nghỉ ngày mai |
 | 17:00 | Báo cáo cuối ngày |
-| 18:00 | Thẻ việc Kinh doanh trước giờ chốt (bot + chuông) |
+| 18:00 | Thẻ việc Kinh doanh trước giờ chốt (thông báo + chuông) |
 | 20:00 | Chốt đơn ngày mai |
 | 20:30 | MRP |
 | 21:00 | Nguyên liệu cho tối nay / mai |
@@ -151,4 +151,4 @@ Gõ mã / số trên bot hoặc ô tìm kiếm toàn cục để mở nhanh.
 | Sổ chỉ ghi thêm | Sổ không sửa / xóa; sai thì ghi dòng ngược lại |
 | Chấm hộ | Người có quyền ghi vào / ra ca thay nhân viên, bắt buộc lý do |
 | Leo thang | Sự cố chưa ai nhận sau N phút được gửi lên cấp cao hơn |
-| Giờ yên lặng | Khung giờ bot hoãn tin không khẩn |
+| Giờ yên lặng | Khung giờ hệ thống hoãn thông báo không khẩn |

@@ -53,6 +53,9 @@ DB/scripts/AI15_gate_wave2_report.sql       # AI-15 (D-133) – báo cáo chỉ 
 #
 # ---- Seed dữ liệu demo (không chạy tự động) ----
 DB/seed/RetailProduct_demo_seed.sql         # RETAIL-1 – sản phẩm mẫu, chạy tay khi cần demo
+# ---- Ngừng dùng (giữ file để tra cứu) ----
+DB/seed/Integration_Telegram_seed.sql      # ngừng – BOT-OFF-3 (D-208 l): bỏ bot Telegram; kênh / bot đã tắt bằng DB/scripts/BOTOFF3_telegram_off.sql (once.order); quyền #/bot-* ngừng ở Seeds.Menu5
+
 # ---- Chạy tay, KHÔNG BAO GIỜ tự chạy khi deploy ----
 DB/scripts/DEMO_purge_customers.sql          # chạy tay – anh Phạm yêu cầu 2026-12-08: XÓA HẲN khách [DEMO] + dữ liệu liên quan (ngoại lệ luật DELETE); backup trước, DryRun=1 xem trước
 DB/scripts/KHTEST1_cleanup_deleted_customer_contracts.sql # chạy tay – KH-TEST-1 (D-199 d): xóa mềm hợp đồng thử của khách đã xóa chưa có đơn / bảng kê – CHỈ SAU KHI ANH DUYỆT; DryRun=1 xem trước

@@ -113,7 +113,7 @@ namespace AppDelicare.Services.Jobs
     {
         public string Code => "AccountLockResigned";
         public string Name => "Khóa tài khoản nhân viên đã nghỉ";
-        public string Description => "Hẹn nghỉ việc tới ngày → Đã nghỉ việc; nhân viên Nghỉ việc / Ngừng còn tài khoản mở hoặc liên kết bot → khóa, thu hồi, leo thang yêu cầu đang giữ, báo FIN-IT (chỉ tiêu “đã nghỉ còn mở” = 0).";
+        public string Description => "Hẹn nghỉ việc tới ngày → Đã nghỉ việc; nhân viên Nghỉ việc / Ngừng còn tài khoản mở → khóa, thu hồi, leo thang yêu cầu đang giữ, báo FIN-IT (chỉ tiêu “đã nghỉ còn mở” = 0).";
         public string DefaultAt => "00:30";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
@@ -126,7 +126,7 @@ namespace AppDelicare.Services.Jobs
                 var r = await accounts.LockAllResignedAsync();
                 unitOfWork.CommitTransaction();
                 return new JobOutcome(JobRunStatus.Succeeded, applied + r.LockedUsers + r.RevokedIdentities, now.Date,
-                    $"Áp dụng {applied} hẹn nghỉ việc · khóa {r.LockedUsers} tài khoản, thu hồi {r.RevokedIdentities} liên kết bot, leo thang {r.EscalatedRequests}, báo {r.NotifiedRequests}");
+                    $"Áp dụng {applied} hẹn nghỉ việc · khóa {r.LockedUsers} tài khoản, thu hồi {r.RevokedIdentities} liên kết nhận tin, leo thang {r.EscalatedRequests}, báo {r.NotifiedRequests}");
             }
             catch
             {

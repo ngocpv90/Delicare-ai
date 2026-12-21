@@ -8,7 +8,7 @@ updated: 2026-11-28
 ## 1. Bạn là ai
 
 - Nhóm quyền: **OPS-LOG** (1.4 Điều phối giao nhận – điều phối viên) · **OPS-DRV – Tài xế** (GH-2, D-198 f: chỉ Chuyến của tôi + Việc của tôi + Hướng dẫn; tài xế cũ thuộc OPS-LOG giữ nguyên quyền).
-- Bot dùng: **Vận hành** (phân hệ 🚚 Giao vận) – **kênh chính của tài xế**; QR dán trên xe. Trưởng điều phối được cấp thêm bot **Điều hành**.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7). Tài xế dùng web trên điện thoại.
 - Việc chính: lập đơn giao, lập chuyến nhiều xe theo khu vực, sắp điểm dừng, xếp hàng lên xe, xuất bến (đo nhiệt độ ≥ 60 °C), đến điểm, bàn giao + POD / giao thất bại, thu hồi khay hộp, sổ bao bì, phản ánh về giao hàng.
 
 ## 2. Màn hình được dùng
@@ -24,7 +24,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
+| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — |
 | Kinh doanh › Khách hàng | `crm-customer` | X | — |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
@@ -89,8 +89,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 6. **Cần giao lại** – điểm giao thất bại (lý do, từ chuyến nào): giao lại bằng chuyến cùng ca, hoặc **Lập chuyến** mới của ca.
 7. **Đã xong** – chuyến hoàn thành: giờ xuất bến → về, điểm đã giao, nhiệt độ, khay thu.
 - **Giờ giao của điểm theo ca:** khung nhận của điểm nếu nằm trong [giờ bắt đầu ca − 30′, giờ kết thúc ca]; không thì **giờ bắt đầu ca − `Delivery:ArriveBeforeShiftMinutes`** (mặc định 30 phút).
-- **Tự lập chuyến:** chốt đơn xong hệ thống lập chuyến theo khu vực **cho từng ca** (mọi xe sẵn sàng); thiếu xe → điểm vào "Chưa gán chuyến" của ca + tin bot. Đơn chốt muộn / bổ sung nằm ở "Chưa gán chuyến" của ca, chỉ gán được vào chuyến cùng ca.
-- **Bot:** "🚚 Chuyến … đủ hàng"; sắp trễ / đã trễ theo giờ của ca.
+- **Tự lập chuyến:** chốt đơn xong hệ thống lập chuyến theo khu vực **cho từng ca** (mọi xe sẵn sàng); thiếu xe → điểm vào "Chưa gán chuyến" của ca + thông báo. Đơn chốt muộn / bổ sung nằm ở "Chưa gán chuyến" của ca, chỉ gán được vào chuyến cùng ca.
+- **Thông báo:** "🚚 Chuyến … đủ hàng"; sắp trễ / đã trễ theo giờ của ca.
 
 ### 4.2 Chuyến của tôi – `log-my-trip` (tài xế, điện thoại)
 Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế** chỉ có màn này + Việc của tôi; điều phối OPS-LOG lái xe cũng dùng). Chuyến chưa xếp lên xe → thông báo "Chuyến chưa xếp lên xe" – chờ điều phối xếp khi đủ thực đơn của ca. Chọn ngày, **nút ca** (cao ≥ 44 px).
@@ -120,10 +120,10 @@ Năm tab, theo tuần (‹ ›), tab hiện theo quyền; cạnh tên tab là **
    - **Loại khay hỏng…**: loại (điền sẵn loại sạch nhiều nhất), số (không quá số sạch), lý do.
 2. Bảng **khách × loại**: Đã giao, Đã thu, Hỏng, Thất thoát, **Còn ở khách**, **Quá hạn thu** (quá `ContainerReturnDueDays` = 3 ngày), Tỷ lệ thất thoát (đỏ khi vượt ngưỡng), Phí thất thoát / cái; lọc Loại / Quá hạn / Ngưỡng; chip đầu màn "n khách quá hạn thu" / "n vượt ngưỡng". Bấm dòng → sổ của khách × loại (chỉ xem; ‹ n / N › sang dòng khác).
 3. **Ghi thất thoát** (quyền Thêm): chọn dòng → nút "Ghi thất thoát n dòng…" – số lượng + lý do (khách làm mất / hỏng không trả). Sổ không sửa / xóa.
-- Bot nhắc điều phối khi khách có khay quá hạn thu (1 tin / khách / ngày).
+- Thông báo nhắc điều phối khi khách có khay quá hạn thu (1 tin / khách / ngày).
 
 ### 4.7 Phản ánh – `log-complaint`
-**Đơn bù (BIZ-3.1):** phản ánh loại **Thiếu suất / Hỏng – đổ vỡ / Không đạt nhiệt độ** có gắn đơn (kể cả phản ánh tự tạo khi khách từ chối suất lúc bàn giao) → nút **Tạo đơn bù** trên dòng: số suất (trống = số khách từ chối ở POD), tích **Khách đặt thêm – tính tiền** nếu không phải lỗi Delicare. Hệ thống tạo đơn **Đã chốt** cùng ngày ăn / điểm giao / loại suất (lựa chọn chia theo đơn gốc), **giá 0** khi lỗi Delicare, đơn bù gắn với phản ánh (hệ thống tự ghi); phản ánh → Đang xử lý; bot 🔴 báo Kế hoạch + điều phối **nấu ưu tiên, giao bù**. Mỗi phản ánh 1 đơn bù. Giao bù xong → bấm **Đã xử lý** phản ánh. Kế hoạch ngày đó đã phát hành → hệ thống **tự sinh lệnh + mẻ bổ sung** nhãn 🔴 *Đơn bù* (nấu ưu tiên) và phiếu xuất Nháp cho kho (D-78).
+**Đơn bù (BIZ-3.1):** phản ánh loại **Thiếu suất / Hỏng – đổ vỡ / Không đạt nhiệt độ** có gắn đơn (kể cả phản ánh tự tạo khi khách từ chối suất lúc bàn giao) → nút **Tạo đơn bù** trên dòng: số suất (trống = số khách từ chối ở POD), tích **Khách đặt thêm – tính tiền** nếu không phải lỗi Delicare. Hệ thống tạo đơn **Đã chốt** cùng ngày ăn / điểm giao / loại suất (lựa chọn chia theo đơn gốc), **giá 0** khi lỗi Delicare, đơn bù gắn với phản ánh (hệ thống tự ghi); phản ánh → Đang xử lý; thông báo 🔴 Kế hoạch + điều phối **nấu ưu tiên, giao bù**. Mỗi phản ánh 1 đơn bù. Giao bù xong → bấm **Đã xử lý** phản ánh. Kế hoạch ngày đó đã phát hành → hệ thống **tự sinh lệnh + mẻ bổ sung** nhãn 🔴 *Đơn bù* (nấu ưu tiên) và phiếu xuất Nháp cho kho (D-78).
 
 **Trang chi tiết phản ánh (UI-6):** bấm 1 dòng phản ánh (ở danh sách, hồ sơ khách 360 hoặc trang đơn hàng) → **trang riêng** `#/log-complaint-detail?id=…` (Ctrl / chuột giữa = tab mới; **← Phản ánh** quay lại đúng bộ lọc / trang / vị trí cuộn). Phần đầu: số phản ánh, trạng thái, mức độ, "Quá hạn xử lý"; khách · phân loại · giờ tiếp nhận · kênh · người xử lý; thanh bước **Mới → Đang xử lý → Đã xử lý → Đóng** (Từ chối tô đỏ). Nút (cần quyền Sửa): **→ bước tiếp theo** (nhập nội dung xử lý), **Tạo đơn bù** (như nút trên dòng; cần quyền Thêm phản ánh và Thêm đơn đặt suất, chỉ khi chưa có đơn bù), **Thêm ghi chú**, **Sửa**, ⋯ **Từ chối phản ánh**, **Hồ sơ khách hàng**. 4 thẻ: **Còn lại / Quá hạn / Đã xử lý trong** (giờ so với hạn SLA), **Diễn biến xử lý**, **Đơn bù**, **Phản ánh khác đang mở** của khách. Tab **Tổng quan** (thông tin – bấm khách / đơn / đơn giao để mở; nội dung; kết quả xử lý; 5 diễn biến gần nhất; đơn bù) · **Diễn biến xử lý** (đủ, kèm tên người ghi) · **Tài liệu** · **Lịch sử**.
 
@@ -161,15 +161,10 @@ Xem `10_DIEM_PHAT.md` mục 4.3 (cùng màn).
 | Khách … chỉ còn … – không thu hồi … | Số thu về vượt số còn ở khách |
 | Khay hộp giao / thu ghi tự động khi tài xế bàn giao … chỉ ghi tay thất thoát | Thu khay trong form **Bàn giao**; ghi tay chỉ "Ghi thất thoát" |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **🚚 Giao vận** (bot Vận hành):
-- 🚚 **Chuyến của tôi** (`/chuyen`) – tài xế: chuyến hôm nay (chỉ 1 chuyến thì mở thẳng thẻ chuyến; chuyến trễ lên đầu). Trong chuyến:
-  - **🚀 Xuất phát** – chọn nhiệt độ thức ăn (nút 60 / 62 / 65 / 68 / 70 / 75 °C bấm 1 chạm; **Khác…** = màn số); dưới ngưỡng phải xử lý trên web.
-  - Mỗi điểm **📍 #n**: **📍 Đã đến**, **✅ Giao đủ N · t°** – **1 chạm** (số suất đã xếp, nhiệt độ bàn giao = lần đo tại điểm, chưa đo thì lấy lần đo lúc xuất phát; người nhận điền sẵn người nhận gần nhất tại điểm hoặc "Đại diện <khách>" – **👤 Người nhận khác…** để gõ tên); **✏️ Giao số khác** (thiếu / thừa – màn số); **❌ Không giao được** (chọn lý do hay gặp, ✏️ Khác… mới gõ); **🔄 Làm mới**. Quay lại thẻ chuyến bằng **◀ Quay lại** (không còn nút ⬅️ Chuyến riêng). Giao đủ nhanh: **⭐ Chuyến của tôi → điểm → ✅ Giao đủ N** (3 chạm).
-  - **Vị trí trực tiếp** (chia sẻ Live Location trong Telegram): bot tự ghi **xuất phát** khi xe rời bếp và **đã đến** khi vào bán kính 150 m của điểm giao.
-- 🗺 **Giao vận hôm nay** (`/giaovan`) – điều phối: mọi chuyến hôm nay.
-- 📥 **Nhận hộp về** (`/hop`) – chọn điểm đã giao → số hộp / khay nhận về trên **màn số** (điền sẵn số phải thu, −10 / −1 / +1 / +10, ✅ Xác nhận).
-- **QR trên xe** (`?start=VEH_<mã xe>`): chuyến hôm nay của xe + **🚀 Xuất phát**.
-- **QR trên phiếu giao / POD**: mở đúng phiếu.
-- Thông báo: 🔴 xe chưa rời bếp quá giờ, 🔴 điểm trễ, 🔴 nhiệt độ giao < 60 °C, 🔴 báo thiếu suất; tài xế 🟡 được phân / đổi chuyến.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Tài xế: xuất phát (nhiệt độ thức ăn), đã đến, giao đủ / giao số khác / không giao được, nhận hộp về – làm trên màn theo dõi chuyến / bàn giao (mục 2 – 4). Tự ghi xuất phát / đã đến theo vị trí trực tiếp chỉ có ở bot cũ – nay bấm trên web.
+- Điều phối: giao vận hôm nay trên màn chuyến (mục 2).
+- Mã QR in trước đây để mở bot (kệ / vị trí, dây chuyền, xe, phiếu in) không còn mở bot – tra trên web bằng ô tìm kiếm đầu trang hoặc màn tương ứng. QR chấm công (trang `/cc`) và tem lô vẫn dùng.
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 🔴 xe chưa rời bếp quá giờ, 🔴 điểm trễ, 🔴 nhiệt độ giao < 60 °C, 🔴 báo thiếu suất; tài xế 🟡 được phân / đổi chuyến.

@@ -16,7 +16,7 @@ namespace AppDelicare.Model.Helper
             ["#/ai-schedule"] = ("#/ai-agents", "Trung tâm Agent"),
             ["#/ai-cost"] = ("#/ai-agents", "Trung tâm Agent"),
             // AI-25.4 (D-143): mục quyền nhận bản tin – nằm dưới Trung tâm Agent ở màn phân quyền (không mở quyền vào Trung tâm Agent).
-            ["#/ai-bot-tro-ly"] = ("#/ai-agents", "Trung tâm Agent"), // AI-23.1: Dùng bot Trợ lý
+            ["#/ai-bot-tro-ly"] = ("#/ai-agents", "Trung tâm Agent"), // AI-23.1: Dùng Trợ lý AI
             ["#/ai-ban-tin-sang"] = ("#/ai-agents", "Trung tâm Agent"),
             ["#/ai-ban-tin-chieu"] = ("#/ai-agents", "Trung tâm Agent"),
             ["#/ai-ban-tin-kho"] = ("#/ai-agents", "Trung tâm Agent"),
@@ -50,15 +50,15 @@ namespace AppDelicare.Model.Helper
             // GH-2.3 (D-198 b): Khay hộp theo khách = tab Khay hộp của Sổ giao hàng – giữ dòng quyền (IsActive = 1), không lên thanh bên.
             ["#/log-packaging-ledger"] = ("#/log-execution", "Sổ giao hàng"),
             // MENU-6 (D-201 c, d): Đối chiếu AMIS = tab của Chốt sổ tháng; Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống;
-            // Tin đến / Kênh / Bot / Liên kết chat = tab của Tin nhắn & bot – giữ dòng quyền (IsActive = 1), không lên thanh bên (khớp Seeds.Menu6Tabs).
+            // Tin đến / Kênh / Bot / Liên kết chat = tab của Kênh tin nhắn (BOT-OFF-4, D-208 k) – giữ dòng quyền (IsActive = 1), không lên thanh bên (khớp Seeds.Menu6Tabs).
             ["#/acc-amis-recon"] = ("#/acc-period", "Chốt sổ tháng"),
             ["#/adm-access-log"] = ("#/adm-audit", "Nhật ký hệ thống"),
             ["#/int-log"] = ("#/adm-audit", "Nhật ký hệ thống"),
             ["#/kpi-refresh"] = ("#/adm-audit", "Nhật ký hệ thống"),
-            ["#/int-inbound"] = ("#/int-outbound", "Tin nhắn & bot"),
-            ["#/int-channel"] = ("#/int-outbound", "Tin nhắn & bot"),
-            ["#/int-bot"] = ("#/int-outbound", "Tin nhắn & bot"),
-            ["#/int-identity"] = ("#/int-outbound", "Tin nhắn & bot"),
+            ["#/int-inbound"] = ("#/int-outbound", "Kênh tin nhắn"),
+            ["#/int-channel"] = ("#/int-outbound", "Kênh tin nhắn"),
+            ["#/int-bot"] = ("#/int-outbound", "Kênh tin nhắn"),
+            ["#/int-identity"] = ("#/int-outbound", "Kênh tin nhắn"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

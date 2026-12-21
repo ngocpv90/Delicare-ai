@@ -145,6 +145,14 @@ Lỗi: *Từ khóa tìm kiếm phải từ … đến … ký tự*.
 
 Bấm 🔔 → ngăn **Cảnh báo & công việc**, cập nhật mỗi 60 giây, theo quyền Xem và đơn vị đang chọn. Cảnh báo **gộp theo loại**, loại nghiêm trọng (đỏ) lên đầu; **số trên chuông = số loại cảnh báo**, rê chuột vào số để xem tổng số mục (FIX-E2E-1.6). Mỗi dòng có **Xử lý →** để mở màn liên quan. Số trên mục menu **Yêu cầu phê duyệt** = số việc chờ chính bạn duyệt.
 
+### Thông báo sau khi bỏ bot
+
+**Bot Telegram (Vận hành, Điều hành, Trợ lý) đã ngừng từ 21/12/2026 (D-208).** Không đổi bước, vai hay chốt chặn nào – chỉ đổi nơi nhận tin:
+- Mọi tin trước đây bot gửi (nhắc việc, cảnh báo 🔴, chờ duyệt, kết quả duyệt, bản tin sáng / cuối ngày…) nay hệ thống ghi vào **thông báo web** cho đúng người nhận, kể cả người chưa từng liên kết bot.
+- **Hộp Thông báo** trên web và **thông báo đẩy trên điện thoại** sẽ có khi bản nối Firebase xong (đang làm). Trong lúc chờ: theo dõi bằng **chuông 🔔**, **Việc của tôi** và **Trang chủ** như hiện tại.
+- Việc hôm nay: **Trang chủ** (thay Thẻ ngày / Thẻ ca của bot). Duyệt: màn **Phê duyệt** (`wf-inbox`). Chấm công: **Việc của tôi** hoặc quét QR tại trạm (mở trang web `/cc`). Hỏi Trợ lý AI: khung chat trên web.
+- Bot **Zalo** cho khách hàng giữ nguyên.
+
 | Cảnh báo | Mở màn |
 |---|---|
 | Nguyên liệu dưới tồn tối thiểu | Số dư tồn kho `scm-inv-balance` |
@@ -162,14 +170,14 @@ Bấm 🔔 → ngăn **Cảnh báo & công việc**, cập nhật mỗi 60 giây
 Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf-inbox`) – xem `12_QUAN_LY_DUYET.md`. Người gửi:
 - Theo dõi ở tab **Lịch sử xử lý** của chứng từ hoặc tab **Tất cả** của hộp duyệt.
 - **Hủy yêu cầu**: chỉ người gửi, khi còn chờ duyệt, bắt buộc ghi lý do.
-- **Người gửi không tự duyệt** (D-79): yêu cầu do bạn gửi không hiện trong *Chờ tôi duyệt*, hộp duyệt hiện nhãn **Bạn gửi – chờ người khác duyệt**; bấm Duyệt (vd. từ bot) báo *Bạn là người gửi yêu cầu này – cần người khác duyệt*. Áp cho **mọi cấp**, kể cả khi bạn có quyền duyệt loại đó (tài khoản quản trị được miễn).
+- **Người gửi không tự duyệt** (D-79): yêu cầu do bạn gửi không hiện trong *Chờ tôi duyệt*, hộp duyệt hiện nhãn **Bạn gửi – chờ người khác duyệt**; bấm Duyệt (vd. mở từ thông báo) báo *Bạn là người gửi yêu cầu này – cần người khác duyệt*. Áp cho **mọi cấp**, kể cả khi bạn có quyền duyệt loại đó (tài khoản quản trị được miễn).
 - Sửa chứng từ sau khi đã gửi duyệt → *Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại*.
 
 ## 7. In phiếu, tải tệp
 
 - Nút **In** / **In phiếu** tải tệp PDF (hoặc Excel với biên bản giao hàng, thực đơn gửi khách, phiếu sản xuất…). Một số phiếu chỉ in được ở trạng thái nhất định: *Phiếu nhập … chưa có kết luận QC – chưa in được*, *Phiếu xuất … chưa ở trạng thái Đã xuất*, *Đối soát … còn Mở – chốt đối soát rồi mới in biên bản*.
 - In hàng loạt (phiếu giao của cả chuyến): tối đa theo cấu hình – *In hàng loạt tối đa … phiếu / lần*.
-- Phiếu in có **mã QR** mở đúng phiếu đó trên bot Telegram (xem `20_BOT_TELEGRAM.md`).
+- Phiếu in không còn mã QR mở bot (bot Telegram đã ngừng – D-208); mở lại phiếu bằng ô tìm kiếm đầu trang (gõ số chứng từ).
 
 ## 8. Mốc giờ tự động của hệ thống (giờ Việt Nam)
 
@@ -178,14 +186,14 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 | 00:15 | Lô quá hạn dùng → **Hết hạn**, ghi hủy tồn | Kho, QC |
 | 00:30 | Hợp đồng Hiệu lực quá ngày hết hiệu lực → **Hết hạn** | Kinh doanh |
 | Mỗi giờ | Yêu cầu duyệt quá **mốc nghiệp vụ** (giờ nấu, 15:00 gửi NCC, ngày hiệu lực) → **Hết hạn** + báo người gửi; đơn khách lẻ **Mới** quá ngày nhận → **Hết hạn** (FIX-E2E-1.2) | Người gửi duyệt, Điểm phát |
-| 07:00 | Bản tin sáng (bot Điều hành – quản lý) + **Thẻ ngày**: việc của tôi + chờ tôi duyệt (KD-1.8 – mọi người có việc; quản lý thêm cảnh báo + số liệu) | Quản lý, mọi người có việc |
+| 07:00 | Bản tin sáng (thông báo – quản lý); việc của tôi + chờ tôi duyệt xem ở **Trang chủ** (thay Thẻ ngày – D-208) | Quản lý, mọi người có việc |
 | 08:00 | Chốt **Vắng** các ca hôm qua không vào ca | Nhân sự |
-| 16:00 | Nhắc người duyệt sắp nghỉ còn việc chờ duyệt (bot) | Người duyệt |
-| 17:00 | Báo cáo cuối ngày (bot Điều hành) | Quản lý |
-| 19:00 | Nhắc nhân viên KD: đơn ngày mai chưa xác nhận (bot) | Kinh doanh |
+| 16:00 | Nhắc người duyệt sắp nghỉ còn việc chờ duyệt (thông báo) | Người duyệt |
+| 17:00 | Báo cáo cuối ngày (thông báo) | Quản lý |
+| 19:00 | Nhắc nhân viên KD: đơn ngày mai chưa xác nhận (thông báo) | Kinh doanh |
 | **20:00** | **Chốt đơn**: đơn Đã xác nhận của ngày mai → **Đã chốt**; sau giờ này mọi thay đổi đơn ngày mai phải qua duyệt | Kinh doanh, Kế hoạch |
 | 20:30 | Tính **nhu cầu nguyên liệu (MRP)** ngày mai – phần thiếu thành yêu cầu mua chờ Mua hàng đưa vào phiếu mua (PM-1) | Kế hoạch, Mua hàng |
-| 21:00 | Gửi nhân viên kho nguyên liệu cần cho ngày mai (bot) | Kho |
+| 21:00 | Gửi nhân viên kho nguyên liệu cần cho ngày mai (thông báo) | Kho |
 | 22:00 | Đóng lệnh sản xuất đã xong + **giải phóng giữ chỗ nguyên liệu còn lại** của lệnh các ngày trước (FIX-E2E-1.2) | Bếp, Kho |
 
 Chỉ số theo ngày / tháng hiện **không chạy tự động** – quản trị bấm **Làm mới số liệu** trên màn KPI.

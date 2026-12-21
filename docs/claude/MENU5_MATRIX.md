@@ -47,7 +47,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | — | — | — | X | — | X | — | — | — | — | — | — | — | — | X | — | X | — | — | — | — | — | — | — | — | — |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | — | — | — | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | X | — | — | — | — | — | — | — | — | — |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | — | X | — | — | — | X | — | X | — | X | — | X | — | X | X | — | — |
+| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | — | X | — | — | — | X | — | X | — | X | — | X | — | X | X | — | — |
 | Kinh doanh › Khách hàng | `crm-customer` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
 | Kinh doanh › Hợp đồng | `crm-contract` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | Q (IX) | Q (IX) | — | X (IX) | — | — | — | X | — | — | — |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | — | — | — | — | — | X | — | — | — |
@@ -151,11 +151,11 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản trị hệ thống › Nhật ký tích hợp (tab của Nhật ký hệ thống, không lên menu) | `int-log` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
 | Quản trị hệ thống › Nhật ký tính chỉ số (tab của Nhật ký hệ thống, không lên menu) | `kpi-refresh` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
 | Quản trị hệ thống › Dữ liệu trùng cần gộp | `adm-merge-conflict` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
-| Quản trị hệ thống › Tin nhắn & bot | `int-outbound` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
-| Quản trị hệ thống › Tin nhắn đến (tab của Tin nhắn & bot, không lên menu) | `int-inbound` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
-| Quản trị hệ thống › Kênh nhắn tin (tab của Tin nhắn & bot, không lên menu) | `int-channel` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
-| Quản trị hệ thống › Bot (tab của Tin nhắn & bot, không lên menu) | `int-bot` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
-| Quản trị hệ thống › Liên kết tài khoản chat (tab của Tin nhắn & bot, không lên menu) | `int-identity` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | S (IX) | — | — | — |
+| Quản trị hệ thống › Kênh tin nhắn | `int-outbound` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
+| Quản trị hệ thống › Tin nhắn đến (tab của Kênh tin nhắn, không lên menu) | `int-inbound` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
+| Quản trị hệ thống › Kênh nhắn tin (tab của Kênh tin nhắn, không lên menu) | `int-channel` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
+| Quản trị hệ thống › Bot (tab của Kênh tin nhắn, không lên menu) | `int-bot` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
+| Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | S (IX) | — | — | — |
 
 ## Số mục được vào / số ô quyền
 

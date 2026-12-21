@@ -1,6 +1,6 @@
-# DELICARE messaging – image Linux (BOT-1.3, D-62). Build context = thư mục AppDelicare/ :
+# DELICARE messaging – image Linux (BOT-1.3, D-62; BOT-OFF-5 / D-208: chỉ còn Zalo OA cho khách). Build context = thư mục AppDelicare/ :
 #   docker build -f AppDelicare.Messaging/Dockerfile -t delicare-messaging AppDelicare
-# KHÔNG chạm DB (không chuỗi kết nối) – chỉ gọi api qua HTTP. Chạy 1 bản. Bí mật (Messaging__ClientKey, Telegram__Bots__<BOT>__Token / __WebhookSecret)
+# KHÔNG chạm DB (không chuỗi kết nối) – chỉ gọi api qua HTTP. Chạy 1 bản. Bí mật (Messaging__ClientKey, Zalo__OaSecretKey)
 # truyền bằng biến môi trường lúc chạy.
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src

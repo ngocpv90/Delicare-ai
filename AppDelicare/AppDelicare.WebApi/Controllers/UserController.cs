@@ -220,10 +220,6 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("ChangePasswordOnBehalf")]
         public Task<IActionResult> ChangePasswordOnBehalf([FromBody] AppDelicare.Services.Implement.ChangePasswordOnBehalfRequest request) => RunAccount(nameof(ChangePasswordOnBehalf), () => _service.ChangePasswordOnBehalf(request));
 
-        /// <summary>ACC-PW-1 (D-157 b): gửi mật khẩu tạm qua bot (chỉ quản trị).</summary>
-        [HttpPost("SendTempPassword")]
-        public Task<IActionResult> SendTempPassword([FromBody] AppDelicare.Services.Implement.SendTempPasswordRequest request) => RunAccount(nameof(SendTempPassword), () => _service.SendTempPassword(request));
-
         [HttpGet("SaveIsActive")]
         public async Task<IActionResult> SaveIsActive(Guid id)
         {

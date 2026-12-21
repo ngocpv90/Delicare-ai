@@ -127,23 +127,5 @@ namespace AppDelicare.Tests.Hr
             (await c.GetResultAsync($"/api/ShiftAssignment/GetGrid?fromDate={Today:yyyy-MM-dd}&days=1&myUnit=true")).Fail("tổ tôi");
             (await c.GetResultAsync($"/api/ShiftAssignment/GetGrid?fromDate={Today:yyyy-MM-dd}&days=1")).Ok();
         }
-
-        [Fact]
-        public void Period_report_lines_average_week_and_compare_target_direction()
-        {
-            var d = new KpiDashboardModel
-            {
-                Metrics =
-                [
-                    new KpiMetricSeriesModel { Definition = new KpiDefinitionModel { MetricName = "Giao đúng giờ", UnitCode = "%", TargetValue = 95, TargetDirection = "HIGHER" },
-                        Series = [new KpiSeriesPointModel { Value = 90 }, new KpiSeriesPointModel { Value = 96 }, new KpiSeriesPointModel { Value = null }] },
-                    new KpiMetricSeriesModel { Definition = new KpiDefinitionModel { MetricName = "Food cost", UnitCode = "%", TargetValue = 40, TargetDirection = "LOWER" },
-                        Series = [new KpiSeriesPointModel { Value = 38 }] },
-                ],
-            };
-            var lines = PeriodReportJob.Lines(d, weekly: true);
-            lines.Should().Equal("⚠️ Giao đúng giờ: 93 / mục tiêu 95 %", "✅ Food cost: 38 / mục tiêu 40 %");
-            PeriodReportJob.Lines(null, weekly: false).Single().Should().Contain("Chưa có số liệu KPI");
-        }
     }
 }

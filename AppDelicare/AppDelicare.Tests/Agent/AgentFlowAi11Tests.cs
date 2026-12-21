@@ -26,14 +26,12 @@ namespace AppDelicare.Tests.Agent
             Guid user = Guid.NewGuid(), group = Guid.NewGuid();
             await f.SeedAsync(async db =>
             {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "TELEGRAM_VH", ChannelName = "VH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Vh, BotCode = "VH", BotName = "Vận hành", BotStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, người nhận = UserId
                 db.User.Add(new User { Id = user, UserName = "mua-hang-a11", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = group, Name = "OPS-SCM-A11", Code = "OPS-SCM-A11" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = user, UserGroupId = group });
                 var menu = await db.ObjectMenu.FirstAsync(m => m.MetaLink == "#/" + screen);
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true });
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = user, IntegrationChannelId = Vh, ExternalUserId = "9911", LinkedAt = DateTime.Today, IdentityStatus = "Active" });
             });
             return user;
         }
@@ -52,14 +50,14 @@ namespace AppDelicare.Tests.Agent
         {
             using var f = await AgentToolsAi3Tests.FactoryAsync();
             f.CreateAuthorizedClient().Dispose();
-            await SeedRecipientAsync(f, "scm-purchase");
+            Guid user = await SeedRecipientAsync(f, "scm-purchase");
             var args = new { khoa_su_kien = "ALERT:STOCK_BELOW_MIN:20261128:3", man = "scm-purchase", tieu_de = "3 nguyên liệu dưới tồn tối thiểu", nhan_xet = "Thịt vai còn 2 kg, cần 40 kg ngày mai", phuong_an = new[] { "Đặt ngay 40 kg NCC Sơn Lâm", "Dùng nạc vai tươi thay 50%" }, muc_do = "CAO" };
             var r1 = await CallAsync(f, "PROC", "gui_canh_bao", args, "flow-a11");
             r1.Status.Should().Be(200, r1.Message);
             ((JsonNode)r1.Data!)["daGui"]!.GetValue<bool>().Should().BeTrue();
             var msgs = await f.QueryAsync(db => db.OutboundMessage.AsNoTracking().Where(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("AGENT_ALERT:PROC:")).ToListAsync());
             msgs.Should().ContainSingle();
-            msgs[0].RecipientExternalId.Should().Be("9911");
+            msgs[0].RecipientExternalId.Should().Be(user.ToString()); // BOT-OFF-5 (D-208): kênh WEB – UserId
             msgs[0].CorrelationId.Should().Be("flow-a11");
             JsonNode.Parse(msgs[0].PayloadJson!)!["data"]!["lines"]![0]!.GetValue<string>().Should().Contain("Đặt ngay 40 kg");
 

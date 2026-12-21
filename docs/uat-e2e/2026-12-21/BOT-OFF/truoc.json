@@ -1,0 +1,306 @@
+[
+ {
+  "code": "tai-khoan-cua-toi",
+  "user": "uat.ops-kit",
+  "screen": "home",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Liên kết Telegram",
+   "Bot Trợ lý",
+   "Bot Trợ lý đang tạm dừng.",
+   "Chưa liên kết Telegram: liên kết 1 lần qua bot Vận hành (dùng chung cho Vận hành, Điều hành, Trợ lý).",
+   "Liên kết Telegram"
+  ]
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan",
+  "user": "uat.ops-kit",
+  "screen": "hr-my",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "danh-sach-nhan-vien",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Chưa liên kết bot"
+  ]
+ },
+ {
+  "code": "nhan-vien-360",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Chưa liên kết bot",
+   "Chưa liên kết bot · tài khoản web uat.coo",
+   "Chưa liên kết bot Telegram – không nhận được thông báo ca, duyệt đơn"
+  ]
+ },
+ {
+  "code": "nhan-vien-360-tab-tai-khoan",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Chưa liên kết bot",
+   "Bot Telegram",
+   "Tài khoản Telegram",
+   "Tạo mã liên kết bot"
+  ]
+ },
+ {
+  "code": "tai-khoan",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "tai-khoan-chi-tiet",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Bot Telegram"
+  ]
+ },
+ {
+  "code": "trung-tam-agent-bot",
+  "user": "admin",
+  "screen": "ai-agents?tab=bot",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Bot Trợ lý?",
+   "Bot Telegram Trợ lý (Hermes) – ai được hỏi theo quyền mục \"Dùng bot Trợ lý\" · tạm dừng là từ chối ngay",
+   "Bot Trợ lý",
+   "Chưa đặt tên bot Telegram · token chưa cấu hình ở máy chủ này (giữ ở Hermes)",
+   "Tên bot Telegram (username)",
+   "Tạm dừng: mọi câu hỏi qua Telegram bị từ chối ngay (\"Bot Trợ lý đang tạm dừng\"); chat trên web và việc theo lịch vẫn chạ"
+  ]
+ },
+ {
+  "code": "kenh-tin-nhan",
+  "user": "admin",
+  "screen": "int-outbound",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Vận hành",
+   "Telegram – Delicare Điều hành\t21/12 11:15\t0\tMANUAL_TEXT\t–\t–\tChờ gửi",
+   "Telegram – Delicare Điều hành\t21/12 11:15\t0\tAPPROVAL_RESULT\t–\t–\tChờ gửi",
+   "Telegram – Delicare Điều hành\t21/12 11:15\t0\tAPPROVAL_RESULT\t–\t–\tChờ gửi",
+   "Telegram – Delicare Điều hành\t21/12 11:15\t0\tAPPROVAL_RESULT\t–\t–\tChờ gửi"
+  ]
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan-admin",
+  "user": "admin",
+  "screen": "hr-my",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"
+  ]
+ },
+ {
+  "code": "job-tu-dong",
+  "user": "admin",
+  "screen": "adm-job",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Hẹn nghỉ việc tới ngày → Đã nghỉ việc; nhân viên Nghỉ việc / Ngừng còn tài khoản mở hoặc liên kết bot → khóa, thu hồi, l",
+   "Áp dụng 0 hẹn nghỉ việc · khóa 0 tài khoản, thu hồi 0 liên kết bot, leo thang 0, báo 0",
+   "Bản tin dựng bằng mẫu (không AI) 'chieu-bgd' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua",
+   "Bản tin dựng bằng mẫu (không AI) 'sang-bep' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua ",
+   "Bản tin dựng bằng mẫu (không AI) 'sang-bgd' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua ",
+   "Bản tin dựng bằng mẫu (không AI) 'chot-don' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua "
+  ]
+ },
+ {
+  "code": "tai-khoan-cua-toi",
+  "user": "uat.ops-kit",
+  "screen": "home",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Liên kết Telegram",
+   "Bot Trợ lý",
+   "Bot Trợ lý đang tạm dừng.",
+   "Chưa liên kết Telegram: liên kết 1 lần qua bot Vận hành (dùng chung cho Vận hành, Điều hành, Trợ lý).",
+   "Liên kết Telegram"
+  ]
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan",
+  "user": "uat.ops-kit",
+  "screen": "hr-my",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "danh-sach-nhan-vien",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Chưa liên kết bot"
+  ]
+ },
+ {
+  "code": "nhan-vien-360",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Chưa liên kết bot",
+   "Chưa liên kết bot · tài khoản web uat.coo",
+   "Chưa liên kết bot Telegram – không nhận được thông báo ca, duyệt đơn"
+  ]
+ },
+ {
+  "code": "nhan-vien-360-tab-tai-khoan",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Chưa liên kết bot",
+   "Bot Telegram",
+   "Tài khoản Telegram",
+   "Tạo mã liên kết bot"
+  ]
+ },
+ {
+  "code": "tai-khoan",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "tai-khoan-chi-tiet",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Bot Telegram"
+  ]
+ },
+ {
+  "code": "trung-tam-agent-bot",
+  "user": "admin",
+  "screen": "ai-agents?tab=bot",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Bot Trợ lý?",
+   "Bot Telegram Trợ lý (Hermes) – ai được hỏi theo quyền mục \"Dùng bot Trợ lý\" · tạm dừng là từ chối ngay",
+   "Bot Trợ lý",
+   "Chưa đặt tên bot Telegram · token chưa cấu hình ở máy chủ này (giữ ở Hermes)",
+   "Tên bot Telegram (username)",
+   "Tạm dừng: mọi câu hỏi qua Telegram bị từ chối ngay (\"Bot Trợ lý đang tạm dừng\"); chat trên web và việc theo lịch vẫn chạ"
+  ]
+ },
+ {
+  "code": "kenh-tin-nhan",
+  "user": "admin",
+  "screen": "int-outbound",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Vận hành",
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Điều hành"
+  ]
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan-admin",
+  "user": "admin",
+  "screen": "hr-my",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"
+  ]
+ },
+ {
+  "code": "job-tu-dong",
+  "user": "admin",
+  "screen": "adm-job",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Hẹn nghỉ việc tới ngày → Đã nghỉ việc; nhân viên Nghỉ việc / Ngừng còn tài khoản mở hoặc liên kết bot → khóa, thu hồi, l",
+   "Áp dụng 0 hẹn nghỉ việc · khóa 0 tài khoản, thu hồi 0 liên kết bot, leo thang 0, báo 0",
+   "Bản tin dựng bằng mẫu (không AI) 'chieu-bgd' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua",
+   "Bản tin dựng bằng mẫu (không AI) 'sang-bep' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua ",
+   "Bản tin dựng bằng mẫu (không AI) 'sang-bgd' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua ",
+   "Bản tin dựng bằng mẫu (không AI) 'chot-don' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua "
+  ]
+ },
+ {
+  "code": "cham-cong-qr",
+  "user": "(chưa đăng nhập)",
+  "screen": "/cc",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"
+  ]
+ },
+ {
+  "code": "cham-cong-qr",
+  "user": "(chưa đăng nhập)",
+  "screen": "/cc",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"
+  ]
+ }
+]

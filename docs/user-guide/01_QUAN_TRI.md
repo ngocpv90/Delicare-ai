@@ -8,7 +8,7 @@ updated: 2026-12-03
 ## 1. Bạn là ai
 
 - Nhóm quyền: **FIN-IT** (3.4 IT / Hệ thống và Dữ liệu). Tài khoản có cờ **Quản trị** (IsAdmin) có mọi quyền và thấy thêm một số nút chỉ dành cho quản trị.
-- Bot dùng: **Vận hành** (mục 🖥 Quản trị → 🖥 Tình trạng hệ thống – chỉ tài khoản quản trị).
+- Bot: đã ngừng (D-208) – tình trạng hệ thống xem trên web: **Job tự động** (`adm-job`), **Kênh tin nhắn** (`int-outbound`).
 - Việc chính: tạo / khóa tài khoản, phân quyền theo nhóm, sắp xếp menu, cây tổ chức, kho tài liệu, theo dõi job và nhật ký.
 
 ## 2. Màn hình được dùng
@@ -45,11 +45,11 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Nhật ký tích hợp (tab của Nhật ký hệ thống, không lên menu) | `int-log` | S (IX) |
 | Quản trị hệ thống › Nhật ký tính chỉ số (tab của Nhật ký hệ thống, không lên menu) | `kpi-refresh` | S (IX) |
 | Quản trị hệ thống › Dữ liệu trùng cần gộp | `adm-merge-conflict` | S (IX) |
-| Quản trị hệ thống › Tin nhắn & bot | `int-outbound` | S (IX) |
-| Quản trị hệ thống › Tin nhắn đến (tab của Tin nhắn & bot, không lên menu) | `int-inbound` | S (IX) |
-| Quản trị hệ thống › Kênh nhắn tin (tab của Tin nhắn & bot, không lên menu) | `int-channel` | S (IX) |
-| Quản trị hệ thống › Bot (tab của Tin nhắn & bot, không lên menu) | `int-bot` | S (IX) |
-| Quản trị hệ thống › Liên kết tài khoản chat (tab của Tin nhắn & bot, không lên menu) | `int-identity` | S (IX) |
+| Quản trị hệ thống › Kênh tin nhắn | `int-outbound` | S (IX) |
+| Quản trị hệ thống › Tin nhắn đến (tab của Kênh tin nhắn, không lên menu) | `int-inbound` | S (IX) |
+| Quản trị hệ thống › Kênh nhắn tin (tab của Kênh tin nhắn, không lên menu) | `int-channel` | S (IX) |
+| Quản trị hệ thống › Bot (tab của Kênh tin nhắn, không lên menu) | `int-bot` | S (IX) |
+| Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | S (IX) |
 <!-- MENU5:END -->
 
 | `adm-reference` | Danh mục dùng chung | **Chỉ xem** các giá trị chọn sẵn (loại suất, loại kho, kênh phản ánh…) và màn / cột đang dùng. Thêm / sửa giá trị = sửa cấu hình máy chủ (liên hệ quản trị hệ thống) |
@@ -72,7 +72,7 @@ Các màn `dbx-explorer`, `dbx-gap` **đang ẩn** ở chế độ dữ liệu t
 | Thông tin cá nhân | **Tài khoản** / **Nhân viên** |
 | Hộp phê duyệt (nhóm Nhân sự) và 20 mục "Phê duyệt › …" | 1 mục **Phê duyệt** (màn tổng – D-81); các dòng quyền giữ nguyên, cấp ở nhóm **Phê duyệt** của tab Phân quyền, trang Nhóm quyền (§4.5 – Được duyệt / Không) |
 
-Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản lượng** (ghi khi kết thúc mẻ nấu), **Xếp hàng lên xe** và **Xác nhận đã giao** (Theo dõi chuyến / bot), **Liên kết tài khoản chat** (mã liên kết; nút Liên kết / Gỡ liên kết).
+Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản lượng** (ghi khi kết thúc mẻ nấu), **Xếp hàng lên xe** và **Xác nhận đã giao** (Theo dõi chuyến), **Liên kết tài khoản chat** (mã liên kết; nút Liên kết / Gỡ liên kết).
 
 ## 3. Việc theo thứ tự
 
@@ -81,19 +81,19 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 | Trước go-live | Cây tổ chức → nhóm quyền → ma trận quyền → tài khoản → kiểm quyền hiệu lực từng vai |
 | Nhân viên mới | Tạo tài khoản, lấy mật khẩu tạm, gửi cho người dùng |
 | Nhân viên nghỉ / mất máy | Khóa tài khoản |
-| Quên mật khẩu | Đặt lại mật khẩu → gửi mật khẩu tạm qua bot, hoặc **Đổi mật khẩu hộ** ngay khi người dùng đang ở cạnh (mục 4.1a) |
-| Hằng ngày | Xem bot 🖥 Tình trạng hệ thống (job lỗi, tin gửi lỗi); xử lý xung đột dữ liệu |
+| Quên mật khẩu | Đặt lại mật khẩu → mật khẩu tạm hiện **một lần**: **Đưa trực tiếp cho người dùng**, hoặc **Đổi mật khẩu hộ** ngay khi người dùng đang ở cạnh (mục 4.1a) |
+| Hằng ngày | Xem **Job tự động** (job lỗi) và **Kênh tin nhắn** (tin gửi lỗi); xử lý xung đột dữ liệu |
 | Khi cần | Làm mới KPI (màn Chỉ số theo ngày / tháng – xem `13_BAN_DIEU_HANH.md`) |
 
 ## 4. Thao tác từng bước
 
 ### 4.1 Tài khoản – `adm-user` (UI-6.42; khuôn danh sách gọn DMTC-4.4, 10/12/2026)
 - **Tab có số đếm (thay 4 thẻ cũ):** **Tất cả · Chờ IT xử lý** (bấm mở trang yêu cầu, có tab quay về **Tài khoản**) **· Đang khóa · Đang dùng mật khẩu tạm** (trạng thái Phải đổi mật khẩu) **· Nghỉ việc còn mở · Không đăng nhập 60 ngày**. Còn tài khoản của người đã nghỉ việc mà chưa khóa → nút đầu trang **Khóa ngay n tài khoản nghỉ việc**.
-- **Danh sách:** nút lọc thả xuống (chọn nhiều, có số) **Loại** (Nhân viên · Hệ thống · Khách hàng) · **Trạng thái** · **Nhóm quyền** (có "Chưa có nhóm") · **Đơn vị** (chọn đơn vị cha gồm đơn vị con) · **Kiêm nhiệm** (chỉ khi có tài khoản có cặp vai trò xung đột); ô tìm tên đăng nhập / họ tên / mã NV; chân bảng "1–20 / n tài khoản" + số dòng mỗi trang. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · Bot · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · **Đổi mật khẩu hộ** (quản trị, chỉ khi tài khoản đang dùng mật khẩu tạm còn hạn) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều (ô đầu dòng; ô trên tiêu đề = cả trang, rồi **Chọn cả n tài khoản đang lọc**; thanh **Đã chọn n tài khoản** trên bảng) → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49; có ‹ n / N › theo danh sách đang lọc, **Danh sách** quay về giữ lọc): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Bot · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
+- **Danh sách:** nút lọc thả xuống (chọn nhiều, có số) **Loại** (Nhân viên · Hệ thống · Khách hàng) · **Trạng thái** · **Nhóm quyền** (có "Chưa có nhóm") · **Đơn vị** (chọn đơn vị cha gồm đơn vị con) · **Kiêm nhiệm** (chỉ khi có tài khoản có cặp vai trò xung đột); ô tìm tên đăng nhập / họ tên / mã NV; chân bảng "1–20 / n tài khoản" + số dòng mỗi trang. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · **Đổi mật khẩu hộ** (quản trị, chỉ khi tài khoản đang dùng mật khẩu tạm còn hạn) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều (ô đầu dòng; ô trên tiêu đề = cả trang, rồi **Chọn cả n tài khoản đang lọc**; thanh **Đã chọn n tài khoản** trên bảng) → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49; có ‹ n / N › theo danh sách đang lọc, **Danh sách** quay về giữ lọc): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
 - **4.1a Đặt lại mật khẩu + Đổi mật khẩu hộ (ACC-PW-1, D-157 – 03/12/2026, chỉ tài khoản quản trị; không áp cho chính mình – đổi của mình dùng "Đổi mật khẩu" ở menu cá nhân):**
   0. Người đăng nhập bằng mật khẩu tạm chỉ thấy hộp **Đổi mật khẩu** – chưa tải menu, danh mục, chuông cảnh báo (FIX-E2E-1.5); đổi xong trang tự tải lại.
   1. **Thao tác ▾ → Đặt lại mật khẩu** (dòng mô tả "Cấp mật khẩu tạm 24 giờ") → xác nhận. Hộp kết quả hiện **mật khẩu tạm một lần duy nhất** + **Sao chép**, giờ hết hạn (24 giờ); mật khẩu cũ không còn dùng được.
-  2. Chọn một trong hai: **Đổi mật khẩu hộ ngay** (người dùng đang ở cạnh, không tự đổi được) hoặc **Gửi qua bot** (gửi riêng người đó; chưa liên kết bot thì nút mờ – đưa mật khẩu tạm trực tiếp).
+  2. Chọn một trong hai: **Đổi mật khẩu hộ ngay** (người dùng đang ở cạnh, không tự đổi được) hoặc **Đưa trực tiếp cho người dùng** (sao chép mật khẩu tạm, báo trực tiếp – không còn gửi qua bot, D-208).
   3. **Đổi mật khẩu hộ:** mật khẩu tạm vừa đặt lại **đã tự điền** (chỉ giữ trong hộp đang mở, đóng hộp là mất). Mở từ menu sau đó (dòng "Tài khoản đang dùng mật khẩu tạm") thì phải **nhập mật khẩu tạm**. Gõ **Mật khẩu mới** (nút Hiện / **Tạo ngẫu nhiên**) + **Nhập lại**; 3 điều kiện sáng xanh khi đạt: **từ 8 ký tự · khác tên đăng nhập · khác mật khẩu tạm**, hai ô phải khớp.
   4. Ô **"Bắt đổi lại khi đăng nhập lần đầu" bật sẵn** – người dùng vào bằng mật khẩu mới rồi bị yêu cầu tự đổi (hạn 7 ngày, cấu hình `Auth:OnBehalfPasswordDays`). Chỉ tắt khi người dùng không tự đổi được – khi đó quản trị biết mật khẩu này.
   5. **Lưu mật khẩu mới** → hộp Xong: mật khẩu tạm đã hủy; trạng thái dòng thành **Phải đổi mật khẩu** (bật) hoặc **Hoạt động** (tắt).
@@ -109,7 +109,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
   - **Nhóm quyền:** chip nhóm **theo chức vụ** đã chọn sẵn (× để bỏ). **+ Thêm / đổi nhóm** mở danh sách **theo khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Hỗ trợ · QA / ATTP), khối đóng sẵn, mỗi nhóm có mô tả.
     - Cảnh báo khi một người vừa có nhóm lập vừa có nhóm duyệt (Mua hàng + Trưởng mua hàng; Kinh doanh + Trưởng kinh doanh), và khi chọn hơn 3 nhóm.
     - Nhóm hệ thống và nhóm cũ không hiện ở đây.
-  - **Mật khẩu tạm** – một dòng: gửi qua bot nếu nhân viên đã liên kết; chưa liên kết thì hiện cho IT xem **một lần** (hạn 24 giờ, đổi ở lần đăng nhập đầu).
+  - **Mật khẩu tạm** – một dòng: hiện cho IT xem **một lần** để báo trực tiếp nhân viên (hạn 24 giờ, đổi ở lần đăng nhập đầu).
   - **Tài khoản hệ thống** – chỉ quản trị: tên đăng nhập (nên bắt đầu `svc-` / `bot-` / `api-`), mục đích bắt buộc, chỉ chọn nhóm khối **Hệ thống**. **Khách hàng** – giai đoạn sau.
 - **Nhóm hệ thống / nhóm cũ (D-150 e):** nhóm khối **Hệ thống** (agent AI, bot, tích hợp) chỉ quản trị gán, ở tab Tài khoản hệ thống hoặc **Đổi nhóm quyền**; máy chủ chặn cấp cho tài khoản nhân viên. Nhóm khối **Nhóm cũ** ("1"…"17", "123", "Administrator" cũ…) ẩn khỏi mọi bộ chọn – vẫn hiện ở màn Nhóm quyền để dọn.
 - **Bộ chọn nhóm theo khối** dùng chung cho: Tạo tài khoản · Đổi nhóm quyền · Thêm / Bỏ nhóm hàng loạt · **Đổi nhóm & duyệt** (tab Chờ IT xử lý – IT sửa được cả **tên đăng nhập** của yêu cầu cấp tài khoản trước khi duyệt). Ở **Phê duyệt › Tài khoản** (`wf-inbox`), mở thẻ yêu cầu cấp tài khoản → ô **Tên đăng nhập sẽ tạo** điền sẵn tên gợi ý, sửa trực tiếp, hệ thống báo ngay còn trống / đã dùng; bấm **Duyệt** là tạo theo tên trong ô (FIX-E2E-1.6).
@@ -117,10 +117,10 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 
 ### 4.2 Khóa / mở khóa tài khoản – `adm-user`
 1. Trên dòng tài khoản bấm **Khóa** (hoặc **Mở khóa**) → xác nhận.
-2. Người bị khóa không đăng nhập được; bot Telegram cũng ngừng phục vụ người đó.
+2. Người bị khóa không đăng nhập được và không nhận thông báo nữa.
 3. Không tự khóa được tài khoản đang đăng nhập: *Không thể tự khóa tài khoản của chính mình*.
 4. **Khóa có hiệu lực ngay** (D-82 h): người đang đăng nhập bị chặn ở thao tác kế tiếp – *Tài khoản đã bị khóa – liên hệ IT* – và về màn đăng nhập.
-5. **Nhân viên nghỉ việc** (NS đổi trạng thái *Nghỉ việc* / *Ngừng*): tài khoản **tự khóa**, liên kết bot bị thu hồi, yêu cầu duyệt người đó đang giữ được **chuyển bậc kế** (COO → CEO), yêu cầu người đó đã gửi thì người duyệt nhận tin báo. Không cần IT xác nhận. Job **Khóa tài khoản nhân viên đã nghỉ** (00:30 hằng ngày) khóa nốt trường hợp đổi trạng thái ngoài màn (nhập Excel…) và báo FIN-IT. Nhân viên **quay lại làm** → yêu cầu **Mở lại tài khoản** cho IT duyệt.
+5. **Nhân viên nghỉ việc** (NS đổi trạng thái *Nghỉ việc* / *Ngừng*): tài khoản **tự khóa**, liên kết kênh chat (nếu có) bị thu hồi, yêu cầu duyệt người đó đang giữ được **chuyển bậc kế** (COO → CEO), yêu cầu người đó đã gửi thì người duyệt nhận tin báo. Không cần IT xác nhận. Job **Khóa tài khoản nhân viên đã nghỉ** (00:30 hằng ngày) khóa nốt trường hợp đổi trạng thái ngoài màn (nhập Excel…) và báo FIN-IT. Nhân viên **quay lại làm** → yêu cầu **Mở lại tài khoản** cho IT duyệt.
 
 ### 4.2b Kiêm nhiệm nhiều vai trò – Vai trò chính, cặp xung đột (ROLE-MULTI-1, D-163 k, l)
 1. **Đổi nhóm quyền** (Thao tác ▾ trên dòng tài khoản): chọn từ 2 nhóm trở lên → hiện ô **Vai trò chính**. Vai trò chính quyết định **trang đầu** khi đăng nhập (Tổng quan điều hành / Hôm nay ở bếp / Việc của tôi – theo riêng quyền của vai trò chính). **Quyền vẫn là hợp mọi nhóm** – kiêm nhiệm thấy đủ màn của cả hai vai trò.
@@ -134,7 +134,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 Bấm nút hình khiên (**Quyền hiệu lực của tài khoản**) trên dòng → bảng cây menu × 7 quyền (Truy cập, Thêm, Sửa, Xóa, In, Xuất, Nhập), cộng dồn mọi nhóm của tài khoản. Tài khoản quản trị: "có mọi quyền".
 
 ### 4.4 Nhóm quyền – `adm-usergroup` (ADM-GRP-1, D-206 – 20/12/2026; gồm cả Phân quyền)
-Mỗi nhóm là một vai trò. Nhóm có **Tên** tiếng Việt (vd. "Nhân viên kho"), **Mã** (vd. `OPS-WH` – luồng duyệt, bot, nhóm gợi ý theo chức vụ tìm theo mã), **Khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Nhân sự · QA / ATTP · Bảo vệ · Hệ thống) và **Mô tả**. 20 vai thực tế: `docs/claude/ORG_STRUCTURE.md`; quyền chuẩn từng màn: `docs/claude/MENU5_MATRIX.md` (bộ sinh mã – ma trận chuẩn).
+Mỗi nhóm là một vai trò. Nhóm có **Tên** tiếng Việt (vd. "Nhân viên kho"), **Mã** (vd. `OPS-WH` – luồng duyệt, thông báo, nhóm gợi ý theo chức vụ tìm theo mã), **Khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Nhân sự · QA / ATTP · Bảo vệ · Hệ thống) và **Mô tả**. 20 vai thực tế: `docs/claude/ORG_STRUCTURE.md`; quyền chuẩn từng màn: `docs/claude/MENU5_MATRIX.md` (bộ sinh mã – ma trận chuẩn).
 - **Kiểu nhóm** (máy tự suy ra, không chọn tay): **Nhóm đủ** (thuộc ma trận chuẩn) · **Cộng thêm** (nhóm của trưởng – dùng *kèm* nhóm gốc, vd. Bếp trưởng kèm Nhân viên bếp; quyền thật = hợp 2 nhóm) · **Vai soi agent** (nhóm cũ đã ngừng, 0 người, agent đọc dữ liệu theo quyền Xem của nhóm) · **Admin cấp tay** (nhóm tạo tay, ngoài ma trận chuẩn – vd. Hỗ trợ vận hành) · **Quản trị** (Quản trị hệ thống – không Ngừng / Xóa) · **Nhóm của agent** (nhóm riêng của tài khoản agent – chỉ xem).
 - **Danh sách:** dải một hàng – số vai thực tế · nhóm đang dùng · tài khoản có nhóm · **tài khoản chưa có nhóm ›** (mở Tài khoản) · nhóm chưa có tài khoản · **nhóm lệch ma trận chuẩn** · nhóm ngừng. Lọc một hàng: tìm tên / mã · **Khối** · **Kiểu** · **Trạng thái** (Đang dùng – mặc định · Ngừng / agent · Tất cả) · **Cần chú ý** (lệch chuẩn hoặc chưa có tài khoản) · Xóa lọc. Bảng: Nhóm · Mã · Khối · Kiểu (nhóm cộng thêm ghi "kèm …") · Tài khoản · **Màn làm / xem** · Loại duyệt · Cần chú ý · Sửa gần nhất · **Sửa** + **⋯** (Mở · Sửa tên / khối / mô tả · Sao chép thành nhóm mới · Thêm tài khoản · Đặt lại theo ma trận chuẩn · Xuất quyền nhóm · Ngừng dùng / Dùng lại · Xóa nhóm). Điện thoại: thẻ, giữ ⋯. **Ma trận quyền mọi nhóm (Excel)** ở đầu màn.
 - **Tạo nhóm / Sao chép:** Tên · Mã (chữ hoa không dấu, không trùng) · Khối · *Bắt đầu từ quyền của* (trống hoặc chép từ nhóm khác) · Mô tả. Nhóm tạo tay là **Admin cấp tay**.
@@ -172,7 +172,7 @@ Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission?g=…` mở đ�
 | Phê duyệt › Đơn xin nghỉ / Đơn đổi ca | Nghỉ, đổi ca |
 | Phê duyệt › Tất cả yêu cầu duyệt (`wf-inbox`) | Xem hộp duyệt |
 
-Quyền dùng bot: mục **Bot Telegram – Vận hành** (`#/bot-van-hanh`) và **Bot Telegram – Điều hành** (`#/bot-dieu-hanh`). Chức năng trong bot đi theo quyền của màn web tương ứng.
+Hai mục quyền vào bot cũ (`#/bot-van-hanh`, `#/bot-dieu-hanh`) đã ngừng (D-208): không hiện trên ma trận, giữ dòng cũ để tra cứu.
 
 ### 4.6 Cấu hình menu – `adm-objectmenu` (UI-6.53)
 Màn có 3 tab: **Cây menu** (mặc định) · **Danh sách** (bảng cũ: tìm, lọc, sửa) · **Lịch sử thay đổi**.
@@ -224,7 +224,7 @@ Mục "Công ty" đã gộp vào đây (link cũ mở màn này, chọn sẵn c�
 - **Cây bên trái:** gốc là **công ty** (công ty chỉ có 1 đơn vị gốc cùng tên thì hiện 1 dòng), dưới là ban / khối / bếp / phòng / tổ; mỗi nút có biểu tượng theo loại, nhãn đỏ **chưa có trưởng**, số nhân viên (gồm đơn vị con). Bấm dòng công ty → sang tab Thông tin công ty. Điện thoại: cây trên, chi tiết dưới.
 - **Chọn đơn vị:** đường dẫn cha, tên + **loại** (tiếng Việt: Công ty con · Ban điều hành · Khối · Chi nhánh · Bếp · Phòng ban · Tổ · Kho) + trạng thái; Mã · **Trưởng đơn vị** (chưa có → **chọn ngay**) · Nhân viên · Kho · **Điểm chấm công** của đơn vị (bấm → tab Địa điểm; chưa có → **＋ Thêm**). Nút **＋ Đơn vị con · Sửa · Chuyển sang đơn vị khác** (chuyển sang công ty khác thì cả nhánh đổi công ty; không chuyển vào chính nhánh con) **· Ngừng hoạt động / Hoạt động lại** (chặn khi còn nhân viên đang làm hoặc đơn vị con đang hoạt động; hoạt động lại khi đơn vị cha đang hoạt động). Tab **Nhân viên** (gồm đơn vị con; bấm mở hồ sơ) · **Đơn vị con** · **Kho** · **Lịch sử**.
 - **Thêm / Sửa đơn vị:** **Thuộc\*** (điền sẵn nút đang chọn) · Tên\* · Mã\* (chữ hoa không dấu; khóa khi đã dùng) · **Loại\*** · Trưởng đơn vị (chỉ nhân viên đang làm) · Điện thoại · Địa chỉ · Ghi chú. Công ty lấy theo đơn vị cha.
-- Trưởng đơn vị nhận bot nhắc lịch ca tuần sau và báo người chưa vào ca – đơn vị chưa có trưởng sẽ không ai nhận.
+- Trưởng đơn vị nhận thông báo nhắc lịch ca tuần sau và báo người chưa vào ca – đơn vị chưa có trưởng sẽ không ai nhận.
 - Đơn vị loại **Chi nhánh** xuất hiện trong hộp **Đơn vị làm việc** ở đầu trang.
 
 **Tab Địa điểm chấm công** (quyền theo màn Dây chuyền & bàn nấu: Xem = xem bảng, Sửa = thêm / đặt vị trí / in QR – như ATT-QR-1):
@@ -258,7 +258,7 @@ Các trường dưới đây **chỉ chọn trong danh sách**, không gõ chữ
 | Kiểu bảo quản | Nguyên liệu | Nhiệt độ thường · Mát · Đông lạnh · Khô |
 | Loại nhà cung cấp | Nhà cung cấp | Thịt · Rau củ · Hàng khô · Bao bì · Khác |
 | Loại khay / hộp | Kết quả đóng gói, thu hồi khay, sổ bao bì | Khay inox · Hộp giữ nhiệt · Thùng giữ nhiệt |
-| Kênh tiếp nhận / Phân loại | Phản ánh khách hàng | Điện thoại · Zalo · Email · Trực tiếp · Telegram · Biên bản giao nhận / Chất lượng món · Thiếu suất · Giao trễ · Vệ sinh – ATTP · Bao bì · Thái độ phục vụ · Khác |
+| Kênh tiếp nhận / Phân loại | Phản ánh khách hàng | Điện thoại · Zalo · Email · Trực tiếp · Biên bản giao nhận / Chất lượng món · Thiếu suất · Giao trễ · Vệ sinh – ATTP · Bao bì · Thái độ phục vụ · Khác |
 | Loại hủy, loại đo nhiệt độ, loại nghỉ, hình thức chấm công, loại phát sinh bao bì | Màn tương ứng | Theo danh sách trên màn hình |
 
 - Thêm / đổi giá trị: **bộ phận IT** sửa mục `ReferenceLists` trong cấu hình máy chủ (`appsettings.json`) rồi khởi động lại – không cần sửa phần mềm. Nhập Excel / API nhận cả **mã** lẫn **tên** (vd. "Kho lạnh" = COLD), lưu mã.
@@ -277,7 +277,7 @@ Chỉ xem / lọc / xuất. Audit log ghi mọi thêm / sửa / xóa; tab **Lị
 | Đối tượng | Trạng thái |
 |---|---|
 | Tài khoản | Đang hoạt động / Bị khóa (nút Khóa / Mở khóa) |
-| Liên kết Telegram | Hoạt động / Thu hồi / Bị chặn (người dùng chặn bot) |
+| Liên kết chat (Zalo) | Hoạt động / Thu hồi / Bị chặn (người dùng chặn kênh) |
 | Mục menu | Đang bật / Đang tắt |
 
 ## 6. Lỗi / cảnh báo thường gặp
@@ -294,11 +294,11 @@ Chỉ xem / lọc / xuất. Audit log ghi mọi thêm / sửa / xóa; tab **Lị
 | Người dùng không duyệt được | Cấp mục **Phê duyệt › …** đúng loại (Truy cập + Sửa) |
 | … «…» không có trong danh mục (…) | Giá trị phải chọn trong danh sách – xem 4.8c; cần giá trị mới → IT bổ sung danh mục |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-- 🖥 **Tình trạng hệ thống** (`/hethong`, chỉ quản trị): job tự động + tin gửi lỗi.
-- Nhận cảnh báo 🔴 job lỗi, 🔴 tin gửi thất bại nhiều lần.
-- Gỡ liên kết Telegram của người dùng: hiện chưa có màn web (màn `int-identity` đang ẩn) – người dùng tự gửi `/huylienket` trên bot, hoặc IT gọi API.
+- Tình trạng hệ thống: **Job tự động** (`adm-job`) – job lỗi; **Kênh tin nhắn** (`int-outbound`) – tin gửi lỗi.
+- Cảnh báo 🔴 job lỗi, 🔴 tin gửi thất bại nhiều lần: nhận qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**).
+- Gỡ liên kết kênh chat (Zalo) của một tài khoản: **Kênh tin nhắn › tab Liên kết chat** → mở dòng → **Gỡ liên kết** (chỉ quản trị).
 
 ## Thử quy đổi đơn vị (FE-2, 28/11/2026) – `scm-uom`
 

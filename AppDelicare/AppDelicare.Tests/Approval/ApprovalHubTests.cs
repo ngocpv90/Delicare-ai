@@ -7,6 +7,7 @@ using AppDelicare.Services.Interface;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AppDelicare.Tests.Approval
 {
@@ -226,6 +227,51 @@ namespace AppDelicare.Tests.Approval
             (await admin.GetResultAsync($"/api/ApprovalRequest/GetDetail?id={request.Id}")).Ok().GetProperty("summary").GetProperty("flags")[0].GetProperty("text").GetString()
                 .Should().Contain("đang nghỉ");
             cooUser.Should().NotBeEmpty();
+        }
+
+        /// <summary>
+        /// BOT-OFF-1 (D-208 c): người duyệt nghỉ SAU khi yêu cầu đã gửi → job "Kiểm tra định kỳ" (OpsWatch, container job – trước đây vòng WatchPump của messaging)
+        /// ghi mục leo thang ABSENT; chạy lại không ghi thêm. Kết quả lượt chạy có đủ 17 việc.
+        /// </summary>
+        [Fact]
+        public async Task Ops_watch_job_escalates_when_approver_goes_on_leave_after_submit()
+        {
+            using var factory = new InMemoryApiFactory();
+            Guid system = Guid.NewGuid();
+            factory.Settings["SystemUsers:JobUserId"] = system.ToString();
+            factory.Clock.FixedNow = Today.AddHours(8);
+            var w = await WorldAsync(factory, "AH5", "AH5-E1", "AH5-HR");
+            using var e1 = factory.CreateAuthorizedClient(await UserAsync(factory, "AH5-E1"));
+            await UserAsync(factory, "AH5-HR", ["hr-leave"]);
+            await UserAsync(factory, "ah5-coo", group: "COO");
+            await factory.SeedAsync(db => { db.User.Add(new User { Id = system, UserName = "system-ah5", IsActive = true }); return Task.CompletedTask; });
+            Guid leave = (await e1.PostFormAsync("/api/LeaveRequest/Create", ("FromDate", Monday), ("ToDate", Monday), ("LeaveTypeCode", "ANNUAL"), ("Reason", "Khám bệnh")))
+                .Ok().GetProperty("request").GetProperty("id").GetGuid();
+            var request = await factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == leave));
+            (await factory.QueryAsync(db => db.ApprovalItem.AsNoTracking().CountAsync(i => i.ApprovalRequestId == request.Id && i.ActionCode == ApprovalRequestService.AbsentActionCode)))
+                .Should().Be(0, "người duyệt chưa nghỉ lúc gửi");
+            await factory.SeedAsync(db =>
+            {
+                db.LeaveRequest.Add(new LeaveRequest { Id = Guid.NewGuid(), RequestNo = "DN-AH5", EmployeeId = w.Employees[1], FromDate = Today, ToDate = Today.AddDays(1), LeaveTypeCode = "ANNUAL", RequestStatus = LeaveRequestStatus.Approved });
+                return Task.CompletedTask;
+            });
+            for (int i = 0; i < 2; i++)
+            {
+                using var scope = factory.Services.CreateScope();
+                var job = scope.ServiceProvider.GetServices<AppDelicare.Services.Jobs.IScheduledJob>().Single(j => j.Code == AppDelicare.Services.Jobs.OpsWatchJob.JobCode);
+                job.DefaultEverySeconds.Should().Be(300);
+                using (scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(system), "job-ah5"))
+                {
+                    var outcome = await job.RunAsync(factory.Clock.Now, CancellationToken.None);
+                    outcome.Status.Should().Be(AppDelicare.Services.Jobs.JobRunStatus.Succeeded, outcome.Message);
+                }
+            }
+            (await factory.QueryAsync(db => db.ApprovalItem.AsNoTracking().CountAsync(i => i.ApprovalRequestId == request.Id && i.ActionCode == ApprovalRequestService.AbsentActionCode)))
+                .Should().Be(1, "job ghi leo thang 1 lần / yêu cầu / cấp / ngày");
+            using var check = factory.Services.CreateScope();
+            var watch = await check.ServiceProvider.GetRequiredService<IOpsWatchService>().Run();
+            watch.Data!.ListCheck.Select(c => c.Code).Should().BeEquivalentTo(AppDelicare.Services.Implement.Messaging.OpsWatchService.Checks.Select(c => c.Code), "đủ 17 việc");
+            watch.Data.ListCheck.Should().OnlyContain(c => !c.Error);
         }
 
         /// <summary>

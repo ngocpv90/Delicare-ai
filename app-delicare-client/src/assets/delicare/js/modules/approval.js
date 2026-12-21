@@ -5,7 +5,7 @@
  * mở nhiều dòng cùng lúc được (so sánh); "Duyệt & mở việc tiếp" trong chi tiết đóng dòng hiện tại và mở dòng kế. Dòng có cảnh báo: "Xem & duyệt" → phải tích
  * "Tôi đã xem cảnh báo". Ô chọn ở mọi dòng (trừ loại máy chủ khai bulkBlockReason) + Chọn tất cả theo bộ lọc → thanh cố định đáy: Bỏ chọn · Từ chối N… · Duyệt N
  * (ApprovalRequest/DecideBulk – máy chủ kiểm lại từng yêu cầu, báo kết quả từng dòng, giữ lại dòng lỗi).
- * Tab: Chờ tôi duyệt (GetMyPending – gồm kế hoạch SX giữ Nháp chờ COO) · Tôi đã gửi (GetMySent + Nhắc qua bot) · Tôi đã duyệt (GetMyDecided) ·
+ * Tab: Chờ tôi duyệt (GetMyPending – gồm kế hoạch SX giữ Nháp chờ COO) · Tôi đã gửi (GetMySent + Nhắc người duyệt) · Tôi đã duyệt (GetMyDecided) ·
  * Tất cả (chỉ người có Xem #/wf-inbox). Lọc nhanh theo phân hệ có số, tìm tại chỗ, ?type= cũ áp làm bộ lọc. Chế độ DEMO giữ màn cũ (modules/hr.js). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -186,7 +186,7 @@
     if (H.user[i.id] != null) { delete p.UserName; p.userName = H.user[i.id].trim().toLowerCase(); }
     return JSON.stringify(p);
   };
-  // Sau khi duyệt cấp tài khoản: mật khẩu tạm hiện 1 lần cho IT khi nhân viên chưa liên kết bot (User/TakeCreatedAccount).
+  // Sau khi duyệt cấp tài khoản: mật khẩu tạm hiện 1 lần cho IT (D-208 h – User/TakeCreatedAccount).
   const afterAccount = i => {
     if (i.businessType !== 'USER_ACCOUNT_CREATE' || !i.businessId) return;
     Store.query('User/TakeCreatedAccount', { employeeId: i.businessId }).then(x => {
@@ -194,7 +194,7 @@
       const a = x.data;
       UI.modal({ title: 'Đã cấp tài khoản ' + (a.userName || ''), size: 'md', body: `<div class="apr-kv"><span class="muted">Tên đăng nhập</span><span><b>${esc(a.userName || '')}</b></span>
         <span class="muted">Nhóm quyền</span><span>${esc((a.groups || []).join(', '))}</span>${a.temporaryPassword ? `<span class="muted">Mật khẩu tạm</span><span><b class="mono">${esc(a.temporaryPassword)}</b></span>` : ''}</div>
-        <div class="small muted mt">${a.temporaryPassword ? 'Nhân viên chưa liên kết bot – báo trực tiếp mật khẩu tạm (chỉ hiện 1 lần, hạn 24 giờ, bắt đổi khi đăng nhập lần đầu).' : 'Đã gửi mật khẩu tạm cho nhân viên qua bot Telegram.'}</div>` });
+        <div class="small muted mt">${a.temporaryPassword ? 'Báo trực tiếp mật khẩu tạm cho nhân viên (chỉ hiện 1 lần, hạn 24 giờ, bắt đổi khi đăng nhập lần đầu).' : 'Đã cấp tài khoản.'}</div>` });
     });
   };
 
@@ -329,7 +329,7 @@
     body.innerHTML = `<div class="apr-rows">${sent.length ? sent.map(s => `<div class="apr-row sent"><span class="apr-type"><b>${esc(s.summary && s.summary.typeName || TYPE_VI[s.businessType] || '')}</b><span class="small muted">${esc(s.summary && s.summary.documentNo || s.requestNo || '')}</span></span>
         <span class="apr-what"><span class="apr-title">${esc(s.summary && s.summary.title || '')}</span>${s.isOverdue ? '<span class="apr-flag warn">Quá hạn</span>' : ''}</span>
         <span class="small muted">Đang chờ: <b class="ink">${esc(s.holderNames || '–')}</b><br>đã chờ ${hrs(s.waitingHours || 0)} · cấp ${s.stepNo}/${s.stepCount}${s.lastRemindAt ? ' · đã nhắc ' + esc(U.dt(s.lastRemindAt)) : ''}</span>
-        <span class="apr-sent-acts"><button class="btn sm" data-remind="${s.id}" ${s.canRemind ? '' : 'disabled title="Mỗi yêu cầu nhắc tối đa 1 lần / 4 giờ"'}>${I('bell')} Nhắc qua bot</button><button class="btn xs" data-cancel="${s.id}" data-no="${esc(s.requestNo || '')}">Hủy</button></span></div>`).join('')
+        <span class="apr-sent-acts"><button class="btn sm" data-remind="${s.id}" ${s.canRemind ? '' : 'disabled title="Mỗi yêu cầu nhắc tối đa 1 lần / 4 giờ"'}>${I('bell')} Nhắc người duyệt</button><button class="btn xs" data-cancel="${s.id}" data-no="${esc(s.requestNo || '')}">Hủy</button></span></div>`).join('')
       : `<div class="empty">${I('ok')}<div class="mt">Bạn không có yêu cầu nào đang chờ duyệt</div></div>`}</div>
       <div class="small muted apr-foot">Nhắc tối đa 1 lần / 4 giờ cho mỗi yêu cầu. Yêu cầu do bạn gửi không hiện ở "Chờ tôi duyệt" (người gửi không tự duyệt – D-79).</div>`;
     body.querySelectorAll('[data-remind]').forEach(b => b.onclick = () => Store.act('ApprovalRequest/Remind', { form: { Id: b.dataset.remind }, tables: [] }).then(x => { if (!x.ok) return; UI.toast(esc((x.res && x.res.responseMessage) || 'Đã nhắc'), 'ok'); loadSent().then(() => APP.refresh()); }));

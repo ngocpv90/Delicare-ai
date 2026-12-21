@@ -490,7 +490,7 @@
     const extOf = () => { try { return JSON.parse((row && row.ExternalData) || '{}') || {}; } catch (e) { return {}; } };
     const termsHtml = () => !isCustomer ? '' : `<div class="mt"><div class="panel-title mb">Điều khoản</div><div class="form-grid"><div class="field"><label>Ngưỡng thất thoát khay (%)</label><input type="number" class="input" id="f_xLoss" min="0" max="100" step="0.1" value="${esc(extOf().containerLossMaxPct ?? '')}" placeholder="Theo cấu hình chung"><span class="err hide"></span><span class="small muted">Vượt ngưỡng → cảnh báo thất thoát khay của khách. Trống = theo cấu hình chung.</span></div></div></div>`;
     // HR-ACC-1.8 (D-82 f): tạo nhân viên → ô "Cấp tài khoản web" (lưu xong máy chủ tạo yêu cầu duyệt "Cấp tài khoản" cho IT; nhóm gợi ý theo chức danh).
-    const accountHtml = () => (t !== 'Employee' || editing || !Store.isLive) ? '' : `<label class="check mt" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="f_xWebAccount"><span><b>Cấp tài khoản web</b><span class="small muted" style="display:block">${accNow() ? 'Lưu xong mở hộp Tạo tài khoản – tạo ngay, không qua duyệt (tên đăng nhập gợi ý, nhóm quyền theo chức danh, mật khẩu tạm).' : 'Lưu xong gửi yêu cầu "Cấp tài khoản" cho IT duyệt – nhóm quyền gợi ý theo chức danh, mật khẩu tạm gửi qua bot (nếu đã liên kết).'}</span></span></label>`;
+    const accountHtml = () => (t !== 'Employee' || editing || !Store.isLive) ? '' : `<label class="check mt" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="f_xWebAccount"><span><b>Cấp tài khoản web</b><span class="small muted" style="display:block">${accNow() ? 'Lưu xong mở hộp Tạo tài khoản – tạo ngay, không qua duyệt (tên đăng nhập gợi ý, nhóm quyền theo chức danh, mật khẩu tạm).' : 'Lưu xong gửi yêu cầu "Cấp tài khoản" cho IT duyệt – nhóm quyền gợi ý theo chức danh, IT xem mật khẩu tạm một lần sau khi tạo.'}</span></span></label>`;
     // anh 20/12/2026: người có quyền Thêm ở màn Tài khoản tạo thẳng (không gửi đề nghị chờ duyệt).
     const accNow = () => (Store.perm('adm-user') || {}).add === true && !!APP.accountCreate;
     const formHtml = () => (isCustomer && !typeChosen) ? typePickHtml() : `<div id="frmErr" class="notice warn hide"></div><form class="form-grid" novalidate>${fields.map(fieldHtml).join('')}</form>${termsHtml()}${firstLocHtml()}${accountHtml()}`;
@@ -701,27 +701,6 @@
       const list = (r.ok && r.res && (r.res.listData || r.res.ListData)) || [];
       const svgOf = {}; list.forEach(x => { if (x.svg) svgOf[x.text] = x.svg; });
       slots.forEach(s => { s.innerHTML = svgOf[s.dataset.qr] || '<span class="muted small">Không vẽ được mã QR</span>'; });
-    });
-  };
-  // In QR hiện trường (Common/GetFieldQrList): mở cửa sổ in, mỗi QR 1 thẻ (tên, mã, link), khổ A4 nhiều thẻ / trang.
-  UI.printFieldQr = (group, title) => {
-    if (!Store.isLive) { UI.toast('Chế độ DEMO không in được QR – chuyển sang dữ liệu API.', 'warn'); return; }
-    const w = window.open('', '_blank');   // mở ngay khi bấm (tránh bị chặn cửa sổ bật lên)
-    if (!w) { UI.toast('Trình duyệt chặn cửa sổ in – cho phép cửa sổ bật lên rồi thử lại.', 'err'); return; }
-    w.document.write('<p style="font-family:sans-serif">Đang tạo mã QR…</p>');
-    Store.query('Common/GetFieldQrList', { group: group || '', withSvg: true }).then(x => {
-      if (!x.ok) { w.close(); UI.toast(esc(x.message || 'Không lấy được danh sách QR'), 'err'); return; }
-      const list = x.list || [];
-      if (!list.length) { w.close(); UI.toast('Không có mã QR nào để in (chưa có dữ liệu hoặc không có quyền xem).', 'warn'); return; }
-      const card = q => `<div class="c"><div class="q">${q.svg || ''}</div><b>${esc(q.label)}</b><div class="g">${esc(q.groupName)}${q.code ? ' · ' + esc(q.code) : ''}</div><div class="l">${esc(q.link)}</div></div>`;
-      w.document.open();
-      w.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title || 'Mã QR hiện trường')}</title><style>
-        body{font-family:"Be Vietnam Pro",Arial,sans-serif;margin:12mm;color:#263238}h1{font-size:16px;margin:0 0 8mm}
-        .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.c{border:1px dashed #9AA39A;border-radius:6px;padding:5mm;text-align:center;break-inside:avoid}
-        .q svg{width:42mm;height:42mm}.c b{display:block;font-size:13px;margin-top:2mm}.g{font-size:11px;color:#5F6B66}.l{font-size:8px;color:#7B857F;word-break:break-all;margin-top:1mm}
-        @media print{body{margin:8mm}h1{display:none}}</style></head><body><h1>${esc(title || 'Mã QR hiện trường')} – ${list.length} mã · bấm Ctrl+P để in</h1><div class="grid">${list.map(card).join('')}</div></body></html>`);
-      w.document.close();
-      setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* người dùng tự in */ } }, 300);
     });
   };
   // ---------- Truy vết DB: Module → Function → Screen → Table → Column ----------

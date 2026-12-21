@@ -106,7 +106,7 @@ namespace AppDelicare.Services.Implement.Knowledge
     {
         public string Code => "ContractExpiryNotice";
         public string Name => "Nhắc hợp đồng sắp hết hạn";
-        public string Description => "06:30 – hợp đồng khách (Hiệu lực) / NCC / lao động còn 30, 7, 1 ngày hết hạn → nhắc người phụ trách (Kinh doanh, Mua hàng, Nhân sự) qua bot.";
+        public string Description => "06:30 – hợp đồng khách (Hiệu lực) / NCC / lao động còn 30, 7, 1 ngày hết hạn → nhắc người phụ trách (Kinh doanh, Mua hàng, Nhân sự) (thông báo web).";
         public string DefaultAt => "06:30";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)

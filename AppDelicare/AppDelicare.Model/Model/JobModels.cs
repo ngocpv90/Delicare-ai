@@ -29,8 +29,31 @@ namespace AppDelicare.Model.Model
         public string At { get; set; } = string.Empty;
         public DateTime NextRunAt { get; set; }
         public JobRunResultModel? LastRun { get; set; }
-        /// <summary>UI-6.49 (5): nhắc việc chạy trong vòng kiểm bot (BotChannel/RunWatch, mỗi lần kiểm) – không chạy tay ở màn Job.</summary>
+        /// <summary>UI-6.49 (5) → BOT-OFF-1: một việc con của job "Kiểm tra định kỳ" (OpsWatch) – không chạy tay riêng ở màn Job (tên giữ cho giao diện cũ).</summary>
         public bool RunsInBot { get; set; }
+
+        /// <summary>BOT-OFF-1: chu kỳ (giây) của job chạy theo chu kỳ; 0 = job hằng ngày.</summary>
+        public int EverySeconds { get; set; }
+
+        /// <summary>BOT-OFF-1: mã job cha của việc con (vd. OpsWatch) – trống với job thường.</summary>
+        public string? ParentJobCode { get; set; }
+    }
+
+    /// <summary>BOT-OFF-1 (D-208 c): kết quả 1 lượt Kiểm tra định kỳ – tổng tin + từng việc (tên tiếng Việt, số tin, lỗi).</summary>
+    public class OpsWatchResultModel
+    {
+        public int Sent { get; set; }
+        public List<OpsWatchCheckResult> ListCheck { get; set; } = [];
+    }
+
+    public class OpsWatchCheckResult
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public int Sent { get; set; }
+        public bool Error { get; set; }
+        /// <summary>false = chưa tới giờ của việc (vd. tổng hợp duyệt trước giờ cấu hình) – không chạy lượt này.</summary>
+        public bool Ran { get; set; } = true;
     }
 
     /// <summary>T23 (Catalog 81 ContractExpiryJob): hợp đồng Hiệu lực đã qua ngày hết hiệu lực → Hết hạn.</summary>

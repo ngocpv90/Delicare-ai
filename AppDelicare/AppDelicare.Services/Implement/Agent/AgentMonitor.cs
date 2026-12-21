@@ -23,7 +23,7 @@ namespace AppDelicare.Services.Implement.Agent
         public DateTime At { get; set; }
         public string Agent { get; set; } = string.Empty;
         public string AgentName { get; set; } = string.Empty;
-        /// <summary>WEB (tab Chat) · PANEL (khung trợ lý nổi) · BOT (Telegram) · ZALO · LICH (theo lịch).</summary>
+        /// <summary>WEB (tab Chat) · PANEL (khung trợ lý nổi) · BOT (Telegram – chỉ lượt cũ trước D-208) · ZALO · LICH (theo lịch).</summary>
         public string Channel { get; set; } = "WEB";
         public string? Asker { get; set; }
         public bool Mine { get; set; }
@@ -578,7 +578,7 @@ namespace AppDelicare.Services.Implement.Agent
             var menus = await unitOfWork.DbContext.ObjectMenu.AsNoTracking().Where(m => !m.IsDeleted && m.MetaLink != null && screens.Contains(m.MetaLink)).Select(m => m.Name).Distinct().ToListAsync();
             d.ListData = [.. menus.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).OrderBy(x => x)];
             d.ListSchedule = [.. ((await admin.GetSchedules()).ListData ?? []).Where(s => s.Agent == code).Select(s => $"{s.At ?? s.Cron} {s.Title}{(s.Enabled ? " ✓" : " (tắt)")}")];
-            d.ListChannel = code == "CSKH" ? ["Zalo khách hàng"] : ["Web – Trung tâm Agent", "Khung trợ lý nổi", "Bot Trợ lý (Telegram)"];
+            d.ListChannel = code == "CSKH" ? ["Zalo khách hàng"] : ["Web – Trung tâm Agent", "Khung trợ lý nổi"]; // BOT-OFF-5 (D-208): bỏ bot Trợ lý Telegram
             return Result<AgentQaDetailModel>.Success(d, ConstantHelper.Message.GetAllSuccessfully);
         }
 
@@ -642,7 +642,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
             string name = AgentCenterService.ShortName.TryGetValue(t.Agent, out var n) ? n : t.Agent;
             string res = t.Result switch { "nodata" => "Thiếu dữ liệu", "deny" => "Ngoài quyền", "err" => "Lỗi", _ => "Trả lời được" };
-            string q = t.Question ?? "(câu hỏi qua bot – không lưu nội dung)";
+            string q = t.Question ?? "(câu hỏi không lưu nội dung)";
             string content = $"Câu hỏi cần cải thiện của agent {name} ({t.At:dd/MM/yyyy HH:mm}, kênh {t.Channel}).\n\n- Câu hỏi: {q}\n- Kết quả: {res}{(t.Vote == "down" ? " · người hỏi chê 👎" + (t.Reason != null ? " – " + t.Reason : string.Empty) : string.Empty)}\n"
                 + (t.Answer != null ? $"- Trích trả lời: {AgentQa.Cut(t.Answer, 300)}\n" : string.Empty) + (note.Length > 0 ? $"- Ghi chú người giao: {note}\n" : string.Empty)
                 + "- Việc nên làm: bổ sung dữ liệu / SOP còn thiếu, hoặc chỉnh hướng dẫn agent (SOUL.md) rồi hỏi lại để kiểm.";

@@ -1,5 +1,7 @@
 # BOT_TELEGRAM – Tính năng, trải nghiệm và thông báo của bot Telegram nội bộ
 
+> **LƯU TRỮ – thay bằng D-208 (21/12/2026):** bot Telegram đã gỡ (BOT-OFF-1 → 5). Việc nền nhắc / leo thang chạy ở container `job`; thông báo ghi kênh WEB (`NOTIFY_WEB_CHANNEL.md`); container `messaging` chỉ còn Zalo OA (`/zalo/{botCode}`, `/health`) dùng `BotChannel/ClaimOutbound` + `MarkOutbound` và `Messaging:LinkSigningKey` (GAP-BOTOFF-5). Nội dung dưới đây chỉ để tra cứu lịch sử.
+
 > **Trạng thái:** ✅ **anh chốt 2026-11-18 (D-62).** Kiến trúc: `docs/claude/BOT_SOURCE_ARCHITECTURE.md`. Task: ROADMAP mục "ĐỢT BOT".
 > Mục ghi **PROPOSED** là giá trị mặc định em đề xuất (cấu hình được) – Claude Code làm theo, BA/PO chỉnh khi UAT.
 > Nguồn tham khảo: bản Apps Script v2.11 (48 chức năng của 3 bot VH / KHO / NS) – giữ lệnh và nhãn quen thuộc, đổi cách chia bot và thêm các cơ chế ở §1.

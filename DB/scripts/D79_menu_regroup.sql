@@ -85,7 +85,7 @@ INSERT INTO @P VALUES
     (N'#/ai-ban-tin-kho', 2, NULL, 0, -1, N'', N'#/group/01', 115, N'Bản tin kho buổi sáng', N'AI', NULL),
     (N'#/ai-ban-tin-bep', 2, NULL, 0, -1, N'', N'#/group/01', 116, N'Bản tin bếp đầu ca', N'AI', NULL),
     (N'#/ai-ban-tin-kd', 2, NULL, 0, -1, N'', N'#/group/01', 117, N'Nhắc chốt suất', N'AI', NULL),
-    (N'#/ai-bot-tro-ly', 2, NULL, 0, -1, N'', N'#/group/01', 118, N'Dùng bot Trợ lý', N'AI', NULL),
+    (N'#/ai-bot-tro-ly', 2, NULL, 0, -1, N'', N'#/group/01', 118, N'Dùng Trợ lý AI', N'AI', NULL),
     (N'#/group/02', 1, NULL, 200, 200, N'Kinh doanh & Đơn hàng', NULL, 200, N'Kinh doanh', N'sales', NULL),
     (N'#/crm-customer', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 201, N'', N'', NULL),
     (N'#/crm-contract', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 202, N'', N'', NULL),
@@ -248,8 +248,8 @@ INSERT INTO @P VALUES
     (N'#/int-channel', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1015, N'', N'', NULL),
     (N'#/int-bot', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1016, N'', N'', NULL),
     (N'#/int-identity', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1017, N'', N'', NULL),
-    (N'#/bot-van-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1018, N'', N'', NULL),
-    (N'#/bot-dieu-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1019, N'', N'', NULL),
+    (N'#/bot-van-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1018, N'', N'', 0),
+    (N'#/bot-dieu-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1019, N'', N'', 0),
     (N'#/group/09', 1, NULL, 900, 900, N'Tích hợp & Chỉ số|Tích hợp & KPI', NULL, 1050, N'Nhật ký & Tích hợp', N'kpi', NULL),
     (N'#/group/14', 1, NULL, 1400, 1400, N'', NULL, 1060, N'Trợ lý AI', N'ai', NULL);
 INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted)

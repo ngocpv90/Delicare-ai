@@ -302,9 +302,7 @@ namespace AppDelicare.Services.Implement
                     m.TenureMonths = (today.Year - hd.Year) * 12 + today.Month - hd.Month - (today.Day < hd.Day ? 1 : 0);
                 }
 
-                // Tài khoản web + bot.
-                var identities = db.UserExternalIdentity.Where(x => !x.IsDeleted && x.EmployeeId == id).OrderByDescending(x => x.LinkedAt).ToList();
-                var usable = identities.FirstOrDefault(x => x.IdentityStatus == null || x.IdentityStatus == "Active" || x.IdentityStatus == "PendingCode");
+                // Tài khoản web.
                 // HR-ACC-1.3 (D-82 i): tài khoản = PersonLink (Employee.PersonId → User.PersonId; dự phòng đoán cũ có cảnh báo) – cùng cách với chấm công / bot.
                 var user = await AppDelicare.Services.Implement.Identity.PersonLink.UserOfEmployeeAsync(db, e);
                 if (user != null)
@@ -318,10 +316,6 @@ namespace AppDelicare.Services.Implement
                                            orderby g.Name
                                            select g.Name!).ToList();
                 }
-                m.BotLinked = usable != null;
-                m.BotStatus = (usable ?? identities.FirstOrDefault())?.IdentityStatus;
-                m.BotUsername = usable?.ExternalUsername ?? usable?.DisplayName;
-                m.BotLinkedAt = usable?.LinkedAt;
 
                 // Bảng công: đầu tháng (hoặc 29 ngày trước) → 7 ngày tới.
                 DateTime monthStart = new(today.Year, today.Month, 1), from30 = today.AddDays(-29);
@@ -401,7 +395,6 @@ namespace AppDelicare.Services.Implement
                 Add(missed.Count > 0, "NOT_CHECKED_IN", "HIGH", string.Format(ConstantHelper.Message.EmployeeAlertNotCheckedIn, string.Join(", ", missed.Select(x => x.ShiftCode))), "hr-attendance");
                 Add(outside >= 2, "OUT_OF_RADIUS", "MEDIUM", string.Format(ConstantHelper.Message.EmployeeAlertOutOfRadius, outside), "hr-attendance");
                 Add(m.PendingRequestCount > 0, "PENDING_REQUEST", "MEDIUM", string.Format(ConstantHelper.Message.EmployeeAlertPending, m.PendingRequestCount), "hr-leave");
-                Add(!m.BotLinked && EmployeeStatus.IsWorking(e.Status), "NO_BOT_LINK", "LOW", ConstantHelper.Message.EmployeeAlertNoBot, null);
                 Add(string.IsNullOrWhiteSpace(e.Phone), "NO_PHONE", "LOW", ConstantHelper.Message.EmployeeAlertNoPhone, null);
                 // UI-6.36 (D-117 d, e): việc cần làm cho người mới + hẹn nghỉ việc.
                 m.ListOnboarding = await OnboardingAsync(e, m);

@@ -23,7 +23,6 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.ResignPreviewModel>> Resign(AppDelicare.Model.Model.EmployeeResignRequest request);
         public Task<IResult<bool>> SetStatus(AppDelicare.Model.Model.EmployeeSetStatusRequest request);
         public Task<IResult<AppDelicare.Model.Model.EmployeeBulkResultModel>> RequestAccountMany(AppDelicare.Model.Model.EmployeeIdsRequest request);
-        public Task<IResult<AppDelicare.Model.Model.EmployeeBulkResultModel>> CreateBotCodes(AppDelicare.Model.Model.EmployeeIdsRequest request);
         /// <summary>Job hằng ngày: hẹn nghỉ việc tới ngày → Đã nghỉ việc + khóa tài khoản (idempotent).</summary>
         public Task<int> ApplyScheduledResignationsAsync();
     }

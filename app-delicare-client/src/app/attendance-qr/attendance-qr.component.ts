@@ -6,7 +6,7 @@ import { ThemeService } from '../delicare/theme.service';
 
 /** Kết quả chuẩn của API: { data, responseCode, responseMessage }. */
 interface Res<T> { data: T | null; responseCode: number; responseMessage?: string }
-interface PublicInfo { stationCode?: string; stationName?: string; areaName?: string; botLink?: string | null }
+interface PublicInfo { stationCode?: string; stationName?: string; areaName?: string }
 interface Resolve {
   stationCode?: string; stationName?: string; areaName?: string; stationHasGps?: boolean; radiusMeters?: number;
   stationLatitude?: number | null; stationLongitude?: number | null;
@@ -15,21 +15,13 @@ interface Resolve {
 }
 interface CheckResult { eventAt?: string; isValid?: boolean | null; isDuplicate?: boolean; lateMinutes?: number; earlyLeaveMinutes?: number; note?: string; listWarning?: string[]; workstationName?: string }
 
-type View = 'loading' | 'invalid' | 'choose' | 'redirect' | 'check' | 'result';
+type View = 'loading' | 'invalid' | 'choose' | 'check' | 'result';
 type Gps = 'wait' | 'ok' | 'fail';
-
-/** Lựa chọn "Nhớ lựa chọn trên máy này" (D-158 c): 'tg' = tự mở bot, 'web' = đăng nhập web. */
-const CHOICE_KEY = 'dc-cc-choice';
-const store = {
-  get: (): string | null => { try { return localStorage.getItem(CHOICE_KEY); } catch { return null; } },
-  set: (v: string): void => { try { localStorage.setItem(CHOICE_KEY, v); } catch { /* chế độ riêng tư */ } },
-  clear: (): void => { try { localStorage.removeItem(CHOICE_KEY); } catch { /* chế độ riêng tư */ } },
-};
 
 /**
  * ATT-QR-1.2 (D-158 c, d, f): trang mở từ tờ QR dán ở trạm – <c>/cc/&lt;mã trạm&gt;.&lt;chữ ký&gt;</c> (index.html đổi sang <c>/#/cc/…</c>).
  * Đã đăng nhập web → màn chấm công 1 nút (Vào ca / Ra ca theo ca hiện có), GPS lấy ngay (chờ ≤ 10 giây, Thử lại), thiếu vị trí vẫn cho chấm (chờ quản lý xác nhận).
- * Chưa đăng nhập → chọn Chấm bằng Telegram (deep link bot Vận hành start=CC_…) / Đăng nhập web, "Nhớ lựa chọn trên máy này" bật sẵn.
+ * Chưa đăng nhập → nút Đăng nhập web (BOT-OFF-4, D-208 i: bỏ lựa chọn Chấm bằng Telegram).
  * Mã sai / đã "In lại mã mới" → "Mã QR không hợp lệ hoặc đã được thay – báo quản lý". Kết quả: màn màu lớn nhìn từ xa.
  */
 @Component({
@@ -42,23 +34,14 @@ const store = {
     @case ('invalid') {
       <div class="cc-res r-bad"><div class="ic">!</div><h2>Không chấm được</h2><p class="big-p">{{ error() }}</p></div>
     }
-    @case ('redirect') {
-      <div class="cc-center"><div class="cc-spin"></div><p>Đang mở Telegram…</p>
-        <a class="cc-btn" [href]="pub()?.botLink">Mở bot Vận hành</a>
-        <button class="cc-lnk" (click)="changeChoice()">Đổi cách chấm</button></div>
-    }
     @case ('choose') {
       <div class="cc-choose">
         <div class="brand">DELI-CARE</div>
         <h2>Chấm công tại {{ stationName() }}</h2>
-        <p>Chọn cách chấm công trên điện thoại này</p>
-        <button class="opt" [disabled]="!pub()?.botLink" (click)="useTelegram()">
-          <i class="tg">✈</i><div><b>Chấm bằng Telegram</b><span>{{ pub()?.botLink ? 'Mở bot Vận hành – không cần mật khẩu' : 'Chưa cấu hình bot Vận hành – dùng web' }}</span></div>
-        </button>
+        <p>Đăng nhập để chấm công trên điện thoại này</p>
         <button class="opt" (click)="useWeb()">
           <i class="pri">D</i><div><b>{{ logged ? 'Chấm trên web' : 'Đăng nhập web' }}</b><span>{{ logged ? 'Dùng tài khoản đang đăng nhập' : 'Lần sau quét là chấm ngay' }}</span></div>
         </button>
-        <label class="rem"><input type="checkbox" [checked]="remember" (change)="remember = $any($event.target).checked" /> Nhớ lựa chọn trên máy này</label>
       </div>
     }
     @case ('check') {
@@ -88,7 +71,6 @@ const store = {
             <div class="err">{{ r.message || 'Hiện không có ca để vào / ra.' }}</div>
             <button class="cc-btn" (click)="go('/quan-tri/home?tab=todo')">Xem lịch ca</button>
           }
-          <button class="cc-lnk" (click)="changeChoice()">Chấm bằng Telegram / đổi cách chấm</button>
         </div>
       }
     }
@@ -137,7 +119,7 @@ button[disabled]{opacity:.55;cursor:default}
 .cc-choose .brand{font-weight:800;color:var(--pri);letter-spacing:.5px;font-size:14px}
 .cc-choose h2{font-size:22px;margin:6px 0 4px}.cc-choose p{margin:0 0 18px;color:var(--mut);font-size:15px}
 .opt{width:100%;min-height:76px;justify-content:flex-start;text-align:left;padding:12px 14px;margin-bottom:12px;border-radius:18px}
-.opt i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;flex:none}.opt i.tg{background:var(--tg)}.opt i.pri{background:var(--pri)}
+.opt i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;flex:none}.opt i.pri{background:var(--pri)}
 .opt b{display:block;font-size:17px}.opt span{font-size:14px;color:var(--mut)}
 .rem{display:flex;gap:12px;align-items:center;font-size:15px;margin-top:4px;min-height:44px}.rem input{width:22px;height:22px}
 `],
@@ -161,7 +143,6 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
 
   token = '';
   logged = false;
-  remember = true;
   private pos: GeolocationPosition | null = null;
   private gpsTimer: any;
   /** Chống chạm 2 lần: cùng 1 khóa cho mọi lần bấm trên trang này (máy chủ chống trùng theo ExternalEventId). */
@@ -179,8 +160,6 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
     this.loadPublic().then((ok) => {
       if (!ok) return;
       if (this.logged) return this.loadResolve();
-      const choice = store.get();
-      if (choice === 'tg' && this.pub()?.botLink) return this.openTelegram();
       this.view.set('choose');
     });
   }
@@ -228,7 +207,7 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Phiên đăng nhập trên máy không còn hiệu lực → bỏ lựa chọn "web" đã nhớ, cho chọn lại Telegram / đăng nhập web. */
+  /** Phiên đăng nhập trên máy không còn hiệu lực → hiện lại nút đăng nhập web. */
   private sessionLost(): void {
     this.logged = false;
     this.view.set('choose');
@@ -317,27 +296,9 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
     return x.lateMinutes ? `Đi muộn ${x.lateMinutes} phút` : 'Đúng giờ';
   }
 
-  useTelegram(): void {
-    if (this.remember) store.set('tg');
-    this.openTelegram();
-  }
-
-  private openTelegram(): void {
-    const link = this.pub()?.botLink;
-    if (!link) return;
-    this.view.set('redirect');
-    location.href = link;
-  }
-
   useWeb(): void {
-    if (this.remember) store.set('web');
     if (this.logged) { this.view.set('loading'); this.loadResolve(); return; }
     this.router.navigate(['/dang-nhap'], { queryParams: { returnUrl: '/cc/' + encodeURIComponent(this.token) } });
-  }
-
-  changeChoice(): void {
-    store.clear();
-    this.view.set('choose');
   }
 
   go(url: string): void {
