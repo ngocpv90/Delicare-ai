@@ -229,6 +229,10 @@
     draw(); window.addEventListener('dc-install-ready', draw, { once: true });
   }
 
+  // HOME-M1 (anh góp ý 21/12/2026 "nhìn sơ sài"): điện thoại – khung chào thay cho đường dẫn + tiêu đề trang (app.css ẩn hai phần đó ở ≤ 820px).
+  const hello = () => { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; };
+  const hero = () => { const d = new Date(); return `<div class="hm-hero"><div class="hm-hero-t"><span>${hello()},</span><b>${esc(userName() || 'bạn')}</b><small>${DOW[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}</small></div><button class="help-q" type="button" data-help-open="home" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></div>`; };
+
   // ------------------------------------------------------------------ Trang chủ
   APP.register('home', (el, f, p) => {
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Trang chủ cần dữ liệu API</h2></div>'; return; }
@@ -239,7 +243,7 @@
       return;
     }
     el.innerHTML = APP.header(f, '', { noNote: true, title: 'Trang chủ', sub: `Chào ${esc(userName())} · ${esc(todayText())}` })
-      + `<div class="hm-root"><div data-hm-install hidden></div><div data-hm-quick hidden></div><div data-hm-ov>${card('Tổng quan hoạt động hôm nay', '', '', LOADING)}</div><div class="hm-g2"><div data-hm-todo></div><div data-hm-cong>${card('Công của tôi', '', '', LOADING)}</div></div><div data-hm-wt>${card('Việc được giao', '', '', LOADING)}</div></div>`;
+      + `<div class="hm-root">${hero()}<div data-hm-install hidden></div><div data-hm-quick hidden></div><div data-hm-ov>${card('Tổng quan hoạt động hôm nay', '', '', LOADING)}</div><div class="hm-g2"><div data-hm-todo></div><div data-hm-cong>${card('Công của tôi', '', '', LOADING)}</div></div><div data-hm-wt>${card('Việc được giao', '', '', LOADING)}</div></div>`;
     quick(el.querySelector('[data-hm-quick]')); install(el.querySelector('[data-hm-install]'));
     const st = { all: false, step: 0, wtab: '' };
     const ov = el.querySelector('[data-hm-ov]');
