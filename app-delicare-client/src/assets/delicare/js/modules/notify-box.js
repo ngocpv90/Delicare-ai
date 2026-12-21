@@ -121,6 +121,27 @@
   function fromPush() { if (/[?&]thongbao=1/.test(location.hash)) { history.replaceState(null, '', location.href.replace(/[?&]thongbao=1/, '')); setTimeout(() => { const b = document.getElementById('notificationBtn'); if (b) b.click(); }, 600); } }
   (function () { const H = window.DC_HOST; if (!H || !H.logout || H._pushWrapped) return; const out = H.logout.bind(H); H._pushWrapped = true; H.logout = () => { let done = false; const go = () => { if (!done) { done = true; out(); } }; pushOff().then(go, go); setTimeout(go, 1500); }; })();
   window.addEventListener('hashchange', fromPush);
+  // PUSH-3: popup mời bật thông báo – tự hiện khi mở ứng dụng mà máy này chưa được hỏi quyền (người dùng không phải tự tìm trong chuông).
+  // "Để sau" → 7 ngày sau mới mời lại. Máy đã cho phép / đã chặn thì không hiện (đã chặn: hướng dẫn nằm trong hộp Thông báo).
+  const ASK_KEY = 'dc.push.later';
+  function invite() {
+    if (!Store.isLive || ((window.DC_HOST || {}).user || {}).mustChangePassword) return;
+    pushCfg().then(cfg => {
+      if (!cfg || !cfg.enabled || !pushOk() || Notification.permission !== 'default') return;
+      let later = 0; try { later = +localStorage.getItem(ASK_KEY) || 0; } catch (_) {}
+      if (Date.now() - later < 7 * 86400000) return;
+      if (document.querySelector('.modal-wrap, .drawer-wrap, .modal.show')) { setTimeout(invite, 15000); return; }   // đang mở hộp khác – chờ rồi mời
+      UI.modal({ title: 'Bật thông báo trên máy này', size: 'sm',
+        body: '<div class="nb-invite"><div class="nb-invite-ico">' + I('bell') + '</div><p><b>Nhận việc và cảnh báo ngay cả khi không mở ứng dụng.</b></p><ul><li>Việc được giao cho bạn, nhắc việc sắp tới hạn</li><li>Cảnh báo khẩn: nhiệt độ, an toàn thực phẩm, xe chưa xuất bến</li><li>Đổi ca sát giờ</li></ul><p class="small muted">Bấm "Bật thông báo", rồi chọn <b>Cho phép</b> khi điện thoại hỏi. Tắt lại bất cứ lúc nào trong cài đặt của máy.</p></div>',
+        foot: '<button class="btn" id="nbLater">Để sau</button><button class="btn primary" id="nbNow">Bật thông báo</button>',
+        onMount: (m, close) => {
+          const later = () => { try { localStorage.setItem(ASK_KEY, String(Date.now())); } catch (_) {} };
+          m.querySelector('#nbLater').onclick = () => { later(); close(); };
+          m.querySelector('#nbNow').onclick = () => { later(); close(); pushOn(true); };
+        } });
+    });
+  }
   setTimeout(() => { fromPush(); pushOn(false); }, 2500);
+  setTimeout(invite, 6000);
   APP.inbox = { pull, html, mount, get unread() { return box.unread; }, pushOn, pushOff };
 })();
