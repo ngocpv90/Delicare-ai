@@ -2673,6 +2673,7 @@ a.hm-k:hover{border-color:var(--green)}
   body.dc-has-tabbar .dc-engine .footer{display:none}
   body.dc-has-tabbar .as-fab{bottom:calc(76px + var(--safe-b))} /* PWA-7: Trợ lý AI là nút nổi phía trên thanh dưới */
   .dc-tabbar a.tb-ck{text-decoration:none}
+  body.dc-tb-admin:not(:has(.as-panel)) .as-fab{display:none} /* PWA-10: quản trị có Trợ lý AI trên thanh dưới */
   /* PWA-9 (anh chốt 21/12/2026): thanh dưới chỉ có biểu tượng – chữ ẩn khỏi màn hình, trình đọc màn hình vẫn đọc */
   .dc-tabbar .tb-i>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .dc-tabbar .tb-i .i{width:26px;height:26px}

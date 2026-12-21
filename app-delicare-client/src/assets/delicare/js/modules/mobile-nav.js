@@ -5,6 +5,7 @@
  *    Chọn theo quyền màn đang có (Store.perm), không theo tên nhóm; không khớp vai trò nào → giữ "Việc". Việc cần làm vẫn ở Trang chủ (logo).
  *  PWA-7 (anh chốt 21/12/2026): nút tròn ở giữa = Trang chủ. Thứ tự: [Mục theo vai trò] · Chấm công · [Trang chủ] · Thông báo · Menu.
  *    Trợ lý AI trở lại nút robot nổi (góc phải, phía trên thanh dưới) vì thanh chỉ có 5 chỗ.
+ *  PWA-10 (anh chốt 21/12/2026): tài khoản quản trị (IsAdmin) không chấm công – vị trí thứ hai của quản trị là Trợ lý AI (nút robot nổi ẩn); mọi tài khoản khác là Chấm công.
  *  - Trợ lý AI (cũ): mở khung trò chuyện có sẵn (APP.assistOpen – ai-assist.js, toàn màn hình ở điện thoại); nút robot nổi ẩn ở điện thoại vì đã có mục này.
  *  - Chấm công: hỏi AttendanceEvent/GetMine xem lúc này Vào ca hay Ra ca rồi gọi APP.selfCheck (hr.js) – báo vị trí trước khi ghi.
  *    Tài khoản không gắn nhân viên / hôm nay không có ca → báo bằng lời, không ghi gì.
@@ -28,7 +29,16 @@
   bar.querySelector('[data-tb="menu"]').onclick = e => { e.stopPropagation(); click('collapseBtn'); };
 
   const ck = bar.querySelector('#tbCheck');
+  let adminBar = false;
+  const openAi = () => { if (!APP.assistOpen || APP.assistOpen() === false) UI.toast('Tài khoản chưa được cấp quyền dùng Trợ lý AI. Vui lòng liên hệ quản trị viên.', 'warn'); };
+  const setAdmin = on => {
+    if (on === adminBar) return;
+    adminBar = on;
+    ck.innerHTML = on ? I('msg') + '<span>Trợ lý AI</span>' : I('pin') + '<span>Chấm công</span>';
+    document.body.classList.toggle('dc-tb-admin', on);
+  };
   ck.onclick = () => {
+    if (adminBar) return openAi();
     if (!Store.isLive) return UI.toast('Chấm công cần dữ liệu thật', 'warn');
     if (!APP.selfCheck) return APP.go('home');
     ck.disabled = true;
@@ -53,6 +63,7 @@
     try {
       const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access === true;
       const admin = !!(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin);
+      setAdmin(admin);
       pick = (admin || seen(REPORT[0])) && APP.FN[REPORT[0]] ? REPORT : ROLE.find(q => seen(q[0])) || null;
     } catch (_) { /* quyền chưa tải xong – thử lại ở lần đổi màn sau */ }
     const id = pick ? pick[0] : '';
