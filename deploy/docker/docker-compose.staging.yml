@@ -137,9 +137,8 @@ services:
       Licenses__GemBox: ${GEMBOX_LICENSE:-}
       # BE2.7: tệp đính kèm (DocumentFile) lưu ngoài wwwroot, giữ qua lần build lại image.
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
-      # BOT-1.1 / 1.2: khóa client messaging (SHA-256 hex) + khóa ký mã liên kết Telegram – trống = tắt.
+      # BOT-1.1: khóa client messaging (SHA-256 hex) – container messaging (Zalo khách) gọi api; trống = tắt.
       Clients__MESSAGING__KeyHash: ${MESSAGING_CLIENT_KEY_HASH:-}
-      Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}
     volumes:
       - delicare-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge          # AI-24: kho tri thức
@@ -173,7 +172,7 @@ services:
     restart: unless-stopped
     logging: *logging
 
-  # BOT-1.3 (D-62): container messaging – TẤT CẢ bot (Telegram VH / DH), ĐÚNG 1 bản. Không chuỗi kết nối DB – gọi api qua mạng Docker.
+  # BOT-1.3 (D-62) → D-208: container messaging – CHỈ còn bot Zalo khách (bot Telegram đã bỏ), ĐÚNG 1 bản. Không chuỗi kết nối DB – gọi api qua mạng Docker.
   messaging:
     build:
       context: ../../AppDelicare
@@ -184,15 +183,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
       Messaging__ApiBaseUrl: http://api:8080
       Messaging__ClientKey: ${MESSAGING_CLIENT_KEY:-}
-      Messaging__Mode: ${MESSAGING_MODE:-Polling}
-      Messaging__WebhookBaseUrl: ${MESSAGING_WEBHOOK_BASE_URL:-}
       Messaging__WebUrl: ${WEB_URL:-}                # AI-25.3: nút 🌐 Mở trên web của 💬 Hỏi nhanh (https://…; trống = không nút)
-      Telegram__Bots__VH__Token: ${TELEGRAM_VH_TOKEN:-}
-      Telegram__Bots__VH__WebhookSecret: ${TELEGRAM_VH_WEBHOOK_SECRET:-}
-      Telegram__Bots__VH__Username: ${TELEGRAM_VH_USERNAME:-}
-      Telegram__Bots__DH__Token: ${TELEGRAM_DH_TOKEN:-}
-      Telegram__Bots__DH__WebhookSecret: ${TELEGRAM_DH_WEBHOOK_SECRET:-}
-      Telegram__Bots__DH__Username: ${TELEGRAM_DH_USERNAME:-}
     expose:
       - "8080"
     restart: unless-stopped
@@ -247,8 +238,6 @@ services:
       <<: *hermes-env
       HERMES_GROUP: vivi                       # app-delicare-agents/hermes/vivi.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group vivi
       API_SERVER_PORT: "8642"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-vivi:8642/v1)
-      TELEGRAM_BOT_TOKEN_TRO_LY: ${TELEGRAM_BOT_TOKEN_TRO_LY:-}       # bot Trợ lý TEST / PROD riêng (@BotFather)
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN_TRO_LY:-}              # Hermes đọc token Telegram ở biến này (bot_token trong config.yaml không đủ)
       GATEWAY_ALLOW_ALL_USERS: "true"                   # Hermes không tự chặn người lạ – ai được hỏi do DELI-CARE quyết (liên kết + quyền "Dùng bot Trợ lý", AI-23)
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}

@@ -115,25 +115,5 @@ namespace AppDelicare.Tests.Notifications
             f.Clock.FixedNow = Day.AddHours(15);
             (await SyncAsync(f)).ListData.Should().BeEmpty("hết ca + 30′ → không làm mới nữa");
         }
-
-        [Fact]
-        public async Task Day_card_goes_to_managers_on_dh_once_per_day()
-        {
-            using var f = new InMemoryApiFactory();
-            Guid employee = Guid.NewGuid(), user = Guid.NewGuid();
-            await SeedAsync(f, employee, user, Guid.NewGuid());
-            f.Clock.FixedNow = Day.AddHours(7);
-            using var scope = f.Services.CreateScope();
-            var job = scope.ServiceProvider.GetServices<IScheduledJob>().Single(j => j.Code == "DayCard");
-            using var actor = scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(SystemUser)); // như JobRunService
-            (await job.RunAsync(Day.AddHours(7), default)).RowsProcessed.Should().Be(1);
-            (await job.RunAsync(Day.AddHours(7), default)).RowsProcessed.Should().Be(0, "chạy lại không gửi trùng");
-            var card = (await CardsAsync(f, "DAY_CARD")).Should().ContainSingle().Subject;
-            card.RecipientExternalId.Should().Be("8802", "Thẻ ngày → bot Điều hành");
-            var m = MessageTemplates.Render(card.PayloadJson);
-            m.Title.Should().Be("☀️ Thẻ ngày 14/12");
-            m.Lines.Should().Contain(l => l.StartsWith("⏳"));
-            m.Buttons.Select(b => b.Callback).Should().Contain("sc:run:dh_overview");
-        }
     }
 }

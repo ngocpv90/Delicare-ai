@@ -115,7 +115,6 @@ namespace AppDelicare.Messaging
             builder.Services.AddSingleton<UpdateDispatcher>();
             builder.Services.AddHostedService<InboundPump>();
             builder.Services.AddHostedService<OutboundPump>();
-            builder.Services.AddHostedService<ShiftCardPump>();
             builder.Services.AddHostedService<TelegramPollingService>();
             builder.Services.AddHostedService<TelegramStartupService>();
             configure?.Invoke(builder);

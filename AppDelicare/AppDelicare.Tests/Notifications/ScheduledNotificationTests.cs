@@ -225,24 +225,6 @@ namespace AppDelicare.Tests.Notifications
         }
 
         [Fact]
-        public async Task Day_card_at_07h_goes_to_everyone_with_tasks_not_only_managers()
-        {
-            // KD-1.8 (D-165 m): Thẻ ngày mở cho mọi người có việc – NV KD (không có Bảng điều hành) nhận việc từ Việc của tôi; người không có việc không nhận.
-            using var f = NewFactory(quiet: false);
-            var p = await SeedAsync(f, "#/crm-order");
-            await SeedSalesAsync(f, p);
-            f.Clock.FixedNow = Day.AddHours(7);
-            (await RunJobAsync(f, "DayCard")).Should().Be(1, "chỉ NV KD có việc; 2 người cùng quyền nhưng không phụ trách khách → không gửi");
-            var card = (await OfAsync(f, NotificationCatalog.DayCard)).Should().ContainSingle().Subject;
-            card.RecipientExternalId.Should().Be("2304", "đã liên kết bot Điều hành → gửi bot DH");
-            var m = MessageTemplates.Render(card.PayloadJson);
-            m.Lines.Should().Contain(l => l.StartsWith("📋 Việc của tôi: ")).And.Contain(l => l.Contains("Khách A"));
-            m.Lines.Should().NotContain(l => l.StartsWith("🍱"), "không phải quản lý → không có số liệu Bảng điều hành");
-            m.Buttons.Should().BeEmpty("nút bot DH chỉ cho quản lý");
-            (await RunJobAsync(f, "DayCard")).Should().Be(0, "chạy lại không gửi trùng");
-        }
-
-        [Fact]
         public async Task Sales_bell_and_agent_proposal_card_follow_the_task_source()
         {
             using var f = NewFactory(quiet: false);
@@ -322,26 +304,6 @@ namespace AppDelicare.Tests.Notifications
                 return Task.CompletedTask;
             });
             return oa;
-        }
-
-
-        [Fact]
-        public async Task Morning_brief_goes_to_executive_dashboard_users_on_dh_once()
-        {
-            using var f = NewFactory();
-            var p = await SeedAsync(f, BotReports.ExecutiveMenu);
-            f.Clock.FixedNow = Day.AddHours(7);
-            await RunJobAsync(f, "MorningBrief");
-            var briefs = await OfAsync(f, NotificationCatalog.MorningBrief);
-            briefs.Should().Contain(m => m.RecipientExternalId == "2304" && m.IntegrationChannelId == Dh, "người có bot DH nhận ở DH");
-            var brief = MessageTemplates.Render(briefs.First(m => m.RecipientExternalId == "2304").PayloadJson);
-            brief.Title.Should().Contain("Bản tin sáng");
-            brief.Lines.Should().Contain(l => l.StartsWith("📅 Hôm qua")).And.Contain(l => l.StartsWith("☀️ Hôm nay"));
-            (await SentAsync(f, NotificationCatalog.MorningBrief + ":" + Day.ToString("yyyyMMdd")))["2302"]
-                .Should().Be("2026-12-16T13:00:00", "⚪ tới người có phân ca đang ngoài ca → hẹn 60′ trước ca, không gửi lúc 07:00");
-            int count = briefs.Count;
-            await RunJobAsync(f, "MorningBrief");
-            (await OfAsync(f, NotificationCatalog.MorningBrief)).Should().HaveCount(count, "chạy lại không gửi trùng");
         }
     }
 }

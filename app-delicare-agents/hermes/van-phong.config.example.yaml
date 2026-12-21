@@ -20,7 +20,7 @@ skills:
   write_approval: true
 
 # Mỗi agent MỘT mục MCP + khóa riêng (ToolGateway biết agent nào gọi, kiểm quyền agent ∩ người hỏi).
-# Hermes gắn thêm X-On-Behalf-Of = Telegram user id (bot Trợ lý) hoặc vé web:… (chat web AI-14, nhận ở trường onBehalfOf của POST /chat) – người chưa liên kết DELI-CARE bị ToolGateway từ chối.
+# Hermes gắn thêm X-On-Behalf-Of = vé web:… (chat web AI-14, nhận ở trường onBehalfOf của POST /chat) – người chưa liên kết DELI-CARE bị ToolGateway từ chối.
 mcp_servers:
   delicare-sales:
     url: http://toolgateway:8080/mcp
@@ -59,7 +59,7 @@ mcp_servers:
     connect_timeout: 30
     tools: { prompts: false, resources: false }
 
-# Container này KHÔNG chạy bot Telegram (bot Trợ lý ở hermes-vivi) – chỉ việc theo lịch + chat web.
+# Container này không bật gateway nhắn tin (D-208) – chỉ việc theo lịch + chat web.
 platforms: {}
 
 # API server (chat web AI-14) – CICD-3: BẬT bằng biến môi trường trong docker-compose (API_SERVER_ENABLED / API_SERVER_HOST=0.0.0.0 / API_SERVER_PORT=8644 / API_SERVER_KEY).

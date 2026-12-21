@@ -69,7 +69,7 @@ namespace AppDelicare.Tests.Notifications
             rows.Should().HaveCount(2).And.OnlyContain(r => r.MessageStatus == "Queued" && r.MessageType == NotificationCatalog.WorkTaskAssigned && r.CorrelationId == "wt:1");
             var mine = rows.Single(r => r.RecipientExternalId == user.ToString());
             mine.IdempotencyKey.Should().Be("WT-TEST:1:W" + user.ToString("N"));
-            using (var doc = JsonDocument.Parse(mine.PayloadJson))
+            using (var doc = JsonDocument.Parse(mine.PayloadJson!))
             {
                 doc.RootElement.GetProperty("template").GetString().Should().Be(NotificationCatalog.WorkTaskAssigned);
                 doc.RootElement.GetProperty("userId").GetGuid().Should().Be(user);
@@ -77,7 +77,7 @@ namespace AppDelicare.Tests.Notifications
                 doc.RootElement.GetProperty("data").GetProperty("title").GetString().Should().Be("CV-1 · Kiểm khay");
             }
             var noAccount = rows.Single(r => r.RecipientExternalId == null);
-            using (var doc = JsonDocument.Parse(noAccount.PayloadJson))
+            using (var doc = JsonDocument.Parse(noAccount.PayloadJson!))
             {
                 doc.RootElement.GetProperty("employeeId").GetGuid().Should().Be(lonely);
                 doc.RootElement.GetProperty("userId").ValueKind.Should().Be(JsonValueKind.Null);
@@ -129,7 +129,7 @@ namespace AppDelicare.Tests.Notifications
             });
             (await EnqueueAsync(f, new NotificationRequest { Template = NotificationCatalog.WorkTaskAssigned, UserIds = [office, cook], IdempotencyKey = "QH:1" })).Should().HaveCount(2);
             var rows = await WebRowsAsync(f);
-            string NotBefore(Guid u) => JsonDocument.Parse(rows.Single(r => r.RecipientExternalId == u.ToString()).PayloadJson).RootElement.GetProperty("notBefore").GetString()!;
+            string NotBefore(Guid u) => JsonDocument.Parse(rows.Single(r => r.RecipientExternalId == u.ToString()).PayloadJson!).RootElement.GetProperty("notBefore").GetString()!;
             NotBefore(office).Should().Be("2034-11-07T07:00:00", "không có phân ca → đầu khung giờ hành chính");
             NotBefore(cook).Should().Be("2034-11-07T04:00:00", "có ca 05:00 → trước ca 60 phút");
         }

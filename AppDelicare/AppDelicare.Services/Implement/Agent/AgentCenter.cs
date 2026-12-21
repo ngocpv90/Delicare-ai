@@ -379,8 +379,8 @@ namespace AppDelicare.Services.Implement.Agent
                 : complaints.Count > 0 ? NewStep(D[10], "WARN", $"{complaints.Count} phản ánh đang mở")
                 : NewStep(D[10], "OK", "Không có phản ánh tồn"));
 
-            // 12. Báo cáo cuối ngày (job DailyReport)
-            var report = await db.AnalyticsRefreshLog.AsNoTracking().Where(r => r.JobCode == "DailyReport" && r.StartedAt >= d0 && r.StartedAt < d1)
+            // 12. Báo cáo cuối ngày – BOT-OFF-3 (D-208 g): bỏ job bot DailyReport → bản tin chiều Ban GĐ dựng bằng mẫu (job BriefingEveningBod, AI-25.4)
+            var report = await db.AnalyticsRefreshLog.AsNoTracking().Where(r => r.JobCode == "BriefingEveningBod" && r.StartedAt >= d0 && r.StartedAt < d1)
                 .OrderByDescending(r => r.StartedAt).Select(r => new { r.RunStatus, r.CompletedAt, r.StartedAt }).FirstOrDefaultAsync();
             steps.Add(report?.RunStatus == "Succeeded" ? NewStep(D[11], "OK", $"Đã gửi lúc {(report.CompletedAt ?? report.StartedAt):HH:mm}")
                 : report?.RunStatus == "Failed" ? NewStep(D[11], "BAD", "Job Báo cáo cuối ngày lỗi")
