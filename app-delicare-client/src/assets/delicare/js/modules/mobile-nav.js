@@ -6,6 +6,8 @@
  *  PWA-7 (anh chốt 21/12/2026): nút tròn ở giữa = Trang chủ. Thứ tự: [Mục theo vai trò] · Chấm công · [Trang chủ] · Thông báo · Menu.
  *    Trợ lý AI trở lại nút robot nổi (góc phải, phía trên thanh dưới) vì thanh chỉ có 5 chỗ.
  *  PWA-10 (anh chốt 21/12/2026): tài khoản quản trị (IsAdmin) không chấm công – vị trí thứ hai của quản trị là Trợ lý AI (nút robot nổi ẩn); mọi tài khoản khác là Chấm công.
+ *  PWA-12 (anh chốt 21/12/2026): chỉ quản trị / quản lý (xem được Bảng điều hành) có Trợ lý AI trên điện thoại. Quản lý (không phải quản trị) vẫn chấm công:
+ *    Báo cáo · Chấm công · [logo] · Trợ lý AI · Menu – chuông thông báo của quản lý nằm ở đầu trang. Vai trò khác: không có nút Trợ lý AI (nút robot nổi ẩn).
  *  - Trợ lý AI (cũ): mở khung trò chuyện có sẵn (APP.assistOpen – ai-assist.js, toàn màn hình ở điện thoại); nút robot nổi ẩn ở điện thoại vì đã có mục này.
  *  - Chấm công: hỏi AttendanceEvent/GetMine xem lúc này Vào ca hay Ra ca rồi gọi APP.selfCheck (hr.js) – báo vị trí trước khi ghi.
  *    Tài khoản không gắn nhân viên / hôm nay không có ca → báo bằng lời, không ghi gì.
@@ -25,7 +27,16 @@
   document.body.classList.add('dc-has-tabbar');
 
   const click = id => { const e = document.getElementById(id); if (e) e.click(); };
-  bar.querySelector('[data-tb="bell"]').onclick = () => click('notificationBtn');
+  const bell = bar.querySelector('[data-tb="bell"]');
+  let mgrBar = false;
+  bell.onclick = () => (mgrBar ? openAi() : click('notificationBtn'));
+  const setMgr = on => {
+    if (on === mgrBar) return;
+    mgrBar = on;
+    bell.innerHTML = on ? I('msg') + '<span>Trợ lý AI</span>' : I('bell') + '<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b>';
+    document.body.classList.toggle('dc-tb-mgr', on);
+    if (!on && typeof sync === 'function') sync();
+  };
   bar.querySelector('[data-tb="menu"]').onclick = e => { e.stopPropagation(); click('collapseBtn'); };
 
   const ck = bar.querySelector('#tbCheck');
@@ -64,6 +75,7 @@
       const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access === true;
       const admin = !!(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin);
       setAdmin(admin);
+      setMgr(!admin && seen(REPORT[0]));
       pick = (admin || seen(REPORT[0])) && APP.FN[REPORT[0]] ? REPORT : ROLE.find(q => seen(q[0])) || null;
     } catch (_) { /* quyền chưa tải xong – thử lại ở lần đổi màn sau */ }
     const id = pick ? pick[0] : '';
@@ -83,8 +95,8 @@
   window.addEventListener('hashchange', mark); mark();
 
   // Số thông báo theo chuông của khung.
-  const src = document.getElementById('notifyCount'), out = bar.querySelector('#tbCount');
-  const sync = () => { const n = parseInt((src && src.textContent) || '0', 10) || 0; out.hidden = !n; out.textContent = n > 99 ? '99+' : String(n); };
+  const src = document.getElementById('notifyCount');
+  function sync() { const out = bar.querySelector('#tbCount'); if (!out) return; const n = parseInt((src && src.textContent) || '0', 10) || 0; out.hidden = !n; out.textContent = n > 99 ? '99+' : String(n); }
   if (src && window.MutationObserver) new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true });
   sync();
 })();

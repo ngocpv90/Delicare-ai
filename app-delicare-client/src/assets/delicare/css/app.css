@@ -2671,7 +2671,8 @@ a.hm-k:hover{border-color:var(--green)}
   .dc-tabbar .tb-n{position:absolute;top:7px;left:calc(50% + 4px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#C2410C;color:#fff;font-size:10.5px;font-weight:600;line-height:17px;text-align:center}
   body.dc-has-tabbar .dc-engine .content-body{padding-bottom:calc(78px + var(--safe-b))}
   body.dc-has-tabbar .dc-engine .footer{display:none}
-  body.dc-has-tabbar .as-fab{bottom:calc(76px + var(--safe-b))} /* PWA-7: Trợ lý AI là nút nổi phía trên thanh dưới */
+  body.dc-has-tabbar:not(:has(.as-panel)) .as-fab{display:none} /* PWA-12: điện thoại không có nút robot nổi – quản trị / quản lý mở Trợ lý AI từ thanh dưới */
+  body.dc-has-tabbar.dc-tb-mgr .header .notification_dropdown:has(#notificationBtn){display:revert} /* quản lý: chuông ở đầu trang */
   .dc-tabbar a.tb-ck{text-decoration:none}
   body.dc-tb-admin:not(:has(.as-panel)) .as-fab{display:none} /* PWA-10: quản trị có Trợ lý AI trên thanh dưới */
   /* PWA-9 (anh chốt 21/12/2026): thanh dưới chỉ có biểu tượng – chữ ẩn khỏi màn hình, trình đọc màn hình vẫn đọc */
