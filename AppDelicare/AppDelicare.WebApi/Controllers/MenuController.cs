@@ -248,6 +248,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>MENU-SET-6 (D-209 a, d ①): danh sách các tuần (mọi trạng thái, kể cả Hết hiệu lực) – tab, Năm, Trạng thái, Tìm menu / món (ô khớp đầu tiên), phân trang. Quyền Xem.</summary>
+        [HttpGet("GetWeeks")]
+        public async Task<IActionResult> GetWeeks([FromQuery] AppDelicare.Model.Model.MenuWeekListRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetWeeks(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeeks: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>MENU-SET-4 (D-207 j): giá vốn chuẩn / biên của tuần theo menu và theo khách (đơn chưa hủy). Quyền Xem.</summary>
         [HttpGet("GetWeekMargin")]
         public async Task<IActionResult> GetWeekMargin([FromQuery] AppDelicare.Model.Model.MenuWeekRequest request)

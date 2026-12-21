@@ -42,6 +42,8 @@ namespace AppDelicare.Model.Model
         public string? Status { get; set; }
         public string? StatusName { get; set; }
         public bool Editable { get; set; }
+        /// <summary>MENU-SET-6 (D-209 b): tuần đã qua (Chủ nhật < hôm nay) – chỉ xem để tra soát (đọc cả thực đơn Hết hiệu lực).</summary>
+        public bool IsPast { get; set; }
         /// <summary>SCB-3.3b (D-162 h): thực đơn tuần đã qua giờ khóa – lý do không sửa được (null = chưa khóa / không bật khóa).</summary>
         public string? LockNote { get; set; }
         /// <summary>SCB-3.3b: giờ khóa thực đơn của tuần (null = không bật khóa).</summary>
@@ -462,5 +464,77 @@ namespace AppDelicare.Model.Model
         public string? SetCode { get; set; }
         public string? SetName { get; set; }
         public string? Error { get; set; }
+    }
+    /// <summary>MENU-SET-6 (D-209 a, d ①): lọc danh sách tuần của Thực đơn tuần (GET Menu/GetWeeks).</summary>
+    public class MenuWeekListRequest
+    {
+        /// <summary>Năm (theo Thứ Hai hoặc Chủ nhật của tuần) – áp cho tab Tất cả / Đã qua; tab Đang lập / Đang áp dụng không lọc năm.</summary>
+        public int? Year { get; set; }
+        /// <summary>all (mặc định) · making (Nháp / Chờ duyệt / Bị trả lại) · active (Đã công bố / Đã duyệt, chưa qua) · past (tuần đã qua).</summary>
+        public string? Tab { get; set; }
+        /// <summary>Trạng thái hiển thị: DRAFT · SUBMITTED · RETURNED · APPROVED · PUBLISHED · PAST.</summary>
+        public string? State { get; set; }
+        /// <summary>Tìm theo mã / tên menu, tên món, ngày (dd/MM) hoặc "tuần nn" – không dấu, không phân biệt hoa thường.</summary>
+        public string? SearchText { get; set; }
+        public int Page { get; set; } = 1;
+        /// <summary>Số tuần mỗi trang (≤ 500 – giao diện tải hết rồi lọc tại chỗ).</summary>
+        public int PageSize { get; set; } = 20;
+    }
+
+    public class MenuWeekListModel
+    {
+        public List<MenuWeekListItemModel> ListData { get; set; } = [];
+        public int TotalRecords { get; set; }
+        public int CountAll { get; set; }
+        public int CountMaking { get; set; }
+        public int CountActive { get; set; }
+        public int CountPast { get; set; }
+        public List<int> ListYear { get; set; } = [];
+        /// <summary>Tuần kế tiếp (từ tuần sau) chưa có thực đơn – nút "+ Lập tuần dd/MM".</summary>
+        public DateTime NextNewWeek { get; set; }
+        /// <summary>Chip cạnh tên màn: tuần chưa qua đang lập / tuần sau.</summary>
+        public List<MenuWeekListItemModel> ListChip { get; set; } = [];
+    }
+
+    /// <summary>Một dòng (một tuần, Thứ Hai) của danh sách thực đơn tuần.</summary>
+    public class MenuWeekListItemModel
+    {
+        public DateTime WeekStart { get; set; }
+        public int WeekNo { get; set; }
+        public Guid MenuId { get; set; }
+        public string? MenuCode { get; set; }
+        /// <summary>Bước của thực đơn (WeekStateOf); tuần đã qua và đã công bố / hết hiệu lực / đã duyệt → PAST.</summary>
+        public string WeekState { get; set; } = "NONE";
+        public string? WeekStateName { get; set; }
+        public bool IsPast { get; set; }
+        public bool IsCurrent { get; set; }
+        public bool IsNext { get; set; }
+        public int FilledCells { get; set; }
+        public int TotalCells { get; set; }
+        public int RepeatCells { get; set; }
+        public decimal? AvgFcPct { get; set; }
+        /// <summary>Số điểm giao có menu thêm theo khách trong tuần.</summary>
+        public int ExtraLocationCount { get; set; }
+        /// <summary>Số đổi món (đã duyệt + chờ duyệt) của tuần.</summary>
+        public int ChangeCount { get; set; }
+        /// <summary>Suất đã đặt trong tuần (đơn chưa hủy).</summary>
+        public decimal OrderedMeals { get; set; }
+        public string? CreatedByName { get; set; }
+        public string? ApprovedBy { get; set; }
+        public DateTime? ApprovedAt { get; set; }
+        /// <summary>Khi tìm: ô khớp đầu tiên, vd "T3 Trưa: Cá kho tộ".</summary>
+        public string? Match { get; set; }
+        /// <summary>Ô của tuần (menu + món thực tế, gồm món đã đổi) – giao diện tìm món / tô ô khớp không phải gọi lại máy chủ.</summary>
+        public List<MenuWeekListCellModel> ListCell { get; set; } = [];
+    }
+
+    public class MenuWeekListCellModel
+    {
+        public int Day { get; set; }
+        public string? MealType { get; set; }
+        /// <summary>"T3 Trưa".</summary>
+        public string? Label { get; set; }
+        public string? SetName { get; set; }
+        public List<string> ListDish { get; set; } = [];
     }
 }

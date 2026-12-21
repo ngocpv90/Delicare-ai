@@ -736,6 +736,8 @@
     // Quyền chốt (D-176 c, g): người sửa được đối soát và xem được Bảng kê tháng (Kế toán) – PROPOSED – BA/PO CONFIRM (máy chủ vẫn cho mọi người có quyền Sửa chốt như cũ).
     const canBill = Store.perm('crm-billing').access !== false, canClose = canEdit && canBill;
     if (params && params.tab && RC_TAB.some(t => t[0] === params.tab)) rcb.tab = params.tab;
+    // MENU-SET-6 (D-209 a ⑤): Thực đơn tuần › Đối chiếu với suất đã phục vụ → 7 ngày kết thúc Chủ nhật của tuần.
+    if (params && /^\d{4}-\d{2}-\d{2}$/.test(params.end || '') && rcb.end !== params.end) { rcb.mode = '7'; rcb.end = params.end; rcb.flt = {}; rcb.page = 1; }
     if (!rcb.tab) rcb.tab = canClose ? 'VARIANCE' : canEdit ? 'PENDING' : 'all';
     if (!rcb.size) rcb.size = rcSize0();
     const [a, b] = rcRange();

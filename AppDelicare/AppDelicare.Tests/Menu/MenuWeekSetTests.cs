@@ -14,12 +14,12 @@ namespace AppDelicare.Tests.Menu
     /// </summary>
     public class MenuWeekSetTests
     {
-        private static readonly DateTime Week = new(2034, 10, 9);   // thứ Hai
+        internal static readonly DateTime Week = new(2034, 10, 9);   // thứ Hai
 
-        private sealed record Seed(InMemoryApiFactory F, List<Guid> Sets, Guid LunchOnly, Guid UnlockedDish);
+        internal sealed record Seed(InMemoryApiFactory F, List<Guid> Sets, Guid LunchOnly, Guid UnlockedDish);
 
         /// <summary>8 menu gắn cả 4 bữa (mỗi menu 2 món khác nhau, có công thức khóa) + 1 menu chỉ Trưa.</summary>
-        private static async Task<Seed> SeedAsync()
+        internal static async Task<Seed> SeedAsync()
         {
             var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Week.AddDays(-7).AddHours(9);
@@ -50,9 +50,9 @@ namespace AppDelicare.Tests.Menu
             return new Seed(f, sets, lunch, unlocked);
         }
 
-        private static List<JsonElement> Cells(JsonElement w) => [.. w.GetProperty("listSetCell").EnumerateArray()];
+        internal static List<JsonElement> Cells(JsonElement w) => [.. w.GetProperty("listSetCell").EnumerateArray()];
 
-        private static Guid? SetOf(JsonElement w, string meal, int day)
+        internal static Guid? SetOf(JsonElement w, string meal, int day)
             => Cells(w).Single(x => x.GetProperty("mealType").GetString() == meal && x.GetProperty("day").GetInt32() == day).GetProperty("setId") is { ValueKind: JsonValueKind.String } v ? v.GetGuid() : null;
 
         [Fact]

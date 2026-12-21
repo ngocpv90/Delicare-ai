@@ -2780,3 +2780,8 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .mws-pick.dis{opacity:.55;cursor:not-allowed}
 @media (max-width:760px){.mws-desk{display:none}.mws-cards{display:block}.mws-who{margin-left:0}}
 @media (min-width:761px) and (max-width:1100px){.mws-grid col.ml{width:64px}.mws-grid th.ml{padding-left:6px;font-size:12px}.mws-cell{padding:5px;font-size:12px}.mws-cell .tg .tag{font-size:10.5px}}
+/* MENU-SET-6 (D-209): Thực đơn tuần – chip tuần đang lập dưới tiêu đề; chi tiết: ‹ Danh sách + ‹ n / N › */
+.mwl-chips{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.mwl-chips .chip{cursor:pointer}
+.mws-nav{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mws-nn{display:inline-flex;align-items:center;gap:6px}

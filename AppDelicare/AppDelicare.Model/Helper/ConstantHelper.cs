@@ -1333,6 +1333,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string SupplierQuoteMonthUnlocked = "Đã mở chốt bảng giá {0} – sửa giá xong nhớ chốt lại";
             public static readonly string SupplierQuoteMonthBlocks = "Bảng giá {0} đã chốt – mở chốt kỳ {1} trên Bảng giá NCC trước khi thêm / đổi giá";
             // SCB-3.3b (D-162 h): khóa thực đơn tuần sau.
+            /// <summary>MENU-SET-6 (D-209 b): thực đơn của tuần đã qua – chỉ xem.</summary>
+            public static readonly string MenuWeekPast = "Tuần đã qua – thực đơn chỉ xem để tra soát, không sửa được";
             public static readonly string MenuWeekLockedEdit = "Thực đơn tuần {0} đã khóa lúc {1} – gửi duyệt thực đơn, đổi món sau khóa qua Đề xuất đổi món (có duyệt)";
             // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần.
             public static readonly string ForecastAdjustReasonRequired = "Nhập lý do điều chỉnh dự kiến";

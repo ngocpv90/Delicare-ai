@@ -712,7 +712,7 @@
             if (!x.ok || !x.data) { out.innerHTML = `<div class="notice warn">${I('alert')}<div><b>Chưa có thực đơn áp dụng</b>${esc(x.message || 'Khách hàng chưa được gán thực đơn cho loại suất và ngày này.')}</div></div>`; return; }
             const d = x.data;
             out.innerHTML = `<div class="kv"><div><label>Thực đơn</label><span><a href="javascript:void 0" id="rvGo"><b>${esc(d.menuCode || '')}</b></a> · ${esc(d.menuName || '')}</span></div><div><label>Cấp phân công</label><span>${d.level === 'LOCATION' ? UI.tag('Gán theo điểm giao', 'green') : d.level === 'COMMON' ? UI.tag('Thực đơn chung', 'orange') : UI.tag('Gán theo khách hàng', 'blue')}</span></div></div>`;
-            out.querySelector('#rvGo').onclick = () => { ms.menu = d.menuId; ms.mt = mt; close(); APP.go('menu-menu'); };
+            out.querySelector('#rvGo').onclick = () => { ms.menu = d.menuId; ms.mt = mt; close(); APP.go(Store.isLive ? 'menu-menu?week=' + U.addDays(date, -((new Date(date + 'T00:00').getDay() + 6) % 7)) : 'menu-menu'); };
           });
         };
       }
@@ -721,7 +721,8 @@
   // ---------- Yêu cầu đổi món: tạo + gửi duyệt (MenuChangeRequest/Create) ----------
   APP.register('menu-change-request', (el, f) => {
     // UI-6.13 (D-91): mục menu đã ẩn – link cũ / thông báo mở màn Thực đơn tuần, tab Đổi món.
-    if (Store.isLive) { mw.tab = 'chg'; return APP.go('menu-menu'); }
+    // MENU-SET-6 (D-209 c): #/menu-menu trơn = danh sách tuần → mở thẳng tuần này, tab Đổi món.
+    if (Store.isLive) { const t = Store.ctx.date, mon = U.addDays(t, -((new Date(t + 'T00:00').getDay() + 6) % 7)); return APP.go('menu-menu?week=' + mon + '&tab=chg'); }
     if (!Store.isLive) return APP.genericList(el, f);
     const perm = Store.perm(f.id);
     APP.genericList(el, f, { noAdd: true });

@@ -128,7 +128,11 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 - Trên dòng / trong chi tiết: **Sửa**, **Sao chép thành menu mới**, **Ngừng dùng / Dùng lại**. Sửa menu **không đổi** các ô đã chọn ở Thực đơn tuần (ô giữ món tại lúc chọn) – muốn cập nhật: chọn lại menu cho ô (tuần chưa gửi duyệt) hoặc Đổi món (tuần đã công bố).
 - Quyền: NV kinh doanh, TP kinh doanh sửa; Bếp trưởng, COO, QA chỉ xem.
 
-### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1)
+### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1; danh sách tuần MENU-SET-6, D-209)
+**Mở màn = danh sách các tuần** (mỗi dòng một tuần, mới nhất trên cùng). Tab **Tất cả · Đang lập · Đang áp dụng · Đã qua** (kèm số tuần); ô **Tìm** theo tên / mã menu hoặc **tên món** (gõ không dấu được) – khi tìm có thêm cột **Khớp tìm** cho biết ô nào dùng (vd "T3 Trưa: Cá kho tộ"); lọc **Năm**, **Trạng thái**. Cột: Tuần · Trạng thái · Ô đã chọn (n/28) · FC TB · Menu thêm theo khách (số điểm giao) · Đổi món · Suất đã đặt · Duyệt (người · ngày). Dải chip đầu bảng nhắc tuần sau / tuần đang lập cần làm. Nút **+ Lập tuần dd/MM** (quyền Thêm) tạo tuần trống kế tiếp. Trên dòng: **Xem** · **Tải Excel** · **In cho khách** (tuần đã duyệt) · **Đối soát** (tuần đã qua / tuần này, mở Đối soát suất ăn đến Chủ nhật tuần đó).
+- Bấm dòng → **chi tiết tuần** (bên dưới) có **‹ Danh sách** (quay lại đúng tab / ô tìm / trang) và **‹ n/N ›** sang tuần kế trong danh sách. Link cũ `#/menu-menu?week=yyyy-mm-dd` vẫn mở thẳng chi tiết.
+- **Tuần đã qua – chỉ xem để tra soát:** mở được cả thực đơn đã **Hết hiệu lực** (đủ 28 ô như lúc áp dụng); không sửa ô, không đổi món, không gửi / duyệt. Ô có nhãn **đã đổi món** là món thực tế đã thay so với bản công bố. Gợi ý cả tuần của tuần mới vẫn **tránh menu tuần trước**.
+
 Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa Sáng / Trưa / Tối / Đêm × 7 ngày = **28 ô**) chọn **một menu** từ **Menu món ăn** (`menu-set`) – không chọn từng món. Menu đặt ở ô là **menu mặc định (LC1)**; menu thêm theo khách làm ở Đăng ký suất tuần (MENU-SET-3).
 
 **Vòng tuần:** Nháp → **Chờ COO duyệt** → **Đã công bố** (COO duyệt và công bố **một bước**); COO có thể **Trả lại** (bắt buộc lý do) → về Nháp có nhãn **Bị trả lại**. Hạn duyệt: thứ Năm tuần trước. Hết Chủ nhật thực đơn tự hết hiệu lực.
