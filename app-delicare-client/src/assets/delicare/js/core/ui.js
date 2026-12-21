@@ -15,7 +15,7 @@
   // hộp thoại / ngăn chi tiết tự cuộn ra giữa.
   if (window.visualViewport) {
     const vv = window.visualViewport;
-    const sync = () => { document.documentElement.style.setProperty('--dc-vvh', Math.round(vv.height) + 'px'); document.body && document.body.classList.toggle('dc-kb', innerHeight - vv.height > 120); };
+    const sync = () => { document.documentElement.style.setProperty('--dc-vvh', Math.round(vv.height) + 'px'); document.body && document.body.classList.toggle('dc-kb', innerHeight - vv.height * (vv.scale || 1) > 120); };
     vv.addEventListener('resize', sync); sync();
   }
   document.addEventListener('focusin', e => {
