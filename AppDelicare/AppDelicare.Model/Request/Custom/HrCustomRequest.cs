@@ -100,6 +100,8 @@ namespace AppDelicare.Model.Request.Custom
         public string? ExternalEventId { get; set; }
         [MaxLength(500)]
         public string? Note { get; set; }
+        /// <summary>ATT-PHOTO-1: ảnh chụp tại chỗ lúc chấm công (jpg / png / webp) – bắt buộc khi <c>Hr:RequireCheckPhoto</c> = true và tự chấm bằng vị trí.</summary>
+        public Microsoft.AspNetCore.Http.IFormFile? Photo { get; set; }
     }
 
     /// <summary>BE2.6 (spec 11.2 report, Catalog 206 – dạng danh sách): bảng công theo khoảng ngày.</summary>

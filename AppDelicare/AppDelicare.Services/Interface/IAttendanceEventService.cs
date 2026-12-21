@@ -45,5 +45,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AttendanceDayBoardModel>> GetDayBoard(DateTime? date, Guid? shiftId, Guid? organizationUnitId);
         public Task<IResult<AttendanceMonthGridModel>> GetMonthGrid(string? month, Guid? organizationUnitId);
         public Task<IResult<FileContentModel>> ExportTimesheet(string? month, Guid? organizationUnitId);
+        /// <summary>ATT-PHOTO-1: ảnh chụp lúc chấm công của một lần chấm (chính nhân viên hoặc người có quyền Xem màn Chấm công).</summary>
+        public Task<IResult<AppDelicare.Model.Model.FileContentModel>> GetPhoto(Guid? id, Guid? assignmentId = null, bool checkOut = false);
     }
 }

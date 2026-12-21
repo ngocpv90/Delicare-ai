@@ -15,6 +15,9 @@ namespace AppDelicare.Model.Option
         public int EarlyLeaveGraceMinutes { get; set; } = 5;
         /// <summary>true = chấm GPS ngoài bán kính bếp bị chặn (không ghi); false = vẫn ghi với IsValid = false + cảnh báo (HR xem lại trên bảng công).</summary>
         public bool RejectOutsideRadius { get; set; }
+        /// <summary>ATT-PHOTO-1 (anh chốt 21/12/2026): true = tự chấm công bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (chống giả vị trí, chấm hộ).
+        /// Không áp cho bot, máy chấm công, chấm hộ, QR.</summary>
+        public bool RequireCheckPhoto { get; set; }
         /// <summary>Bán kính mặc định (m) khi trạm bếp có tọa độ nhưng chưa nhập RadiusMeters.</summary>
         public decimal DefaultRadiusMeters { get; set; } = 150m;
         /// <summary>ATT-QR-1 (D-158 b): khóa ký mã QR chấm công (HMAC) – CHỈ đặt bằng biến môi trường <c>BusinessRules__Hr__AttendanceQrKey</c> / user-secrets, không ghi vào appsettings;

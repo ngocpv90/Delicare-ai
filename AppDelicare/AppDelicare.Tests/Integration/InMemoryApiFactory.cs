@@ -66,6 +66,9 @@ namespace AppDelicare.Tests.Integration
                     ["BusinessRules:Retail:Enabled"] = "true",
                     // ACC-UI-1 (D-204 f): test sửa dữ liệu thẳng DB rồi đọc lại ngay – tắt đệm chứng từ 60 s; test đệm bật qua Settings.
                     ["Integration:Misa:VoucherCacheSeconds"] = "0",
+                    // ATT-PHOTO-1: appsettings gốc BẬT ảnh chấm công + chặn ngoài bán kính – test chấm công cũ viết theo TẮT giữ TẮT; test bật đặt true qua Settings.
+                    ["BusinessRules:Hr:RequireCheckPhoto"] = "false",
+                    ["BusinessRules:Hr:RejectOutsideRadius"] = "false",
                 });
                 // BE2.3: cấu hình riêng của 1 test (vd. BusinessRules:ApprovalSteps:CONTRACT:0) – đặt trước lần gọi CreateClient đầu tiên.
                 if (Settings.Count > 0)

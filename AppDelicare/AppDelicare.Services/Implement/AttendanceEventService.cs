@@ -202,6 +202,7 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         private async Task<IResult<AttendanceResultModel>> CheckAsync(AttendanceCheckRequest request, bool checkIn, Guid? botEmployeeId = null)
         {
+            string? photoPath = null;
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -245,6 +246,12 @@ namespace AppDelicare.Services.Implement
                     return Fail(ConstantHelper.Message.HrSourceRequiredForOther);
                 }
                 channel ??= AttendanceSource.Gps;
+                // ATT-PHOTO-1: tự chấm bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (bot, QR, máy, chấm hộ không áp).
+                var (photo, photoError) = await ReadPhotoAsync(request.Photo, required: _hr.RequireCheckPhoto && !forOther && botEmployeeId == null && channel == AttendanceSource.Gps);
+                if (photoError != null)
+                {
+                    return Fail(photoError);
+                }
                 if (!forOther && channel is AttendanceSource.Machine or AttendanceSource.Proxy)
                 {
                     return Fail(ConstantHelper.Message.HrSourceSelfInvalid);
@@ -470,6 +477,7 @@ namespace AppDelicare.Services.Implement
                     Note = note.Length <= 1000 ? note : note[..1000],
                 };
                 _unitOfWork.AttendanceEventRepository.Add(ev);
+                photoPath = photo == null ? null : StorePhoto(ev.Id, photo.Value);
                 assignment.AssignmentStatus = checkIn ? ShiftAssignmentStatus.CheckedIn : ShiftAssignmentStatus.Completed;
                 _unitOfWork.ShiftAssignmentRepository.Update(assignment);
                 await _unitOfWork.AttendanceEventRepository.CommitAsync(ConstantHelper.TypeSave.Update);
@@ -485,6 +493,10 @@ namespace AppDelicare.Services.Implement
                 // Không ghi request (có tọa độ) vào log.
                 Log.Error(string.Concat("[", GetType().Name, "]", checkIn ? " CheckIn: " : " CheckOut: ", ex.ToString()));
                 _unitOfWork.RollbackTransaction();
+                if (photoPath != null && File.Exists(photoPath))
+                {
+                    File.Delete(photoPath); // ghi DB lỗi → không để tệp mồ côi
+                }
                 throw;
             }
 
