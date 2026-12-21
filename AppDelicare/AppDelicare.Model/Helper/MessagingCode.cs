@@ -45,6 +45,8 @@ namespace AppDelicare.Model.Helper
             public const string Blocked = "Blocked";
             /// <summary>Hoàn tác / hết hạn – không gửi.</summary>
             public const string Cancelled = "Cancelled";
+            /// <summary>NOTIFY-WEB-1 (D-208 f, PROPOSED – BA/PO CONFIRM): người nhận đã mở / đánh dấu đã đọc tin kênh WEB.</summary>
+            public const string Read = "Read";
         }
 
         public static class Identity

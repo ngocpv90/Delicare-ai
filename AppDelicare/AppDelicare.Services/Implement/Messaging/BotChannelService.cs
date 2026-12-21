@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement.Messaging
     /// </list>
     /// API nội bộ ghi dưới tài khoản <c>system</c>. DB InMemory (test) không chạy SQL thô → dùng truy vấn EF tương đương (không song song).
     /// </summary>
-    public class BotChannelService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IConfiguration configuration,
+    public partial class BotChannelService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IConfiguration configuration,
         IOptionsMonitor<MessagingOptions> options) : IBotChannelService
     {
         private static readonly HashSet<string> MarkStatuses = new(StringComparer.OrdinalIgnoreCase)

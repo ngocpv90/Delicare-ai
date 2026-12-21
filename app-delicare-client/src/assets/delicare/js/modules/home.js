@@ -96,7 +96,7 @@
           const form = { Title: title, Description: v('gvD').trim(), DueAt: v('gvH'), Severity: v('gvS') };
           if (pre.sourceKey) { form.SourceKey = pre.sourceKey; form.SourceRoute = pre.sourceRoute || ''; }
           form[to.startsWith('u:') ? 'AssigneeUserId' : 'AssigneeGroupId'] = to.slice(2);
-          act('WorkTask/Create', form, 'Đã giao – người nhận thấy ở Trang chủ + chuông + bot', () => { close(); after && after(); });
+          act('WorkTask/Create', form, 'Đã giao – người nhận thấy ở Trang chủ + chuông', () => { close(); after && after(); });
         }; } });
     });
   }

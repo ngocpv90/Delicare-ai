@@ -246,8 +246,8 @@ namespace AppDelicare.Services.Implement
                     return Fail(ConstantHelper.Message.HrSourceRequiredForOther);
                 }
                 channel ??= AttendanceSource.Gps;
-                // ATT-PHOTO-1: tự chấm bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (bot, QR, máy, chấm hộ không áp).
-                // ATT-PHOTO-2: đã bật ảnh bắt buộc thì kênh bot (không gửi được ảnh chụp tại chỗ) cũng không tự chấm được – chấm trên ứng dụng.
+                // ATT-PHOTO-1: tự chấm bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (QR, máy, chấm hộ không áp).
+                // ATT-PHOTO-2 + D-208 (bỏ bot Telegram): kênh tin nhắn không gửi được ảnh chụp tại chỗ nên không tự chấm được – chỉ chấm trên ứng dụng.
                 var (photo, photoError) = await ReadPhotoAsync(request.Photo, required: _hr.RequireCheckPhoto && !forOther && channel == AttendanceSource.Gps);
                 if (photoError != null)
                 {

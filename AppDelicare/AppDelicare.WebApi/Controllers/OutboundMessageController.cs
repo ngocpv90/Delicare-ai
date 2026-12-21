@@ -142,5 +142,37 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>NOTIFY-WEB-1 (D-208 f): hộp Thông báo của chính người đăng nhập – chỉ trả tin kênh WEB gửi cho mình.</summary>
+        [HttpGet("GetMine")]
+        [Security.SkipPermission] // tự phục vụ – service chỉ đọc dòng của chính người đăng nhập
+        public async Task<IActionResult> GetMine([FromQuery] int take = 50)
+        {
+            try
+            {
+                return Ok(await _botChannel.GetMyWebMessages(take));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetMine: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>NOTIFY-WEB-1: đánh dấu Đã đọc 1 tin của mình (id) hoặc tất cả (không gửi id).</summary>
+        [HttpPost("MarkRead")]
+        [Security.SkipPermission] // tự phục vụ – service chỉ đổi dòng của chính người đăng nhập
+        public async Task<IActionResult> MarkRead([FromForm] Guid? id)
+        {
+            try
+            {
+                return Ok(await _botChannel.MarkMyWebRead(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " MarkRead: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

@@ -107,6 +107,7 @@ const SCRIPTS = [
   'modules/kb-register.js', // AI-22.4 (D-141 i): sổ công văn, biên bản họp, việc tôi được giao – sau ai.js
   'modules/menu6.js', // MENU-6 (D-201): màn chủ có tab (Chốt sổ tháng · Nhật ký hệ thống · Kênh tin nhắn) – sau acc.js, ghep.js, integration.js, admin.js
   'modules/acc-ui.js', // ACC-UI-1 (D-204): Kế toán 3 màn một khuôn – Chứng từ kế toán · Bảng kê thanh toán · Chốt sổ tháng (4 tab) – sau acc.js, sales.js, menu6.js, catalog-home.js
+  'modules/notify-box.js', // NOTIFY-WEB-1 (D-208): hộp Thông báo của tôi (tin kênh WEB) trong chuông
   'modules/mobile-nav.js', // PWA-2: thanh điều hướng dưới kiểu ứng dụng (≤ 820 px) – sau hr.js (APP.selfCheck)
   'modules/help.js', // AI-22.3 (D-141 l): nút "?" mọi màn + thư viện Hướng dẫn sử dụng – CUỐI danh sách
 ];

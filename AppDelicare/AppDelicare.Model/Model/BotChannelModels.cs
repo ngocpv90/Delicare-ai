@@ -88,4 +88,29 @@ namespace AppDelicare.Model.Model
         /// <summary>BOT-OFF-2 (D-208 e, h): tin có mật khẩu – KHÔNG BAO GIỜ ghi kênh WEB (hộp Thông báo / FCM).</summary>
         public bool Secret { get; set; }
     }
+
+    /// <summary>NOTIFY-WEB-1 (D-208 f): một tin trong hộp Thông báo của người đăng nhập (kênh WEB).</summary>
+    public class WebInboxItemModel
+    {
+        public Guid Id { get; set; }
+        /// <summary>Mã mẫu tin (NOTIFY_WEB_CHANNEL §4) – giao diện dùng để chọn màn mở khi bấm.</summary>
+        public string? MessageType { get; set; }
+        public string? Title { get; set; }
+        public List<string> Lines { get; set; } = [];
+        /// <summary>URGENT / NORMAL / DIGEST.</summary>
+        public string? Level { get; set; }
+        public string? Scope { get; set; }
+        public string? CorrelationId { get; set; }
+        /// <summary>Khóa sự kiện (không kèm người nhận) – tiền tố cho biết loại việc của tin MANUAL_TEXT.</summary>
+        public string? EventKey { get; set; }
+        public DateTime QueuedAt { get; set; }
+        public bool IsRead { get; set; }
+        public string? Url { get; set; }
+    }
+
+    public class WebInboxModel
+    {
+        public int Unread { get; set; }
+        public List<WebInboxItemModel> ListItem { get; set; } = [];
+    }
 }
