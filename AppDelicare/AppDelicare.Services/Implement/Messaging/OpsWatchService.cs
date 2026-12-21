@@ -13,8 +13,8 @@ using Serilog;
 namespace AppDelicare.Services.Implement.Messaging
 {
     /// <summary>
-    /// BOT-2.3 (BOT_TELEGRAM §5.1 – tin theo lịch, ngưỡng <c>Messaging:Watch</c>): kiểm tra định kỳ, messaging gọi <c>BotChannel/RunWatch</c> mỗi
-    /// <c>Messaging:WatchIntervalSeconds</c> giây (job hằng ngày của AppDelicare.Job không chạy theo phút). Mỗi việc chống trùng bằng IdempotencyKey →
+    /// BOT-2.3 → BOT-OFF-1 (D-208 c; ngưỡng <c>Messaging:Watch</c>): kiểm tra định kỳ – job <c>OpsWatch</c> của AppDelicare.Job chạy theo chu kỳ
+    /// <c>Jobs:OpsWatch:EverySeconds</c> (mặc định 300 giây; trước BOT-OFF do vòng WatchPump của container messaging gọi <c>BotChannel/RunWatch</c>). Mỗi việc chống trùng bằng IdempotencyKey →
     /// gọi dày / chạy lại không gửi trùng. Chỉ ĐỌC dữ liệu nghiệp vụ + xếp tin (không đổi nghiệp vụ). Một việc lỗi không chặn việc khác.
     /// <list type="bullet">
     /// <item>BATCH_LATE: mẻ chưa bắt đầu / chưa xong quá N′ so với kế hoạch (StartDate / EndDate) → người có quyền Thêm trên mẻ nấu.</item>
@@ -28,10 +28,10 @@ namespace AppDelicare.Services.Implement.Messaging
     /// <item>CHECKLIST_DUE (UI-6.30): lượt kiểm tra ATTP theo ca quá hạn → 1 tin gộp / ca (trưởng ca + QA).</item>
     /// </list>
     /// </summary>
-    public class BotWatchService(IUnitOfWork unitOfWork, IClock clock, IConfiguration configuration, ICurrentActor currentActor,
-        IOptionsMonitor<MessagingOptions> options, INotificationService notifications, IApprovalRequestService approvals, IFoodSafetyChecklistResultService checklists, ITemperatureLogService temperatures, ISupplierIssueService supplierIssues, IDeliveryRouteService routes, IPackagingLedgerService packaging, IShiftAssignmentService shifts, IShiftSwapRequestService swaps, IQcReviewService qcReviews) : IBotWatchService
+    public class OpsWatchService(IUnitOfWork unitOfWork, IClock clock, IConfiguration configuration, ICurrentActor currentActor,
+        IOptionsMonitor<MessagingOptions> options, INotificationService notifications, IApprovalRequestService approvals, IFoodSafetyChecklistResultService checklists, ITemperatureLogService temperatures, ISupplierIssueService supplierIssues, IDeliveryRouteService routes, IPackagingLedgerService packaging, IShiftAssignmentService shifts, IShiftSwapRequestService swaps, IQcReviewService qcReviews) : IOpsWatchService
     {
-        /// <summary>UI-6.49 (5) (D-127 d): các việc trong vòng kiểm bot – tên tiếng Việt cho màn Job tự động (mã = tên dùng trong SafeAsync).</summary>
+        /// <summary>UI-6.49 (5) (D-127 d): 17 việc của Kiểm tra định kỳ – tên tiếng Việt cho màn Job tự động (mã = tên dùng trong SafeAsync).</summary>
         public static readonly (string Code, string Name, string Description)[] Checks =
         [
             ("BatchLate", "Mẻ nấu trễ giờ", "Mẻ chưa bắt đầu / chưa xong quá số phút so với kế hoạch → người phụ trách mẻ."),
@@ -53,22 +53,24 @@ namespace AppDelicare.Services.Implement.Messaging
             ("ApprovalDigest", "Tổng hợp duyệt cuối ngày", "Tin tổng hợp việc chờ duyệt (giờ cấu hình)."),
         ];
 
-        /// <summary>UI-6.49 (5): lần chạy gần nhất của từng việc (bộ nhớ tiến trình API – vòng kiểm bot gọi BotChannel/RunWatch vào API).</summary>
-        public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime At, int Sent, bool Error)> LastRuns = new();
-        private static DateTime _runAt;
+        /// <summary>Tên tiếng Việt của việc theo mã.</summary>
+        public static string NameOf(string code) => Checks.FirstOrDefault(c => c.Code == code).Name ?? code;
+
+        private readonly List<OpsWatchCheckResult> _results = [];
 
         private static readonly string[] PoOpen = [PurchaseOrderStatus.Approved, PurchaseOrderStatus.Sent, PurchaseOrderStatus.PartiallyReceived];
 
-        public async Task<IResult<int>> Run()
+        public async Task<IResult<OpsWatchResultModel>> Run()
         {
             if (!Guid.TryParse(configuration[$"{SystemUsersOptions.Section}:{nameof(SystemUsersOptions.JobUserId)}"], out Guid systemUser) || systemUser == Guid.Empty)
             {
-                return Result<int>.Success(0, ConstantHelper.Message.JobUserMissing);
+                return Result<OpsWatchResultModel>.Fail(ConstantHelper.Message.JobUserMissing);
             }
+            _results.Clear();
             var o = options.CurrentValue.Watch;
             DateTime now = clock.Now;
-            _runAt = now;
             int sent = 0;
+            // Job chạy dưới tài khoản hệ thống: JobRunService đã mở phạm vi người thao tác; gọi trực tiếp (test, bấm tay) → mở phạm vi hệ thống ở đây.
             using var scope = currentActor.BeginScope(ActorInfo.ForSystem(systemUser));
             sent += await SafeAsync("BatchLate", () => BatchLateAsync(now, o));
             sent += await SafeAsync("TripNotDeparted", () => TripNotDepartedAsync(now, o));
@@ -97,21 +99,25 @@ namespace AppDelicare.Services.Implement.Messaging
             {
                 sent += await SafeAsync("ApprovalDigest", approvals.SendDigestAsync);
             }
-            return Result<int>.Success(sent, ConstantHelper.Message.GetAllSuccessfully);
+            else
+            {
+                _results.Add(new OpsWatchCheckResult { Code = "ApprovalDigest", Name = NameOf("ApprovalDigest"), Ran = false });
+            }
+            return Result<OpsWatchResultModel>.Success(new OpsWatchResultModel { Sent = sent, ListCheck = [.. _results] }, ConstantHelper.Message.GetAllSuccessfully);
         }
 
-        private static async Task<int> SafeAsync(string name, Func<Task<int>> check)
+        private async Task<int> SafeAsync(string name, Func<Task<int>> check)
         {
             try
             {
                 int n = await check();
-                LastRuns.AddOrUpdate(name, (_runAt, n, false), (_, old) => (_runAt, old.At == _runAt ? old.Sent + n : n, false));
+                _results.Add(new OpsWatchCheckResult { Code = name, Name = NameOf(name), Sent = n });
                 return n;
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "[BotWatch] {Check}: lỗi – bỏ qua lần này", name);
-                LastRuns[name] = (_runAt, 0, true);
+                Log.Warning(ex, "[OpsWatch] {Check}: lỗi – bỏ qua lần này", name);
+                _results.Add(new OpsWatchCheckResult { Code = name, Name = NameOf(name), Error = true });
                 return 0;
             }
         }

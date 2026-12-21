@@ -100,7 +100,7 @@ namespace AppDelicare.Job
             try
             {
                 await using var scope = services.CreateAsyncScope();
-                foreach (var job in await scope.ServiceProvider.GetRequiredService<IJobRunService>().GetJobs())
+                foreach (var job in (await scope.ServiceProvider.GetRequiredService<IJobRunService>().GetJobs()).Where(j => j.ParentJobCode == null))
                 {
                     Log.Information("[Job] {JobCode} {State} {At} – kế tiếp {Next:dd/MM/yyyy HH:mm}", job.JobCode, job.Enabled ? "bật" : "TẮT", job.At, job.NextRunAt);
                 }

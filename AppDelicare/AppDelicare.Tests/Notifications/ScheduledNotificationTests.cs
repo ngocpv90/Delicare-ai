@@ -126,7 +126,7 @@ namespace AppDelicare.Tests.Notifications
         private static async Task<int> WatchAsync(InMemoryApiFactory f)
         {
             using var scope = f.Services.CreateScope();
-            return (await scope.ServiceProvider.GetRequiredService<IBotWatchService>().Run()).Data;
+            return (await scope.ServiceProvider.GetRequiredService<IOpsWatchService>().Run()).Data!.Sent;
         }
 
         private static Task<List<OutboundMessage>> OfAsync(InMemoryApiFactory f, string template)
