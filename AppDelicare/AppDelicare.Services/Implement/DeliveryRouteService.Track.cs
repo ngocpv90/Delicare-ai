@@ -75,6 +75,7 @@ namespace AppDelicare.Services.Implement
                 var stops = await db.DeliveryStop.AsNoTracking().Where(s => !s.IsDeleted && routeIds.Contains(s.DeliveryRouteId)).OrderBy(s => s.SequenceNo).ToListAsync();
                 var doIds = stops.Where(s => s.DeliveryOrderId != null).Select(s => s.DeliveryOrderId!.Value).Distinct().ToList();
                 var dos = await db.DeliveryOrder.AsNoTracking().Where(d => doIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id);
+                var changes = await DeliveryRules.OrderChangeLabelsAsync(db, [.. dos.Keys]); // GV-1.7
                 var pods = (await db.ProofOfDelivery.AsNoTracking().Where(p => !p.IsDeleted && doIds.Contains(p.DeliveryOrderId)).ToListAsync()).GroupBy(p => p.DeliveryOrderId).ToDictionary(g => g.Key, g => g.Last());
                 var custIds = stops.Where(s => s.CustomerId != null).Select(s => s.CustomerId!.Value).Distinct().ToList();
                 var custs = await db.Customer.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name);
@@ -168,8 +169,11 @@ namespace AppDelicare.Services.Implement
                         {
                             photos.Add(new TrackPhotoModel { Kind = "Giao suất", Url = pu, At = pod.ReceivedAt ?? s.ActualArrival ?? rDay });
                         }
+                        var recounts = sEvents.Where(e => e.EventType == DeliveryCode.EventRecount).ToList();
                         tr.ListStop.Add(new TrackStopModel
                         {
+                            OrderChange = s.DeliveryOrderId is { } oc ? changes.GetValueOrDefault(oc) : null,
+                            RecountDiff = recounts.Count == 0 ? null : recounts.Sum(e => e.Quantity ?? 0m), RecountReason = recounts.LastOrDefault()?.Description,
                             LocationId = locId, Latitude = loc?.Latitude, Longitude = loc?.Longitude,
                             LoadedMeals = s.DeliveryOrderId is { } lo && loadedQty.TryGetValue((r.Id, lo), out var lq) ? lq : null,
                             TraysAtPoint = atPoint,
@@ -279,6 +283,10 @@ namespace AppDelicare.Services.Implement
                 var photos = (await db.DeliveryEvent.AsNoTracking().Where(e => !e.IsDeleted && e.DeliveryOrderId != null && e.PhotoUrl != null && doIds.Contains(e.DeliveryOrderId!.Value))
                     .Select(e => new { e.DeliveryOrderId, e.EventType, e.PhotoUrl, e.EventAt }).ToListAsync()).GroupBy(e => e.DeliveryOrderId!.Value)
                     .ToDictionary(g => g.Key, g => g.Select(e => new TrackPhotoModel { Kind = DeliveryCode.EventLabel(e.EventType), Url = e.PhotoUrl, At = e.EventAt }).ToList());
+                // GV-1.6 (D-213 h): đếm lại trên xe – số chênh + lý do vào Sổ giao hàng.
+                var recounts = (await db.DeliveryEvent.AsNoTracking().Where(e => !e.IsDeleted && e.DeliveryOrderId != null && e.EventType == DeliveryCode.EventRecount && doIds.Contains(e.DeliveryOrderId!.Value))
+                    .Select(e => new { e.DeliveryOrderId, e.Quantity, e.Description, e.EventAt }).ToListAsync()).GroupBy(e => e.DeliveryOrderId!.Value)
+                    .ToDictionary(g => g.Key, g => (Diff: g.Sum(e => e.Quantity ?? 0m), Reason: g.OrderBy(e => e.EventAt).Last().Description));
                 List<TrackPhotoModel> PhotosOf(Guid doId, AppDelicare.Model.Entity.ProofOfDelivery p)
                 {
                     var list = photos.GetValueOrDefault(doId) ?? [];
@@ -293,6 +301,7 @@ namespace AppDelicare.Services.Implement
                     Planned = plannedQty.Where(s => s.DeliveryOrderId == x.d.Id && s.DeliveryRouteId == x.d.DeliveryRouteId).Select(s => s.PlannedMealQty).FirstOrDefault() ?? x.d.MealQuantity ?? 0m,
                     Loaded = x.d.DeliveryRouteId is { } lr && loadedQty.TryGetValue((x.d.Id, lr), out var lq) ? lq : null,
                     Remark = x.p.Remark, ListPhoto = PhotosOf(x.d.Id, x.p),
+                    RecountDiff = recounts.TryGetValue(x.d.Id, out var rc) ? rc.Diff : null, RecountReason = recounts.TryGetValue(x.d.Id, out var rc2) ? rc2.Reason : null,
                     Id = x.p.Id, ReceivedAt = x.p.ReceivedAt ?? x.p.ConfirmedAt, RouteNo = x.d.DeliveryRouteId is { } rid && routes.TryGetValue(rid, out var r) ? DeliveryRules.RouteNumber(r) : null,
                     DeliveryNumber = x.d.DeliveryNumber ?? x.d.DeliveryNo, CustomerName = custs.GetValueOrDefault(x.d.CustomerId),
                     LocationName = (x.d.CustomerDeliveryLocationId ?? x.d.DeliveryLocationId) is { } l ? locs.GetValueOrDefault(l) : null,

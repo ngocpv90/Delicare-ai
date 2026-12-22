@@ -45,6 +45,7 @@ namespace AppDelicare.Services.Implement
                 var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
                 string? ShiftName(Guid? id) => id is { } k && shifts.TryGetValue(k, out var s) ? s.Name ?? s.Code : null;
                 Guid? RouteShift(Guid routeId) { var ids = dos.Where(d => d.DeliveryRouteId == routeId && d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList(); return ids.Count == 1 ? ids[0] : null; }
+                var changes = await DeliveryRules.OrderChangeLabelsAsync(db, [.. dos.Select(d => d.Id)]); // GV-1.7
                 var loadedIds = (await db.DeliveryLoading.AsNoTracking().Where(l => !l.IsDeleted && l.Status == DeliveryLoadingStatus.Loaded).Select(l => l.DeliveryOrderId).ToListAsync()).ToHashSet();
                 DispatchPointModel Point(Model.Entity.DeliveryOrder d)
                 {
@@ -55,7 +56,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryOrderId = d.Id, OrderId = d.OrderId, DeliveryNumber = d.DeliveryNumber ?? d.DeliveryNo, CustomerName = custs.GetValueOrDefault(d.CustomerId),
                         LocationName = (d.CustomerDeliveryLocationId ?? d.DeliveryLocationId) is { } l ? locs.GetValueOrDefault(l) : null,
                         Meals = stop?.PlannedMealQty ?? d.MealQuantity ?? 0m, PlannedTime = d.PlannedDeliveryTime, Complete = miss.Count == 0, ListMissing = miss,
-                        ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId),
+                        ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId), OrderChange = changes.GetValueOrDefault(d.Id),
                     };
                 }
                 // GH-2.1 ⑥: trạng thái yêu cầu duyệt xếp thiếu hàng mới nhất của từng chuyến (Từ chối / Hủy cũ hơn yêu cầu đang chờ không hiện).
@@ -127,6 +128,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<string?> AutoPlanAfterLockAsync(DateTime date)
         {
+            // GV-2.4 (D-213 d, p3): ngày có kế hoạch giao vận đã công bố → sinh chuyến theo kế hoạch; không có → tự lập theo khu vực như cũ (không chặn luồng).
+            if (await GenerateFromPlanAsync(date) is { } fromPlan)
+            {
+                return fromPlan;
+            }
             if (!_rules.DeliveryAutoPlanAfterLock)
             {
                 return null;
@@ -134,7 +140,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var db = _unitOfWork.DbContext;
-                var vehicles = (await db.Vehicle.AsNoTracking().Where(v => !v.IsDeleted).ToListAsync())
+                var vehicles = (await db.Vehicle.AsNoTracking().Where(v => !v.IsDeleted && v.VehicleType != DeliveryPlanStatus.ExternalVehicleType).ToListAsync()) // GV-2: xe ngoài chỉ chạy theo kế hoạch
                     .Where(v => !VehicleBlockedStatus.Contains((v.Status ?? string.Empty).ToUpperInvariant())).ToList();
                 if (vehicles.Count == 0)
                 {

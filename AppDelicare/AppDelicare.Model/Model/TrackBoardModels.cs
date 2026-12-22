@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Model
     public class StopHandoverModel
     {
         public Guid StopId { get; set; }
+        /// <summary>GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở của điểm – tài xế thấy ngay lúc giao.</summary>
+        public string? OrderChange { get; set; }
         /// <summary>GH-2.2 (D-198 f): đơn giao của điểm – tải ảnh bàn giao (DocumentFile Resource = DeliveryOrder).</summary>
         public Guid DeliveryOrderId { get; set; }
         public string? CustomerName { get; set; }
@@ -84,6 +86,11 @@ namespace AppDelicare.Model.Model
 
     public class TrackStopModel
     {
+        /// <summary>GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở.</summary>
+        public string? OrderChange { get; set; }
+        /// <summary>GV-1.6 (D-213 h): số chênh khi tài xế đếm lại trên xe (đếm thật − đã nhận) + lý do.</summary>
+        public decimal? RecountDiff { get; set; }
+        public string? RecountReason { get; set; }
         public Guid StopId { get; set; }
         public Guid? DeliveryOrderId { get; set; }
         public int SequenceNo { get; set; }
@@ -192,6 +199,9 @@ namespace AppDelicare.Model.Model
         public string? Remark { get; set; }
         public int PhotoCount { get; set; }
         public List<TrackPhotoModel> ListPhoto { get; set; } = [];
+        /// <summary>GV-1.6 (D-213 h): đếm lại trên xe – số chênh (đếm thật − đã nhận) + lý do.</summary>
+        public decimal? RecountDiff { get; set; }
+        public string? RecountReason { get; set; }
     }
 
     /// <summary>GV-1.8 (D-213 k): khay theo ĐIỂM GIAO × loại – kỳ trước để lại, giao trong ngày, thu trong ngày, còn ở điểm.</summary>

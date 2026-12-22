@@ -59,6 +59,11 @@ public static partial class Seeds
         ["StockTransferLine"] = "scm-transfer",
         ["WorkTask"] = "wf-task", // HOME-1.1 (D-200 e, g): bảng việc chung – màn Giao việc
         ["WasteStandard"] = "dash-waste", // SCB-4.1 (D-161 j – GAP-SCB-05): chuẩn hao hụt đã duyệt – tab Chuẩn hao hụt của màn Hao hụt & nhà cung cấp
+        ["DeliveryPlan"] = "log-plan", // GV-2 (D-213 b – GAP-GV-01): kế hoạch giao vận tuần
+        ["DeliveryPlanTrip"] = "log-plan",
+        ["DeliveryPlanStop"] = "log-plan",
+        ["DeliveryTemplate"] = "log-plan", // GV-2.1: tuyến cố định – tab của màn Kế hoạch giao vận
+        ["DeliveryTemplateStop"] = "log-plan",
     };
 
     /// <summary>D-31: nhóm menu "Phê duyệt" và mục "Duyệt …" của từng màn hình có loại AP. Quyền duyệt = UserRole.AllowEdit trên mục đó.</summary>

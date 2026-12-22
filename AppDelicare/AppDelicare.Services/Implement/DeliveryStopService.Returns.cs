@@ -148,6 +148,7 @@ namespace AppDelicare.Services.Implement
                     TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? PackagingRules.UnitsPerMeal(_rules, defaultType) : 0m,
                     ListReceiver = [.. new[] { loc?.ContactName }.Concat(receivers).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()).Distinct(StringComparer.CurrentCultureIgnoreCase).Take(10)],
                     ListTray = [.. atLocation.Where(t => t.Value > 0).Select(t => new StopTrayModel { PackagingType = t.Key, Label = TypeLabel(t.Key), AtCustomer = t.Value })],
+                    OrderChange = (await DeliveryRules.OrderChangeLabelsAsync(db, [d.Id])).GetValueOrDefault(d.Id),
                 };
                 return Result<StopHandoverModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }

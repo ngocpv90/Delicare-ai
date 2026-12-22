@@ -32,5 +32,7 @@ namespace AppDelicare.Model.Entity
         public string? SourceChannel { get; set; }
         [MaxLength(200)]
         public string? ExternalEventId { get; set; }
+        [Column(TypeName = "decimal(18,3)")]
+        public decimal? Quantity { get; set; }
     }
 }

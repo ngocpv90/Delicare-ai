@@ -85,7 +85,7 @@ namespace AppDelicare.Services.Implement
             (typeof(DeliveryRoute), "Code"),
             // Số thứ tự / phiên bản.
             (typeof(ApprovalStep), "StepNo"), (typeof(ApprovalRequest), "CurrentStepNo"),
-            (typeof(DeliveryStop), "SequenceNo"), (typeof(MenuLine), "SequenceNo"), (typeof(RecipeLine), "SequenceNo"),
+            (typeof(DeliveryStop), "SequenceNo"), (typeof(DeliveryPlanStop), "SequenceNo"), (typeof(DeliveryPlanTrip), "LoopNo"), (typeof(DeliveryTemplateStop), "SequenceNo"), (typeof(MenuLine), "SequenceNo"), (typeof(RecipeLine), "SequenceNo"),
             (typeof(Menu), "VersionCode"), (typeof(Recipe), "VersionCode"),
             (typeof(Menu), "VersionNo"), (typeof(Recipe), "VersionNo"), (typeof(FoodSafetyChecklist), "VersionNo"), (typeof(Forecast), "VersionNo"),
             (typeof(KpiMetricDefinition), "VersionNo"),

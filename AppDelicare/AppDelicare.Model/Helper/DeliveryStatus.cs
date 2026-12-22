@@ -235,6 +235,23 @@ namespace AppDelicare.Model.Helper
         public const string EventFinished = "FINISHED";
         /// <summary>GV-1.4 (D-213 j): cập nhật lại số suất / khay đã xác nhận (lý do + ảnh mới).</summary>
         public const string EventCorrected = "CORRECTED";
+        /// <summary>GV-1.6 (D-213 h): tài xế đếm lại suất trên xe khác số máy – Quantity = số chênh (đếm thật − số đã nhận), lý do ở Description.</summary>
+        public const string EventRecount = "RECOUNT";
+        /// <summary>GV-1.7 (D-213 e): đơn đổi số sau khi đã có chuyến – Quantity = số suất của điểm TRƯỚC khi đổi (nhãn "Đơn đổi a → b").</summary>
+        public const string EventOrderChanged = "ORDER_CHANGED";
+        /// <summary>GV-1.7 (D-213 e): Quản lý giao vận chọn "Giữ số kế hoạch" – Quantity = số suất giữ lại trên chuyến.</summary>
+        public const string EventOrderKeep = "ORDER_KEEP";
+        /// <summary>GV-1.10 (GAP-GV-04): đã xem / xử lý nhãn đơn đổi ("Cập nhật theo đơn") – nhãn tắt.</summary>
+        public const string EventOrderAck = "ORDER_ACK";
+        /// <summary>GAP-GV-04 (D-213 p2): mã lần thao tác do máy tài xế sinh khi lưu tạm lúc mất sóng – ExternalEventId = CLIENT:&lt;mã&gt;, gửi lại không ghi trùng.</summary>
+        public const string ClientRefPrefix = "CLIENT:";
+
+        /// <summary>GAP-GV-04: ExternalEventId cho mã thao tác của máy tài xế (chỉ chữ / số / gạch, ≤ 64 ký tự); không hợp lệ → null (bỏ qua chống trùng).</summary>
+        public static string? ClientRef(string? clientEventId)
+        {
+            string? id = clientEventId?.Trim();
+            return string.IsNullOrEmpty(id) || id.Length > 64 || !id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ? null : ClientRefPrefix + id;
+        }
 
         /// <summary>BE3.1: nhãn DeliveryEvent.EventType cho timeline / bản đồ.</summary>
         public static string EventLabel(string? type) => type switch
@@ -252,6 +269,10 @@ namespace AppDelicare.Model.Helper
             EventTrayLeft => "Khay để lượt sau",
             EventFinished => "Kết thúc chuyến",
             EventCorrected => "Cập nhật lại số",
+            EventRecount => "Đếm lại trên xe",
+            EventOrderChanged => "Đơn đổi số",
+            EventOrderKeep => "Giữ số kế hoạch",
+            EventOrderAck => "Cập nhật theo đơn",
             _ => type ?? string.Empty,
         };
         /// <summary>Tiền tố DeliveryEvent.ExternalEventId trỏ tới dòng TemperatureLog cùng lần đo (TemperatureLog không có cột chuyến / điểm – GAP-DLV-01).</summary>

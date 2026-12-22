@@ -131,6 +131,26 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>GV-1.7 (D-213 e): Giữ số kế hoạch / Cập nhật theo đơn cho nhiều điểm – JSON vì có danh sách đơn giao. Quyền Sửa Giao hàng hôm nay.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit)]
+        [HttpPost("ResolveOrderChange")]
+        public async Task<IActionResult> ResolveOrderChange([FromBody] DeliveryOrderChangeRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ResolveOrderChange(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ResolveOrderChange: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>GV-1.2: cập nhật lại số suất / khay – JSON vì có danh sách loại khay.</summary>
         [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GV-1: tài xế – service chặn chuyến không phải của mình
         [HttpPost("Correct")]

@@ -26,5 +26,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<DeliveryRouteDetailModel>> CollectTrays(DeliveryStopTrayRequest request);
         /// <summary>GV-1.2 (D-213 i): cập nhật lại số suất / khay sau khi đã ghi – lý do + ảnh, khóa khi đã đối soát / đã kiểm khay.</summary>
         public Task<IResult<DeliveryRouteDetailModel>> Correct(DeliveryStopCorrectRequest request);
+        /// <summary>GV-1.7 (D-213 e): Giữ số kế hoạch / Cập nhật theo đơn cho nhiều điểm có nhãn "Đơn đổi".</summary>
+        public Task<IResult<int>> ResolveOrderChange(DeliveryOrderChangeRequest request);
     }
 }

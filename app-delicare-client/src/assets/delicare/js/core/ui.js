@@ -25,7 +25,7 @@
   });
   // D-88 (FIX-1.5 – bản đầu, UI-6.10 rà đủ): từ điển trạng thái dùng chung khi bảng / cột chưa có định nghĩa riêng – không in mã tiếng Anh.
   UI.STATUS_VI = {
-    PICKED: 'Nhận suất lên xe', TRAY_RETURN: 'Thu khay', TRAY_LEFT: 'Khay để lượt sau', FINISHED: 'Kết thúc chuyến', CORRECTED: 'Cập nhật lại số', // GV-1 (D-213): sự kiện chuyến mới
+    PICKED: 'Nhận suất lên xe', TRAY_RETURN: 'Thu khay', TRAY_LEFT: 'Khay để lượt sau', FINISHED: 'Kết thúc chuyến', CORRECTED: 'Cập nhật lại số', RECOUNT: 'Đếm lại trên xe', ORDER_CHANGED: 'Đơn đổi số', ORDER_KEEP: 'Giữ số kế hoạch', ORDER_ACK: 'Cập nhật theo đơn', // GV-1 (D-213): sự kiện chuyến mới
     Active: 'Đang hoạt động', Inactive: 'Ngừng hoạt động', Draft: 'Nháp', Submitted: 'Đã gửi', Pending: 'Chờ xử lý', Approved: 'Đã duyệt', Rejected: 'Từ chối',
     Cancelled: 'Đã hủy', Canceled: 'Đã hủy', Confirmed: 'Đã xác nhận', Locked: 'Đã chốt', Published: 'Đã công bố', Superseded: 'Bị thay thế', Expired: 'Hết hiệu lực',
     Open: 'Đang mở', Closed: 'Đã đóng', InProgress: 'Đang thực hiện', Completed: 'Hoàn thành', Delivered: 'Đã giao', Failed: 'Thất bại', OnHold: 'Tạm giữ', Hold: 'Tạm giữ',
@@ -464,7 +464,7 @@
     function valueOfRec(name) { const el = document.querySelector('.modal #f_' + name); return el && el.value ? el.value : rec[name]; }
     // KH-TEST-1.3 (D-199 h – T9): vị trí điểm giao = hộp "Đặt vị trí" (vị trí máy / dán tọa độ / link Google Maps – modules/geo-pick.js) thay 2 ô số Vĩ độ / Kinh độ.
     const geoTxt = (la, lo) => (la !== null && la !== undefined && la !== '' && lo !== null && lo !== undefined && lo !== '' ? `${Math.round(la * 1e5) / 1e5}, ${Math.round(lo * 1e5) / 1e5}` : 'chưa đặt');
-    const geoWidget = () => `<div class="geo-loc"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
+    const geoWidget = () => `<div class="geo-loc" data-geo-id="${esc(rec.Id || '')}"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
       <button type="button" class="btn sm" data-geo-loc>📍 Đặt vị trí…</button><span class="small muted" data-geo-v>${esc(geoTxt(rec.Latitude, rec.Longitude))}</span><button type="button" class="lk small ${rec.Latitude != null && rec.Latitude !== '' ? '' : 'hide'}" data-geo-clr>Bỏ vị trí</button></div>`;
     const inputOf = m => {
       const r = ruleOf(m), v = rec[m.name];
