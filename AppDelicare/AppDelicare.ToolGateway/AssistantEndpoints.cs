@@ -9,7 +9,7 @@ namespace AppDelicare.ToolGateway
 {
     /// <summary>
     /// AI-28.2 (D-214 b): lõi trợ lý – CÙNG hợp đồng <c>AgentChat</c> đang gửi Hermes (kiểu OpenAI), để api chỉ đổi địa chỉ:
-    ///   POST /v1/chat/completions  body {model, messages[{role, content}], user, stream:false}; header X-On-Behalf-Of (vé web: / job:), X-Agent-Code (mảng việc),
+    ///   POST /v1/chat/completions  body {model, messages[{role, content}], user, stream:false}; header X-On-Behalf-Of (vé web: / job:), X-Agent-Code (mảng việc), X-Delicare-Screen (màn đang mở),
     ///                              X-Correlation-Id, Authorization: Bearer &lt;khóa nội bộ&gt; (bắt buộc khi biến Agent:Assistant:ChatKeyEnv có giá trị).
     ///   GET  /v1/models            trạng thái: 200 khi có khóa Claude, 503 khi chưa cấu hình (màn "trợ lý chưa sẵn sàng").
     /// Lỗi trả {error:{message, code}} với mã HTTP tương ứng (403 quyền / vé, 429 bận / hết ngân sách, 503 chưa có model, 504 quá giờ).
@@ -61,6 +61,7 @@ namespace AppDelicare.ToolGateway
                 var result = await chat.ChatAsync(new AssistantChatRequest
                 {
                     AgentCode = agent, OnBehalfOf = H("X-On-Behalf-Of"), Messages = turns, CorrelationId = http.Items[GatewayHttp.CorrelationHeader] as string,
+                    Screen = H("X-Delicare-Screen") is { Length: <= 60 } scr ? scr : null, // AI-28.4: màn đang mở → nạp sẵn chỉ dẫn mảng việc
                 }, http.RequestAborted);
                 if (result.Status != 200)
                 {

@@ -295,7 +295,7 @@
   // "Mở màn" chỉ hiện khi có quyền màn; "Phân tích thêm" gửi kết quả (đã lọc theo quyền) + câu phan_tich sang Chat AI.
   const qNum = v => { const t = String(v == null ? '' : v).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''); return t === '' || isNaN(+t) ? null : +t; };
   const qScreen = h => (h || '').replace(/^#\//, '').split('?')[0];
-  function quickCard(q, i) {
+  function quickCard(q, i, aiOff) {
     const d = q.data || {}, cot = d.cot || [], dong = d.dong || [];
     let body = '';
     if (!dong.length) body = `<div class="small muted">${esc(d.rong || 'Không có dữ liệu.')}</div>`;
@@ -308,9 +308,11 @@
     else body = `<div class="table-wrap"><table class="table dc-table"><thead><tr>${cot.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${dong.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     const more = d.tongDong > dong.length ? `<div class="small muted">Hiện ${U.num(dong.length)} / ${U.num(d.tongDong)} dòng</div>` : '';
     const scr = qScreen(d.moMan), open = d.moMan && Store.perm(scr).access !== false ? `<a class="btn sm" href="${esc(d.moMan)}">Mở màn</a>` : '';
-    const ai = d.phanTich && q.ai !== false ? `<button type="button" class="btn sm" data-more="${i}">Phân tích thêm</button>` : '';
+    const ai = (d.phanTich && q.ai !== false ? `<button type="button" class="btn sm" data-more="${i}">Phân tích thêm</button>` : '')
+      + (q.askAi ? `<button type="button" class="btn sm" data-askai="${i}" ${aiOff ? 'disabled title="Trợ lý AI chưa sẵn sàng"' : 'title="Bỏ qua câu nhanh – hỏi trợ lý AI"'}>Hỏi AI</button>` : ''); // AI-28.4
     return `<div class="ac-msg ac-quick"><div class="spread"><b>${esc(d.tieuDe || q.hoi || '')}</b><span class="ac-chip ok">Hỏi nhanh · không dùng AI</span></div>${d.tomTat ? `<div class="mt-s">${esc(d.tomTat)}</div>` : ''}${body ? `<div class="mt-s">${body}</div>` : ''}${more}${open || ai ? `<div class="row-flex mt-s" style="gap:8px">${open}${ai}</div>` : ''}</div>`;
   }
+  APP.agentQuickCard = quickCard; // AI-28.4: khung nổi dùng chung thẻ Hỏi nhanh (câu gõ trùng câu nhanh)
   const quickText = d => [`Số liệu Hỏi nhanh "${d.tieuDe}"${d.tomTat ? ' – ' + d.tomTat : ''} (${d.tongDong} dòng):`, (d.cot || []).join(' | '), ...(d.dong || []).slice(0, 30).map(r => r.join(' | '))].join('\n');
   function chat(el, f, p) {
     const b = frame(el, f, 'chat');
@@ -334,11 +336,11 @@
           waiting = false; if (b.isConnected && convId === id) draw();
         });
       };
-      const sendAi = (text, shown, mode) => {
+      const sendAi = (text, shown, mode, forceAi) => {
         if (!text || waiting || APP.aiOff(hs, cur)) return;
         if (APP.voiceStop) APP.voiceStop();
         const id = convId; waiting = true;
-        const pr = APP.agentSend(id, text, { channel: 'WEB', shown, inputMode: mode }); draw();
+        const pr = APP.agentSend(id, text, { channel: 'WEB', shown, inputMode: mode, forceAi }); draw();
         pr.then(() => { waiting = false; if (b.isConnected && convId === id) draw(); });
       };
       const isToday = at => String(at || '').slice(0, 10) === U.iso(new Date());
@@ -350,7 +352,7 @@
         const convs = C.all().filter(z => (z.msgs || []).length), today = convs.filter(z => isToday(z.at)), older = convs.filter(z => !isToday(z.at));
         const ag = code => list.find(z => z.code === code) || { color: '#4F6B1F', short: code, name: code };
         const convRow = z => `<button type="button" class="ac-ag ${z.id === convId ? 'on' : ''}" data-cv="${esc(z.id)}">${robot(ag(z.agent).color, true, 30, true)}<span class="ac-row-t"><b class="ell">${esc(ag(z.agent).short)}</b><span class="small muted ell">${esc(z.title || 'Cuộc trò chuyện mới')}</span></span></button>`;
-        const msgHtml = (m, i) => m.role === 'quick' ? quickCard(m, i) : m.role === 'user' ? (APP.agentMe ? APP.agentMe(m, 'ac-msg me') : `<div class="ac-msg me">${esc(m.content)}</div>`) : APP.agentAnswer(m, { name: a.short || a.name, color: a.color });
+        const msgHtml = (m, i) => m.role === 'quick' ? quickCard(m, i, !!off) : m.role === 'user' ? (APP.agentMe ? APP.agentMe(m, 'ac-msg me') : `<div class="ac-msg me">${esc(m.content)}</div>`) : APP.agentAnswer(m, { name: a.short || a.name, color: a.color });
         b.innerHTML = `<div class="ac-chat"><aside class="card ac-chat-list"><div class="ac-chat-lh"><button type="button" class="btn primary sm" id="acNew" style="width:100%;justify-content:center">+ Cuộc trò chuyện mới</button></div>
           ${today.length ? `<div class="ac-chat-sec">HÔM NAY</div>${today.map(convRow).join('')}` : ''}${older.length ? `<div class="ac-chat-sec">TRƯỚC ĐÓ</div>${older.map(convRow).join('')}` : ''}
           <div class="ac-chat-sec">AGENT</div><div class="ac-chat-ag">${list.map(z => `<button type="button" class="ac-ag ${z.code === cur && !convs.some(v => v.id === convId) ? 'on' : ''} ${z.state === 'off' ? 'off' : ''}" data-ag="${esc(z.code)}" ${z.state === 'off' ? 'disabled title="Agent chưa bật"' : ''}>${robot(z.color, z.state !== 'off', 30, true)}<span class="ac-row-t"><b class="ell">${esc(z.short)}</b><span class="small muted ell">${esc(z.state === 'off' ? `Đợt ${z.wave} – chưa bật` : z.serves)}</span></span><i class="ac-dot ${esc(z.state)}"></i></button>`).join('')}</div></aside>
@@ -374,6 +376,7 @@
         const qin = b.querySelector('#acQin');
         if (qin) { qin.onsubmit = e => { e.preventDefault(); runQuick(ask, Object.fromEntries([...qin.querySelectorAll('input')].map(i => [i.name, i.value.trim()]))); }; b.querySelector('#acQx').onclick = () => { ask = null; draw(); }; }
         if (off) b.querySelectorAll('[data-more]').forEach(x => { x.disabled = true; x.title = 'Cần Trợ lý AI – chưa sẵn sàng'; });
+        b.querySelectorAll('[data-askai]').forEach(x => x.onclick = () => { const m = h[+x.dataset.askai]; if (m && m.askAi && !off) sendAi(m.askAi, 'Hỏi AI: ' + m.askAi, null, true); });
         b.querySelectorAll('[data-more]').forEach(x => x.onclick = () => {
           const m = h[+x.dataset.more]; if (!m || !m.data) return;
           sendAi(`${m.data.phanTich}\n\n${quickText(m.data)}`, 'Phân tích thêm: ' + (m.data.tieuDe || m.hoi));

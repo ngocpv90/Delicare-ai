@@ -39,6 +39,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string? Channel { get; set; }
         /// <summary>AI-27 (D-160 c): VOICE = câu hỏi nhập bằng giọng nói (trình duyệt chuyển thành chữ) – chỉ ghi nhật ký thống kê, không lưu âm thanh. Trống / khác = gõ chữ.</summary>
         public string? InputMode { get; set; }
+        /// <summary>AI-28.4: true = người dùng bấm "Hỏi AI" sau khi câu được trả bằng câu nhanh – bỏ qua bước khớp câu nhanh.</summary>
+        public bool? ForceAi { get; set; }
     }
 
     public sealed class AgentChatReplyModel
@@ -50,6 +52,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string Result { get; set; } = "ok";
         public string? Conv { get; set; }
         public long Ms { get; set; }
+        /// <summary>AI-28.4: câu gõ trùng câu nhanh → kết quả câu nhanh (không dùng AI, 0 token); Result = "quick", Reply trống.</summary>
+        public QuickResultModel? Quick { get; set; }
     }
 
     /// <summary>
@@ -105,7 +109,8 @@ namespace AppDelicare.Services.Implement.Agent
         }
     }
 
-    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration, IAgentCostService cost) : IAgentChatService
+    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration, IAgentCostService cost,
+        IAgentQuickService quick) : IAgentChatService
     {
         private static readonly HttpClient Http = new();
 
@@ -164,6 +169,19 @@ namespace AppDelicare.Services.Implement.Agent
             }
             string question = message;
             string channel = request.Channel is "PANEL" ? "PANEL" : "WEB";
+            if (request.ForceAi != true && await quick.MatchAsync(question, "web") is { } q)
+            {
+                // AI-28.4 (D-214): câu gõ trùng câu nhanh → chạy câu nhanh (công cụ dưới quyền người hỏi, 0 token) – chạy cả khi AI tắt / hết ngân sách.
+                var qr = await quick.RunQuick(new QuickRunRequest { Id = q.Id }, "web");
+                if (qr.ResponseCode == 200 && qr.Data != null)
+                {
+                    return Result<AgentChatReplyModel>.Success(new AgentChatReplyModel
+                    {
+                        Agent = q.Agent, Reply = string.Empty, Result = "quick", Quick = qr.Data, Ms = qr.Data.Ms,
+                        Conv = request.Conv is { Length: > 0 and <= 40 } c0 && c0.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_') ? c0 : null,
+                    }, "OK");
+                }
+            }
             string? inputMode = string.Equals(request.InputMode?.Trim(), AgentQa.VoiceInput, StringComparison.OrdinalIgnoreCase) ? AgentQa.VoiceInput : null;
             string? conv = request.Conv is { Length: > 0 and <= 40 } cv && cv.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_') ? cv : null;
             string? route = request.Route is { Length: > 0 and <= 60 } rt ? rt.Trim() : null;
@@ -221,6 +239,10 @@ namespace AppDelicare.Services.Implement.Agent
                 };
                 msg.Headers.Add("X-On-Behalf-Of", ticket);
                 msg.Headers.Add("X-Agent-Code", agent);
+                if (route != null && route.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '/' or '#' or '?' or '=' or '&'))
+                {
+                    msg.Headers.Add("X-Delicare-Screen", route); // AI-28.4: lõi trợ lý nạp chỉ dẫn mảng việc của màn đang mở (Hermes bỏ qua header lạ)
+                }
                 if (!string.IsNullOrWhiteSpace(o.ChatModel))
                 {
                     msg.Headers.Add("X-Delicare-Model", o.ChatModel.Trim()); // AI-25.7 (D-151 d): mô hình chat – Hermes đặt model.default cùng giá trị (HERMES_MODEL_DEFAULT)

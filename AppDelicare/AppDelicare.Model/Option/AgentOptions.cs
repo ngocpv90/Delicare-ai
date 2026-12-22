@@ -156,6 +156,12 @@ namespace AppDelicare.Model.Option
 
         /// <summary>TÊN biến môi trường giữ Bearer nội bộ api → toolgateway; trống / không đặt = không đòi Bearer (vé người hỏi vẫn bắt buộc).</summary>
         public string ChatKeyEnv { get; set; } = "HERMES_API_KEY";
+
+        /// <summary>AI-28.4: chỉ dẫn mảng việc nạp giữa cuộc bằng tin hệ thống (Haiku 5.5 / Sonnet 5.5 hỗ trợ). false = gắn chữ sau kết quả công cụ (model cũ không nhận tin hệ thống giữa cuộc).</summary>
+        public bool MidSystemMessages { get; set; } = true;
+
+        /// <summary>AI-28.4: số mảng việc tối đa nạp sẵn theo màn đang mở.</summary>
+        public int MaxScreenAreas { get; set; } = 2;
     }
 
     /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>

@@ -114,8 +114,10 @@
     const hist = c.msgs.filter(m => (m.role === 'user' || m.role === 'assistant') && !m.err).slice(-20).map(m => ({ role: m.role, content: m.content }));
     const voice = ctx.inputMode === 'VOICE';
     APP.agentConv.push(convId, Object.assign({ role: 'user', content: ctx.shown || text, at: nowIso() }, voice ? { voice: true } : {}));
-    return Store.act('Agent/Chat', { json: { agent: c.agent, message: text, history: hist, conv: convId, channel: ctx.channel || 'WEB', route: ctx.route || null, recordId: ctx.recordId || null, screenName: ctx.screenName || null, inputMode: voice ? 'VOICE' : null }, quiet: true }).then(r => {
+    return Store.act('Agent/Chat', { json: { agent: c.agent, message: text, history: hist, conv: convId, channel: ctx.channel || 'WEB', route: ctx.route || null, recordId: ctx.recordId || null, screenName: ctx.screenName || null, inputMode: voice ? 'VOICE' : null, forceAi: ctx.forceAi ? true : null }, quiet: true }).then(r => {
       const d = r.data || {};
+      // AI-28.4: câu gõ trùng câu nhanh → máy chủ trả kết quả câu nhanh (không dùng AI, 0 token) + nút "Hỏi AI" (gửi lại, bỏ qua câu nhanh).
+      if (r.ok && d.result === 'quick' && d.quick) { APP.agentConv.push(convId, { role: 'quick', hoi: text, data: d.quick, askAi: text, ai: false, at: nowIso() }); return; }
       APP.agentConv.push(convId, r.ok ? { role: 'assistant', content: d.reply || '', corr: d.correlationId, res: d.result, ms: d.ms, at: nowIso() } : { role: 'assistant', err: true, content: '⚠ ' + (r.message || 'Trợ lý không phản hồi'), at: nowIso() });
       if (r.ok && APP.voiceSpeakAnswer) APP.voiceSpeakAnswer(d.correlationId, d.reply || '');
     });
@@ -183,7 +185,7 @@
     if (!S.open) { root.innerHTML = fabHtml(); root.querySelector('#asFab').onclick = () => { S.open = true; S.hermes = undefined; if (!S.picked) S.agent = APP.agentForRoute(APP.current); draw(); }; return; }
     const a = agentOf(S.agent), c = ensureConv(), w = clampW(lsGet(W_KEY)), off = APP.aiOff(S.hermes, a.code);
     if (S.hermes === undefined) { S.hermes = null; APP.hermesStatus().then(st => { S.hermes = st; if (S.open) draw(); }); }
-    const msgs = c.msgs.map(m => m.role === 'user' ? APP.agentMe(m, 'as-me') : m.role === 'assistant' ? APP.agentAnswer(m, { name: a.short || a.name, color: a.color }) : '').join('');
+    const msgs = c.msgs.map((m, i) => m.role === 'user' ? APP.agentMe(m, 'as-me') : m.role === 'assistant' ? APP.agentAnswer(m, { name: a.short || a.name, color: a.color }) : m.role === 'quick' && APP.agentQuickCard ? APP.agentQuickCard(m, i, !!off) : '').join('');
     root.innerHTML = `${fabHtml()}<section class="as-panel" role="dialog" aria-label="Trợ lý – ${esc(a.name)}" style="width:${w}px"><div class="as-grip" id="asGrip" title="Kéo để đổi độ rộng (420 px – 50 % màn hình)"></div>
       <div class="as-h">${APP.agentRobot ? APP.agentRobot(a.color, true, 36, true) : ''}<div class="as-ht"><b class="ell">${esc(a.name)}</b><div class="small muted ell">${off ? '○ Trợ lý AI chưa sẵn sàng' : '● đang hoạt động'} · <span id="asW">${w}</span> px · kéo mép trái để mở rộng</div></div>
         <select class="select as-sel" id="asAg" aria-label="Chọn agent">${agents().map(x => `<option value="${esc(x.code)}" ${x.code === a.code ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
@@ -202,7 +204,8 @@
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); root.querySelector('#asF').requestSubmit(); } };
     const fm = root.querySelector('#asF');
     const vc = APP.voiceBind ? APP.voiceBind({ key: 'panel', form: fm, ta, onAuto: () => fm.requestSubmit() }) : null;
-    const send = (text, mode) => { if (!text || S.waiting) return; if (APP.voiceStop) APP.voiceStop(); S.waiting = true; const id = S.conv; const p = APP.agentSend(id, text, { channel: 'PANEL', route: APP.current, recordId: recordId(), screenName: screenName(), inputMode: mode }); draw(); p.then(() => { S.waiting = false; if (S.open) draw(); }); };
+    const send = (text, mode, forceAi) => { if (!text || S.waiting) return; if (APP.voiceStop) APP.voiceStop(); S.waiting = true; const id = S.conv; const p = APP.agentSend(id, text, { channel: 'PANEL', route: APP.current, recordId: recordId(), screenName: screenName(), inputMode: mode, forceAi, shown: forceAi ? 'Hỏi AI: ' + text : undefined }); draw(); p.then(() => { S.waiting = false; if (S.open) draw(); }); };
+    b.querySelectorAll('[data-askai]').forEach(x => x.onclick = () => { const m = (APP.agentConv.get(S.conv) || { msgs: [] }).msgs[+x.dataset.askai]; if (m && m.askAi && !off) send(m.askAi, null, true); });
     fm.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t || S.waiting || off) return; send(t, vc && vc.take() ? 'VOICE' : null); };
     if (APP.voiceSpeakWire) APP.voiceSpeakWire(root, 'asSpk', () => { if (S.open) draw(); });
     if (APP.voiceDecorate) APP.voiceDecorate(b);

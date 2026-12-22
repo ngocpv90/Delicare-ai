@@ -223,6 +223,7 @@ services:
     volumes:
       - delicare-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge
+      - ../../app-delicare-agents:/app/app-delicare-agents:ro   # AI-28.4: chỉ dẫn trợ lý (TRO_LY/SOUL.md + SOUL từng mảng) – chỉ đọc
     expose:
       - "8080"
     healthcheck:

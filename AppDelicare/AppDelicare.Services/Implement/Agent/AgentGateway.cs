@@ -375,7 +375,8 @@ namespace AppDelicare.Services.Implement.Agent
             var id = auth.Identity!;
             var list = new List<AgentToolDef>();
             bool chat = AssistantChat(request, id);
-            foreach (var t in AgentToolRegistry.All.Where(t => chat ? AssistantTools.InChat(t) : t.AllowedFor(id.AgentCode)))
+            var off = chat ? await AreasOffAsync(auth.ChannelId) : null;
+            foreach (var t in AgentToolRegistry.All.Where(t => chat ? AssistantTools.InChat(t) && !AssistantTools.AreaOff(t, off) : t.AllowedFor(id.AgentCode)))
             {
                 if (_options.CurrentValue.ReadOnly && t.Name.StartsWith("propose_", StringComparison.Ordinal))
                 {
@@ -396,6 +397,18 @@ namespace AppDelicare.Services.Implement.Agent
 
         /// <summary>AI-28.3: lời gọi từ lõi trợ lý CÓ người hỏi (không phải việc nền) → một trợ lý chung: quyền chỉ theo người hỏi (D-214 f2), mảng việc chỉ là nhãn (D-214 c).</summary>
         private static bool AssistantChat(AgentCallRequest request, AgentIdentity id) => request.TrustedInProcess && id.AskingUserId != null && id.CustomerId == null && id.JobTask == null;
+
+        /// <summary>AI-28.4 (D-214 c): mảng việc đang tắt = BotConfiguration kênh HERMES có BotStatus khác Active (cùng công tắc màn Trung tâm agent).</summary>
+        private async Task<IReadOnlySet<string>> AreasOffAsync(Guid? channelId)
+        {
+            if (channelId == null)
+            {
+                return new HashSet<string>();
+            }
+            var codes = await _unitOfWork.DbContext.BotConfiguration.AsNoTracking()
+                .Where(b => !b.IsDeleted && b.IntegrationChannelId == channelId && b.BotCode != null && b.BotStatus != "Active").Select(b => b.BotCode!).ToListAsync();
+            return codes.Select(c => c.ToUpperInvariant()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
 
         /// <summary>Người hỏi thiếu quyền → câu từ chối KHÔNG nêu dữ liệu có tồn tại hay không.</summary>
         public static async Task<string?> DenyAskerAsync(IPermissionService permissions, Guid askingUserId, string screenId, PermissionAction action)
@@ -447,6 +460,7 @@ namespace AppDelicare.Services.Implement.Agent
                 bool chat = AssistantChat(request, id);
                 string? deny = tool == null ? null
                     : chat && !AssistantTools.InChat(tool) ? $"Công cụ «{tool.Name}» không dùng trong trò chuyện"
+                    : chat && AssistantTools.AreaOff(tool, await AreasOffAsync(auth.ChannelId)) ? "Mảng việc của công cụ này đang tắt"
                     : !chat && !tool.AllowedFor(id.AgentCode) ? $"Công cụ «{tool.Name}» không thuộc agent {id.AgentCode}"
                     : _options.CurrentValue.ReadOnly && tool.Name.StartsWith("propose_", StringComparison.Ordinal) ? "Trợ lý AI đang ở chế độ chỉ đọc"
                     : id.CustomerId != null && !tool.CustomerScoped ? "Khách hàng chỉ dùng được công cụ dành cho khách (đơn, thực đơn, xác nhận suất, báo thiếu, phản ánh của chính mình)"
@@ -571,6 +585,9 @@ namespace AppDelicare.Services.Implement.Agent
 
         /// <summary>Công cụ CHỈ của khách (Zalo – mảng CSKH): khach_*, propose_portion_confirm / shortage_report / complaint. Công cụ kho tri thức dùng chung (CustomerScoped) vẫn vào chat.</summary>
         public static bool CustomerOnly(AgentToolDef t) => t.CustomerScoped && t.Agents.Count > 0 && t.Agents.All(x => string.Equals(x, "CSKH", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>AI-28.4: công cụ chỉ thuộc các mảng đang tắt → bỏ khỏi chat (công cụ dùng chung – không gắn mảng – vẫn dùng được).</summary>
+        public static bool AreaOff(AgentToolDef t, IReadOnlySet<string>? off) => off is { Count: > 0 } && t.Agents.Count > 0 && t.Agents.All(off.Contains);
 
         public static bool Writes(AgentToolDef t) => t.Name.StartsWith("propose_", StringComparison.Ordinal) || t.Name.StartsWith("ghi_", StringComparison.Ordinal)
             || AssistantCodes.SystemTools.Contains(t.Name);

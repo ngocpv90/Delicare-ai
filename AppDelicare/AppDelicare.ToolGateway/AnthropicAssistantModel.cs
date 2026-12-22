@@ -100,6 +100,11 @@ namespace AppDelicare.ToolGateway
 
         private static MessageParam ToParam(AssistantMessage m)
         {
+            if (m.Role == "system")
+            {
+                // AI-28.4: tin hệ thống giữa cuộc (chỉ dẫn mảng việc) – kênh của hệ thống, khối system đầu giữ nguyên nên đệm không hỏng.
+                return new SystemMessageParam { Content = string.Join("\n\n", m.Content.Where(c => c.Kind == AssistantContent.TextKind).Select(c => c.Text)) };
+            }
             var blocks = new List<ContentBlockParam>();
             foreach (var c in m.Content)
             {
