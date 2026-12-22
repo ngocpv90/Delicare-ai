@@ -464,7 +464,7 @@
     function valueOfRec(name) { const el = document.querySelector('.modal #f_' + name); return el && el.value ? el.value : rec[name]; }
     // KH-TEST-1.3 (D-199 h – T9): vị trí điểm giao = hộp "Đặt vị trí" (vị trí máy / dán tọa độ / link Google Maps – modules/geo-pick.js) thay 2 ô số Vĩ độ / Kinh độ.
     const geoTxt = (la, lo) => (la !== null && la !== undefined && la !== '' && lo !== null && lo !== undefined && lo !== '' ? `${Math.round(la * 1e5) / 1e5}, ${Math.round(lo * 1e5) / 1e5}` : 'chưa đặt');
-    const geoWidget = () => `<div class="geo-loc"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
+    const geoWidget = () => `<div class="geo-loc" data-geo-id="${esc(rec.Id || '')}"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
       <button type="button" class="btn sm" data-geo-loc>📍 Đặt vị trí…</button><span class="small muted" data-geo-v>${esc(geoTxt(rec.Latitude, rec.Longitude))}</span><button type="button" class="lk small ${rec.Latitude != null && rec.Latitude !== '' ? '' : 'hide'}" data-geo-clr>Bỏ vị trí</button></div>`;
     const inputOf = m => {
       const r = ruleOf(m), v = rec[m.name];

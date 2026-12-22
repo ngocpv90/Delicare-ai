@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Model
     public class StopHandoverModel
     {
         public Guid StopId { get; set; }
+        /// <summary>GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở của điểm – tài xế thấy ngay lúc giao.</summary>
+        public string? OrderChange { get; set; }
         /// <summary>GH-2.2 (D-198 f): đơn giao của điểm – tải ảnh bàn giao (DocumentFile Resource = DeliveryOrder).</summary>
         public Guid DeliveryOrderId { get; set; }
         public string? CustomerName { get; set; }
