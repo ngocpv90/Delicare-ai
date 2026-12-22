@@ -20,9 +20,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
 | Trang chủ › Giao việc | `wf-task` | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
-| Ban điều hành › Giao việc | `ai-tasks` | S |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
 | Nhân sự › Nhân viên | `adm-employee` | S (IX) |
 | Nhân sự › Phân ca | `hr-shift-assign` | S (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | S (IX) |
@@ -40,6 +39,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục & tài liệu › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | S (IX) |
 | Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 | Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S |
 <!-- MENU5:END -->
 
 ## 3. Việc trong tuần / ngày

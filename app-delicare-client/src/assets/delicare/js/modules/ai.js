@@ -16,9 +16,9 @@
   // AI-22.1: vùng con "20 Kinh doanh & Hợp đồng/Hợp đồng khách hàng" → "20 › Hợp đồng khách hàng" (quyền riêng từng vùng).
   const kfName = nm => String(nm || '').replace(/^(\d+)[^/]*\//, '$1 › ');
   const def = (id, name, grp) => { if (!FN[id]) FN[id] = { extra: true, ph: 'AI', grp, fn: name, id, name, types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' }; };
-  def('ai-agents', 'Trung tâm Agent', 'Điều hành'); def('knowledge', 'Kho tri thức', 'Tài liệu & Tri thức'); // HDSD-1: đổi tên nhóm
-  ['ai-agent-log', 'ai-flow', 'ai-tasks', 'ai-schedule', 'ai-cost'].forEach(id => def(id, id, 'Điều hành'));
-  def('ai-bot-tro-ly', 'Trợ lý', 'Điều hành'); // AI-28.6 (D-215): màn Trợ lý toàn trang – vẽ ở modules/ai-assist.js (APP.assistScreen)
+  def('ai-agents', 'Vận hành trợ lý', 'Quản trị hệ thống'); def('knowledge', 'Kho tri thức', 'Tài liệu & Tri thức'); // HDSD-1: đổi tên nhóm
+  ['ai-agent-log', 'ai-flow', 'ai-tasks', 'ai-schedule', 'ai-cost'].forEach(id => def(id, id, 'Quản trị hệ thống'));
+  def('ai-bot-tro-ly', 'Trợ lý', 'Trợ lý'); // AI-28.6 (D-215): màn Trợ lý toàn trang – vẽ ở modules/ai-assist.js (APP.assistScreen)
 
   // AI-28.9 (D-215 g): "Vận hành trợ lý" – 6 tab; tab Giao việc bỏ (việc agent sinh là WorkTask – Trang chủ / Giao việc #/wf-task theo dõi, giao, xem lại).
   const TABS = [['overview', 'Tổng quan', 'ai-agents'], ['flow', 'Luồng liên phòng', 'ai-flow'],
@@ -214,7 +214,7 @@
         <div class="card ac-pad"><b>Chức năng được gọi nhiều (7 ngày)</b>${(d.listTool || []).length ? d.listTool.map(z => `<div class="spread small ac-tool-r"><span>${esc(z.name)}${z.key ? ` <code class="muted">${esc(z.key)}</code>` : ''}</span><span>${U.num(z.count)} lượt ${z.errors ? tag(z.errors + ' lỗi', 't-bad') : ''}</span></div>`).join('') : '<div class="small muted mt-s">Chưa gọi chức năng nào trong 7 ngày.</div>'}</div>`;
       const errHtml = () => `${d.errors24h ? `<div class="aa-call c-warn">⚠ <span>${U.num(d.errors24h)} lượt lỗi trong 24 giờ – bot Điều hành báo IT khi lỗi lặp lại (ngưỡng ở cấu hình Agent:AlertErrorCount).</span></div>` : '<div class="muted small">Không có lỗi 24 giờ qua.</div>'}
         ${(d.listError || []).map(r => `<div class="ac-qa"><b>${esc(dm(r.at))} · ${esc(r.question || 'Lượt qua ' + (CH[r.channel] || 'kênh khác'))}</b><div class="small muted">${esc(r.errorNote || 'Lỗi khi lấy dữ liệu / trả lời')}${(r.listTool || []).length ? ' · ' + esc(r.listTool.join(', ')) : ''}</div></div>`).join('')}`;
-      const cfgHtml = () => `<table class="table dc-table ac-cfg"><tbody>${[['Mô hình', d.model], ['Ai được hỏi', d.serves], ['Việc làm', d.purpose], ['Dữ liệu được xem', (d.listData || []).join(', ') || 'Theo quyền người hỏi'], ['Lệnh ghi', d.writes + ' (luôn chờ người xác nhận ở Phê duyệt)'], ['Lịch tự động', (d.listSchedule || []).join(' · ') || 'Không có'], ['Kênh', (d.listChannel || []).join(' · ')]].map(([l, v]) => `<tr><td class="muted" style="width:150px">${esc(l)}</td><td>${esc(v || '–')}</td></tr>`).join('')}</tbody></table><div class="small muted">Chỉ xem – đổi cấu hình agent do IT thực hiện (Sửa Trung tâm Agent).</div>`;
+      const cfgHtml = () => `<table class="table dc-table ac-cfg"><tbody>${[['Mô hình', d.model], ['Ai được hỏi', d.serves], ['Việc làm', d.purpose], ['Dữ liệu được xem', (d.listData || []).join(', ') || 'Theo quyền người hỏi'], ['Lệnh ghi', d.writes + ' (luôn chờ người xác nhận ở Phê duyệt)'], ['Lịch tự động', (d.listSchedule || []).join(' · ') || 'Không có'], ['Kênh', (d.listChannel || []).join(' · ')]].map(([l, v]) => `<tr><td class="muted" style="width:150px">${esc(l)}</td><td>${esc(v || '–')}</td></tr>`).join('')}</tbody></table><div class="small muted">Chỉ xem – đổi cấu hình agent do IT thực hiện (quyền Sửa Vận hành trợ lý).</div>`;
       const paint = () => {
         const tb = (k, l) => `<button type="button" data-dt="${k}" class="${st.tab === k ? 'on' : ''}">${esc(l)}</button>`;
         box.innerHTML = `<div class="ac-dh">${robot(d.color, d.active, 46)}<div style="flex:1;min-width:0"><b style="font-size:18px">${esc(d.name)}</b> ${tag(s[0], s[1])}<div class="small muted ell">Phục vụ: ${esc(d.serves)}${d.lastAt ? ' · lần gần nhất ' + esc(dm(d.lastAt) + (d.lastWho ? ' · ' + d.lastWho : '')) : ''}</div></div>
@@ -252,12 +252,12 @@
   }
 
   function detail(el, f, code) {
-    el.innerHTML = APP.header(Object.assign({}, f || FN['ai-agents'], { name: 'Trung tâm Agent', grp: 'Điều hành' }), '', { noNote: true, title: 'Chi tiết agent', sub: 'Công cụ, thư mục tri thức, lịch chạy và hoạt động gần đây' }) + `<div id="aiD">${loading}</div>`;
+    el.innerHTML = APP.header(Object.assign({}, f || FN['ai-agents'], { name: 'Vận hành trợ lý', grp: 'Quản trị hệ thống' }), '', { noNote: true, title: 'Chi tiết agent', sub: 'Công cụ, thư mục tri thức, lịch chạy và hoạt động gần đây' }) + `<div id="aiD">${loading}</div>`;
     Store.query('Agent/GetById', { code }).then(x => {
       const box = el.querySelector('#aiD'); if (!box) return;
       if (!x.ok || !x.data) { box.innerHTML = `<div class="notice warn">${esc(x.message || 'Không tải được agent')}</div>`; return; }
       const d = x.data, a = d.agent;
-      box.innerHTML = `<a href="${APP.href('ai-agents')}?tab=overview" class="small">← Trung tâm Agent</a>
+      box.innerHTML = `<a href="${APP.href('ai-agents')}?tab=overview" class="small">← Vận hành trợ lý</a>
         <div class="card mt"><div class="row-flex" style="gap:14px;align-items:center">${robot(a.color, a.active, 56)}<div style="flex:1;min-width:0"><h2 style="margin:0">${esc(a.name)} <span class="muted">(${esc(a.code)})</span></h2>
           <div class="muted">Đợt ${a.wave} · phục vụ ${esc(a.serves)}</div></div>${chip(a.active ? 'Đang bật' : 'Đang tắt', a.active ? 'green' : '')}</div>
           <div class="grid2 mt"><div><div class="muted small">Mục đích</div><div>${esc(a.purpose)}</div></div><div><div class="muted small">Ghi (luôn có người xác nhận)</div><div>${esc(a.writes)}</div></div></div>

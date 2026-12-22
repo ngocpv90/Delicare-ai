@@ -103,10 +103,10 @@ namespace AppDelicare.Tests.Agent
                 db.User.Add(new User { Id = ceo, UserName = "ceo-a257", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = g, Name = "CEO-A257", Code = "CEO-A257" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = ceo, UserGroupId = g });
-                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/ai-agents");
+                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/ai-cost"); // AI-28.9b: cảnh báo chi phí gửi người có quyền Chi phí & hạn mức
                 if (menu == null)
                 {
-                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Trung tâm agent", MetaLink = "#/ai-agents", LevelShow = 2, IsActive = true };
+                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Chi phí & hạn mức", MetaLink = "#/ai-cost", LevelShow = 2, IsActive = true };
                     db.ObjectMenu.Add(menu);
                 }
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = g, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });

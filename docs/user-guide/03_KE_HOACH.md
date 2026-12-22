@@ -20,12 +20,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
 | Trang chủ › Giao việc | `wf-task` | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X |
 | Ban điều hành › Bảng điều hành | `dash-exec` | X |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
 | Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |
 | Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X |
 | Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | S |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | Q |

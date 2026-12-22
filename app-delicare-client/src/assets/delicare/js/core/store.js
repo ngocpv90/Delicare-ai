@@ -249,8 +249,8 @@
 
   // UI-6: trang chi tiết <screen>-detail dùng quyền màn gốc – thêm qua Store.permAlias (modules/detail-page.js).
   const DASH_TABS = ['kpi-daily', 'cost-meal', 'dash-pl']; // UI-6.52 / RPT-1: mục quyền các tab của Bảng điều hành
-  const BRIEF_TABS = ['ai-bot-tro-ly', 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd'];
-  const AGENT_TABS = ['ai-tasks', 'ai-flow', 'ai-agent-log', 'ai-schedule', 'ai-cost', 'ai-bao-cao-ngay']; // AI-21: mục quyền các tab của Trung tâm Agent
+  const BRIEF_TABS = ['ai-tasks' /* AI-28.9b: Giao xử lý câu hỏi trợ lý – mục quyền, không mở màn */, 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd'];
+  const AGENT_TABS = ['ai-flow', 'ai-agent-log', 'ai-schedule', 'ai-cost', 'ai-bao-cao-ngay']; // AI-21 → AI-28.9b (D-215 g): mục quyền các tab của Vận hành trợ lý (tab Giao việc bỏ; Trợ lý ai-bot-tro-ly là màn riêng)
   // MENU-TAB (anh 2026-11-28): mục quyền là TAB của 1 màn (không phải menu) – màn quản trị (phân quyền, xem trước menu, cây menu) hiện lồng dưới màn cha.
   // Khớp máy chủ MenuTabs.ParentOf (đếm số màn, tìm kiếm toàn cục).
   const TAB_OF = {};

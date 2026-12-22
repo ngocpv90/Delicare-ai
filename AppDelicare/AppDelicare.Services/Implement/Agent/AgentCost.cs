@@ -468,13 +468,13 @@ namespace AppDelicare.Services.Implement.Agent
                     continue;
                 }
                 bool stop = o.BudgetHardStopPct > 0 && level == o.BudgetHardStopPct;
-                await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.AgentCostAlert, ["#/ai-agents"], new
+                await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.AgentCostAlert, ["#/ai-cost"], new
                 {
                     title = stop
                         ? $"Chi phí Trợ lý AI tháng {now:MM/yyyy} đã {cost.Pct:0.#}% ngân sách – ĐÃ DỪNG chat AI"
                         : $"Chi phí Trợ lý AI tháng {now:MM/yyyy} đã {cost.Pct:0.#}% ngân sách",
                     detail = $"{cost.TotalVnd:#,0} / {cost.Budget:#,0} đ · ước cả tháng {cost.ForecastVnd:#,0} đ"
-                        + (stop ? " · Hỏi nhanh, bản tin, job vẫn chạy · mở lại: Trung tâm Agent › Sử dụng & chi phí › Đổi ngân sách" : string.Empty),
+                        + (stop ? " · Hỏi nhanh, bản tin, job vẫn chạy · mở lại: Vận hành trợ lý › Chi phí & hạn mức › Đổi ngân sách" : string.Empty),
                     lines = cost.ListAgent.Take(5).Select(x => $"🤖 {x.Agent}: {x.CostVnd:#,0} đ ({x.Turns} lượt)").ToList(),
                 }, stop ? $"{NotificationCatalog.AgentCostAlert}:{now:yyyyMM}:{level:0}:B{cost.Budget:0}" : $"{NotificationCatalog.AgentCostAlert}:{now:yyyyMM}:{level:0}",
                 requireAdd: true, botCode: MessagingCode.BotDieuHanh);

@@ -9,16 +9,16 @@ Viết theo code AI-1 … AI-26 (D-133, D-138, D-153, cập nhật 03/12/2026). 
 
 ## 1. Bạn là ai
 
-- **CEO / COO / FIN-IT**: thấy **Điều hành › Trung tâm Agent** đủ 7 tab, kể cả **chi phí AI**; **bật / tắt agent** (quyền Sửa Trung tâm Agent), bật / tắt việc theo lịch.
-- **Trưởng bộ phận / người xác nhận lệnh agent** (nhân viên kho, bếp, QA, mua hàng, KD trưởng, giao vận, nhân sự – quyền mục Giao việc): mục **Trung tâm Agent** chỉ có tab **Giao việc** + **Chat với agent**; thấy việc của màn mình được xem.
-- **Người có quyền "Dùng Trợ lý AI"** (mặc định Ban GĐ + trưởng bộ phận; Quản trị cấp thêm ở Phân quyền › Trung tâm Agent › Dùng Trợ lý AI): hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b). Bot Trợ lý Telegram đã ngừng (D-208).
-- Người không có quyền mục nào của Trung tâm Agent: không thấy mục, mở link → "chưa được cấp quyền".
+- **FIN-IT** (AI-28.9b, D-215 h): thấy **Quản trị hệ thống › Vận hành trợ lý** đủ 6 tab (kể cả chi phí); **bật / tắt mảng việc**, bật / tắt việc theo lịch, đặt hạn mức. **CEO**: không vào Quản trị – mở **Báo cáo ngày** từ ⋯ của màn Trợ lý, xem **Chi phí & hạn mức** bằng link (thông báo chi phí); **CEO / COO** giữ tab **Luồng liên phòng** (mở bằng link – điều kiện giao việc toàn công ty). COO thôi các tab quản lý.
+- **Trưởng bộ phận / người xác nhận lệnh agent:** việc trợ lý sinh ra ở **Trang chủ › Việc được giao** / **Giao việc**; quyền "Giao xử lý câu hỏi trợ lý" (`ai-tasks`) không mở màn Vận hành trợ lý.
+- **Người có quyền "Trợ lý"** (tên cũ "Dùng Trợ lý AI"; mục **Trợ lý** ngay trên Phê duyệt – D-215 a) (mặc định Ban GĐ + trưởng bộ phận; Quản trị cấp thêm ở Phân quyền › Trang chủ › Trợ lý): hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b). Bot Trợ lý Telegram đã ngừng (D-208).
+- Người không có quyền mục nào của Vận hành trợ lý: không thấy mục, mở link → "chưa được cấp quyền" (link cũ của tab Chat → màn Trợ lý).
 
 ## 2. Vận hành trợ lý – một màn 6 tab (AI-21, D-138; AI-28.9, D-215 g)
 
 **Khi Trợ lý AI chưa sẵn sàng (KH-TEST-1, D-199):** máy chủ kiểm Hermes (lần hỏi gần nhất, kiểm lại sau 5 phút). Chưa bật trên máy chủ → tab Chat và trợ lý nổi ghi *Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh*; bật nhưng không kết nối được → *tạm thời không kết nối được – thử lại sau ít phút*. Khi đó ô hỏi tự do và nút Gửi khóa (không còn lỗi kỹ thuật sau khi gửi); **Hỏi nhanh** (câu có sẵn, đọc số từ hệ thống) vẫn dùng được. Quản trị có quyền Sửa Trung tâm Agent thấy thêm gợi ý bật Hermes.
 
-Màn **Vận hành trợ lý** (`#/ai-agents`, tên cũ "Trung tâm Agent"). Cạnh tiêu đề có **chấm tình trạng** (xanh = hoạt động tốt, vàng = có lỗi 24 giờ, đỏ = mất kết nối – rê chuột xem chi tiết). Link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-cost` tự chuyển sang tab; **tab Giao việc đã bỏ** – việc trợ lý sinh ra là việc được giao, theo dõi / giao / xem lại ở **Trang chủ › Việc được giao** và màn **Giao việc** (`#/wf-task`; link cũ `#/ai-tasks`, `?tab=tasks` tự chuyển sang). Tab hiện theo quyền Xem của mục tương ứng:
+Màn **Vận hành trợ lý** (`#/ai-agents`, tên cũ "Trung tâm Agent") – menu **Quản trị hệ thống › Vận hành trợ lý** (sau Cấu hình menu, AI-28.9b). Cạnh tiêu đề có **chấm tình trạng** (xanh = hoạt động tốt, vàng = có lỗi 24 giờ, đỏ = mất kết nối – rê chuột xem chi tiết). Link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-cost` tự chuyển sang tab; **tab Giao việc đã bỏ** – việc trợ lý sinh ra là việc được giao, theo dõi / giao / xem lại ở **Trang chủ › Việc được giao** và màn **Giao việc** (`#/wf-task`; link cũ `#/ai-tasks`, `?tab=tasks` tự chuyển sang). Tab hiện theo quyền Xem của mục tương ứng:
 
 | Tab | Đường dẫn | Quyền (mục) | Dùng để |
 |---|---|---|---|

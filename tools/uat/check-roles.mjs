@@ -27,7 +27,7 @@ const APPROVE = {
 };
 // Luồng cần thử (UAT_CHECKLIST.md) + chứng từ [UAT] chờ sẵn (tools/uat/seed-pending.mjs).
 const FLOW = {
-  CEO: ['Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua)', 'Bảng điều hành, Trung tâm Agent'],
+  CEO: ['Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua)', 'Bảng điều hành, Trợ lý (mục trên Phê duyệt) › ⋯ Báo cáo sử dụng ngày'], // AI-28.9b (D-215 h)
   'CEO-PMO': ['Xem Bảng điều hành / báo cáo (chỉ xem)', 'Giao việc toàn công ty'],
   COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt từng phần / từ chối phiếu mua [UAT-L3PM]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng TP kinh doanh)', 'Duyệt / từ chối đơn nghỉ (cùng TP nhân sự)'],
   'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất)', 'Xuất kho, tồn kho, lô', 'Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2)'],
@@ -41,7 +41,7 @@ const FLOW = {
   'FIN-ACC-HEAD': ['Chốt sổ tháng › Khóa kỳ', 'Duyệt kiểm kê cấp 2'], 'FIN-ACC': ['Chứng từ kế toán, đối soát, Khóa kỳ chỉ xem'],
   'FIN-HR-HEAD': ['Duyệt đơn nghỉ của uat.ops-kit', 'Giao việc cho phòng'], 'FIN-HR': ['Nhân viên, phân ca, chấm công'],
   'SEC-HEAD': ['Trang chủ: công, nghỉ, việc được giao; Giao việc cho đội bảo vệ', 'Kho tri thức'], SEC: ['Trang chủ: công, nghỉ, việc được giao', 'Kho tri thức'],
-  'FIN-IT': ['Duyệt yêu cầu tài khoản "[UAT] Ứng viên chờ tài khoản"', 'Tài khoản, nhóm quyền (khối Bảo vệ / Hệ thống; nhóm ngừng ẩn), cấu hình menu'], QA: ['Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC])', 'QC mẻ, nhiệt độ, vệ sinh khay'],
+  'FIN-IT': ['Duyệt yêu cầu tài khoản "[UAT] Ứng viên chờ tài khoản"', 'Tài khoản, nhóm quyền (khối Bảo vệ / Hệ thống; nhóm ngừng ẩn), cấu hình menu', 'Quản trị hệ thống › Vận hành trợ lý (AI-28.9b)'], QA: ['Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC])', 'QC mẻ, nhiệt độ, vệ sinh khay'],
 };
 const CHECK_LINK = 'docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN';
 

@@ -70,10 +70,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/acc-amis-recon'),
     (N'AGENT_VIVI', N'#/acc-period'),
     (N'AGENT_VIVI', N'#/acc-voucher'),
-    (N'AGENT_VIVI', N'#/ai-agent-log'),
-    (N'AGENT_VIVI', N'#/ai-agents'),
     (N'AGENT_VIVI', N'#/ai-flow'),
-    (N'AGENT_VIVI', N'#/ai-schedule'),
     (N'AGENT_VIVI', N'#/ai-tasks'),
     (N'AGENT_VIVI', N'#/cost-actual'),
     (N'AGENT_VIVI', N'#/cost-meal'),
@@ -465,11 +462,11 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/prod-plan'),
     (N'AGENT_QA', N'#/qc-book'),
     (N'AGENT_QA', N'#/qc-checklist'),
-    (N'AGENT_QA', N'#/qc-checklist-result');
-INSERT INTO @R VALUES
+    (N'AGENT_QA', N'#/qc-checklist-result'),
     (N'AGENT_QA', N'#/qc-cleaning'),
     (N'AGENT_QA', N'#/qc-cleaning-result'),
-    (N'AGENT_QA', N'#/qc-inspection'),
+    (N'AGENT_QA', N'#/qc-inspection');
+INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/qc-record'),
     (N'AGENT_QA', N'#/qc-review'),
     (N'AGENT_QA', N'#/qc-supplier-issue'),

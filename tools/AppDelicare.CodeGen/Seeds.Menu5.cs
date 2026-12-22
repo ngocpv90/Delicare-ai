@@ -86,7 +86,7 @@ public static partial class Seeds
 
     public static readonly MenuGroup[] Menu5Groups =
     [
-        new(MyWorkGroupLink, "Trang chủ", ["Việc của tôi"], 10, "my", ["home", "wf-task", "hr-my"]), // HOME-1 (D-200 a, g): Trang chủ mục đầu + Giao việc cạnh Phê duyệt; hr-my ẩn (Ui6HiddenLinks)
+        new(MyWorkGroupLink, "Trang chủ", ["Việc của tôi"], 10, "my", ["home", "wf-task", "hr-my", "ai-bot-tro-ly"]), // AI-28.9b (D-215 a): Trợ lý – nhóm Trang chủ (không lên thanh bên), FE ghim mục đơn "Trợ lý" ngay trên Phê duyệt // HOME-1 (D-200 a, g): Trang chủ mục đầu + Giao việc cạnh Phê duyệt; hr-my ẩn (Ui6HiddenLinks)
         new(ApprovalGroupLink, "Phê duyệt", [], 20, "approve",
         [
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
@@ -108,7 +108,7 @@ public static partial class Seeds
         ]),
         // MENU-7 (D-212 b, c – anh duyệt 2026-12-22 11:32): 12 nhóm theo mảng việc – mã nhóm giữ (#/group/xx), đổi tên / chuyển mục; mục hiện trên thanh bên đứng trước,
         // mục ẩn / tab (giữ dòng + quyền) đứng sau. Trang chủ (#/group/00) không lên thanh bên (FE dbNav); Phê duyệt là một mục đơn đầu thanh bên (FE).
-        new("#/group/01", "Ban điều hành", ["Tổng quan điều hành", "Điều hành"], 100, "kpi", ["dash-exec", "dash-waste", "ai-agents", "kpi-daily", "kpi-monthly", "cost-meal", "dash-pl", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly", "ai-bao-cao-ngay"]), // AI-28.8 (D-215 h): Báo cáo sử dụng trợ lý (mục quyền ẩn) · AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
+        new("#/group/01", "Ban điều hành", ["Tổng quan điều hành", "Điều hành"], 100, "kpi", ["dash-exec", "dash-waste", "kpi-daily", "kpi-monthly", "cost-meal", "dash-pl", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd"]) /* AI-28.9b (D-215 a): Trung tâm Agent rời Ban điều hành → Vận hành trợ lý (Quản trị hệ thống); Trợ lý (ai-bot-tro-ly) = mục đơn trên Phê duyệt – nhóm Trang chủ, FE ghim */, // AI-28.8 (D-215 h): Báo cáo sử dụng trợ lý (mục quyền ẩn) · AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
         // MENU-7 (D-212 b): "Khách hàng & NCC" (thay Kinh doanh) – Khách hàng · Hợp đồng · Phản ánh khách hàng · Nhà cung cấp & báo giá · Nguyên liệu.
         new("#/group/02", "Khách hàng & NCC", ["Kinh doanh & Đơn hàng", "Kinh doanh"], 200, "sales",
             ["crm-customer", "crm-contract", "log-complaint", "scm-supplier", "scm-ingredient", "crm-price-policy", "crm-location", "crm-contact", "scm-supplier-material", "scm-ingredient-cat"]),
@@ -157,8 +157,9 @@ public static partial class Seeds
         // Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống, Tin đến / Kênh / Bot / Liên kết chat = tab của Kênh tin nhắn (giữ dòng + quyền, MenuTabs).
         new("#/group/10", "Quản trị hệ thống", [], 1000, "admin",
         [
-            "adm-user", "adm-usergroup", "adm-permission", "adm-objectmenu", "sys-import", "adm-document",
+            "adm-user", "adm-usergroup", "adm-permission", "adm-objectmenu", "ai-agents", "sys-import", "adm-document", // AI-28.9b (D-215 a): Vận hành trợ lý sau Cấu hình menu
             "adm-job", "adm-audit", "adm-access-log", "int-log", "kpi-refresh", "adm-merge-conflict", "int-outbound", "int-inbound", "int-channel", "int-bot", "int-identity",
+            "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-bao-cao-ngay", // AI-28.9b: mục quyền tab của Vận hành trợ lý (không lên thanh bên – MenuTabs)
             "bot-van-hanh", "bot-dieu-hanh",
         ]),
         // bot-van-hanh / bot-dieu-hanh: mục "quyền vào bot" (D-62) – BOT-OFF-4 (D-208 k): ngừng (IsActive = 0, Ui6HiddenLinks), giữ dòng + quyền cũ để tra cứu; ma trận không quản.
@@ -246,17 +247,17 @@ public static partial class Seeds
         ["wf-inbox?type=scm-pm"] = ("Phiếu mua", "PM"), // PM-1 (D-180 d)
         ["wf-inbox?type=ai-agent-cmd"] = ("Lệnh của agent", "AI"), // AI-9 (D-133)
         ["wf-inbox?type=kb-sop"] = ("Duyệt SOP", "AI"), // AI-12 (D-133)
-        ["ai-tasks"] = ("Giao việc", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
+        ["ai-tasks"] = ("Giao xử lý câu hỏi trợ lý", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
         ["dash-pl"] = ("Kết quả kinh doanh", "RPT"), // RPT-1.1 (D-140 a): tab Kết quả kinh doanh của Bảng điều hành – mục quyền ẩn
         // AI-25.4 (D-143): mục quyền nhận bản tin dựng bằng mẫu (ban-tin.yaml muc_quyen) – ẩn khỏi sidebar.
-        ["ai-bot-tro-ly"] = ("Dùng Trợ lý AI", "AI"), // AI-23.1 (D-142): người hỏi Trợ lý trên web phải có quyền Xem (thay Agent:AskingGroups); BOT-OFF-4 (D-208 k): đổi tên, bỏ bot Telegram
+        ["ai-bot-tro-ly"] = ("Trợ lý", "AI"), // AI-23.1 (D-142): người hỏi Trợ lý trên web phải có quyền Xem (thay Agent:AskingGroups); BOT-OFF-4 (D-208 k): đổi tên, bỏ bot Telegram
         ["ai-ban-tin-sang"] = ("Bản tin sáng – Ban GĐ", "AI"),
         ["ai-ban-tin-chieu"] = ("Báo cáo cuối ngày – Ban GĐ", "AI"),
         ["ai-ban-tin-kho"] = ("Bản tin kho buổi sáng", "AI"),
         ["ai-ban-tin-bep"] = ("Bản tin bếp đầu ca", "AI"),
         ["ai-ban-tin-kd"] = ("Nhắc chốt suất", "AI"),
         ["ai-bao-cao-ngay"] = ("Báo cáo sử dụng trợ lý", "AI"), // AI-28.8 (D-215 h): mục quyền ẩn – báo cáo ngày (07:00), mặc định chỉ CEO
-        ["ai-cost"] = ("Sử dụng & chi phí", "AI"), // AI-21 (D-138 g): mục quyền ẩn – chi phí AI chỉ CEO / COO / FIN-IT
+        ["ai-cost"] = ("Chi phí & hạn mức", "AI"), // AI-21 (D-138 g): mục quyền ẩn – chi phí AI chỉ CEO / COO / FIN-IT
         ["acc-amis-code"] = ("Khớp mã AMIS", "ACC"),
         ["acc-amis-recon"] = ("Đối chiếu với AMIS", "ACC"),
         ["acc-period"] = ("Chốt sổ tháng", "ACC"), // MENU-6 (D-201 c, g): Chốt sổ tháng = tab Đối chiếu AMIS · Khóa kỳ
@@ -292,8 +293,8 @@ public static partial class Seeds
         ["sal-retail-product"] = ("Sản phẩm bán lẻ", "RETAIL"),
         ["sal-portal-content"] = ("Nội dung trang khách", "RETAIL"), // PORTAL-CONTENT-1 (2026-12-08)
         // AI-6 (D-133): Trợ lý AI + Tri thức.
-        ["ai-agents"] = ("Trung tâm Agent", "AI"), // AI-21 (D-138 a)
-        ["ai-agent-log"] = ("Nhật ký agent", "AI"),
+        ["ai-agents"] = ("Vận hành trợ lý", "AI"), // AI-21 (D-138 a)
+        ["ai-agent-log"] = ("Nhật ký trợ lý", "AI"),
         ["ai-flow"] = ("Luồng liên phòng", "AI"), // AI-11 (D-133)
         ["ai-schedule"] = ("Lịch chạy", "AI"),
         ["knowledge"] = ("Kho tri thức", "AI"),
@@ -326,6 +327,12 @@ public static partial class Seeds
     /// <summary>Đổi tên MENU-5 (mục duyệt rõ cấp): link → (tên seed cũ – có thể nhiều biến thể, tên mới). Chỉ đổi khi DB đang mang tên cũ.</summary>
     public static readonly IReadOnlyDictionary<string, (string[] Old, string New)> Menu5Renames = new Dictionary<string, (string[], string)>
     {
+        // AI-28.9b (D-215 a, b): Trung tâm Agent → Vận hành trợ lý; Dùng Trợ lý AI → Trợ lý (mục đơn trên Phê duyệt); tên tab theo D-215 g.
+        ["ai-agents"] = (["Trung tâm Agent", "Trung tâm agent"], "Vận hành trợ lý"),
+        ["ai-bot-tro-ly"] = (["Dùng Trợ lý AI", "Dùng bot Trợ lý", "Bot Trợ lý"], "Trợ lý"),
+        ["ai-agent-log"] = (["Nhật ký agent"], "Nhật ký trợ lý"),
+        ["ai-cost"] = (["Sử dụng & chi phí", "Chi phí AI"], "Chi phí & hạn mức"),
+        ["ai-tasks"] = (["Giao việc", "Việc agent theo dõi"], "Giao xử lý câu hỏi trợ lý"),
         ["wf-inbox?type=crm-order"] = (["Đơn đặt suất", "Đơn đặt suất ăn"], "Đơn đặt suất (sửa sau chốt)"),
         // KHO-5.5 (D-188 b, m): Quản lý Kho 6 → 3 mục – đổi tên khi admin chưa đổi (tên cũ khớp).
         ["scm-today"] = (["Kho hôm nay"], "Việc kho hôm nay"),
@@ -590,13 +597,15 @@ public static partial class Seeds
         {
             G(role, new Right(flags[0] == '1', flags[1] == '1', flags[2] == '1', flags[3] == '1', flags[4] == '1', flags[5] == '1', flags[6] == '1'), [link]);
         }
-        // AI-6 (D-133): Trợ lý AI – CEO / COO / FIN-IT xem; bật / tắt agent = Sửa Trung tâm agent.
-        foreach (string role in new[] { "CEO", "COO", "FIN-IT" })
+        // AI-6 (D-133) → AI-28.9b (D-215 h): Vận hành trợ lý (Tổng quan, Lịch chạy, Nhật ký, Chi phí & hạn mức) chỉ FIN-IT quản lý; CEO / COO thôi các tab quản lý.
+        // Luồng liên phòng (ai-flow) giữ Xem cho CEO / COO: là điều kiện "giao việc toàn công ty" (HOME-1, D-200 g) và là luồng nghiệp vụ, không phải tab quản lý.
+        G("FIN-IT", EditR, ["ai-agents", "ai-schedule"]); // AI-11: bật / tắt việc theo lịch = Sửa Lịch chạy
+        G("FIN-IT", ViewR, ["ai-agent-log", "ai-flow", "ai-cost"]);
+        foreach (string role in new[] { "CEO", "COO" })
         {
-            G(role, EditR, ["ai-agents", "ai-schedule"]); // AI-11: bật / tắt việc theo lịch = Sửa Lịch chạy
-            G(role, ViewR, ["ai-agent-log", "ai-flow", "ai-cost"]); // AI-21 (D-138 g): chi phí AI chỉ CEO / COO / FIN-IT
+            G(role, ViewR, ["ai-flow"]);
         }
-        // AI-25.7 (D-151 a): đổi ngân sách AI (mở lại chat AI khi hết ngân sách) = Sửa mục ai-cost – CEO + FIN-IT (COO chỉ xem).
+        // AI-25.7 (D-151 a): đổi ngân sách AI (mở lại chat AI khi hết ngân sách) = Sửa mục ai-cost – CEO + FIN-IT. AI-28.9b (D-215 h): CEO giữ ai-cost (mở qua link, không lên menu), COO thôi.
         foreach (string role in new[] { "CEO", "FIN-IT" })
         {
             G(role, EditR, ["ai-cost"]);

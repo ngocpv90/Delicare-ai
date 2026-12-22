@@ -24,6 +24,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X | X |
 | Trang chủ › Giao việc | `wf-task` | X | X | X + Thêm |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | — | — | X |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt |
@@ -31,9 +32,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Ban điều hành › Bảng điều hành | `dash-exec` | — | — | X |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X | X + Thêm (IX) |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X |
-| Ban điều hành › Giao việc | `ai-tasks` | S | — | S |
 | Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | — |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | — | X |
 | Khách hàng & NCC › Nhà cung cấp & báo giá | `scm-supplier` | X | — | X |
 | Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
@@ -79,6 +78,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — | S (IX) |
 | Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | — | — | S (IX) |
 | Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | — | S |
 <!-- MENU5:END -->
 
 **KHO-5 (D-188, 12/12/2026): kho là MỘT nghiệp vụ – menu Quản lý Kho còn 3 mục:** **Việc kho hôm nay** (bắt đầu việc + việc dở) · **Tình trạng kho** (tên mới của Tồn kho – tra cứu tồn, lọc **Dạng hàng**: Thô · Đã sơ chế · Đã nấu) · **Chứng từ kho** (tra cứu). Kho bảo quản hôm nay, Sơ chế hôm nay và màn 5 câu hỏi cũ (nay là mục quyền **Tổng quan kho (Trưởng kho)**) **không còn trên menu** – thành tab của Việc kho hôm nay, quyền giữ nguyên; link cũ mở đúng tab. Xem mục 3.0.

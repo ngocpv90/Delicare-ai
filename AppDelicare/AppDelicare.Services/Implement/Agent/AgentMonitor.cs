@@ -768,13 +768,13 @@ namespace AppDelicare.Services.Implement.Agent
                 if (o.AlertErrorCount > 0 && errs.Count >= o.AlertErrorCount)
                 {
                     sent += await SendAlertAsync(now, g.Key, "ERR", errWin, $"🔴 Agent {name} lỗi {errs.Count} lượt trong {errWin} phút",
-                        $"Từ {errs.Min(t => t.At):HH:mm} đến {errs.Max(t => t.At):HH:mm} · xem Trung tâm Agent › Tổng quan › {name} › Lỗi & cảnh báo",
+                        $"Từ {errs.Min(t => t.At):HH:mm} đến {errs.Max(t => t.At):HH:mm} · xem Vận hành trợ lý › Tổng quan › {name} › Lỗi & cảnh báo",
                         [.. errs.Take(4).Select(t => $"• {t.At:HH:mm} {(t.Question != null ? AgentQa.Cut(t.Question, 60) : "lượt qua " + (t.Channel == "BOT" ? "bot" : "lịch"))}")]);
                 }
                 if (o.AlertSlowSeconds > 0 && slow.Count >= Math.Max(1, o.AlertSlowMinTurns) && slow.Average(t => t.Seconds!.Value) is double avg && avg > o.AlertSlowSeconds)
                 {
                     sent += await SendAlertAsync(now, g.Key, "SLOW", slowWin, $"🟠 Agent {name} phản hồi chậm – trung bình {avg:0.#} giây",
-                        $"{slow.Count} lượt trong {slowWin} phút (ngưỡng {o.AlertSlowSeconds:0.#} giây) · xem Trung tâm Agent › Tổng quan › {name}", []);
+                        $"{slow.Count} lượt trong {slowWin} phút (ngưỡng {o.AlertSlowSeconds:0.#} giây) · xem Vận hành trợ lý › Tổng quan › {name}", []);
                 }
             }
             return sent;
