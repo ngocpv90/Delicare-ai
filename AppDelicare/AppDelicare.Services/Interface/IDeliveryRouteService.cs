@@ -46,6 +46,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.DispatchBoardModel>> GetDispatchBoard(DateTime? date);
         public Task<IResult<AppDelicare.Model.Model.DeliveryOrderActionModel>> MovePoint(AppDelicare.Model.Model.DispatchMovePointRequest request);
         public Task<string?> AutoPlanAfterLockAsync(DateTime date);
+        /// <summary>GV-2.4: sinh chuyến của ngày từ kế hoạch giao vận đã công bố (null = ngày không có kế hoạch).</summary>
+        public Task<string?> GenerateFromPlanAsync(DateTime date);
         public Task<int> RemindDispatchAsync(DateTime now);
         /// <summary>UI-6.35 (D-116): Theo dõi giao hàng.</summary>
         public Task<IResult<AppDelicare.Model.Model.TrackBoardModel>> GetTrackBoard(DateTime? date, Guid? driverId = null);

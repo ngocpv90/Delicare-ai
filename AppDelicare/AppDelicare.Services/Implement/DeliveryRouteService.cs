@@ -45,7 +45,7 @@ namespace AppDelicare.Services.Implement
         private readonly BusinessRulesOptions _rules = rules.Value;
 
         /// <summary>Trạng thái xe không được xếp chuyến (Vehicle.Status – PROPOSED).</summary>
-        private static readonly string[] VehicleBlockedStatus = ["MAINTENANCE", "INACTIVE"];
+        internal static readonly string[] VehicleBlockedStatus = ["MAINTENANCE", "INACTIVE"];
 
         public async Task<IResults<DeliveryRouteViewModel>> GetAll(DeliveryRouteSearchRequest request)
         {

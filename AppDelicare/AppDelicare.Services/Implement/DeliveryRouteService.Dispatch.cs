@@ -128,6 +128,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<string?> AutoPlanAfterLockAsync(DateTime date)
         {
+            // GV-2.4 (D-213 d, p3): ngày có kế hoạch giao vận đã công bố → sinh chuyến theo kế hoạch; không có → tự lập theo khu vực như cũ (không chặn luồng).
+            if (await GenerateFromPlanAsync(date) is { } fromPlan)
+            {
+                return fromPlan;
+            }
             if (!_rules.DeliveryAutoPlanAfterLock)
             {
                 return null;
@@ -135,7 +140,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var db = _unitOfWork.DbContext;
-                var vehicles = (await db.Vehicle.AsNoTracking().Where(v => !v.IsDeleted).ToListAsync())
+                var vehicles = (await db.Vehicle.AsNoTracking().Where(v => !v.IsDeleted && v.VehicleType != DeliveryPlanStatus.ExternalVehicleType).ToListAsync()) // GV-2: xe ngoài chỉ chạy theo kế hoạch
                     .Where(v => !VehicleBlockedStatus.Contains((v.Status ?? string.Empty).ToUpperInvariant())).ToList();
                 if (vehicles.Count == 0)
                 {
