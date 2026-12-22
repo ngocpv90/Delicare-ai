@@ -132,6 +132,7 @@ namespace AppDelicare.Tests.Agent
             f.CreateAuthorizedClient().Dispose();
             Guid plain = Guid.NewGuid();
             await f.SeedAsync(db => { db.User.Add(new User { Id = plain, UserName = "nv-khong-quyen-a14", PassWord = "!NO-LOGIN!", IsActive = true, AccountType = "INTERNAL" }); return Task.CompletedTask; });
+            await AssistantEvalAi2810Tests.GrantAssistantAsync(f, plain); // AI-28.10: chỉ cần quyền mục Trợ lý (không cần màn nào khác)
             using (var scope = f.Services.CreateScope())
             using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(plain)))
             {
@@ -154,7 +155,10 @@ namespace AppDelicare.Tests.Agent
             // Hermes dùng vé gọi công cụ: người hỏi không có quyền màn → từ chối theo người hỏi (không theo quyền agent).
             var denied = await CallAsync(f, "VIVI", "bao_cao_dieu_hanh", new { }, ticket);
             denied.Status.Should().Be(403);
-            denied.Code.Should().Be(AgentCallResult.NoAssistantRight, "AI-23.1: người hỏi qua web cũng phải có quyền \"Dùng bot Trợ lý\" (kiểm trước quyền màn)");
+            // AI-28.10: người hỏi có quyền mục Trợ lý (api kiểm trước khi chuyển câu) nhưng không có quyền màn Bảng điều hành → 403 theo màn, 0 dữ liệu.
+            // Không quyền Trợ lý → KHONG_CO_QUYEN_TRO_LY: AssistantPermissionAi283Tests + AssistantEvalAi2810Tests.
+            denied.Code.Should().NotBe(AgentCallResult.NoAssistantRight);
+            denied.Data.Should().BeNull();
             var tampered = await CallAsync(f, "VIVI", "bao_cao_dieu_hanh", new { }, ticket[..^2] + (ticket.EndsWith("00") ? "11" : "00"));
             tampered.Status.Should().Be(403);
             tampered.Message.Should().Contain("Phiên chat trên web");

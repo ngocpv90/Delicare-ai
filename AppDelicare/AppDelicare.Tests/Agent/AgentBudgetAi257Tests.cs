@@ -111,6 +111,7 @@ namespace AppDelicare.Tests.Agent
                 }
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = g, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
             });
+            await AssistantEvalAi2810Tests.GrantAssistantAsync(f, ceo); // AI-28.10: hỏi AI cần quyền mục Trợ lý
             int Alerts() => f.QueryAsync(db => db.OutboundMessage.CountAsync(m => m.MessageType == NotificationCatalog.AgentCostAlert)).GetAwaiter().GetResult();
 
             (await CallAsync(f, "WH", "get_ton_kho", new { })).Status.Should().Be(200, "chưa tới ngưỡng");
