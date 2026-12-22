@@ -153,6 +153,10 @@ namespace AppDelicare.Services.Implement
                 result.ListOwner = ownerIds.Select(o => new OrderWeekOwnerModel { Id = o.Key, Name = ownerNames.GetValueOrDefault(o.Key), CustomerCount = o.Value })
                     .OrderBy(o => o.Name, StringComparer.CurrentCulture).ToList();
                 result.MeIsOwner = me != null && ownerIds.ContainsKey(me.Value);
+                if (request.Mine == true && request.OwnerId == null && result.MeIsOwner)
+                {
+                    request.OwnerId = me; // PERF-1: mặc định "Khách tôi phụ trách" ngay lần gọi đầu (không tải mọi khách rồi gọi lại)
+                }
                 HashSet<Guid>? scope = request.OwnerId is { } owner ? customerRows.Where(c => c.UserAssignId == owner).Select(c => c.Id).ToHashSet() : null;
 
                 // Các tuần: tuần sau + mọi tuần có đơn chưa hủy (trong phạm vi khách).

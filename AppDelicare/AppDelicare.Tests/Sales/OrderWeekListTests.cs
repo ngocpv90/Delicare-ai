@@ -104,6 +104,20 @@ namespace AppDelicare.Tests.Sales
             Row(mine, Past).GetProperty("totalWeek").GetDecimal().Should().Be(60);
             (await c.GetResultAsync($"/api/Order/GetWeeks?OwnerId={otherOwner}&Tab=making")).Ok().GetProperty("listData").GetArrayLength().Should().Be(1, "tab Đang lập gồm cả Chưa bắt đầu");
 
+            // PERF-1: Mine=true (người gọi phụ trách khách A) = lọc theo chính mình ngay lần gọi đầu – cùng số với OwnerId = mình; tuần 07/12 chỉ 100 suất của khách A.
+            var meId = list.GetProperty("meId").GetGuid();
+            var byMine = (await c.GetResultAsync("/api/Order/GetWeeks?Mine=true")).Ok();
+            var byMe = (await c.GetResultAsync($"/api/Order/GetWeeks?OwnerId={meId}")).Ok();
+            Row(byMine, Past).GetProperty("totalWeek").GetDecimal().Should().Be(100).And.Be(Row(byMe, Past).GetProperty("totalWeek").GetDecimal());
+            Row(byMine, Next).GetProperty("totalWeek").GetDecimal().Should().Be(Row(byMe, Next).GetProperty("totalWeek").GetDecimal());
+            // OwnerId gửi rõ thì Mine không đè; PageSize nhỏ (nhịp 1 của giao diện) vẫn trả số đếm tab của cả danh sách.
+            Row((await c.GetResultAsync($"/api/Order/GetWeeks?Mine=true&OwnerId={otherOwner}")).Ok(), Past).GetProperty("totalWeek").GetDecimal().Should().Be(60);
+            var first = (await c.GetResultAsync("/api/Order/GetWeeks?PageSize=1")).Ok();
+            first.GetProperty("listData").GetArrayLength().Should().Be(1);
+            first.GetProperty("totalRecords").GetInt32().Should().Be(2);
+            first.GetProperty("countAll").GetInt32().Should().Be(2);
+            first.GetProperty("countPast").GetInt32().Should().Be(1);
+
             // Tìm: theo tên khách không dấu, theo "tuần nn".
             var hit = (await c.GetResultAsync("/api/Order/GetWeeks?SearchText=binh minh")).Ok();
             hit.GetProperty("listData").EnumerateArray().Select(r => r.GetProperty("weekStart").GetDateTime()).Should().Equal(Next, Past);

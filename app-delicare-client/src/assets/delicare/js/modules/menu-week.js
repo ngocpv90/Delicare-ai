@@ -42,13 +42,31 @@
   };
   const MATCH_COL = { k: 'match', label: 'Khớp tìm', nosort: true, text: () => '', render: r => { const m = matchOf(r, lw.q); return m ? `<span class="small">${esc(m)}</span>` : '<span class="muted small">–</span>'; } };
 
+  // PERF-1: nhịp 1 lấy FIRST tuần đầu theo đúng thứ tự mặc định của bảng (máy chủ cùng thứ tự: ngày tạo sớm nhất trước) để hiện ngay; nhịp 2 lấy đủ ở nền
+  // rồi vẽ lại bảng tại chỗ (giữ tab / ô tìm / trang). Quay lại danh sách: hiện dữ liệu lần trước, làm mới ở nền.
+  const FIRST = 20;
+  const prepWeeks = data => { (data.listData || []).concat(data.listChip || []).forEach(r => { r.Id = U.day(r.weekStart); }); return data; };
   function loadWeeks(force) {
     if (lw.data && !force) return Promise.resolve(lw.data);
-    return Store.query('Menu/GetWeeks', { PageSize: 500 }).then(x => {
+    lw.partial = false; lw.loadingAll = false; const seq = lw.seq = (lw.seq || 0) + 1;
+    return Store.query('Menu/GetWeeks', { PageSize: FIRST }).then(x => {
+      if (lw.seq !== seq) return null;
       if (!x.ok || !x.data) { UI.toast(esc(x.message || 'Không tải được danh sách tuần'), 'err'); return null; }
-      lw.data = x.data;
-      (lw.data.listData || []).concat(lw.data.listChip || []).forEach(r => { r.Id = U.day(r.weekStart); });
+      lw.data = prepWeeks(x.data); lw.stale = false;
+      lw.partial = (x.data.listData || []).length < (x.data.totalRecords || 0);
+      if (lw.partial) refreshWeeks();
       return lw.data;
+    });
+  }
+  // Tải đủ ở nền (sau nhịp 1, hoặc làm mới khi quay lại) → thay dữ liệu TẠI CHỖ (bảng đọc lw.data qua hàm) rồi vẽ lại.
+  function refreshWeeks() {
+    const seq = lw.seq = (lw.seq || 0) + 1; lw.loadingAll = true; if (lw.onMore) lw.onMore();
+    return Store.query('Menu/GetWeeks', { PageSize: 500 }).then(x => {
+      if (lw.seq !== seq || !lw.data) return;
+      lw.loadingAll = false;
+      if (!x.ok || !x.data) { if (lw.onMore) lw.onMore(); return; }
+      const keep = lw.data; Object.keys(keep).forEach(k => delete keep[k]); Object.assign(keep, prepWeeks(x.data));
+      lw.partial = false; lw.stale = false; if (lw.onFull) lw.onFull();
     });
   }
   const openWeek = (id, tab) => { if (APP.D360 && APP.D360.rememberList) APP.D360.rememberList(id); location.hash = APP.href('menu-menu?week=' + id + (tab ? '&tab=' + tab : '')); };
@@ -59,7 +77,7 @@
     const chips = d ? (d.listChip || []).map(r => `<button type="button" class="chip ${r.weekState === 'SUBMITTED' ? 'orange' : ''}" data-wkopen="${r.Id}">${r.isNext ? 'Tuần sau' : 'Tuần'} ${dm(r.Id)}: ${esc((WK_ST[r.weekState] || [r.weekStateName])[0].toLowerCase())}${r.filledCells < r.totalCells ? ` · còn ${r.totalCells - r.filledCells} ô` : ''}</button>`).join('') : '';
     el.innerHTML = APP.header(f, canAdd && d ? `<button class="btn primary" id="mwlNew">${I('plus')} Lập tuần ${dm(next)}</button>` : '', { noNote: true, noSub: true })
       + (chips ? `<div class="mwl-chips">${chips}</div>` : '')
-      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="mwlBody"><div class="small muted">Đang tải…</div></div></div>';
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="mwlMore"></div><div id="mwlBody">' + UI.listLoading('Đang tải danh sách tuần…') + '</div></div>';
     el.querySelectorAll('[data-wkopen]').forEach(b => b.onclick = () => openWeek(b.dataset.wkopen));
     const nb = el.querySelector('#mwlNew');
     if (nb) nb.onclick = () => {
@@ -71,7 +89,8 @@
     };
     if (!d) { if (!lw.busy) { lw.busy = true; loadWeeks().then(x => { lw.busy = false; if (x && el.isConnected && APP.current === 'menu-menu' && !st.inDetail) weekList(el, f); }); } return; }
     const body = el.querySelector('#mwlBody');
-    const years = [...new Set((d.listData || []).flatMap(r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)]))].sort().reverse();
+    const yearsOf = () => [...new Set((d.listData || []).flatMap(r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)]))].sort().reverse();
+    const years = yearsOf();
     const cols = [
       { k: 'wk', label: 'Tuần', text: r => wkName(r) + ' ' + (r.menuCode || ''), sortv: r => r.Id, render: r => `<span class="dl-nm">${esc(wkName(r))}</span><div class="muted small">${esc(r.menuCode || '')}</div>` },
       { k: 'st', label: 'Trạng thái', text: r => (WK_ST[r.weekState] || [r.weekStateName])[0], sortv: r => WK_ORDER.indexOf(r.weekState), render: wkTag },
@@ -85,12 +104,14 @@
       { k: 'cu', label: 'Tạo / cập nhật', text: () => '', sortv: r => String(r.createdDate || '') + '|' + String(r.updatedDate || '') + '|' + r.Id, render: r => `<span class="small">${U.dt(r.createdDate)}</span>${r.updatedDate && r.updatedDate !== r.createdDate ? `<div class="small muted">sửa ${U.dt(r.updatedDate)}</div>` : ''}` },
     ];
     if (lw.q.trim()) cols.push(MATCH_COL);
-    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
-      { k: 'making', label: 'Đang lập', pred: r => !r.isPast && MAKING.includes(r.weekState), warn: true },
-      { k: 'active', label: 'Đang áp dụng', pred: r => !r.isPast && ['PUBLISHED', 'APPROVED'].includes(r.weekState) },
-      { k: 'past', label: 'Đã qua', pred: r => r.isPast }];
+    // PERF-1: đang tải dở (nhịp 1) và chưa tìm → số trên tab lấy số đếm của máy chủ (không đếm theo phần đã tải).
+    const srv = c => () => (lw.partial && lw.data === d && !lw.q.trim() && d[c] != null ? d[c] : null);
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true, total: srv('countAll') },
+      { k: 'making', label: 'Đang lập', pred: r => !r.isPast && MAKING.includes(r.weekState), warn: true, total: srv('countMaking') },
+      { k: 'active', label: 'Đang áp dụng', pred: r => !r.isPast && ['PUBLISHED', 'APPROVED'].includes(r.weekState), total: srv('countActive') },
+      { k: 'past', label: 'Đã qua', pred: r => r.isPast, total: srv('countPast') }];
     const canRecon = Store.perm('crm-reconciliation').access !== false;
-    UI.table(body, {
+    const tbl = UI.table(body, {
       rows: () => d.listData || [], navKey: 'menu-menu', sort: 'cu', dir: 1,
       list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm tuần có menu / món (vd Cá kho tộ) hoặc ngày', tabsEl: el.querySelector('[data-dltabs]'), tabs,
         filters: [{ k: 'yr', label: 'Năm', get: r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)], order: years },
@@ -111,6 +132,13 @@
         if (a === 'recon') return APP.go('crm-reconciliation?end=' + U.addDays(id, 6));
       }),
     });
+    // PERF-1: dòng "đang tải thêm / đang cập nhật" + vẽ lại khi nhịp 2 về (chỉ khi vẫn đang ở danh sách này).
+    const moreEl = el.querySelector('#mwlMore');
+    const showMore = () => { if (!moreEl || !moreEl.isConnected) return; const left = (d.totalRecords || 0) - (d.listData || []).length; moreEl.innerHTML = lw.partial && left > 0 ? UI.listMore('Đang tải thêm ' + left + ' tuần…') : lw.loadingAll ? UI.listMore('Đang cập nhật số mới nhất…') : ''; };
+    lw.onMore = showMore;
+    lw.onFull = () => { if (!el.isConnected || APP.current !== 'menu-menu' || st.inDetail || lw.data !== d) return; years.splice(0, years.length, ...yearsOf()); tbl.render(); showMore(); };
+    showMore();
+    if (lw.stale && !lw.loadingAll) refreshWeeks();
     // Cột Khớp tìm chỉ hiện khi đang tìm: bắt ô tìm ở pha capture (trước khi bảng vẽ lại) để cột đi cùng lần vẽ.
     if (!body._mwlQ) {
       body._mwlQ = true;
@@ -128,7 +156,7 @@
       const hp = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
       if (/^\d{4}-\d{2}-\d{2}$/.test(hp.week || '')) { const w = mondayOf(hp.week); if (w !== st.week) { st.week = w; st.data = null; } st.inDetail = true; }
       // MENU-SET-6 (D-209 c): không có ?week → danh sách các tuần (tải mới mỗi lần vào – số đã đổi ở chi tiết).
-      else { st.inDetail = false; lw.data = null; return weekList(el, f); }
+      else { st.inDetail = false; lw.stale = !!lw.data; return weekList(el, f); } // PERF-1: giữ danh sách lần trước, làm mới ở nền
       if (TABS.some(t => t[0] === hp.tab)) st.tab = hp.tab;
     }
     if (!st.week) st.week = U.addDays(mondayOf(Store.ctx.date), 7);

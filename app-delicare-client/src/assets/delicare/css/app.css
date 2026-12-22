@@ -2846,3 +2846,14 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .ow5-pbw{display:flex;flex-direction:column;gap:4px;min-width:150px}
 .ow5-pb{display:flex;height:6px;border-radius:3px;background:#EEF1EC;overflow:hidden}.ow5-pb i{display:block;height:100%}
 @media(max-width:767.98px){.ow5-own{max-width:none;width:100%}.ow5-pbw{min-width:0}}
+/* PERF-1: khung đang tải của danh sách (UI.listLoading) + dòng tải tiếp ở nền (UI.listMore) */
+.dl-loading { padding: 14px 4px 6px; }
+.dl-loading-h { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #4F6B1F; font-weight: 500; margin-bottom: 12px; }
+.dl-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #DDE8C8; border-top-color: #91AF42; animation: dlspin .8s linear infinite; flex: none; }
+.dl-spin.sm { width: 14px; height: 14px; }
+@keyframes dlspin { to { transform: rotate(360deg); } }
+.dl-sk { display: flex; gap: 18px; align-items: center; min-height: 44px; border-top: 1px solid #EEF1EA; padding: 0 6px; }
+.dl-sk i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #EEF1EA 25%, #F7F9F4 50%, #EEF1EA 75%); background-size: 200% 100%; animation: dlsk 1.2s ease-in-out infinite; }
+@keyframes dlsk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.dl-more { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6B7A63; padding: 8px 4px 0; }
+@media (prefers-reduced-motion: reduce) { .dl-spin, .dl-sk i { animation: none; } }
