@@ -59,6 +59,6 @@ Khác mockup có chủ đích: tab "Lịch tuần" của tài xế và kế ho�
 
 ## 5. Chưa làm / còn rủi ro
 - **GV-1.6, GV-1.7, GV-2, GV-3.1–3.3**: bỏ qua theo lệnh (chờ duyệt).
-- **GAP-GV-03** (xung đột (f) / (n) – chặn xuất bến khi chưa nhận suất), **GAP-GV-04** (lệnh agent giao suất nay cần ảnh + lý do), **GAP-GV-05** (đối soát: dòng khớp số tự sang Chờ chốt) – PROPOSED, chờ anh.
+- Anh chốt theo đề xuất (22/12): **GAP-GV-06** (xung đột (f) / (n) – giữ chặn xuất bến khi chưa nhận suất, OPS-LOG nhận thay), **GAP-GV-07** (lệnh agent giao suất cần ảnh + lý do – giữ chặn, bổ sung ở đợt AI), **GAP-GV-08** (đối soát: dòng khớp số tự sang Chờ chốt – đồng ý). Mã cũ ghi nhầm GAP-GV-03/04/05 trùng D-213 (p).
 - DB dev có ~120 điểm [DEMO] cũ còn khay (từ các lượt full-flow trước) → tab Khay chờ thu / Khay cần lấy dài; không phải lỗi, nhưng UAT trên DB sạch sẽ ngắn hơn.
 - Chưa kiểm trên SQL Server 2022 thật (máy chưa chạy Docker cho lượt này) – test `SqlServer2022CompatibilityTests` xanh.
