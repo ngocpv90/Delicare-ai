@@ -33,7 +33,8 @@ namespace AppDelicare.Tests.Agent
         private static HashSet<string> Keys(string block) => [.. Regex.Matches(block, @"AGENT_KEY_([A-Z]+):").Select(x => x.Groups[1].Value)];
 
         /// <summary>CICD-3: cổng API server Hermes riêng mỗi container (chat web).</summary>
-        private static readonly Dictionary<string, string> Ports = new() { ["vivi"] = "8642", ["van-hanh"] = "8643", ["van-phong"] = "8644" };
+        // AI-28.11 go-hermes: chỉ còn hermes-van-phong (CSKH – Zalo khách); hermes-vivi / hermes-van-hanh đã gỡ (trợ lý nội bộ ở lõi trợ lý toolgateway).
+        private static readonly Dictionary<string, string> Ports = new() { ["van-phong"] = "8644" };
 
         /// <summary>
         /// CICD-3 (sự cố 19/12/2026): Hermes mặc định TẮT API server và chỉ nghe 127.0.0.1 → api gọi từ container khác bị "Connection refused".
@@ -64,7 +65,11 @@ namespace AppDelicare.Tests.Agent
             string compose = File.ReadAllText(Path.Combine(root, "docker-compose.yml")).Replace("\r\n", "\n");
             var groups = JsonSerializer.Deserialize<Dictionary<string, string[]>>(JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "app-delicare-agents", "hermes", "groups.json"))).RootElement.GetProperty("groups").GetRawText())!;
             string[] all = [.. AgentCatalog.All.Select(a => a.Code)];
-            groups.Values.SelectMany(v => v).Should().BeEquivalentTo(all, "13 agent, mỗi agent đúng 1 nhóm").And.OnlyHaveUniqueItems();
+            groups.Should().ContainSingle().Which.Value.Should().Equal(["CSKH"], "AI-28.11: Hermes chỉ còn cho CSKH (Zalo khách)");
+            foreach (string gone in new[] { "hermes-vivi", "hermes-van-hanh" })
+            {
+                Regex.IsMatch(compose, $@"^  {gone}:\s*$", RegexOptions.Multiline).Should().BeFalse($"đã gỡ {gone}");
+            }
             Regex.IsMatch(compose, @"^  hermes:\n", RegexOptions.Multiline).Should().BeFalse("bỏ container hermes đơn");
 
             var volumes = new List<string>();
@@ -84,14 +89,14 @@ namespace AppDelicare.Tests.Agent
                 cfg.Should().NotContain("bot_token", "D-208: Hermes không còn gateway Telegram");
             }
             volumes.Should().OnlyHaveUniqueItems("mỗi container 1 volume, không dùng chung SQLite");
-            Service(compose, "hermes-vivi").Should().Contain("hermes-data:/opt/data", "giữ volume cũ – lịch sử hội thoại còn nguyên");
+            Regex.IsMatch(compose, @"^  hermes-data:", RegexOptions.Multiline).Should().BeTrue("giữ khai báo volume cũ – không xóa dữ liệu");
 
             foreach (string svc in new[] { "api", "toolgateway" })
             {
                 Keys(Service(compose, svc)).Should().BeEquivalentTo(all, $"{svc} có đủ khóa 13 agent");
             }
             string api = Service(compose, "api");
-            api.Should().Contain("Agent__HermesApiUrl: ${HERMES_API_URL:-http://hermes-vivi:8642/v1}");
+            api.Should().NotContain("Agent__HermesApiUrl:").And.Contain("Agent__ChatBackend: ${AGENT_CHAT_BACKEND:-ToolGateway}").And.Contain("Agent__Assistant__Url: http://toolgateway:8080");
             foreach (var (g, agents) in groups.Where(x => x.Key != "vivi"))
             {
                 foreach (string a in agents)
@@ -137,6 +142,12 @@ namespace AppDelicare.Tests.Agent
 
             var anchor = Regex.Match(compose, @"^x-agent-api-env: &agent-api-env\n(?<b>(?:  .*\n)*)", RegexOptions.Multiline);
             anchor.Success.Should().BeTrue();
+            anchor.Groups["b"].Value.Should().Contain("Agent__ChatBackend: ${AGENT_CHAT_BACKEND:-ToolGateway}").And.Contain("Agent__Assistant__Url: http://toolgateway:8080")
+                .And.NotContain("Agent__HermesApiUrl:", "AI-28.11: hermes-vivi đã gỡ");
+            foreach (string gone in new[] { "hermes-vivi", "hermes-van-hanh" })
+            {
+                Regex.IsMatch(compose, $@"^  {gone}:\s*$", RegexOptions.Multiline).Should().BeFalse($"{file}: đã gỡ {gone}");
+            }
             Keys(anchor.Groups["b"].Value).Should().BeEquivalentTo(all, "api đủ khóa 13 agent");
             foreach (var (g, agents) in groups.Where(x => x.Key != "vivi"))
             {
