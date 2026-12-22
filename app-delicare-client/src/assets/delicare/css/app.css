@@ -2109,6 +2109,7 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .ow4-dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
 .ow4-dt h1{font-size:20px;margin:0;line-height:1.3}.ow4-dt .ow3-dot{vertical-align:middle}
 .ow4-dact:empty{display:none}
+.ow4-dh .grow{flex:1}.ow4-dh .dp-nav{flex:none}.ow4-dact{flex:none;align-items:center;justify-content:flex-end} /* UI-HEAD-1: điều hướng + nút sát phải, ngang tiêu đề */
 @media(max-width:1023.98px){.ow4-tool .dl-search{flex-basis:200px}.ow4-wl .small{display:none}.ow4-card .ow4-tool{flex-wrap:wrap}}
 @media(max-width:767.98px){
   .ow4-card .ow4-tool{flex-wrap:wrap}.ow4-tool .dl-search{flex:1 1 100%;max-width:none}
@@ -2116,7 +2117,7 @@ textarea.vc-int{font-style:italic;color:#5E6853}
   .ow4-cut{display:flex;margin:6px 0 0}
   .ow4-foot .ow4-hint{display:none}.ow4-fb{margin-left:0}
   .ow4-dh .grow{display:none}.ow4-dt{flex:1 1 100%;order:-1}.ow4-dh .dp-nav{margin-left:auto;width:auto}
-  .ow4-dact{width:100%}.ow4-dact .btn{flex:1;min-height:44px;justify-content:center}
+  .ow4-dact{margin-left:auto}
 }
 
 /* TDT-1 (D-179) – Thực đơn tuần theo khuôn màn Nguyên liệu: nhãn trạng thái + hạn cạnh tên màn, Cần xử lý · n + ↓ gắn liền, ô khớp từ tìm tô vàng, chú giải xuống chân khung */
