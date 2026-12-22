@@ -32,6 +32,8 @@ namespace AppDelicare.Services.Interface
         Task<IResult<int>> MarkWeekSent(PurchaseWeeklyMarkSentRequest request);
         Task<IResult<byte[]>> ExportWeek(PurchaseWeeklyOrderRequest request);
         Task<IResult<PurchaseWeekPlanModel>> GetWeekPlan(PurchaseWeekPlanRequest request);
+        /// <summary>MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần / Đơn hàng theo ngày.</summary>
+        Task<IResult<MaterialGapModel>> GetMaterialShortage(MaterialGapRequest request);
         Task<IResult<PurchaseSlipDraftModel>> GetSlipDraft(PurchaseSlipDraftRequest request);
         /// <summary>PM-1.6: ô thiếu ngày giao mai chưa lên phiếu (còn trước giờ chốt) – thẻ Việc của tôi.</summary>
         Task<List<(string? Ingredient, decimal Short, string? Unit)>> TomorrowGapAsync();

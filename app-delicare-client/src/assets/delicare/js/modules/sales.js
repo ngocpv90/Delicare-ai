@@ -180,7 +180,7 @@
       const hp = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
       const want = hp.date === 'tomorrow' ? U.addDays(Store.ctx.date, 1) : /^\d{4}-\d{2}-\d{2}$/.test(hp.date || '') ? hp.date : Store.ctx.date;
       if (want !== od.day) { od.day = want; od.sel = new Set(); }
-      od.tab = OD_TABS.some(t => t[0] === hp.tab) ? hp.tab : 'all';
+      od.tab = OD_TABS.some(t => t[0] === hp.tab) || hp.tab === 'nl' ? hp.tab : 'all'; // MH-1.2: 'nl' = tab Nguyên liệu
       // Hồ sơ khách → "Tạo đơn" (?customer=): lọc sẵn đúng khách; mở lại không tham số thì bỏ lọc đó.
       const cu = (hp.customer || '').toLowerCase();
       if (cu) { od.cusUrl = cu; od.cus = new Set([cu]); } else if (od.cusUrl) { od.cus.delete(od.cusUrl); od.cusUrl = ''; }
@@ -189,7 +189,7 @@
     }
     const canLock = perm.edit !== false && Store.canApprove && Store.canApprove('crm-order');
     el.innerHTML = APP.header(f, `<button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Thêm đơn phát sinh</button><button class="btn" id="odWeek">Mở Đăng ký suất tuần</button><button class="btn" id="odXls">${I('export')} Xuất Excel</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + `
-      <div class="card panel dl-card dl-in od2-card"><div class="tabs dl-tabs" id="odTabs" role="tablist"></div><div id="odTool"></div><div id="odBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
+      <div id="odGap"></div><div class="card panel dl-card dl-in od2-card"><div class="tabs dl-tabs" id="odTabs" role="tablist"></div><div id="odTool"></div><div id="odBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
     const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="odCut" class="ow4-cut"></span>');
     const g = s => el.querySelector(s);
     g('#odNew').onclick = () => odExtra(el, f);
@@ -304,7 +304,19 @@
     g('#odCut').innerHTML = `<span class="ow3-tag ${cutTxt[0] === 'g' ? 'g' : cutTxt[0] === 'r' ? 'od-r' : cutTxt[0] === 'b' ? 'od-b' : cutTxt[0] === 'x' ? 'od-x2' : ''}" title="Đơn tự chốt 20:00 hôm trước; 20:00 – 23:59 sửa phải xin duyệt; từ 00:00 khóa">${esc(cutTxt[1])}</span>`;
     const cnt = t => (d.listCustomer || []).reduce((a, c) => a + c.listRow.filter(r => odPass(c, r, 1) && t[2](r)).length, 0);
     g('#odTabs').innerHTML = OD_TABS.map(t => { const n = cnt(t); return `<button type="button" class="tab ${od.tab === t[0] ? 'active' : ''}" data-odt="${t[0]}" role="tab" aria-selected="${od.tab === t[0]}">${t[1]}<span class="dl-c ${t[3] && n ? 'w' : ''}">${U.num(n)}</span></button>`; }).join('');
+    // MH-1.2 (D-217 b): tab Nguyên liệu (tải riêng, theo lần tải số đơn – lưu số suất → phần thiếu đổi theo) + dải báo ở các tab đơn hàng.
+    const MG = APP.materialGap;
+    if (MG) {
+      g('#odTabs').insertAdjacentHTML('beforeend', `<button type="button" class="tab ${od.tab === 'nl' ? 'active' : ''}" data-odt="nl" role="tab" aria-selected="${od.tab === 'nl'}">Nguyên liệu${MG.tabLabel(od.gap)}</button>`);
+      if (od.gapOf !== d) {
+        const first = !od.gapOf; od.gapOf = d; od.gap = null; const day = od.day;
+        MG.load(day, day, !first).then(x => { if (od.gapOf !== d || od.day !== day || APP.current !== 'crm-order' || !el.isConnected) return; od.gap = x; odDraw(el, f); });
+      }
+      const gb = g('#odGap');
+      if (gb) { gb.innerHTML = od.tab !== 'nl' ? MG.band(od.gap, od.gap && od.gap.shortCount ? `Phải gửi NCC trước ${od.gap.cutoffTime || '20:00'} ngày hôm trước.` : '') : ''; MG.bind(gb, od.gap, () => odDraw(el, f), () => { odSetTab('nl'); odDraw(el, f); }); }
+    }
     el.querySelectorAll('[data-odt]').forEach(t => t.onclick = () => { odSetTab(t.dataset.odt); odDraw(el, f); });
+    if (MG && od.tab === 'nl') { g('#odTool').innerHTML = ''; g('#odBody').innerHTML = MG.table(od.gap); MG.bind(g('#odBody'), od.gap, () => odDraw(el, f)); return; }
     odTool(el, f);
     const meals = d.listMealType || [];
     const mainMeal = meals.includes('TRUA') ? 'TRUA' : meals[0];

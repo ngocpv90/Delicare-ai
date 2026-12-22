@@ -120,6 +120,37 @@ namespace AppDelicare.Tests.Purchasing
         }
 
         [Fact]
+        public async Task Material_gap_tab_same_shortage_in_week_and_day_and_splits_uncertain_part()
+        {
+            // MH-1.2 (D-217 b): 03/03 đơn Đã chốt 100 suất (10 kg) + 04/03 đơn Nháp 200 suất (20 kg); tồn 15 kg.
+            // Lũy kế: 03/03 đủ (15 ≥ 10), 04/03 thiếu 15 – toàn bộ là phần chưa chắc (bỏ đơn Nháp thì không thiếu). Màn ngày 04/03 = cột 04/03 của tuần.
+            DateTime d2 = Today.AddDays(2), d3 = Today.AddDays(3);
+            var s = await SeedAsync(d2, 100, 15);
+            await _factory.SeedAsync(async db =>
+            {
+                var line = await db.MenuLine.SingleAsync(l => l.MenuId == s.Menu);
+                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = s.Menu, DishId = line.DishId, MealType = "TRUA", DayOfWeek = DayOf(d3), SequenceNo = 1 });
+                Guid order = Guid.NewGuid();
+                db.Order.Add(new Order { Id = order, OrderNumber = "DH2-" + s.Code, OrderNo = "DH2-" + s.Code, CustomerId = s.Customer, OrderDate = Today, MealDate = d3, DeliveryDate = d3, Status = "Draft", TotalQuantity = 200 });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = order, MenuId = s.Menu, MealType = "TRUA", Quantity = 200 });
+            });
+            using var c = _factory.CreateAuthorizedClient();
+            async Task<System.Text.Json.JsonElement> Gap(DateTime f, DateTime t)
+                => (await c.GetResultAsync($"/api/PurchasePlan/GetMaterialShortage?FromDate={f:yyyy-MM-dd}&ToDate={t:yyyy-MM-dd}")).Ok()
+                    .GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == s.Ingredient);
+            var week = await Gap(Today.AddDays(-1), Today.AddDays(5));
+            (week.GetProperty("need").GetDecimal(), week.GetProperty("short").GetDecimal(), week.GetProperty("uncertain").GetDecimal()).Should().Be((30m, 15m, 15m));
+            var wd3 = week.GetProperty("listDay").EnumerateArray().Single(x => x.GetProperty("date").GetDateTime() == d3);
+            var day = await Gap(d3, d3);
+            day.GetProperty("short").GetDecimal().Should().Be(wd3.GetProperty("short").GetDecimal(), "cùng nguyên liệu × ngày, số thiếu ở tuần = ở ngày");
+            day.GetProperty("short").GetDecimal().Should().Be(15);
+            day.GetProperty("available").GetDecimal().Should().Be(5, "tồn 15 − 10 kg đã cần cho 03/03");
+            var use = day.GetProperty("listDay").EnumerateArray().Single().GetProperty("listUse").EnumerateArray().Single();
+            (use.GetProperty("portions").GetDecimal(), use.GetProperty("quantity").GetDecimal()).Should().Be((200m, 20m), "cách ra số: món × suất × định lượng");
+            (await Gap(d2, d2)).GetProperty("short").GetDecimal().Should().Be(0);
+        }
+
+        [Fact]
         public async Task Open_purchase_order_does_not_turn_off_low_stock_warning()
         {
             // ④ Tối thiểu 20 kg, tồn 5 kg. Đơn Đã gửi hẹn 03/03 12 kg → vẫn cảnh báo, ghi "đang về 12"; đơn quá hẹn 28/02 7 kg không tính đang về.

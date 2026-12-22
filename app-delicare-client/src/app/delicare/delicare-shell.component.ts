@@ -21,6 +21,7 @@ const SCRIPTS = [
   'modules/dashboard.js',
   'modules/sales.js',
   'modules/orderweek.js',
+  'modules/material-gap.js', // MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần + Đơn hàng theo ngày (APP.materialGap)
   'modules/detail360.js',
   'modules/detail-page.js', // UI-6 (D-80): khung trang chi tiết toàn màn – trước các module đăng ký trang
   'modules/customer360.js',

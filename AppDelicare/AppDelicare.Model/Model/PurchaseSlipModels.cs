@@ -44,6 +44,8 @@ namespace AppDelicare.Model.Model
         /// <summary>NCC gợi ý (D-166 / D-137 g – gồm NCC người mua đã đổi) – nhóm dòng trên lưới.</summary>
         public Guid? SupplierId { get; set; }
         public string? SupplierName { get; set; }
+        /// <summary>MH-1.2: đơn giá NCC gợi ý (SupplierPick) – để ước tính tiền phần thiếu.</summary>
+        public decimal? UnitPrice { get; set; }
         public List<PurchaseWeekCellModel> ListCell { get; set; } = [];
     }
 
@@ -263,6 +265,18 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? FromDate { get; set; }
         /// <summary>Số ngày (mặc định 9: từ mai tới Chủ nhật tuần sau khi hôm nay là Thứ 6).</summary>
         public int? Days { get; set; }
+        public Guid? OrganizationUnitId { get; set; }
+        /// <summary>MH-1.2: chỉ số đã chắc (đơn Đã chốt / Đã xác nhận) – dùng nội bộ để tách phần chưa chắc.</summary>
+        public bool ConfirmedOnly { get; set; }
+        /// <summary>MH-1.2: kèm cách ra số (món × suất × định lượng) mọi ngày.</summary>
+        public bool IncludeDishUse { get; set; }
+    }
+
+    /// <summary>MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần (FromDate – ToDate = tuần) / Đơn hàng theo ngày (FromDate = ToDate).</summary>
+    public class MaterialGapRequest
+    {
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
         public Guid? OrganizationUnitId { get; set; }
     }
 

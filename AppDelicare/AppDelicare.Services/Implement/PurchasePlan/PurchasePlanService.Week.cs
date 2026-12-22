@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             public PurchaseWeekPlanModel Model { get; } = new();
             /// <summary>NCC đơn đã đặt lớn nhất theo nguyên liệu × ngày (dòng giảm gợi ý đúng NCC).</summary>
             public Dictionary<(Guid, DateTime), Guid> OrderedSupplier { get; } = [];
+            /// <summary>MH-1.2: kết quả tính nhu cầu nhiều ngày (ô tương lai) – tab Nguyên liệu đọc tồn / đang về / cách ra số.</summary>
+            public MaterialHorizonModel Horizon { get; set; } = new();
         }
 
         public async Task<IResult<PurchaseWeekPlanModel>> GetWeekPlan(PurchaseWeekPlanRequest request)
@@ -70,7 +72,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             if (futureStart <= to)
             {
                 var (h, error) = await materialRequirementService.PlanHorizonAsync(
-                    new MaterialHorizonRequest { FromDate = futureStart, Days = (to - futureStart).Days + 1, OrganizationUnitId = request.OrganizationUnitId }, draftIds);
+                    new MaterialHorizonRequest { FromDate = futureStart, Days = (to - futureStart).Days + 1, OrganizationUnitId = request.OrganizationUnitId, ConfirmedOnly = request.ConfirmedOnly },
+                    draftIds, null, request.IncludeDishUse);
                 if (h == null)
                 {
                     return (null, error);
@@ -98,7 +101,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 }
             }
 
-            var run = new WeekRun();
+            var run = new WeekRun { Horizon = horizon };
             var m = run.Model;
             m.Today = today;
             m.FromDate = start;
@@ -250,6 +253,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 {
                     r.SupplierId = sid;
                     r.SupplierName = p.SupplierName;
+                    r.UnitPrice = p.UnitPrice;
                 }
                 else if (items.GetValueOrDefault(r.IngredientId)?.SupplierName is { } sn)
                 {
