@@ -95,7 +95,7 @@ Kho lưu cả **tài liệu doanh nghiệp** (công văn, biên bản họp, h�
 
 - **Vùng con có quyền riêng**: được xem "20 Kinh doanh & Hợp đồng" **không** có nghĩa xem được "20 › Hợp đồng khách hàng".
 - **Quản trị IT (admin) không tự thấy** 70 › Hồ sơ cá nhân và BOD – phải được cấp đích danh.
-- **Agent**: chỉ đọc vùng mà cả agent lẫn người hỏi đều được xem; hồ sơ cá nhân chỉ agent Nhân sự khi người hỏi có quyền; BOD không agent nào đọc; việc agent tự chạy theo lịch không đọc hợp đồng / chứng từ / hồ sơ cá nhân / công văn / biên bản họp.
+- **Trợ lý** (AI-28, D-214 f): chỉ đọc vùng **người hỏi** được xem; **không đọc** Hồ sơ cá nhân và BOD kể cả khi người hỏi có quyền; việc agent tự chạy theo lịch không đọc hợp đồng / chứng từ / hồ sơ cá nhân / công văn / biên bản họp.
 - **Obsidian máy cá nhân** không bao giờ tải về hợp đồng, chứng từ gốc, hồ sơ cá nhân, BOD.
 
 ## AI-22.2 – Tải tài liệu gốc lên kho, tải xuống, lưu trữ (28/11/2026)
@@ -123,7 +123,7 @@ Kho lưu cả **tài liệu doanh nghiệp** (công văn, biên bản họp, h�
 - Khi tải lên, hệ thống **đọc chữ trong tệp** (PDF có chữ, Word, Excel) – ô tìm trong kho tìm được cả **nội dung** hợp đồng / công văn / biên bản họp, kết quả ghi **trang** chứa đoạn trích.
 - **Bản scan / ảnh**: trợ lý KNOW đọc chữ một lần (trừ vùng **hồ sơ cá nhân / BOD** – không gửi AI; khi tải scan vào các vùng này **bắt buộc nhập tóm tắt**).
 - KNOW tự ghi **tóm tắt** cho tài liệu mới (nhãn "tóm tắt do agent").
-- Hỏi trợ lý (Trợ lý điều hành, agent phòng ban) về nội dung văn bản: trả lời kèm **nguồn** (tên, số hiệu, ngày, trang); chỉ đọc được tài liệu **cả agent và người hỏi** đều được xem. Kế toán (ACC) chỉ đọc phiếu mô tả của chứng từ gốc. Số liệu hiện tại luôn lấy từ hệ thống, không từ tài liệu.
+- Hỏi **Trợ lý** về nội dung văn bản: trả lời kèm **nguồn** (tên, số hiệu, ngày, trang); chỉ đọc được tài liệu **bạn** được xem (AI-28 – không còn chọn agent). Kế toán (ACC) chỉ đọc phiếu mô tả của chứng từ gốc. Số liệu hiện tại luôn lấy từ hệ thống, không từ tài liệu.
 
 ## Dùng màn Kho tài liệu & tri thức – `knowledge`
 
@@ -142,4 +142,4 @@ Tìm, đọc, tải lên tài liệu theo vùng được cấp quyền (AI-22, D
 - **Bấm Tải file gốc báo cần quyền Xuất?** – Anh/chị được xem nhưng chưa được tải bản gốc của vùng này; nhờ quản trị cấp mức "Xem, in & xuất".
 - **Xóa nhầm tài liệu?** – Kho không xóa: tài liệu chỉ chuyển Lưu trữ, tệp gốc còn nguyên. Mở tài liệu từ lịch sử hoặc nhờ chủ vùng khôi phục trạng thái.
 - **Tải lên báo "Nội dung tệp không đúng định dạng"?** – Tệp bị đổi đuôi (vd ảnh đặt tên .pdf). Lưu lại đúng định dạng rồi tải lên.
-- **Agent có đọc được hồ sơ cá nhân không?** – Chỉ agent Nhân sự, và chỉ khi người hỏi có quyền vùng Hồ sơ cá nhân. BOD không agent nào đọc.
+- **Trợ lý có đọc được hồ sơ cá nhân không?** – Không (AI-28, D-214 f 5): Hồ sơ cá nhân và BOD trợ lý không đọc, kể cả khi người hỏi có quyền – xem trực tiếp trên màn Kho tài liệu.

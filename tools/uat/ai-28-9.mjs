@@ -8,14 +8,15 @@ const b = await launch();
 const shot = async name => { for (const wd of [1440, 390]) { await b.size(wd, wd < 600 ? 844 : 900); await sleep(800); await b.shot(`${OUT}/${name}-${wd}.png`); } await b.size(1440, 900); };
 const errs = [], checks = [];
 const ok = (name, v) => { checks.push(`${v ? '✔' : '✘'} ${name}`); };
-const TABS = ['Tổng quan', 'Luồng liên phòng', 'Lịch chạy', 'Nhật ký', 'Chi phí & hạn mức', 'Báo cáo ngày'];
+// AI-28.9b (D-215 h): chỉ FIN-IT vào Vận hành trợ lý; Báo cáo ngày mặc định chỉ CEO (FIN-IT cần được cấp) → 5 tab.
+const TABS = ['Tổng quan', 'Luồng liên phòng', 'Lịch chạy', 'Nhật ký', 'Chi phí & hạn mức'];
 
-await b.login('uat.ceo-coo', process.env.UAT_PASSWORD);
+await b.login('uat.fin-it', process.env.UAT_PASSWORD);
 await b.go('ai-agents'); await sleep(3500);
 ok('Tiêu đề "Vận hành trợ lý"', (await b.js(`document.querySelector('.page-heading h1').innerText`)).includes('Vận hành trợ lý'));
 ok('Chấm tình trạng cạnh tiêu đề', await b.js(`(d=>!!d && !d.hidden)(document.querySelector('#acDot'))`));
 const tabs = await b.js(`[...document.querySelectorAll('.ac-tab')].map(a=>a.firstChild.textContent.trim())`);
-ok('Đủ 6 tab đúng tên, không còn Giao việc: ' + tabs.join(' · '), JSON.stringify(tabs) === JSON.stringify(TABS));
+ok('Đủ 5 tab đúng tên, không còn Giao việc: ' + tabs.join(' · '), JSON.stringify(tabs) === JSON.stringify(TABS));
 ok('Không còn dải sức khỏe / ô robot', await b.js(`!document.querySelector('.ac-health, .ac-tiles, .ac-groups')`));
 ok('Hàng chỉ số 7 thẻ', (await b.js(`document.querySelectorAll('#acBody .kpis .kpi').length`)) === 7);
 ok('Bảng Mảng việc 13 dòng', (await b.js(`document.querySelectorAll('.ac-mon-t tbody tr').length`)) === 13);
