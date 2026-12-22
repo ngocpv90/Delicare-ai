@@ -1,0 +1,221 @@
+[
+ {
+  "user": "uat.ceo",
+  "group": "CEO",
+  "pass": true,
+  "ms": 3161,
+  "nav": 43,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ceo-pmo",
+  "group": "CEO-PMO",
+  "pass": true,
+  "ms": 3158,
+  "nav": 41,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.coo",
+  "group": "COO",
+  "pass": true,
+  "ms": 3139,
+  "nav": 43,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.fin-hr-head",
+  "group": "FIN-HR-HEAD",
+  "pass": true,
+  "ms": 3123,
+  "nav": 9,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.fin-hr",
+  "group": "FIN-HR",
+  "pass": true,
+  "ms": 2857,
+  "nav": 8,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.fin-acc-head",
+  "group": "FIN-ACC-HEAD",
+  "pass": true,
+  "ms": 3142,
+  "nav": 23,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.fin-acc",
+  "group": "FIN-ACC",
+  "pass": true,
+  "ms": 3157,
+  "nav": 21,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.sal-head",
+  "group": "SAL-HEAD",
+  "pass": true,
+  "ms": 3138,
+  "nav": 33,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.sal-sales",
+  "group": "SAL-SALES",
+  "pass": true,
+  "ms": 2848,
+  "nav": 31,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.qa",
+  "group": "QA",
+  "pass": true,
+  "ms": 3137,
+  "nav": 22,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ops-kit-head",
+  "group": "OPS-KIT-HEAD",
+  "pass": true,
+  "ms": 3140,
+  "nav": 21,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ops-kit",
+  "group": "OPS-KIT",
+  "pass": true,
+  "ms": 3157,
+  "nav": 19,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ops-scm-head",
+  "group": "OPS-SCM-HEAD",
+  "pass": true,
+  "ms": 3155,
+  "nav": 21,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ops-wh",
+  "group": "OPS-WH",
+  "pass": true,
+  "ms": 3137,
+  "nav": 15,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ops-log",
+  "group": "OPS-LOG",
+  "pass": true,
+  "ms": 3139,
+  "nav": 18,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.ops-drv",
+  "group": "OPS-DRV",
+  "pass": true,
+  "ms": 3123,
+  "nav": 3,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.sec-head",
+  "group": "SEC-HEAD",
+  "pass": true,
+  "ms": 3159,
+  "nav": 3,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.sec",
+  "group": "SEC",
+  "pass": true,
+  "ms": 3159,
+  "nav": 2,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.fin-it",
+  "group": "FIN-IT",
+  "pass": true,
+  "ms": 3143,
+  "nav": 50,
+  "home": "Trang chủ",
+  "jsErrors": [],
+  "note": "",
+  "captcha": "no-captcha"
+ },
+ {
+  "user": "uat.khachle",
+  "group": "Khách lẻ",
+  "pass": true,
+  "ms": 2337,
+  "nav": null,
+  "home": "#/don-cua-toi",
+  "jsErrors": [],
+  "note": ""
+ }
+]
