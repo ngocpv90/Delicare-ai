@@ -98,6 +98,7 @@ public static partial class Seeds
             "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=qc-hold", "wf-inbox?type=hr-leave",
             "wf-inbox?type=hr-swap", "wf-inbox?type=scm-pr", "wf-inbox?type=adm-user",
             "wf-inbox?type=log-load-short", // UI-6.49 (6) (D-127 e): xếp xe khi chuyến chưa đủ thực đơn
+            "wf-inbox?type=log-plan", // GV-2.3 (D-213 b): duyệt kế hoạch giao vận tuần – COO
             "wf-inbox?type=crm-recon-reopen", // ACC-3 (D-131 g): mở lại đối soát đã chốt
             "wf-inbox?type=acc-period-unlock", // ACC-4 (D-131 h): mở khóa kỳ kế toán
             "wf-inbox?type=scm-disposal", // KHO-2.4b (D-164 g): đề xuất hủy hàng (Kho + kho bảo quản)
@@ -131,7 +132,8 @@ public static partial class Seeds
             // GH-2.3 (D-198 b): hiện 4 mục – Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng; Khay hộp theo khách = tab Khay hộp của Sổ giao hàng
             // (giữ dòng quyền, không lên thanh bên – TabItems); Loại hộp / khay + Định mức bao bì sang Danh mục hệ thống.
             // MENU-6 (D-201 h): Chia suất & đóng gói sang nhóm Sản xuất → nhóm đổi tên "Giao hàng", 3 mục.
-            "log-route", "log-my-trip", "log-execution", "log-packaging-ledger", "log-packing-result", "log-delivery-order", "log-loading", "log-gps", "log-pod",
+            // GV-2 (D-213 b): Kế hoạch giao vận tuần – mục đầu nhóm (OPS-LOG lập, COO duyệt ở Phê duyệt › Kế hoạch giao vận).
+            "log-plan", "log-route", "log-my-trip", "log-execution", "log-packaging-ledger", "log-packing-result", "log-delivery-order", "log-loading", "log-gps", "log-pod",
             "log-container-return", "log-return-inspection",
         ]),
         // ACC-1 (D-131 b – anh chốt 2026-11-26): nhóm "Kế toán" – Bảng kê thanh toán CHUYỂN từ Kinh doanh (giữ screen-id crm-billing, không mất quyền).
@@ -265,6 +267,7 @@ public static partial class Seeds
         ["scm-today"] = ("Việc kho hôm nay", "KHO"), // KHO-2.2 (D-164 c) → KHO-5.5 (D-188 c): một màn tab theo bước đi của hàng (gộp Kho hôm nay · Kho bảo quản hôm nay · Sơ chế hôm nay)
         ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
         ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
+        ["log-plan"] = ("Kế hoạch giao vận", "LOG"), // GV-2 (D-213 b): kế hoạch xe theo tuần, chi tiết ngày × ca; tab Tuyến cố định
         ["log-my-trip"] = ("Chuyến của tôi", "LOG"), // GH-1.2 (D-194 gói 3): tài xế – chuyến theo ca trên điện thoại (Đã đến · Bàn giao · Giao thất bại · Xuất bến)
         ["prod-book"] = ("Sổ sản xuất", "SX"), // SX-1.3 (D-191): tra cứu mẻ · sản lượng · hao hụt suất · lệnh SX (thay tab Sản lượng của Mẻ nấu + màn Hao hụt)
         ["prod-kitchen-today"] = ("Bếp hôm nay", "SCB"), // SCB-2.3 / 2.4b (D-161 e, D-162 g): tổ bếp – nhận hàng cho mẻ · nấu · kết thúc mẻ · giao dư
@@ -280,6 +283,7 @@ public static partial class Seeds
         ["qc-book"] = ("Sổ ATTP", "QA"), // QA-1.4 (D-190): tra cứu 6 tab (thay Kiểm tra hàng nhập + tab Sổ của 3 màn ghi)
         // UI-6.49 (6) (D-127 e): xếp xe có điều kiện khi chuyến chưa đủ thực đơn (DeliveryRoute/Load + OverrideReason).
         ["wf-inbox?type=log-load-short"] = ("Xếp xe chưa đủ hàng", "P6"),
+        ["wf-inbox?type=log-plan"] = ("Kế hoạch giao vận", "P6"), // GV-2.3 (D-213 b)
         // HR-ACC-1.6 (D-82 f–h): cấp / đổi nhóm / mở lại tài khoản – người duyệt FIN-IT.
         ["wf-inbox?type=adm-user"] = ("Tài khoản", "P0"),
         // RETAIL-1 (D-135): nhóm Bán lẻ.
@@ -502,6 +506,7 @@ public static partial class Seeds
         G("OPS-KIT", ViewR, ["log-packaging-type"]);
         G("OPS-LOG", ViewR, ["log-packaging-norm"]); // ACC-6
         G("OPS-LOG", EditR, L("log-delivery-order log-route log-loading log-execution log-pod log-container-return"));
+        G("OPS-LOG", EditR, ["log-plan"]); // GV-2 (D-213 b): lập, gửi duyệt, công bố kế hoạch giao vận
         // UI-6.16 / UI-6.44 (D-125 a): mục Điểm giao ẩn → OPS-LOG được Xem ở màn cha Khách hàng (không mất lối vào điểm giao).
         G("OPS-LOG", ViewR, L("log-packing-order log-packing-result log-gps log-packaging-ledger crm-customer crm-location crm-order prod-plan"));
         G("OPS-LOG", EditR, L("qc-temperature qc-checklist-result")); // QA-1.5 (D-190 b): giao hàng ghi ATTP khu mình (Ghi ATTP hôm nay)
@@ -526,6 +531,7 @@ public static partial class Seeds
         // KD-1.8 (D-165 n): menu NV kinh doanh ~10 mục – Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh · Hợp đồng · Dự báo · Đối soát ·
         // Bảng kê · Thực đơn tuần · Hướng dẫn (+ Kho tri thức chung mọi nhóm). Bỏ Món ăn, Giao hàng, Khay hộp, Loại hộp, Bán lẻ (tab Khách hàng 360 đọc bằng quyền Khách hàng – PermissionFilter.ReadAlsoScreens).
         G("SAL-SALES", ViewR, L("crm-reconciliation menu-menu menu-assignment"));
+        G("SAL-SALES", ViewR, ["log-plan"]); // GV-2 (D-213 b): Kinh doanh xem xe nào chở điểm nào
         // D-165 j: KD ghi phản ánh từ bảng nhanh của khách (Xem + Thêm; xử lý / đóng vẫn là CSKH / QA).
         G("SAL-SALES", new Right(true, true, false, false, false, false, false), ["log-complaint"]);
         // KD-Q-EXPORT (anh chốt 2026-12-09): KD tải phiếu Đăng ký suất tuần gửi khách.
@@ -542,6 +548,7 @@ public static partial class Seeds
         }
         // SAL-HEAD = SAL-CON + tạo đơn bù (MENU-5.2: Thêm Phản ánh + Thêm Đơn đặt suất) + xem giá vốn, giá thành chuẩn, chỉ số.
         G("SAL-HEAD", EditR, ["log-complaint"]);
+        G("SAL-HEAD", ViewR, ["log-plan"]); // GV-2 (D-213 b)
         G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard"), .. Kpi]); // DBX-1.2 (D-175 a): bỏ Độ chính xác dự báo (DKT-1.5) – số lệch xem ở hồ sơ khách / Bảng điều hành
 
         G("SAL-CS", EditR, L("log-complaint menu-change-request"));
@@ -896,6 +903,7 @@ public static partial class Seeds
         // AI-12 (D-133): chủ thư mục kho duyệt SOP – còn kiểm quyền Sửa thư mục. ROLE-2 (D-202 h): trưởng bộ phận + QA (bỏ NV kho, NV bếp; NV kế toán / Nhân sự → trưởng – mockup bản 2).
         ("kb-sop", ["CEO", "COO", "OPS-KIT-HEAD", "QA", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-ACC-HEAD", "FIN-HR-HEAD"]),
         ("log-load-short", ["COO", "OPS-SCM-HEAD", "OPS-LOG"]), // UI-6.49 (6) (D-127 e); ROLE-2 (D-202 h): + Quản lý giao vận
+        ("log-plan", ["COO"]), // GV-2.3 (D-213 b): COO duyệt kế hoạch giao vận tuần
     ];
 
     /// <summary>Mọi mục cấp 2 mà ma trận quản (link '#/…'), theo thứ tự menu – trừ mục quyền vào bot.</summary>
