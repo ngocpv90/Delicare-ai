@@ -14,36 +14,34 @@ Viết theo code AI-1 … AI-26 (D-133, D-138, D-153, cập nhật 03/12/2026). 
 - **Người có quyền "Dùng Trợ lý AI"** (mặc định Ban GĐ + trưởng bộ phận; Quản trị cấp thêm ở Phân quyền › Trung tâm Agent › Dùng Trợ lý AI): hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b). Bot Trợ lý Telegram đã ngừng (D-208).
 - Người không có quyền mục nào của Trung tâm Agent: không thấy mục, mở link → "chưa được cấp quyền".
 
-## 2. Trung tâm Agent – một màn 7 tab (AI-21, D-138)
+## 2. Vận hành trợ lý – một màn 6 tab (AI-21, D-138; AI-28.9, D-215 g)
 
 **Khi Trợ lý AI chưa sẵn sàng (KH-TEST-1, D-199):** máy chủ kiểm Hermes (lần hỏi gần nhất, kiểm lại sau 5 phút). Chưa bật trên máy chủ → tab Chat và trợ lý nổi ghi *Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh*; bật nhưng không kết nối được → *tạm thời không kết nối được – thử lại sau ít phút*. Khi đó ô hỏi tự do và nút Gửi khóa (không còn lỗi kỹ thuật sau khi gửi); **Hỏi nhanh** (câu có sẵn, đọc số từ hệ thống) vẫn dùng được. Quản trị có quyền Sửa Trung tâm Agent thấy thêm gợi ý bật Hermes.
 
-Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm sidebar "Trợ lý AI" cũ đã bỏ; Nhật ký agent, Lịch chạy, Luồng liên phòng, Việc agent theo dõi thành **tab** (link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-tasks` tự chuyển sang tab). Tab hiện theo quyền Xem của mục tương ứng (mục ẩn khỏi sidebar nhưng vẫn phân quyền ở ma trận):
+Màn **Vận hành trợ lý** (`#/ai-agents`, tên cũ "Trung tâm Agent"). Cạnh tiêu đề có **chấm tình trạng** (xanh = hoạt động tốt, vàng = có lỗi 24 giờ, đỏ = mất kết nối – rê chuột xem chi tiết). Link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-cost` tự chuyển sang tab; **tab Giao việc đã bỏ** – việc trợ lý sinh ra là việc được giao, theo dõi / giao / xem lại ở **Trang chủ › Việc được giao** và màn **Giao việc** (`#/wf-task`; link cũ `#/ai-tasks`, `?tab=tasks` tự chuyển sang). Tab hiện theo quyền Xem của mục tương ứng:
 
 | Tab | Đường dẫn | Quyền (mục) | Dùng để |
 |---|---|---|---|
-| Tổng quan | `ai-agents?tab=overview` | `ai-agents` (CEO, COO, FIN-IT) | Hàng robot 13 agent (**nhấp: khung chi tiết · nhấp đúp: trò chuyện**); 3 nhóm chỉ số **Cần xử lý hôm nay**, **Hoạt động agent**, **Chi phí AI · tháng**; **giám sát hỏi đáp** (dải sức khỏe, 6 chỉ số, bảng agent, Câu hỏi cần cải thiện, Hỏi nhiều nhất) – mục 2a |
-| Chat với agent | `ai-agents?tab=chat&agent=WH` · `…&conv=<mã>` | ai vào được màn | **+ Cuộc trò chuyện mới**, danh sách cuộc trò chuyện (HÔM NAY), danh sách agent · câu trả lời dạng thẻ (mục 2c) · Hỏi nhanh |
-| Giao việc | `ai-agents?tab=tasks` | `ai-tasks` | Việc agent phát hiện + việc nên làm + phụ trách + hạn + **điều kiện tự đóng** (mục 4d) |
+| Tổng quan | `ai-agents?tab=overview` | `ai-agents` (CEO, COO, FIN-IT) | **7 chỉ số** (Câu hỏi – nhanh / AI, Trả lời được, Ngoài quyền, Hài lòng, Phản hồi, Model cơ bản – % câu AI tự xong không cần model mạnh, Chi phí kỳ + % ngân sách tháng); bảng **Mảng việc** 13 mảng (câu hỏi, câu AI, trả lời được, chi phí, tình trạng) – nhấp dòng mở khung chi tiết; Cần cải thiện, Hỏi nhiều nhất – mục 2a |
 | Luồng liên phòng | `ai-agents?tab=flow` | `ai-flow` (CEO, COO, FIN-IT) | 12 bước QT-SX-01 của 1 ngày (mục 4b) |
 | Lịch chạy | `ai-agents?tab=schedule` | `ai-schedule` | Việc theo giờ của từng agent, lần chạy gần nhất, công tắc bật / tắt (quyền Sửa) |
-| Nhật ký agent | `ai-agents?tab=log` | `ai-agent-log` | Mọi lời gọi công cụ: lúc, agent, công cụ, người hỏi, kết quả, thời gian xử lý, số dòng |
-| Sử dụng & chi phí | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo agent; bảng theo agent, **theo kênh**, **theo mô hình**, **theo người hỏi** |
+| Nhật ký | `ai-agents?tab=log` | `ai-agent-log` | Mọi lần trợ lý lấy dữ liệu: giờ, **mảng**, người hỏi, **chức năng** (tên nghiệp vụ; IT có quyền Sửa thấy thêm tên kỹ thuật), kết quả, thời gian, số dòng. Lọc **Mảng / Phòng ban / Người hỏi** / kết quả / từ – đến ngày |
+| Chi phí & hạn mức | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo mảng việc; bảng theo mảng việc, **theo kênh**, **theo mô hình**, **theo người hỏi** |
 | Báo cáo ngày | `ai-agents?tab=day` | `ai-bao-cao-ngay` – **Báo cáo sử dụng trợ lý**, mặc định **chỉ CEO** (CEO cấp thêm trên ma trận quyền) | Sử dụng trợ lý 1 ngày (‹ › đổi ngày): lượt hỏi AI, câu hỏi nhanh, chi phí, số người dùng; **câu cần xem** (Nhạy cảm / Ngoài quyền / Ngoài việc – máy phân loại, có thể nhầm, không phải kết luận vi phạm); theo phòng ban. Mở nhanh từ ⋯ của màn Trợ lý (kèm số câu cần xem của hôm qua) |
 | Chi tiết agent | `ai-agents?code=WH` | `ai-agents` | Mục đích, công cụ (màn kiểm quyền), thư mục tri thức, lịch chạy, hoạt động gần đây |
 
 **Trợ lý nổi:** nút robot góc phải dưới có trên **mọi màn** cho người có quyền "Dùng Trợ lý AI" – mục 2b.
 
-Người không thuộc CEO / COO / FIN-IT **không thấy** nhóm Chi phí AI và tab Sử dụng & chi phí; gọi API chi phí bị từ chối (403). Màn hẹp (điện thoại): hàng robot vuốt ngang, các khung xếp dọc, thanh tab vuốt ngang.
+Người không thuộc CEO / COO / FIN-IT **không thấy** chỉ số / cột Chi phí và tab Chi phí & hạn mức; gọi API chi phí bị từ chối (403). Màn hẹp (điện thoại): các khung xếp dọc, thanh tab vuốt ngang.
 
 ## 2a. Tổng quan – giám sát hỏi đáp (AI-26, D-153)
 
-- **Chọn kỳ** ở góc phải: **Hôm nay / 7 ngày / 30 ngày** (áp cho 6 chỉ số, bảng agent, Câu hỏi cần cải thiện, Hỏi nhiều nhất).
-- **13 ô robot:** **nhấp 1 lần** → khung chi tiết agent bên phải; **nhấp đúp** → tab Chat với **đúng agent đó**. Rê chuột hiện "Nhấp: xem chi tiết · Nhấp đúp: trò chuyện". Điện thoại / máy tính bảng (màn cảm ứng, RESP-1.5): **chạm 1 lần** mở ngay khung chi tiết (không chờ nhấp đúp), trong khung có nút **💬 Chat** để trò chuyện với đúng agent đó. Chấm màu: xanh = hoạt động tốt, vàng = phản hồi chậm, đỏ = có lỗi công cụ, xám = chưa bật.
-- **Dải sức khỏe:** tình trạng chung · máy chủ agent (trực tuyến / chưa có lượt 24 giờ / mất kết nối) · cổng dữ liệu · số lượt lỗi 24 giờ theo agent · lịch tự động hôm nay. Có lỗi → nút **Xem lỗi <agent> ›** mở thẳng tab Lỗi & cảnh báo.
-- **6 chỉ số hỏi đáp:** số câu hỏi (+ % so kỳ trước, số người hỏi) · **Trả lời được** · **Thiếu dữ liệu** · **Ngoài quyền** · **Hài lòng** (% 👍 trên số đánh giá) · **Phản hồi trung bình** (giây, agent chậm nhất). Cách tính kết quả từng câu: BUSINESS_RULES › AI-26.
-- **Bảng Agent đang chạy:** tình trạng (Hoạt động tốt / Phản hồi chậm – trung bình > `Agent:MonitorSlowSeconds` giây / Có lỗi công cụ – lỗi 24 giờ ≥ `Agent:AlertErrorCount`), câu hỏi, đường 7 ngày, % trả lời được, % 👍, phản hồi, lần gần nhất. Nhấp / nhấp đúp như ô robot. Agent chưa bật gộp ở dòng "N agent chưa bật".
-- **Câu hỏi cần cải thiện:** câu bị chê 👎, thiếu dữ liệu hoặc lỗi + lý do. **Giao xử lý** (quyền Sửa Giao việc) → tạo việc "Cải thiện câu trả lời: …" hạn 7 ngày ở tab **Giao việc** (kho tri thức 98 Công việc) cho phụ trách agent / IT.
+- **Chọn kỳ** ở đầu trang: **Hôm nay / 7 ngày / 30 ngày** (áp cho 7 chỉ số, bảng Mảng việc, Cần cải thiện, Hỏi nhiều nhất).
+- **Bảng Mảng việc:** 13 mảng của một trợ lý; Tình trạng: **Tốt** / **n lỗi** (lỗi 24 giờ) / **Phản hồi chậm** / **Thiếu dữ liệu** (trả lời được < 80 %) / **Chưa bật**. **Nhấp dòng** (điện thoại: chạm) → khung chi tiết (mảng có lỗi mở thẳng tab Lỗi & cảnh báo); trong khung có công tắc Bật / Tắt (quyền Sửa).
+- **Không còn** dải sức khỏe, ô robot, nhóm "Cần xử lý hôm nay" (AI-28.9): tình trạng chung = chấm cạnh tiêu đề; lỗi xem ở cột Tình trạng; số câu cần xem ở tab Báo cáo ngày (số trên tab).
+- **7 chỉ số:** **Câu hỏi** (n nhanh – không dùng AI, m AI) · **Trả lời được** · **Ngoài quyền** · **Hài lòng** (% 👍) · **Phản hồi** trung bình · **Model cơ bản** (% câu AI model cơ bản tự xong, không chuyển model mạnh) · **Chi phí** kỳ (chỉ người có quyền Chi phí & hạn mức). Cách tính kết quả từng câu: BUSINESS_RULES › AI-26.
+- **Số trên tab:** Luồng liên phòng = số bước Cần chú ý / Có vấn đề hôm nay; Báo cáo ngày = số câu cần xem của hôm qua.
+- **Cần cải thiện:** câu bị chê 👎, thiếu dữ liệu hoặc lỗi + lý do. **Giao xử lý** (quyền Sửa Giao việc) → tạo việc "Cải thiện câu trả lời: …" hạn 7 ngày cho nhóm IT – hiện ở **Trang chủ › Việc được giao** / màn **Giao việc**.
 - **Hỏi nhiều nhất:** 5 câu hỏi lặp nhiều nhất trong kỳ (gộp câu giống nhau bỏ dấu câu / hoa thường).
 - **Ai thấy câu hỏi của ai:** người có quyền **Nhật ký agent** thấy câu hỏi của mọi người; người khác chỉ thấy **câu của chính mình** (màn ghi rõ). Câu hỏi theo lịch (và câu hỏi qua bot cũ trước 21/12/2026) không lưu nội dung – hiện "Câu hỏi qua bot – không lưu nội dung".
 
@@ -126,7 +124,9 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 - Bước **Có vấn đề / Cần chú ý** của hôm nay và ngày mai **tự sinh việc** ở tab Giao việc cho agent phòng đó (trừ bước 5, 8, 11 – đã có việc từ cảnh báo kho / ATTP / phản ánh).
 - **Lịch chạy:** người có quyền Sửa Lịch chạy (CEO, COO, FIN-IT) bật / tắt từng việc ở cột Trạng thái; tệp `app-delicare-agents/schedules.json` được ghi lại, Hermes đọc lại khi sinh cron.
 
-## 4d. Giao việc (AI-21, D-138 d)
+## 4d. Việc trợ lý sinh ra (AI-21, D-138 d → AI-28.9)
+
+> **AI-28.9 (D-215 g):** tab Giao việc của màn Vận hành trợ lý đã bỏ. Việc trợ lý sinh ra là **việc được giao** (WorkTask) – nhận / làm xong / hủy / nhắc ở **Trang chủ › Việc được giao** và màn **Giao việc** (`#/wf-task`, lọc nguồn "Trợ lý"). Quy tắc dưới đây (nguồn việc, tự đóng) giữ nguyên.
 
 - Mỗi thẻ việc: tiêu đề + mức (**Cần xử lý ngay** đỏ / **Cần chú ý** vàng), chi tiết, **Việc nên làm (agent đề xuất)**, Nguồn, Phụ trách (theo vai trò), Hạn, **Tự đóng khi …**, nhãn agent; nút **Mở chứng từ ↗** (màn nguồn), **Hỏi agent** (mở Chat đúng agent với câu hỏi sẵn), **Đã xử lý** (quyền Sửa Giao việc).
 - Việc đến từ: (1) **cảnh báo đang mở** (nguyên liệu dưới định mức, lô cận hạn, lô tạm giữ, QC đầu vào chờ, nhiệt độ ngoài ngưỡng, phản ánh, ca thiếu người, khay sạch thiếu, chuyến chưa đủ hàng…), (2) **bước luồng kẹt**, (3) việc agent ghi ở kho tri thức 98 Công việc. **Chỉ hiện việc của màn bạn được Xem**; "Chỉ việc tôi phụ trách" = màn bạn có quyền Thêm.

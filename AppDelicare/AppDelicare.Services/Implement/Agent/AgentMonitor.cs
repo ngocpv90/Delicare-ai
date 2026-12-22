@@ -62,6 +62,10 @@ namespace AppDelicare.Services.Implement.Agent
         public double? AvgSeconds { get; set; }
         public DateTime? LastAt { get; set; }
         public string? LastWho { get; set; }
+        /// <summary>AI-28.9 (D-215 g): câu hỏi nhanh (không dùng AI) của mảng trong kỳ; Questions = câu dùng AI.</summary>
+        public int QuickRuns { get; set; }
+        /// <summary>Chi phí AI của mảng trong kỳ – null khi người xem không có quyền Chi phí &amp; hạn mức.</summary>
+        public decimal? CostVnd { get; set; }
     }
 
     public sealed class AgentMonitorKpiModel
@@ -80,6 +84,14 @@ namespace AppDelicare.Services.Implement.Agent
         public double? AvgSeconds { get; set; }
         public string? SlowestAgent { get; set; }
         public double? SlowestSeconds { get; set; }
+        /// <summary>AI-28.9 (D-215 g): câu hỏi nhanh trong kỳ (0 token).</summary>
+        public int QuickRuns { get; set; }
+        /// <summary>Câu AI có ghi chi phí · trong đó chỉ dùng model cơ bản (Haiku tự xong, không chuyển bậc).</summary>
+        public int CostTurns { get; set; }
+        public int FastTurns { get; set; }
+        public decimal? FastPct { get; set; }
+        /// <summary>Chi phí AI trong kỳ (đ) – null khi không có quyền Chi phí &amp; hạn mức (% ngân sách tháng: Agent/GetCost).</summary>
+        public decimal? CostVnd { get; set; }
     }
 
     public sealed class AgentHealthModel
@@ -500,6 +512,7 @@ namespace AppDelicare.Services.Implement.Agent
                     LastAt = last?.At, LastWho = last == null ? null : Visible(last) && last.User is { } lu && names.TryGetValue(lu, out var ln) ? ln : last.Channel == "BOT" ? "qua bot" : "người dùng khác",
                 });
             }
+            await QuickAndCostAsync(m, cur, from, now, me, all);
             var slow = m.ListAgent.Where(a => a.AvgSeconds != null).OrderByDescending(a => a.AvgSeconds).FirstOrDefault();
             m.Kpi.SlowestAgent = slow?.Name;
             m.Kpi.SlowestSeconds = slow?.AvgSeconds;
@@ -522,6 +535,44 @@ namespace AppDelicare.Services.Implement.Agent
             h.State = h.Server == "bad" || h.Gateway == "bad" ? "bad" : errAgents > 0 || h.Errors24h > 0 ? "warn" : "ok";
             h.Label = h.State == "bad" ? "Có sự cố kết nối" : errAgents > 0 ? $"Hoạt động – {errAgents} agent có lỗi" : h.Errors24h > 0 ? $"Hoạt động – {h.Errors24h} lượt lỗi 24 giờ" : "Hoạt động tốt";
             return Result<AgentMonitorModel>.Success(m, ConstantHelper.Message.GetAllSuccessfully);
+        }
+
+        /// <summary>
+        /// AI-28.9 (D-215 g): câu hỏi nhanh (nhật ký AGENT_QUICK:, theo người xem nếu không có quyền Nhật ký) + chi phí kỳ (agent_cost) theo mảng;
+        /// "Haiku tự xong" = lượt web có chi phí mà mọi dòng chi phí (gồm #n sau chuyển bậc) chỉ dùng model mặc định.
+        /// </summary>
+        private async Task QuickAndCostAsync(AgentMonitorModel m, List<Turn> cur, DateTime from, DateTime now, Guid me, bool all)
+        {
+            var db = unitOfWork.DbContext;
+            var quick = await db.IntegrationLog.AsNoTracking().Where(l => !l.IsDeleted && l.ErrorCode != null && l.ErrorCode.StartsWith(AgentQuickService.LogPrefix) && l.RequestAt >= from && l.RequestAt < now.AddMinutes(1)
+                    && (all || l.CreatedBy == me))
+                .GroupBy(l => l.ErrorCode).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
+            m.Kpi.QuickRuns = quick.Sum(x => x.N);
+            foreach (var a in m.ListAgent)
+            {
+                a.QuickRuns = quick.Where(x => x.Key == AgentQuickService.LogPrefix + a.Code).Sum(x => x.N);
+            }
+            var p = await permissions.GetAsync(me);
+            bool canCost = permissions.IsAllowed(p, "ai-cost", PermissionAction.View);
+            var raw = await db.IntegrationLog.AsNoTracking().Where(l => !l.IsDeleted && l.OperationCode == AgentCostService.Operation && l.RequestAt >= from && l.RequestAt < now.AddMinutes(1))
+                .Select(l => new { l.RequestAt, l.CorrelationId, l.ErrorMessage }).ToListAsync();
+            string def = options.CurrentValue.Assistant.DefaultModel ?? string.Empty;
+            var rows = raw.Select(r => { var j = Json(r.ErrorMessage); return new { r.RequestAt, Base = (r.CorrelationId ?? string.Empty).Split('#')[0], Agent = S(j, "Agent") ?? string.Empty, Model = S(j, "Model"), Vnd = j is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty("Vnd", out var v) && v.TryGetDecimal(out var d) ? d : 0m }; }).ToList();
+            var visible = cur.Where(t => all || t.User == me).Select(t => t.Corr).ToHashSet();
+            var turns = rows.Where(r => r.Base.StartsWith("chat:", StringComparison.Ordinal) && (all || visible.Contains(r.Base))).GroupBy(r => r.Base).ToList();
+            m.Kpi.CostTurns = turns.Count;
+            m.Kpi.FastTurns = turns.Count(g => def.Length > 0 && g.All(r => r.Model != null && r.Model.StartsWith(def, StringComparison.OrdinalIgnoreCase)));
+            m.Kpi.FastPct = Pct(m.Kpi.FastTurns, m.Kpi.CostTurns);
+            if (!canCost)
+            {
+                return;
+            }
+            var period = rows;
+            m.Kpi.CostVnd = period.Sum(r => r.Vnd);
+            foreach (var a in m.ListAgent)
+            {
+                a.CostVnd = period.Where(r => r.Agent == a.Code).Sum(r => r.Vnd);
+            }
         }
 
         public async Task<IResult<AgentHistoryModel>> GetHistory(AgentHistoryRequest request)
@@ -632,7 +683,7 @@ namespace AppDelicare.Services.Implement.Agent
                 vote == null ? "Đã bỏ đánh giá" : vote == "up" ? "Cảm ơn anh / chị – đã ghi nhận câu trả lời hữu ích" : "Đã ghi nhận – câu này vào danh sách Câu hỏi cần cải thiện");
         }
 
-        /// <summary>"Giao xử lý" (D-153 c; D-200 f): tạo WorkTask QA_ASK giao nhóm IT (FIN-IT) – hiện ở Trung tâm Agent › Giao việc và Trang chủ của người được giao. Lần 2 cùng câu → báo đã giao.</summary>
+        /// <summary>"Giao xử lý" (D-153 c; D-200 f): tạo WorkTask QA_ASK giao nhóm IT (FIN-IT) – hiện ở Trang chủ / Giao việc (#/wf-task) của người được giao. Lần 2 cùng câu → báo đã giao.</summary>
         public async Task<IResult<KnowledgeSaveResultModel>> Assign(AgentAssignRequest request)
         {
             string corr = (request.CorrelationId ?? string.Empty).Trim();
@@ -655,7 +706,7 @@ namespace AppDelicare.Services.Implement.Agent
                 + "- Việc nên làm: bổ sung dữ liệu / SOP còn thiếu, hoặc chỉnh hướng dẫn agent (SOUL.md) rồi hỏi lại để kiểm.";
             var r = await workTasks.CreateQaAsk("Cải thiện câu trả lời: " + AgentQa.Cut(q, 60), content, "FIN-IT", null, clock.Today.AddDays(8).AddSeconds(-1), corr);
             return r.ResponseCode == 200
-                ? Result<KnowledgeSaveResultModel>.Success(new KnowledgeSaveResultModel { Path = "#/wf-task?id=" + r.Data!.Id, Created = true }, $"Đã giao xử lý – việc {r.Data.TaskNo} hiện ở Trung tâm Agent › Giao việc")
+                ? Result<KnowledgeSaveResultModel>.Success(new KnowledgeSaveResultModel { Path = "#/wf-task?id=" + r.Data!.Id, Created = true }, $"Đã giao xử lý – việc {r.Data.TaskNo} hiện ở Trang chủ › Việc được giao")
                 : Status<KnowledgeSaveResultModel>(r.ResponseCode, r.ResponseMessage ?? "Không tạo được việc");
         }
 

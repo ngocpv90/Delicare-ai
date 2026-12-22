@@ -2924,3 +2924,7 @@ body:has(.tl-fl) .as-fab{display:none}
 .ac-qbar{height:8px;border-radius:6px;background:#E8ECE5;overflow:hidden}
 .ac-qbar i{display:block;height:100%;background:#91AF42;border-radius:6px}
 .ac-qbar i.y{background:#F0A030}.ac-qbar i.x{background:#D9534F}
+/* AI-28.9 (D-215 g): chấm tình trạng cạnh tiêu đề Vận hành trợ lý */
+.ac-hdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-left: 10px; vertical-align: middle; background: #2E6B12; box-shadow: 0 0 0 3px #E5F0DA; }
+.ac-hdot.warn { background: #D08A00; box-shadow: 0 0 0 3px #FBEFD5; }
+.ac-hdot.bad { background: #A12B1F; box-shadow: 0 0 0 3px #F6DEDB; }
