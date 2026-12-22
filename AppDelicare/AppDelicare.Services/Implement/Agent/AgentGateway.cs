@@ -400,6 +400,13 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>AI-28.3: lời gọi từ lõi trợ lý CÓ người hỏi (không phải việc nền) → một trợ lý chung: quyền chỉ theo người hỏi (D-214 f2), mảng việc chỉ là nhãn (D-214 c).</summary>
         private static bool AssistantChat(AgentCallRequest request, AgentIdentity id) => request.TrustedInProcess && id.AskingUserId != null && id.CustomerId == null && id.JobTask == null;
 
+        /// <summary>AI-28.7: danh sách công cụ cố định của việc nền (schedules.json, mục AI đang bật) – trống khi việc không còn trong lịch → mọi công cụ bị từ chối.</summary>
+        private IReadOnlySet<string> JobTools(string task)
+        {
+            var job = AgentAiJobs.Find(_configuration, AgentAiJobs.Root, task);
+            return job == null ? new HashSet<string>() : job.ListTool.ToHashSet(StringComparer.Ordinal);
+        }
+
         /// <summary>AI-28.4 (D-214 c): mảng việc đang tắt = BotConfiguration kênh HERMES có BotStatus khác Active (cùng công tắc màn Trung tâm agent).</summary>
         private async Task<IReadOnlySet<string>> AreasOffAsync(Guid? channelId)
         {
@@ -470,6 +477,7 @@ namespace AppDelicare.Services.Implement.Agent
                     : chat && !AssistantTools.InChat(tool) ? $"Công cụ «{tool.Name}» không dùng trong trò chuyện"
                     : chat && AssistantTools.AreaOff(tool, await AreasOffAsync(auth.ChannelId)) ? "Mảng việc của công cụ này đang tắt"
                     : !chat && !tool.AllowedFor(id.AgentCode) ? $"Công cụ «{tool.Name}» không thuộc agent {id.AgentCode}"
+                    : id.JobTask != null && request.TrustedInProcess && !JobTools(id.JobTask).Contains(tool.Name) ? $"Công cụ «{tool.Name}» không thuộc danh sách của việc nền {id.JobTask}"
                     : _options.CurrentValue.ReadOnly && tool.Name.StartsWith("propose_", StringComparison.Ordinal) ? "Trợ lý AI đang ở chế độ chỉ đọc"
                     : id.CustomerId != null && !tool.CustomerScoped ? "Khách hàng chỉ dùng được công cụ dành cho khách (đơn, thực đơn, xác nhận suất, báo thiếu, phản ánh của chính mình)"
                     : tool.ScreenId != null ? (chat ? await DenyAskerAsync(_permissions, id.AskingUserId!.Value, tool.ScreenId, PermissionAction.View)

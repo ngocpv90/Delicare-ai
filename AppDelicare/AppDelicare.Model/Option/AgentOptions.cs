@@ -177,6 +177,12 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-28.4: số mảng việc tối đa nạp sẵn theo màn đang mở.</summary>
         public int MaxScreenAreas { get; set; } = 2;
+
+        /// <summary>AI-28.7: địa chỉ toolgateway cho việc nền AI của <c>AppDelicare.Job</c> (vd <c>http://toolgateway:8080</c>); trống = 4 việc AI theo lịch bỏ qua, ghi nhật ký.</summary>
+        public string Url { get; set; } = string.Empty;
+
+        /// <summary>AI-28.7: thời gian chờ 1 việc nền AI (giây, 30–900) – dài hơn câu hỏi trên web vì việc nền đọc nhiều tài liệu.</summary>
+        public int JobTimeoutSeconds { get; set; } = 300;
     }
 
     /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>

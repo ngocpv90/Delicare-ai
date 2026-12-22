@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json.Nodes;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Option;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Serilog;
 
@@ -159,7 +160,7 @@ namespace AppDelicare.Services.Implement.Agent
     }
 
     public sealed class AssistantChatService(IAgentGatewayService gateway, IAssistantModel model, IOptionsMonitor<AgentOptions> options,
-        IAgentCostService cost, IClock clock) : IAssistantChatService
+        IAgentCostService cost, IClock clock, IConfiguration configuration) : IAssistantChatService
     {
         public async Task<AssistantChatResult> ChatAsync(AssistantChatRequest request, CancellationToken cancellationToken)
         {
@@ -179,15 +180,29 @@ namespace AppDelicare.Services.Implement.Agent
                 Log.Warning("[Assistant] {Agent}: câu hỏi không có vé người hỏi – từ chối ({Code})", agent, AgentCallResult.MissingAsker);
                 return AssistantChatResult.Fail(403, "Không xác định được người hỏi – trợ lý không trả dữ liệu", AgentCallResult.MissingAsker);
             }
+            // AI-28.7: việc nền – mảng việc + danh sách công cụ CỐ ĐỊNH lấy từ schedules.json theo mã việc trong vé (bên gọi không tự khai được).
+            bool isJob = asker.StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal);
+            IReadOnlyList<string>? only = request.OnlyTools;
+            if (isJob)
+            {
+                var job = AgentAiJobs.Find(configuration, AgentAiJobs.Root, AgentAiJobs.TaskOf(asker));
+                if (job == null)
+                {
+                    Log.Warning("[Assistant] vé việc nền không khớp mục AI đang bật trong schedules.json – từ chối");
+                    return AssistantChatResult.Fail(403, "Việc nền không có trong lịch AI (schedules.json)", AgentCallResult.MissingAsker);
+                }
+                agent = job.Agent;
+                only = request.OnlyTools == null ? job.ListTool : [.. job.ListTool.Intersect(request.OnlyTools, StringComparer.Ordinal)];
+            }
             // (2) Vé + quyền "Dùng Trợ lý" + danh sách công cụ theo quyền người hỏi – AgentGatewayService kiểm (cùng luật với MCP / REST).
             var (error, allowed) = await gateway.ListToolsForAssistantAsync(agent, asker);
             if (error.Status != 200)
             {
                 return AssistantChatResult.Fail(error.Status, error.Message ?? "Từ chối", error.Code);
             }
-            bool isJob = asker.StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal);
-            var tools = allowed.Where(AssistantTools.InChat)
-                .Where(t => request.OnlyTools == null || request.OnlyTools.Contains(t.Name, StringComparer.Ordinal))
+            // Trò chuyện: bỏ công cụ hệ thống / chỉ của việc nền / chỉ của khách. Việc nền: đúng danh sách của việc (được cả ghi_ban_chu, gui_canh_bao…), trừ công cụ khách + báo chi phí.
+            var tools = allowed.Where(t => isJob ? !AssistantTools.CustomerOnly(t) && t.Name != "bao_chi_phi" : AssistantTools.InChat(t))
+                .Where(t => only == null || only.Contains(t.Name, StringComparer.Ordinal))
                 .ToList();
             // (3) Ngân sách (D-151) – việc nền vẫn chạy.
             if (!isJob && (await cost.BudgetStateAsync()).Blocked)
@@ -212,7 +227,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            cts.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(a.TimeoutSeconds, 5, 300)));
+            cts.CancelAfter(isJob ? TimeSpan.FromSeconds(Math.Clamp(a.JobTimeoutSeconds, 30, 900)) : TimeSpan.FromSeconds(Math.Clamp(a.TimeoutSeconds, 5, 300)));
             // AI-28.5 (D-214 g): chọn bậc model bằng quy tắc máy chủ – không thêm lượt AI để phân loại.
             bool canTop = string.Equals(request.Tier, AssistantTiers.Top, StringComparison.OrdinalIgnoreCase) && await gateway.CanUseTopModelAsync(asker);
             string lastQuestion = messages.Count > 0 ? string.Concat(messages[^1].Content.Where(c => c.Kind == AssistantContent.TextKind).Select(c => c.Text)) : string.Empty;

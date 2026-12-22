@@ -367,9 +367,12 @@ namespace AppDelicare.Services.Implement.Agent
         }
 
         /// <summary>Đọc <c>Agent:SchedulesFile</c> (mặc định app-delicare-agents/schedules.json – tìm từ ContentRoot lên tới 5 cấp; Docker: gắn thư mục app-delicare-agents).</summary>
-        private List<AgentScheduleModel> ReadSchedules()
+        private List<AgentScheduleModel> ReadSchedules() => ReadSchedules(configuration, env.ContentRootPath);
+
+        /// <summary>AI-28.7: đọc lịch dùng chung (màn Lịch chạy, Job chạy việc AI, lõi trợ lý tra danh sách công cụ cố định của việc nền).</summary>
+        public static List<AgentScheduleModel> ReadSchedules(IConfiguration configuration, string contentRoot)
         {
-            string? file = SchedulesPath(configuration, env.ContentRootPath);
+            string? file = SchedulesPath(configuration, contentRoot);
             if (file == null || !File.Exists(file))
             {
                 return [];

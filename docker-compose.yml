@@ -141,6 +141,10 @@ services:
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
       Knowledge__VaultPath: /app/App_Data/Knowledge
       Agent__SchedulesFile: /app/app-delicare-agents/schedules.json  # AI-25: bản tin (ban-tin.yaml) + cảnh báo theo mẫu (vivi-events)
+      # AI-28.7 (D-214 f1): 4 việc AI theo lịch – Job ký vé job:<việc> (cùng JWT_SIGNING_KEY với toolgateway) rồi gọi lõi trợ lý; HERMES_API_KEY = Bearer nội bộ.
+      Agent__Assistant__Url: http://toolgateway:8080
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY (>= 32 ký tự) trong .env}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
     volumes:
       - api-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge          # AI-1 (D-133): kho tri thức (exporter AI-5)

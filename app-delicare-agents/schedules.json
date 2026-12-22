@@ -301,11 +301,10 @@
       "agent": "KNOW",
       "cron": "0 21 * * *",
       "at": "21:00",
-      "title": "Tài liệu mới tải lên trong ngày: đọc (scan 1 lần), ghi bản chữ / tóm tắt vào kho (AI-22.7)",
+      "title": "Tài liệu mới tải lên trong ngày: ghi tóm tắt vào kho (AI-22.7); bản scan / ảnh chưa có chữ giữ trạng thái chờ đọc, chỉ báo số lượng (AI-28.7)",
       "tools": [
         "tai_lieu_can_xu_ly",
         "doc_tai_lieu",
-        "ghi_ban_chu",
         "ghi_tom_tat"
       ],
       "coreJob": null,
