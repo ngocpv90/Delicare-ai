@@ -34,6 +34,9 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>Hàm thử (test thay bằng hàm giả): url → true khi máy chủ trả lời HTTP.</summary>
         public static Func<string, Task<bool>> Prober { get; set; } = DefaultProbeAsync;
 
+        /// <summary>AI-28.11: thử lõi trợ lý (toolgateway, Agent:ChatBackend = ToolGateway): chỉ 2xx ở /v1/models mới là sẵn sàng (503 = chưa có khóa model, 401 = sai khóa nội bộ).</summary>
+        public static Func<string, Task<bool>> CoreProber { get; set; } = CoreProbeAsync;
+
         public static void Record(string url, bool up, DateTime at) => Last[Key(url)] = (up, at);
 
         public static void Reset() => Last.Clear();
@@ -54,14 +57,40 @@ namespace AppDelicare.Services.Implement.Agent
             }
         }
 
+        private static async Task<bool> CoreProbeAsync(string url)
+        {
+            try
+            {
+                using var msg = new HttpRequestMessage(HttpMethod.Get, Key(url) + "/models");
+                if (CoreKey is { Length: > 0 } k)
+                {
+                    msg.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", k);
+                }
+                using var res = await Probe.SendAsync(msg);
+                if (!res.IsSuccessStatusCode)
+                {
+                    Log.Information("[AgentHermesStatus] lõi trợ lý {Url} chưa sẵn sàng: HTTP {Status}", Key(url), (int)res.StatusCode);
+                }
+                return res.IsSuccessStatusCode;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
+            {
+                Log.Information("[AgentHermesStatus] lõi trợ lý {Url} không kết nối được: {Error}", Key(url), ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>Bearer nội bộ gửi khi thử lõi trợ lý (đặt mỗi lần GetAsync theo Agent:Assistant:ChatKeyEnv).</summary>
+        private static string? CoreKey;
+
         /// <summary>Trạng thái 1 địa chỉ: dùng kết quả gần nhất nếu còn mới, không thì kiểm lại.</summary>
-        private static async Task<(bool Up, DateTime At)> CheckAsync(string url, DateTime now)
+        private static async Task<(bool Up, DateTime At)> CheckAsync(string url, DateTime now, bool core = false)
         {
             if (Last.TryGetValue(Key(url), out var v) && now - v.At < FreshFor)
             {
                 return v;
             }
-            bool up = await Prober(url);
+            bool up = await (core ? CoreProber : Prober)(url);
             var r = (up, now);
             Last[Key(url)] = r;
             return r;
@@ -79,10 +108,12 @@ namespace AppDelicare.Services.Implement.Agent
                 return model;
             }
             var urls = codes.ToDictionary(c => c, c => AgentChatService.ChatUrl(o, c));
+            bool core = AgentChatService.IsCore(o);
+            CoreKey = core && !string.IsNullOrWhiteSpace(o.Assistant.ChatKeyEnv) ? Environment.GetEnvironmentVariable(o.Assistant.ChatKeyEnv) : null;
             var checks = new Dictionary<string, (bool Up, DateTime At)>(StringComparer.OrdinalIgnoreCase);
             foreach (string url in urls.Values.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => Key(u!)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                checks[url] = await CheckAsync(url, now);
+                checks[url] = await CheckAsync(url, now, core);
             }
             foreach (var (code, url) in urls)
             {

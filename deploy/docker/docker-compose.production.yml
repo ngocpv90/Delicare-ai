@@ -67,6 +67,10 @@ x-agent-api-env: &agent-api-env
   Agent__ChatModel: ${HERMES_MODEL_DEFAULT:-claude-sonnet-5-5}
   Agent__ScheduleModel: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
   HERMES_API_KEY: ${HERMES_API_KEY:-}
+  # AI-28.11 (D-214): câu hỏi AI trên web / bản tin / cảnh báo → lõi trợ lý trong toolgateway (ToolGateway) | Hermes (cũ) | Off (chỉ câu nhanh).
+  # Zalo (CSKH) luôn qua Hermes. Bearer nội bộ api → toolgateway = HERMES_API_KEY (Agent:Assistant:ChatKeyEnv).
+  Agent__ChatBackend: ${AGENT_CHAT_BACKEND:-ToolGateway}
+  Agent__Assistant__Url: http://toolgateway:8080
   Agent__HermesApiUrl: http://hermes-vivi:8642/v1
   Agent__HermesApiUrlByAgent__KITCHEN: http://hermes-van-hanh:8643/v1
   Agent__HermesApiUrlByAgent__QA: http://hermes-van-hanh:8643/v1
@@ -223,6 +227,9 @@ services:
     build:
       context: ../../AppDelicare
       dockerfile: AppDelicare.ToolGateway/Dockerfile
+    # AI-28.11: lõi trợ lý chạy vòng model ↔ công cụ – giới hạn để không tranh tài nguyên với api / db (đổi qua .env khi cần).
+    cpus: ${TOOLGATEWAY_CPUS:-1.0}
+    mem_limit: ${TOOLGATEWAY_MEM:-768m}
     environment:
       <<: *app-env
       ASPNETCORE_ENVIRONMENT: Production

@@ -35,7 +35,7 @@ namespace AppDelicare.Tests.Agent
         [Fact]
         public void ChatUrl_routes_every_agent_to_local_sdk_bridge_in_subscription_mode()
         {
-            var o = new AgentOptions { HermesApiUrl = "http://hermes-van-hanh:8642/v1" };
+            var o = new AgentOptions { ChatBackend = AgentChatBackend.Hermes, HermesApiUrl = "http://hermes-van-hanh:8642/v1" };
             o.HermesApiUrlByAgent["VIVI"] = "http://hermes-vivi:8642/v1";
             AgentChatService.ChatUrl(o, "VIVI").Should().Be("http://hermes-vivi:8642/v1", "mặc định ApiKey – giữ Hermes");
             o.ModelAccess = AgentModelAccess.Subscription;

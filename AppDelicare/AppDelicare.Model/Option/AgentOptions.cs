@@ -88,6 +88,11 @@ namespace AppDelicare.Model.Option
         /// Subscription chỉ có hiệu lực khi môi trường Development và <see cref="LocalSdkUrl"/> là localhost – còn lại tự về ApiKey + ghi log cảnh báo.</summary>
         public string ModelAccess { get; set; } = AgentModelAccess.ApiKey;
 
+        /// <summary>AI-28.11 (D-214): nơi trả lời câu hỏi AI trên web / bản tin / cảnh báo: <c>ToolGateway</c> (lõi trợ lý mới – <c>Agent:Assistant:Url</c>/v1) ·
+        /// <c>Hermes</c> (cũ – HermesApiUrl / HermesApiUrlByAgent) · <c>Off</c> (chỉ câu nhanh, 0 token). Giá trị lạ → ToolGateway.
+        /// Zalo (CSKH) KHÔNG theo công tắc này – luôn dùng Hermes (D-214 e). Máy dev dùng cầu nối AGENT-SUB-1 khi ModelAccess = Subscription.</summary>
+        public string ChatBackend { get; set; } = AgentChatBackend.ToolGateway;
+
         /// <summary>AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription.</summary>
         public string LocalSdkUrl { get; set; } = "http://127.0.0.1:8650/v1";
 
@@ -199,6 +204,19 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-28.7: thời gian chờ 1 việc nền AI (giây, 30–900) – dài hơn câu hỏi trên web vì việc nền đọc nhiều tài liệu.</summary>
         public int JobTimeoutSeconds { get; set; } = 300;
+    }
+
+    /// <summary>AI-28.11: giá trị Agent:ChatBackend.</summary>
+    public static class AgentChatBackend
+    {
+        public const string ToolGateway = "ToolGateway";
+        public const string Hermes = "Hermes";
+        public const string Off = "Off";
+
+        public static string Of(AgentOptions o) =>
+            string.Equals(o.ChatBackend?.Trim(), Hermes, StringComparison.OrdinalIgnoreCase) ? Hermes
+            : string.Equals(o.ChatBackend?.Trim(), Off, StringComparison.OrdinalIgnoreCase) ? Off
+            : ToolGateway;
     }
 
     /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>

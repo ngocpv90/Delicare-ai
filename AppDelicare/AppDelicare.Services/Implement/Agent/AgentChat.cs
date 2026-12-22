@@ -122,8 +122,30 @@ namespace AppDelicare.Services.Implement.Agent
 
         /// <summary>AI-15: URL API server Hermes của container chứa agent (Agent:HermesApiUrlByAgent:&lt;MÃ&gt;), không có → Agent:HermesApiUrl (hermes-vivi).</summary>
         /// AGENT-SUB-1: Agent:ModelAccess = Subscription (đã kiểm Development + localhost khi nạp cấu hình) → mọi agent đi cầu nối SDK trên máy (Agent:LocalSdkUrl).
-        public static string? ChatUrl(AgentOptions o, string agent)
+        public static string? HermesUrl(AgentOptions o, string agent)
             => AgentModelAccess.IsSubscription(o) ? o.LocalSdkUrl : o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+
+        /// <summary>AI-28.11: địa chỉ trả lời câu hỏi AI nội bộ (gồm /v1) theo <c>Agent:ChatBackend</c>: ToolGateway → <c>Agent:Assistant:Url</c>/v1 (trống = tắt) ·
+        /// Hermes → <see cref="HermesUrl"/> · Off → null (chỉ câu nhanh). Máy dev dùng cầu nối AGENT-SUB-1 (Subscription) như cũ.</summary>
+        public static string? ChatUrl(AgentOptions o, string agent)
+        {
+            if (AgentModelAccess.IsSubscription(o))
+            {
+                return o.LocalSdkUrl;
+            }
+            return AgentChatBackend.Of(o) switch
+            {
+                AgentChatBackend.Off => null,
+                AgentChatBackend.Hermes => HermesUrl(o, agent),
+                _ => string.IsNullOrWhiteSpace(o.Assistant.Url) ? null : o.Assistant.Url.Trim().TrimEnd('/') + "/v1",
+            };
+        }
+
+        /// <summary>AI-28.11: lõi trợ lý (toolgateway) đang là nơi trả lời – 503 nghĩa là "chưa sẵn sàng" (chưa có khóa model), không phải đang chạy.</summary>
+        public static bool IsCore(AgentOptions o) => !AgentModelAccess.IsSubscription(o) && AgentChatBackend.Of(o) == AgentChatBackend.ToolGateway;
+
+        /// <summary>Tên biến môi trường giữ Bearer gửi tới nơi trả lời: lõi trợ lý → Agent:Assistant:ChatKeyEnv; Hermes / cầu nối → Agent:HermesApiKeyEnv.</summary>
+        public static string KeyEnv(AgentOptions o) => IsCore(o) ? o.Assistant.ChatKeyEnv : o.HermesApiKeyEnv;
 
         public async Task<IResult<AgentHermesStatusModel>> GetHermesStatus()
         {
@@ -263,7 +285,7 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     msg.Headers.Add("X-Delicare-Model", o.ChatModel.Trim()); // AI-25.7 (D-151 d): mô hình chat – Hermes đặt model.default cùng giá trị (HERMES_MODEL_DEFAULT)
                 }
-                if (Environment.GetEnvironmentVariable(o.HermesApiKeyEnv) is { Length: > 0 } key)
+                if (!string.IsNullOrWhiteSpace(KeyEnv(o)) && Environment.GetEnvironmentVariable(KeyEnv(o)) is { Length: > 0 } key)
                 {
                     msg.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
                 }
@@ -295,7 +317,7 @@ namespace AppDelicare.Services.Implement.Agent
             // KH-TEST-1.1 (T3): ghi lần kiểm gần nhất – có trả lời HTTP = Hermes đang chạy; lỗi kết nối = không kết nối được (quá hạn chờ không tính là tắt).
             if (status != 0 || error == "Không kết nối được Hermes")
             {
-                AgentHermesStatus.Record(baseUrl!, status != 0, clock.Now);
+                AgentHermesStatus.Record(baseUrl!, status != 0 && !(IsCore(o) && status == 503), clock.Now); // AI-28.11: lõi trợ lý 503 = chưa sẵn sàng
             }
             long ms = (long)(clock.Now - started).TotalMilliseconds;
             // AI-26: lời gọi công cụ của lượt (ToolGateway ghi cùng CorrelationId) → phân loại kết quả + danh sách chức năng đã gọi.

@@ -177,11 +177,17 @@ namespace AppDelicare.Tests.Agent
         public async Task Busy_timeout_cancel_and_no_model_are_reported_in_vietnamese()
         {
             using var f = await FactoryAsync(("Agent:Assistant:MaxConcurrentPerUser", "1"), ("Agent:Assistant:TimeoutSeconds", "5"));
-            string ticket = WebTicket(f);
+            // AI-28.10: người hỏi RIÊNG của test – giới hạn "mỗi người" đếm theo người hỏi trong cả tiến trình; tài khoản admin chung của test bị lớp khác chạy song song chiếm chỗ.
+            string ticket = AssistantPermissionAi283Tests.Ticket(f, await AssistantPermissionAi283Tests.RoleUserAsync(f, "CEO"));
             var gate = new TaskCompletionSource();
             var slow = new FakeModel(async (_, _) => { await gate.Task; return FakeModel.Text("xong"); });
             var running = AskAsync(f, slow, ticket);
-            await Task.Delay(300);
+            // AI-28.10: chờ tới khi câu đầu ĐÃ giữ chỗ (model giả nhận yêu cầu) – không chờ theo giờ (máy tải nặng khi cả bộ test chạy).
+            for (int i = 0; i < 500 && slow.Requests.Count == 0; i++)
+            {
+                await Task.Delay(20);
+            }
+            slow.Requests.Should().NotBeEmpty("câu đầu phải tới model trước khi gửi câu thứ hai");
             var busy = await AskAsync(f, new FakeModel((_, _) => Task.FromResult(FakeModel.Text("x"))), ticket);
             busy.Status.Should().Be(429);
             busy.Code.Should().Be(AssistantCodes.Busy);
