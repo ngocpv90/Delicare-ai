@@ -102,14 +102,14 @@ Mở **Đối soát suất ăn**: màn vào thẳng tab **Có chênh lệch**. K
 
 ## 7. Liên quan màn khác
 
-- **Quản lý Kho › Nhận hàng** – danh sách phiếu nhận (`scm-gr`, `05_KHO.md` mục 4.2 – chỉ tra cứu, KHO-3.6): tìm theo số phiếu, NCC, **số hóa đơn NCC**, số đơn mua, mặt hàng; tab Đã nhập kho = phiếu đã ghi sổ (sinh chứng từ **Nhập mua**); cột Cân nhận / Nhập kho để đối chiếu với hóa đơn NCC. Kế toán không nhận hàng, không kết luận QA.
+- **Kho › Nhận hàng** – danh sách phiếu nhận (`scm-gr`, `05_KHO.md` mục 4.2 – chỉ tra cứu, KHO-3.6): tìm theo số phiếu, NCC, **số hóa đơn NCC**, số đơn mua, mặt hàng; tab Đã nhập kho = phiếu đã ghi sổ (sinh chứng từ **Nhập mua**); cột Cân nhận / Nhập kho để đối chiếu với hóa đơn NCC. Kế toán không nhận hàng, không kết luận QA.
 - **Kho › Trả hàng NCC** (`05_KHO.md`): phiếu trả đã ghi sổ → chứng từ **Trả lại hàng mua** (đối tượng = NCC).
 - **Đóng gói & Giao hàng › Định mức bao bì** (`08_DONG_GOI.md`): phiếu xuất bao bì theo ca → chứng từ **Xuất bao bì** theo buổi.
 
 ## 8. Chứng từ kho (KHO-4, D-185) – `scm-docs`
-- Quản lý Kho › **Chứng từ kho** thay các mục Nhận hàng, Xuất kho, Chuyển kho, Kiểm kê, Trả NCC cũ: mỗi loại 1 tab (chỉ tab bạn có quyền xem – Kế toán không có tab Hủy hàng). Lọc Kho / Trạng thái / Ngày, **Xuất Excel** theo tab; bấm dòng mở chi tiết phiếu (duyệt kiểm kê cấp 2 vẫn ở Phê duyệt).
+- Kho › **Chứng từ kho** thay các mục Nhận hàng, Xuất kho, Chuyển kho, Kiểm kê, Trả NCC cũ: mỗi loại 1 tab (chỉ tab bạn có quyền xem – Kế toán không có tab Hủy hàng). Lọc Kho / Trạng thái / Ngày, **Xuất Excel** theo tab; bấm dòng mở chi tiết phiếu (duyệt kiểm kê cấp 2 vẫn ở Phê duyệt).
 
 ## 9. Tồn kho (KHO-4.6, D-187) – `scm-inv-balance`
-- Quản lý Kho › **Tồn kho**: tab **Theo mặt hàng** có cột **Giá trị (đ)** (tồn thực × đơn giá lô – chỉ hiện cho vai có quyền xem giá NCC, Kế toán có), tab **Theo lô**, tab **Sổ kho** (mọi giao dịch 90 ngày: chứng từ bấm mở được, loại, nhập / xuất, **người làm**).
+- Kho › **Tồn kho**: tab **Theo mặt hàng** có cột **Giá trị (đ)** (tồn thực × đơn giá lô – chỉ hiện cho vai có quyền xem giá NCC, Kế toán có), tab **Theo lô**, tab **Sổ kho** (mọi giao dịch 90 ngày: chứng từ bấm mở được, loại, nhập / xuất, **người làm**).
 - **Xuất Excel** (đầu trang): danh sách đang xem · Dưới tối thiểu · Tồn theo lô; tick nhiều dòng → **Xuất Excel n**.
 - Bấm dòng → trang chi tiết mặt hàng: dải số có **Giá trị**, tab Biến động = sổ kho của mặt hàng ở kho đó. Kế toán chỉ xem – không chuyển / hủy / kiểm kê.

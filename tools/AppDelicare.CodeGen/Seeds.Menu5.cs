@@ -105,24 +105,28 @@ public static partial class Seeds
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
             "wf-inbox?type=kb-sop", // AI-12 (D-133): duyệt SOP / hướng dẫn / quyết định của kho tri thức
         ]),
-        new("#/group/01", "Điều hành", ["Tổng quan điều hành"], 100, "kpi", ["dash-exec", "kpi-daily", "kpi-monthly", "cost-meal", "dash-waste", "dash-pl", "ai-agents", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly"]), // AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
-        new("#/group/02", "Kinh doanh", ["Kinh doanh & Đơn hàng"], 200, "sales",
-            ["crm-customer", "crm-contract", "crm-price-policy", "crm-order-week", "crm-order", "crm-forecast", "crm-reconciliation", "log-complaint", "crm-location", "crm-contact"]),
-        // ACC-1 (D-131 b – anh chốt 2026-11-26): nhóm "Kế toán" sau Kinh doanh – Bảng kê thanh toán CHUYỂN từ Kinh doanh (giữ screen-id crm-billing, không mất quyền).
-        new("#/group/02b", "Kế toán", [], 250, "acc", ["acc-voucher", "crm-billing", "acc-amis-code", "acc-amis-recon", "acc-period"]),
+        // MENU-7 (D-212 b, c – anh duyệt 2026-12-22 11:32): 12 nhóm theo mảng việc – mã nhóm giữ (#/group/xx), đổi tên / chuyển mục; mục hiện trên thanh bên đứng trước,
+        // mục ẩn / tab (giữ dòng + quyền) đứng sau. Trang chủ (#/group/00) không lên thanh bên (FE dbNav); Phê duyệt là một mục đơn đầu thanh bên (FE).
+        new("#/group/01", "Ban điều hành", ["Tổng quan điều hành", "Điều hành"], 100, "kpi", ["dash-exec", "dash-waste", "ai-agents", "kpi-daily", "kpi-monthly", "cost-meal", "dash-pl", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly"]), // AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
+        // MENU-7 (D-212 b): "Khách hàng & NCC" (thay Kinh doanh) – Khách hàng · Hợp đồng · Phản ánh khách hàng · Nhà cung cấp & báo giá · Nguyên liệu.
+        new("#/group/02", "Khách hàng & NCC", ["Kinh doanh & Đơn hàng", "Kinh doanh"], 200, "sales",
+            ["crm-customer", "crm-contract", "log-complaint", "scm-supplier", "scm-ingredient", "crm-price-policy", "crm-location", "crm-contact", "scm-supplier-material", "scm-ingredient-cat"]),
         // RETAIL-1 (D-135) – D-134: đưa vào nguồn hội tụ (trước đây chỉ ở DB/seed/ObjectMenu_retail_seed.sql) – quyền ở RetailRights.
         new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product", "sal-portal-content"]), // PORTAL-CONTENT-1: Nội dung trang khách
-        new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-set", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]), // MENU-SET-1 (D-207 k): + Danh sách menu
-        new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
-            ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
-        new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
+        // MENU-7 (D-212 b): "Kế hoạch kinh doanh" (thay Thực đơn & Món ăn + Mua hàng) – đúng trình tự làm: Món ăn → Danh sách menu → Thực đơn tuần → Đăng ký suất tuần →
+        // Đơn hàng theo ngày → Kế hoạch & phiếu mua → Đơn mua hàng (MENU-SET-1 D-207 k: Danh sách menu).
+        new("#/group/03", "Kế hoạch kinh doanh", ["Thực đơn & Món ăn"], 300, "menu",
+            ["menu-dish", "menu-set", "menu-menu", "crm-order-week", "crm-order", "scm-purchase", "scm-po", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish-cat", "crm-forecast", "scm-requirement", "scm-pr"]),
+        // MENU-7 (D-212 c): nhóm "Mua hàng" bỏ – mục sang Khách hàng & NCC / Kế hoạch kinh doanh; dòng nhóm giữ, tắt (Ui6HiddenLinks). Ghi chú cũ – PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
+        new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm", []),
+        new("#/group/04b", "Kho", ["Quản lý Kho"], 450, "wh", // MENU-7 (D-212 c): Quản lý Kho → Kho
             ["scm-today", "scm-kstore", "scm-prep", "scm-inv-balance", "scm-docs", "scm-wh-status", "scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal", "scm-label", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-consumption-var", "scm-inv-policy"]), // KHO-4.3 (D-185 e): Kho 11 → 6 mục hiện – 6 loại chứng từ thành tab của Chứng từ kho (MenuTabs, giữ quyền)
-        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "log-packing-order", "prod-plan", "prod-book", "prod-order", "prod-batch", "prod-output", "prod-waste"]), // SX-1.4 (D-191): Bếp hôm nay · Kế hoạch sản xuất · Sổ sản xuất; MENU-6 (D-201 h): + Chia suất & đóng gói (việc của Bếp) – 4 mục
+        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-kitchen-today", "log-packing-order", "prod-book", "prod-order", "prod-batch", "prod-output", "prod-waste"]), // MENU-7 (D-212 c): Kế hoạch sản xuất lên đầu nhóm // SX-1.4 (D-191): Bếp hôm nay · Kế hoạch sản xuất · Sổ sản xuất; MENU-6 (D-201 h): + Chia suất & đóng gói (việc của Bếp) – 4 mục
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
             ["qc-record", "qc-review", "qc-supplier-issue", "qc-book", "qc-checklist", // QA-1.5 (D-190): hiện 5 mục – Ghi ATTP hôm nay · Hậu kiểm QA · Sự cố NCC · Sổ ATTP · Bộ kiểm tra
              "qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"]), // tab (QcTabs – giữ dòng quyền IsActive = 1, không lên thanh bên): form ghi + API cũ
-        new("#/group/07", "Giao hàng", ["Đóng gói & Giao nhận", "Đóng gói & Giao hàng"], 700, "logistics",
+        new("#/group/07", "Giao vận", ["Đóng gói & Giao nhận", "Đóng gói & Giao hàng", "Giao hàng"], 700, "logistics", // MENU-7 (D-212 c): Giao hàng → Giao vận
         [
             // GH-2.3 (D-198 b): hiện 4 mục – Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng; Khay hộp theo khách = tab Khay hộp của Sổ giao hàng
             // (giữ dòng quyền, không lên thanh bên – TabItems); Loại hộp / khay + Định mức bao bì sang Danh mục hệ thống.
@@ -130,18 +134,23 @@ public static partial class Seeds
             "log-route", "log-my-trip", "log-execution", "log-packaging-ledger", "log-packing-result", "log-delivery-order", "log-loading", "log-gps", "log-pod",
             "log-container-return", "log-return-inspection",
         ]),
+        // ACC-1 (D-131 b – anh chốt 2026-11-26): nhóm "Kế toán" – Bảng kê thanh toán CHUYỂN từ Kinh doanh (giữ screen-id crm-billing, không mất quyền).
+        // MENU-7 (D-212 b, c): Kế toán sau Giao vận – Đối soát suất ăn (từ Kinh doanh – đầu chuỗi doanh thu) · Bảng kê thanh toán · Chứng từ kế toán · Chốt sổ tháng.
+        new("#/group/02b", "Kế toán", [], 750, "acc", ["crm-reconciliation", "crm-billing", "acc-voucher", "acc-period", "acc-amis-code", "acc-amis-recon"]),
         // #/wf-inbox (Hộp phê duyệt cũ) giữ dòng – là quyền của API duyệt (xem chi tiết mọi yêu cầu); FE bỏ khỏi sidebar khi có "Tất cả yêu cầu duyệt".
         new("#/group/08", "Nhân sự", ["Nhân sự & Phê duyệt"], 800, "hr", ["adm-employee", "hr-shift-assign", "hr-attendance", "hr-leave", "hr-swap", "wf-inbox"]),
         // UI-6.40 (D-121): nhóm "Danh mục hệ thống" – 10 mục (+ mục ẩn đi theo màn cha), ngay trên Quản trị hệ thống; chỉ đổi nhóm / thứ tự, quyền giữ nguyên.
         // MENU-6 (D-201 b): một mục "Danh mục" (#/sys-catalog – dòng ObjectMenu thật, trang thẻ); các danh mục khác giữ dòng + quyền (IsActive = 1) nhưng không lên thanh bên (FE CHILD).
-        new("#/group/12", "Danh mục hệ thống", [], 950, "catalog",
+        // MENU-7 (D-212 b, c): "Danh mục & tài liệu" = Danh mục hệ thống + Tài liệu & Tri thức – hiện 2 mục: Danh mục · Tài liệu & Tri thức (Kho tri thức).
+        // AI-6 (D-133): mục quyền từng thư mục kho (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn) không lên sidebar – điều hướng trong màn. Kho tri thức không tính là màn nghiệp vụ (KnowledgeItem).
+        new("#/group/12", "Danh mục & tài liệu", ["Danh mục hệ thống"], 950, "catalog",
         [
-            "sys-catalog", "adm-orgunit", "adm-company", "adm-position", "hr-shift", "scm-uom", "scm-uom-conversion", "scm-warehouse", "scm-zone", "scm-location",
+            "sys-catalog", "knowledge", "adm-orgunit", "adm-company", "adm-position", "hr-shift", "scm-uom", "scm-uom-conversion", "scm-warehouse", "scm-zone", "scm-location",
             "prod-line", "prod-workstation", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition",
-        ]),
-        // AI-6 (D-133): nhóm "Tri thức" – Kho tri thức + mục quyền từng thư mục (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn; không lên sidebar – điều hướng trong màn).
-        new("#/group/13", "Tài liệu & Tri thức", ["Tri thức"], 980, "knowledge", ["knowledge", "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
+            "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
             "knowledge?folder=05", "knowledge?folder=15", "knowledge?folder=20-hd", "knowledge?folder=40-hd", "knowledge?folder=60-ct", "knowledge?folder=70-hs", "knowledge?folder=80-hdsd"]), // AI-22.1 (D-141, §7.9): vùng tài liệu doanh nghiệp
+        // MENU-7 (D-212 c): nhóm "Tài liệu & Tri thức" gộp vào Danh mục & tài liệu – dòng nhóm giữ, tắt (Ui6HiddenLinks).
+        new("#/group/13", "Tài liệu & Tri thức", ["Tri thức"], 980, "knowledge", []),
         // MENU-6 (D-201 d): gộp nhóm "Nhật ký & Tích hợp" (#/group/09 – tắt) vào Quản trị hệ thống: 9 mục trên thanh bên (… · Nhật ký hệ thống · Kênh tin nhắn – BOT-OFF-4, D-208 k);
         // Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống, Tin đến / Kênh / Bot / Liên kết chat = tab của Kênh tin nhắn (giữ dòng + quyền, MenuTabs).
         new("#/group/10", "Quản trị hệ thống", [], 1000, "admin",
@@ -346,7 +355,11 @@ public static partial class Seeds
 
     /// <summary>"Toàn bộ màn nghiệp vụ": mục cấp 2 của nhóm Điều hành → Nhân sự, trừ Hộp phê duyệt cũ (#/wf-inbox – giới hạn riêng) và mục đã ẩn.</summary>
     private static string[] Business() => [.. Menu5Groups.Where(g => !NonBusinessGroups.Contains(g.Link)).SelectMany(g => g.Items)
+        .Where(i => !KnowledgeItem(i)) // MENU-7 (D-212 c): Kho tri thức nay nằm trong nhóm Danh mục & tài liệu – quyền giữ theo KnowledgeFolderRights (không phải màn nghiệp vụ)
         .Where(i => i != "wf-inbox" && i != "sys-catalog" && !i.StartsWith("ai-", StringComparison.Ordinal) && i != "dash-pl" && !Menu5HiddenLinks.Contains("#/" + i) && !CatalogFromAdmin.Contains(i) && i != "kpi-definition")];
+
+    /// <summary>MENU-7: Kho tri thức, Hướng dẫn sử dụng, mục quyền thư mục kho (trước ở nhóm #/group/13 – không phải màn nghiệp vụ).</summary>
+    private static bool KnowledgeItem(string i) => i == "knowledge" || i == "user-guide" || i.StartsWith("knowledge?", StringComparison.Ordinal);
 
     /// <summary>D-134: mục UI-6.40 chuyển từ Quản trị sang "Danh mục hệ thống" – quyền GIỮ như màn quản trị (FIN-IT toàn quyền; không tính là màn nghiệp vụ). Khớp DB đang chạy.</summary>
     private static readonly string[] CatalogFromAdmin = ["adm-orgunit", "adm-company", "adm-admin-unit", "adm-reference"];
@@ -734,6 +747,10 @@ public static partial class Seeds
                 role["log-my-trip"] = new Right(true, false, true, false, false, false, false);
             }
         }
+        if (role2)
+        {
+            ApplyMenu7(m);
+        }
         return m.ToDictionary(kv => kv.Key, kv => (IReadOnlyDictionary<string, Right>)kv.Value);
     }
 
@@ -804,13 +821,37 @@ public static partial class Seeds
         // NV giao vận (OPS-DRV), Quản lý / NV bảo vệ (SEC-HEAD / SEC): chỉ phần chung (Trang chủ, Kho tri thức) + Chuyến của tôi (OPS-DRV) – đã có ở vòng chung / GH-2.
     }
 
+    /// <summary>
+    /// MENU-7 (D-212 g – anh duyệt 2026-12-22 11:32): 3 ô quyền đổi theo menu 12 nhóm (chạy cuối, chỉ 20 vai – ma trận nền vai soi agent giữ nguyên):
+    /// ① Chuyến của tôi chỉ OPS-DRV + OPS-LOG (FIN-IT xem như mọi màn nghiệp vụ) – bỏ Xem của CEO, CEO-PMO, COO; ② Kênh tin nhắn chỉ FIN-IT – bỏ Xem của CEO, COO
+    /// (CEO / COO không nhận cảnh báo "tin gửi lỗi" – AlertCode.OutboundFailed theo quyền int-outbound); ③ Món ăn: NV / TP kinh doanh Thêm + Sửa món (tên, loại, ảnh, giá…),
+    /// công thức vẫn theo quyền menu-recipe (RecipeController – KD chỉ Xem; Bếp trưởng lập, COO duyệt – D-181).
+    /// ④ (f) Xin nghỉ / đổi ca của chính mình: KHÔNG đổi ma trận – LeaveRequest/Create, ShiftSwapRequest/Create, GetMine… là API tự phục vụ (SkipPermission, máy chủ chặn
+    /// làm cho người khác khi không có quyền Thêm màn) – PROPOSED – BA/PO CONFIRM (cấp Xem hr-leave cho mọi vai sẽ cho thấy đơn của mọi người – xem DECISIONS D-212 f).
+    /// </summary>
+    private static void ApplyMenu7(Dictionary<string, Dictionary<string, Right>> m)
+    {
+        foreach (string role in new[] { "CEO", "CEO-PMO", "COO" })
+        {
+            m[role].Remove("log-my-trip");
+        }
+        foreach (string role in new[] { "CEO", "COO" })
+        {
+            m[role].Remove("int-outbound");
+        }
+        foreach (string role in new[] { "SAL-SALES", "SAL-HEAD" })
+        {
+            m[role]["menu-dish"] = m[role].TryGetValue("menu-dish", out var cur) ? cur.Or(EditR) : EditR;
+        }
+    }
+
     /// <summary>MENU-6 (D-201 b): mã danh mục là thẻ trên trang "Danh mục" (khớp CatalogSummaryService.Items) – giữ dòng + quyền, không lên thanh bên.</summary>
-    public static readonly string[] CatalogCards = ["adm-orgunit", "adm-position", "hr-shift", "scm-uom", "scm-warehouse", "prod-line", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition", "acc-amis-code"];
+    public static readonly string[] CatalogCards = ["adm-orgunit", "adm-position", "hr-shift", "scm-uom", "scm-warehouse", "prod-line", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition"]; // MENU-7 (D-212 h): bỏ thẻ Mã AMIS – chỉ là tab của Chốt sổ tháng (D-204)
 
     /// <summary>MENU-6 (D-201 c, d): mã = tab của một màn chủ trên thanh bên (khớp MenuTabs.ParentOf) – giữ dòng + quyền, không lên thanh bên.</summary>
     public static readonly (string Tab, string Host)[] Menu6Tabs =
     [
-        ("acc-amis-recon", "Chốt sổ tháng"),
+        ("acc-amis-recon", "Chốt sổ tháng"), ("acc-amis-code", "Chốt sổ tháng"), // MENU-7 (D-212 h)
         ("adm-access-log", "Nhật ký hệ thống"), ("int-log", "Nhật ký hệ thống"), ("kpi-refresh", "Nhật ký hệ thống"),
         ("int-inbound", "Kênh tin nhắn"), ("int-channel", "Kênh tin nhắn"), ("int-bot", "Kênh tin nhắn"), ("int-identity", "Kênh tin nhắn"),
     ];
@@ -1406,17 +1447,15 @@ public static partial class Seeds
     /// <summary>
     /// Nhóm menu sidebar theo đúng thứ tự hiển thị (dùng chung cho menu dự phòng <c>catalog.js</c> và test so khớp):
     /// bỏ nhóm "Phê duyệt" (D-93 c – chỉ là quyền duyệt), bỏ mục quyền vào bot (D-62) và Hộp phê duyệt cũ khỏi Nhân sự,
-    /// mục <c>wf-inbox</c> "Phê duyệt" (màn tổng D-81) nằm trong Điều hành ngay dưới Bảng điều hành (D-93 a).
+    /// MENU-7 (D-212 a, b): nhóm "Phê duyệt" = một mục đơn <c>wf-inbox</c> (màn tổng D-81) đứng ĐẦU; nhóm Trang chủ (#/group/00) không lên thanh bên
+    /// (Trang chủ = trang mặc định, về bằng logo / ⌂; Giao việc = nút trên Trang chủ – dòng + quyền giữ).
     /// </summary>
     public static IReadOnlyList<(string Link, string Name, string[] Items)> SidebarGroups() =>
     [
-        .. Menu5Groups.Where(g => g.Link != ApprovalGroupLink).Select(g =>
+        (ApprovalGroupLink, "Phê duyệt", ["wf-inbox"]),
+        .. Menu5Groups.Where(g => g.Link != ApprovalGroupLink && g.Link != MyWorkGroupLink).Select(g =>
         {
             var items = g.Items.Where(i => i != "wf-inbox" && !i.StartsWith("knowledge?", StringComparison.Ordinal) && !MatrixSkipLinks.Contains("#/" + i) && !HiddenNow.Contains("#/" + i)).ToList();
-            if (g.Link == "#/group/01")
-            {
-                items.Add("wf-inbox"); // UI-6.28 (D-109): Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt
-            }
             return (g.Link, g.Name, items.ToArray());
         }),
     ];

@@ -21,24 +21,24 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Trang chủ › Trang chủ | `home` | X |
 | Trang chủ › Giao việc | `wf-task` | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
-| Điều hành › Giao việc | `ai-tasks` | S |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
+| Ban điều hành › Giao việc | `ai-tasks` | S |
+| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
 | Nhân sự › Nhân viên | `adm-employee` | S (IX) |
 | Nhân sự › Phân ca | `hr-shift-assign` | S (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | S (IX) |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | S (IX) |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
-| Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | X |
-| Danh mục hệ thống › Chức vụ | `adm-position` | Q |
-| Danh mục hệ thống › Ca làm việc | `hr-shift` | Q |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | S |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) |
-| Tài liệu & Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | S (IX) |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X |
+| Danh mục & tài liệu › Công ty & đơn vị | `adm-orgunit` | X |
+| Danh mục & tài liệu › Chức vụ | `adm-position` | Q |
+| Danh mục & tài liệu › Ca làm việc | `hr-shift` | Q |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | S |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) |
+| Danh mục & tài liệu › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | S (IX) |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 | Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | X |
 <!-- MENU5:END -->
 

@@ -28,32 +28,32 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt |
-| Điều hành › Bảng điều hành | `dash-exec` | — | — | X |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X | X + Thêm (IX) |
-| Điều hành › Giao việc | `ai-tasks` | S | — | S |
-| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | — |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | — | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | — | — | X |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | — | — | X (IX) |
-| Mua hàng › Đơn mua hàng | `scm-po` | X | — | X (IX) |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | X |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
-| Quản lý Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
-| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | S | S | S |
-| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
-| Quản lý Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
-| Quản lý Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | — | — | X |
-| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | S (IX) | — | S (IX) |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | S (IX) | S (IX) | S (IX) |
-| Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | S (IX) | S | S (IX) |
-| Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
-| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | S (IX) | — | S (IX) |
-| Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | S | S | S |
+| Ban điều hành › Bảng điều hành | `dash-exec` | — | — | X |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X | X + Thêm (IX) |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X |
+| Ban điều hành › Giao việc | `ai-tasks` | S | — | S |
+| Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | — |
+| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | — | X |
+| Khách hàng & NCC › Nhà cung cấp & báo giá | `scm-supplier` | X | — | X |
+| Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | X | X | Q |
+| Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | — | — | X |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | — | — | X |
+| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | — | — | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X | — | X (IX) |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | — | — | X |
+| Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
+| Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | S | S | S |
+| Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X |
+| Kho › Tình trạng kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
+| Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
+| Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | — | — | X |
+| Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | S (IX) | — | S (IX) |
+| Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | S (IX) | S (IX) | S (IX) |
+| Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | S (IX) | S | S (IX) |
+| Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
+| Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | S (IX) | — | S (IX) |
+| Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | S | S | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — | — |
@@ -63,22 +63,22 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | — | — | X |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — | — |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X | — | X |
-| Danh mục hệ thống › Đơn vị tính | `scm-uom` | — | — | Q |
-| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | Q | — | Q |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — | X |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | S | — | S |
-| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | — | — |
-| Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | — | — | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — | S (IX) |
-| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | — | — | S (IX) |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X | — | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X | X |
+| Danh mục & tài liệu › Đơn vị tính | `scm-uom` | — | — | Q |
+| Danh mục & tài liệu › Kho & vị trí | `scm-warehouse` | Q | — | Q |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | — | X |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X | X | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X |
+| Danh mục & tài liệu › 40 Kho & Truy xuất | `knowledge?folder=40` | S | — | S |
+| Danh mục & tài liệu › 45 ATTP | `knowledge?folder=45` | X | — | — |
+| Danh mục & tài liệu › 60 Kế toán | `knowledge?folder=60` | — | — | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X | X | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — | S (IX) |
+| Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | — | — | S (IX) |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X |
 <!-- MENU5:END -->
 
 **KHO-5 (D-188, 12/12/2026): kho là MỘT nghiệp vụ – menu Quản lý Kho còn 3 mục:** **Việc kho hôm nay** (bắt đầu việc + việc dở) · **Tình trạng kho** (tên mới của Tồn kho – tra cứu tồn, lọc **Dạng hàng**: Thô · Đã sơ chế · Đã nấu) · **Chứng từ kho** (tra cứu). Kho bảo quản hôm nay, Sơ chế hôm nay và màn 5 câu hỏi cũ (nay là mục quyền **Tổng quan kho (Trưởng kho)**) **không còn trên menu** – thành tab của Việc kho hôm nay, quyền giữ nguyên; link cũ mở đúng tab. Xem mục 3.0.
@@ -393,7 +393,7 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 
 ## 13. Chờ in tem (KHO-2.3, D-164 d) – `scm-label`
 Dùng chung cho **Nhân viên kho** và **Nhân viên kho bảo quản** (cần quyền **In** ở Chờ in tem). Lô **còn tồn** trong kho mình phụ trách mà **chưa in tem** nằm ở đây; lô đã xuất hết không cần in.
-1. Mở **Quản lý Kho › Chờ in tem** (hoặc bấm **Chờ in tem N lô** ở đầu màn Kho hôm nay / thẻ việc *Còn N lô chưa in tem*).
+1. Mở **Kho › Chờ in tem** (hoặc bấm **Chờ in tem N lô** ở đầu màn Kho hôm nay / thẻ việc *Còn N lô chưa in tem*).
 2. Tab **Chờ in** – lô xếp theo **đợt**: *Nhận hàng · NCC · số phiếu · giờ*, *Sau sơ chế · giờ*, *Kho bảo quản · tên kho · giờ*. Chip lọc theo nguồn có đếm; ô tìm theo lô / nguyên liệu / NCC (Enter).
 3. Tích từng lô, tích tiêu đề đợt để chọn cả đợt, hoặc **Chọn tất cả** ở thanh dưới. Ô bên phải mỗi lô = **số tem (số kiện)**, mặc định 1 – chỉ sửa lô nhiều kiện.
 4. **Xem trước** → xem tem thu nhỏ (mã lô, nguyên liệu, HSD, vùng bảo quản, khối lượng / kiện, *Ưu tiên dùng trước*).
@@ -450,7 +450,7 @@ Không làm: báo tồn cho Kho / kinh doanh (hệ thống tự hiện ở Kho h
 Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi **Xuất chuyển**, kho đến cân rồi **Nhận chuyển**. Dùng cho chuyển hàng giữa các nhà máy và cho hàng nguyên bao kho bảo quản trả về Kho. Nhân viên kho, Nhân viên kho bảo quản, Trưởng mua hàng & kho làm được; lãnh đạo, kế toán chỉ xem. Mỗi người chỉ thấy phiếu có kho đi hoặc kho đến thuộc nhà máy của mình.
 
 **Chuyển hàng (kho đi):**
-1. **Quản lý Kho › Chuyển kho** → **+ Tạo phiếu chuyển** → chọn **Từ kho** (kho của nhà máy mình) và **Đến kho** → **Tạo phiếu**. Phiếu ở trạng thái **Nháp**, số `CK-YYMMDD-NNNN`.
+1. **Kho › Chuyển kho** → **+ Tạo phiếu chuyển** → chọn **Từ kho** (kho của nhà máy mình) và **Đến kho** → **Tạo phiếu**. Phiếu ở trạng thái **Nháp**, số `CK-YYMMDD-NNNN`.
 2. Trên trang phiếu, **quét tem lô** (hoặc gõ mã lô) rồi Enter → thêm dòng với **toàn bộ số còn** của lô ở kho đi; quét lại cùng lô không cộng dồn. Sửa số ở ô **Số xuất** nếu chỉ chuyển một phần; **Bỏ** để xóa dòng.
 3. Hàng không có tem → **Chọn hàng không có tem**: nhập số chuyển cho từng lô / mặt hàng (lọc bằng ô tìm).
 4. **Xuất chuyển** → hàng trừ khỏi kho đi ngay, phiếu thành **Đang chuyển**. Hàng đang chuyển **không thuộc kho nào** nên không xuất được ở đâu cho tới khi bên nhận bấm nhận. Dòng nhập theo mặt hàng (không chọn lô) được chia theo lô **hạn gần trước** lúc xuất.
@@ -497,6 +497,6 @@ Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi *
 
 ## 18. Người nhận hàng có cân thật không? – Tình trạng kho (KHO-3.7, D-186 e)
 
-**Quản lý Kho › Tình trạng kho** (`scm-wh-status` – COO, Trưởng kho) có câu hỏi **"Người nhận hàng có cân thật không?"**: 7 ngày gần nhất, mỗi người nhận một dòng – *số dòng hàng cân · % xác nhận theo đặt · Cân thật lệch trung bình x % (n dòng)*.
+**Kho › Tình trạng kho** (`scm-wh-status` – COO, Trưởng kho) có câu hỏi **"Người nhận hàng có cân thật không?"**: 7 ngày gần nhất, mỗi người nhận một dòng – *số dòng hàng cân · % xác nhận theo đặt · Cân thật lệch trung bình x % (n dòng)*.
 - Nhãn đỏ **Nghi không cân** khi: có ít nhất 3 dòng Cân thật, lệch trung bình ≥ 2 % **và** ≥ 80 % dòng hàng cân bấm "khớp" theo số đặt (cân thật thường lệch nhưng lại xác nhận gần hết theo số đặt). Ngưỡng ở cấu hình `BusinessRules:Receiving` (SuspectMinSpot / SuspectSpotDiffPct / SuspectConfirmPct).
 - Phiếu đã hủy / Hoàn tác không tính.

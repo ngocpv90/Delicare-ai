@@ -52,6 +52,7 @@ namespace AppDelicare.Model.Helper
             // MENU-6 (D-201 c, d): Đối chiếu AMIS = tab của Chốt sổ tháng; Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống;
             // Tin đến / Kênh / Bot / Liên kết chat = tab của Kênh tin nhắn (BOT-OFF-4, D-208 k) – giữ dòng quyền (IsActive = 1), không lên thanh bên (khớp Seeds.Menu6Tabs).
             ["#/acc-amis-recon"] = ("#/acc-period", "Chốt sổ tháng"),
+            ["#/acc-amis-code"] = ("#/acc-period", "Chốt sổ tháng"), // MENU-7 (D-212 h): Mã AMIS chỉ còn là tab của Chốt sổ tháng (bỏ thẻ Danh mục)
             ["#/adm-access-log"] = ("#/adm-audit", "Nhật ký hệ thống"),
             ["#/int-log"] = ("#/adm-audit", "Nhật ký hệ thống"),
             ["#/kpi-refresh"] = ("#/adm-audit", "Nhật ký hệ thống"),

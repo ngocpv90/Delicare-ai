@@ -21,8 +21,8 @@ updated: 2026-11-29
 |---|---|---|
 | `wf-inbox` | Phê duyệt | Màn tổng: mọi việc chờ bạn duyệt, việc bạn đã gửi, việc bạn đã duyệt; tab Tất cả (CEO / CEO-PMO / COO / FIN-IT – chỉ xem) |
 | `prod-plan` | Sản xuất › Kế hoạch sản xuất | Kế hoạch hệ thống giữ Nháp chờ COO cũng hiện trong màn Phê duyệt; nút **Sửa kế hoạch** mở màn này |
-| `menu-menu` | Thực đơn & Món ăn › Thực đơn tuần | Nút **Duyệt** thực đơn (COO) – thực đơn không có bước "gửi duyệt" nên không vào màn Phê duyệt |
-| `menu-recipe` | Thực đơn & Món ăn › Công thức chế biến | Duyệt cấp cuối = **khóa & áp dụng** luôn (BIZ-2.3) |
+| `menu-menu` | Kế hoạch kinh doanh › Thực đơn tuần | Nút **Duyệt** thực đơn (COO) – thực đơn không có bước "gửi duyệt" nên không vào màn Phê duyệt |
+| `menu-recipe` | Kế hoạch kinh doanh › Công thức chế biến | Duyệt cấp cuối = **khóa & áp dụng** luôn (BIZ-2.3) |
 | `qc-inspection` | Chất lượng & ATTP › Kiểm tra hàng nhập | Nút **Kết luận** (quyền duyệt "Kiểm tra hàng nhập" – QA) – không vào màn Phê duyệt (D-81 g) |
 | `prod-batch` | Sản xuất › Mẻ nấu | Nút **QC: PASS / HOLD / REJECT**, **Loại mẻ** (quyền duyệt "Mẻ nấu" – QA) |
 | `scm-lot` | Kho › Lô hàng & hạn dùng | Nút **Tạm giữ / Mở giữ** lô (quyền duyệt "Giữ / thả lô" – QA) |

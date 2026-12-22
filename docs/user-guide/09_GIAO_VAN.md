@@ -23,38 +23,38 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
-| Điều hành › Giao việc | `ai-tasks` | S | — |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — |
-| Kinh doanh › Khách hàng | `crm-customer` | X | — |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | — |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | — |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | — |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
-| Sản xuất › Chia suất & đóng gói | `log-packing-order` | X | — |
+| Ban điều hành › Giao việc | `ai-tasks` | S | — |
+| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | X | — |
+| Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | S | — |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | — |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | — |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
+| Sản xuất › Chia suất & đóng gói | `log-packing-order` | X | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | — |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — |
-| Giao hàng › Giao hàng hôm nay | `log-route` | S | — |
-| Giao hàng › Chuyến của tôi | `log-my-trip` | Sửa | S |
-| Giao hàng › Sổ giao hàng | `log-execution` | S | — |
-| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S | — |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X | — |
-| Danh mục hệ thống › Xe giao hàng | `log-vehicle` | Q | — |
-| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | S | — |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
-| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | — |
-| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | — |
-| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | S | — |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Giao vận › Giao hàng hôm nay | `log-route` | S | — |
+| Giao vận › Chuyến của tôi | `log-my-trip` | Sửa | S |
+| Giao vận › Sổ giao hàng | `log-execution` | S | — |
+| Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S | — |
+| Kế toán › Đối soát suất ăn | `crm-reconciliation` | X | — |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X | — |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X |
+| Danh mục & tài liệu › Xe giao hàng | `log-vehicle` | Q | — |
+| Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | S | — |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | — |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X | X |
+| Danh mục & tài liệu › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | — |
+| Danh mục & tài liệu › 45 ATTP | `knowledge?folder=45` | X | — |
+| Danh mục & tài liệu › 55 Giao vận | `knowledge?folder=55` | S | — |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày

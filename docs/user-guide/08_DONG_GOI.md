@@ -24,27 +24,26 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
-| Điều hành › Giao việc | `ai-tasks` | S | S |
-| Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | X |
-| Kinh doanh › Khách hàng | `crm-customer` | — | X |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | — | X |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | — | X |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | — | S |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
-| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — |
-| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | — |
-| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | S (In) | — |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | — |
-| Quản lý Kho › Chứng từ kho | `scm-docs` | X | — |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
+| Ban điều hành › Giao việc | `ai-tasks` | S | S |
+| Ban điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
+| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | X |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | — | X |
+| Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | — | S |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | X | — |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | X |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | — | X |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | S | — |
+| Kho › Việc kho hôm nay | `scm-today` | X | — |
+| Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | — |
+| Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | S (In) | — |
+| Kho › Tình trạng kho | `scm-inv-balance` | X | — |
+| Kho › Chứng từ kho | `scm-docs` | X | — |
+| Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
+| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Chia suất & đóng gói | `log-packing-order` | S | X |
-| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | S |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |
@@ -52,31 +51,32 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | S |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
-| Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
-| Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
-| Giao hàng › Sổ giao hàng | `log-execution` | — | S |
-| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
+| Giao vận › Giao hàng hôm nay | `log-route` | — | S |
+| Giao vận › Chuyến của tôi | `log-my-trip` | — | Sửa |
+| Giao vận › Sổ giao hàng | `log-execution` | — | S |
+| Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
+| Kế toán › Đối soát suất ăn | `crm-reconciliation` | — | X |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | — |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X |
-| Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
-| Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | — |
-| Danh mục hệ thống › Xe giao hàng | `log-vehicle` | — | Q |
-| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | S |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
-| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | — | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | S | — |
-| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | X |
-| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | S | — |
-| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | — | S |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X |
+| Danh mục & tài liệu › Ca làm việc | `hr-shift` | X | — |
+| Danh mục & tài liệu › Dây chuyền & trạm bếp | `prod-line` | X | — |
+| Danh mục & tài liệu › Xe giao hàng | `log-vehicle` | — | Q |
+| Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | X | S |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | X |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X | X |
+| Danh mục & tài liệu › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | — | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | S | — |
+| Danh mục & tài liệu › 45 ATTP | `knowledge?folder=45` | X | X |
+| Danh mục & tài liệu › 50 Sản xuất | `knowledge?folder=50` | S | — |
+| Danh mục & tài liệu › 55 Giao vận | `knowledge?folder=55` | — | S |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ca
