@@ -629,11 +629,20 @@
   // ---------- Trang chi tiết điểm giao (DKT-2.4, D-177 f) ----------
   function detailPage(el, f) {
     el.innerHTML = `<div class="breadcrumb"><a href="${APP.href(APP.home())}">Trang chủ</a><span>›</span><span>${esc(f.grp)}</span><span>›</span><a href="javascript:void 0" data-owback>${esc(f.name)}</a><span>›</span><strong id="owDNo">…</strong></div>
-      <div class="ow4-dh"><button class="btn sm" data-owback title="Về danh sách (giữ tab, bộ lọc, tuần)">‹ Danh sách</button><div class="ow4-dt"><h1 id="owDT">…</h1><div class="small muted" id="owDM"></div></div><span class="grow"></span><div class="dp-nav" id="owDNav"></div><div class="row-flex ow4-dact" id="owDAct"></div></div>
+      <div class="ow4-dh"><button class="btn sm" data-owback title="Về danh sách (giữ tab, bộ lọc, tuần)">‹ Danh sách</button><div class="ow4-dt"><h1 id="owDT">…</h1><div class="small muted" id="owDM"></div></div><span class="grow"></span><div class="dp-nav" id="owDNav"></div><div class="row-flex ow4-dact heading-actions" id="owDAct"></div></div>
       <div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" role="tablist"><button type="button" class="tab" data-owdt="num">Số theo menu</button><button type="button" class="tab" data-owdt="hist">Lịch sử</button></div><div id="owBody" class="ow4-pad"></div></div>`;
     el.querySelectorAll('[data-owback]').forEach(b => b.onclick = () => { if (st.dirty && !window.confirm('Có số chưa lưu – bỏ qua và về danh sách?')) return; backToList(); });
     el.querySelectorAll('[data-owdt]').forEach(b => b.onclick = () => { st.dtab = b.dataset.owdt; drawDetail(el, f); });
     drawDetail(el, f);
+  }
+  // UI-HEAD-1: nút thao tác của trang chi tiết nằm ở đầu trang, bên phải, ngang tiêu đề (khuôn chung c360-head / heading-actions – tối đa 3 nút + ⋯).
+  // tools = nút của tab đang mở (tab Số theo menu: Xác nhận / Lưu nháp / Chép / In phiếu); sau đó là nút theo tình huống của điểm giao (Gửi khách…).
+  function setActs(el, f, p, tools) {
+    const act = el.querySelector('#owDAct'); if (!act) return;
+    const flat = points();
+    delete act.dataset.rc;
+    act.innerHTML = tools + rowBtn(p, flat.findIndex(x => x.deliveryLocationId === p.deliveryLocationId), canEditOf(f), true);
+    bindRowBtns(el, f, act, flat);
   }
   function curPoint() { return points().find(x => x.deliveryLocationId === st.det) || null; }
   function drawDetail(el, f) {
@@ -650,8 +659,7 @@
     const nav = el.querySelector('#owDNav'), go = j => { if (st.dirty && !window.confirm('Có số chưa lưu – bỏ qua và chuyển điểm?')) return; openPoint(list[j]); };
     nav.innerHTML = list.length > 1 ? `<button class="btn sm icon" data-owdn="-1" ${k <= 0 ? 'disabled' : ''} title="Điểm trước" aria-label="Điểm trước">‹</button><span class="small muted">${k + 1} / ${list.length}</span><button class="btn sm icon" data-owdn="1" ${k >= list.length - 1 ? 'disabled' : ''} title="Điểm sau" aria-label="Điểm sau">›</button>` : '';
     nav.querySelectorAll('[data-owdn]').forEach(b => b.onclick = () => go(k + Number(b.dataset.owdn)));
-    const act = el.querySelector('#owDAct'); act.innerHTML = rowBtn(p, flat.findIndex(x => x.deliveryLocationId === p.deliveryLocationId), canEditOf(f), true);
-    bindRowBtns(el, f, act, flat);
+    setActs(el, f, p, '');
     if (st.dtab === 'hist') drawHist(el, f, box, p); else drawPoint(el, f, box, p);
   }
 
@@ -680,7 +688,8 @@
   function drawPoint(el, f, box, p) {
     const canEdit = canEditOf(f);
     loadPoint(el, f, p, false);
-    const nav = `<div class="row-flex mb">${canEdit ? `<button class="btn sm" id="owCopy">${I('history')} Chép số tuần trước</button>` : ''}<button class="btn sm" id="owPrint">${I('down')} In phiếu</button>${canEdit ? `<button class="btn primary sm" id="owConfPt">${I('check')} Xác nhận điểm này</button>${st.dirty ? `<button class="btn orange sm" id="owSaveAll">${I('ok')} Lưu nháp các ô đã điền</button>` : ''}` : ''}</div>`;
+    const nav = '';
+    setActs(el, f, p, `${canEdit ? `<button class="btn primary" id="owConfPt">${I('check')} Xác nhận điểm này</button>${st.dirty ? `<button class="btn orange" id="owSaveAll">${I('ok')} Lưu nháp các ô đã điền</button>` : ''}<button class="btn" id="owCopy">${I('history')} Chép số tuần trước</button>` : ''}<button class="btn" id="owPrint">${I('down')} In phiếu</button>`);
     const d = st.data;
     if (!d) { box.innerHTML = nav + '<div class="muted small">Đang tải lưới tuần…</div>'; bindNav(el, f, box, p); return; }
     if (!d.listRow.length) { box.innerHTML = nav + `<div class="notice warn">${I('alert')}<div>${esc((d.listWarning || [])[0] || 'Khách chưa có hợp đồng hiệu lực trong tuần này.')}</div></div>`; bindNav(el, f, box, p); return; }
@@ -724,7 +733,7 @@
     });
   }
   function bindNav(el, f, box, p) {
-    const b = s => box.querySelector(s);
+    const b = s => el.querySelector('#owDAct ' + s); // nút ở đầu trang (UI-HEAD-1)
     b('#owPrint').onclick = () => Store.download('Order/ExportWeekSlip', { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, weekStart: st.week });
     if (!st.data) return;
     const pull = (path, msg) => Store.query(path, { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, weekStart: st.week }).then(x => {
