@@ -44,7 +44,7 @@ namespace AppDelicare.Tests.Agent
 
         private static readonly IReadOnlyList<AgentToolDef> ChatTools = AgentToolRegistry.All.Where(AssistantTools.InChat).ToList();
 
-        private static async Task<Guid> RoleUserAsync(InMemoryApiFactory f, string role)
+        internal static async Task<Guid> RoleUserAsync(InMemoryApiFactory f, string role)
         {
             Guid user = Guid.NewGuid(), group = Guid.NewGuid();
             var rows = Matrix.Value.Where(kv => kv.Key.Role == role).ToList();
@@ -71,7 +71,7 @@ namespace AppDelicare.Tests.Agent
             return user;
         }
 
-        private static string Ticket(InMemoryApiFactory f, Guid user)
+        internal static string Ticket(InMemoryApiFactory f, Guid user)
         {
             using var s = f.Services.CreateScope();
             return AgentWebTicket.Issue(s.ServiceProvider.GetRequiredService<IConfiguration>(), user, DateTime.UtcNow);

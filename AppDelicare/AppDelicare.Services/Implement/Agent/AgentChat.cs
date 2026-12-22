@@ -41,6 +41,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string? InputMode { get; set; }
         /// <summary>AI-28.4: true = người dùng bấm "Hỏi AI" sau khi câu được trả bằng câu nhanh – bỏ qua bước khớp câu nhanh.</summary>
         public bool? ForceAi { get; set; }
+        /// <summary>AI-28.5: deep = Phân tích kỹ (model bậc trên); top = model cao nhất (chỉ người có quyền Sửa mục Trợ lý – toolgateway kiểm lại).</summary>
+        public string? Tier { get; set; }
     }
 
     public sealed class AgentChatReplyModel
@@ -242,6 +244,10 @@ namespace AppDelicare.Services.Implement.Agent
                 if (route != null && route.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '/' or '#' or '?' or '=' or '&'))
                 {
                     msg.Headers.Add("X-Delicare-Screen", route); // AI-28.4: lõi trợ lý nạp chỉ dẫn mảng việc của màn đang mở (Hermes bỏ qua header lạ)
+                }
+                if (request.Tier is AssistantTiers.Deep or AssistantTiers.Top)
+                {
+                    msg.Headers.Add("X-Delicare-Tier", request.Tier);
                 }
                 if (!string.IsNullOrWhiteSpace(o.ChatModel))
                 {

@@ -128,6 +128,21 @@ namespace AppDelicare.Model.Option
         /// <summary>Model bậc trên (phân tích, nhiều nguồn, lệnh ghi; Haiku xin chuyển) – AI-28.5.</summary>
         public string StrongModel { get; set; } = "claude-sonnet-5-5";
 
+        /// <summary>AI-28.5 (D-214 g): model cao nhất – CHỈ khi người có quyền Sửa mục Trợ lý chọn "Phân tích sâu nhất".</summary>
+        public string TopModel { get; set; } = "claude-opus-5-5";
+
+        /// <summary>AI-28.5: model mặc định đã gọi công cụ đủ số vòng này mà chưa xong → chuyển model bậc trên (giữ kết quả công cụ đã có).</summary>
+        public int EscalateAfterToolRounds { get; set; } = 3;
+
+        /// <summary>AI-28.5: mảng việc dùng thẳng model bậc trên (Haiku chưa đạt nghiệm thu AI-28.10) – mã agent, vd ["PLAN","ACC"].</summary>
+        public List<string> StrongAreas { get; set; } = [];
+
+        /// <summary>AI-28.5: cụm từ (viết không dấu, chữ thường) trong câu hỏi → vào thẳng model bậc trên (phân tích, so sánh nhiều nguồn). Không thêm lượt AI để phân loại.</summary>
+        public List<string> StrongKeywords { get; set; } = ["phan tich", "so sanh", "danh gia", "nguyen nhan", "xu huong", "vi sao", "tai sao", "giai thich"];
+
+        /// <summary>AI-28.5: mức suy nghĩ của model bậc trên / cao nhất (low · medium · high); trống = mặc định của model.</summary>
+        public string StrongEffort { get; set; } = "medium";
+
         /// <summary>Trần số vòng gọi model trong 1 câu hỏi (mỗi vòng có thể gọi nhiều công cụ). Hết vòng → buộc trả lời bằng dữ liệu đã có.</summary>
         public int MaxRounds { get; set; } = 6;
 
@@ -196,5 +211,12 @@ namespace AppDelicare.Model.Option
     {
         public decimal InputPerMTok { get; set; }
         public decimal OutputPerMTok { get; set; }
+        /// <summary>AI-28.5 (D-214 h): ghi đệm (5 phút) – trống = 1,25 × giá vào (tỉ lệ công bố của Anthropic).</summary>
+        public decimal? CacheWritePerMTok { get; set; }
+        /// <summary>AI-28.5: đọc đệm – trống = 0,1 × giá vào (tỉ lệ chung; Sonnet / Opus 5.5 có giá riêng – ghi trong cấu hình).</summary>
+        public decimal? CacheReadPerMTok { get; set; }
+
+        public decimal CacheWrite => CacheWritePerMTok ?? InputPerMTok * 1.25m;
+        public decimal CacheRead => CacheReadPerMTok ?? InputPerMTok * 0.1m;
     }
 }

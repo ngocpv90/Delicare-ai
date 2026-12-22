@@ -193,6 +193,9 @@ namespace AppDelicare.Services.Implement.Agent
             public string? Ch { get; init; }
             /// <summary>PRICE = token × Agent:Pricing · HERMES = chi_phi Hermes báo.</summary>
             public string? Src { get; init; }
+            /// <summary>AI-28.5 (D-214 h): token ghi đệm / đọc đệm (nằm trong In) – dòng cũ không có = 0.</summary>
+            public long? Cw { get; init; }
+            public long? Cr { get; init; }
         }
 
         private sealed record BudgetRow(decimal Budget, decimal? Prev, string? Note);
@@ -212,6 +215,8 @@ namespace AppDelicare.Services.Implement.Agent
                 throw new AgentToolException("don_vi phải là USD hoặc VND");
             }
             long tin = Math.Max(0, AgentToolRegistry.Int(a, "token_vao") ?? 0), tout = Math.Max(0, AgentToolRegistry.Int(a, "token_ra") ?? 0);
+            // AI-28.5: token_vao = vào thường + ghi đệm + đọc đệm (usage thật của lõi trợ lý); mỗi loại một đơn giá.
+            long cw = Math.Clamp(AgentToolRegistry.Int(a, "token_ghi_dem") ?? 0, 0, tin), cr = Math.Clamp(AgentToolRegistry.Int(a, "token_doc_dem") ?? 0, 0, tin - cw);
             string? model = Cut(AgentToolRegistry.Str(a, "mo_hinh"), 60);
             decimal vnd;
             string src;
@@ -223,7 +228,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
             else if (PriceOf(o, model) is { } price && tin + tout > 0)
             {
-                vnd = Math.Round((tin * price.InputPerMTok + tout * price.OutputPerMTok) / 1_000_000m * o.UsdToVnd, 0);
+                vnd = Math.Round(((tin - cw - cr) * price.InputPerMTok + cw * price.CacheWrite + cr * price.CacheRead + tout * price.OutputPerMTok) / 1_000_000m * o.UsdToVnd, 0);
                 src = "PRICE";
             }
             else if (raw is { } r)
@@ -247,7 +252,7 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 Id = Guid.NewGuid(), DirectionCode = Direction, OperationCode = Operation, CorrelationId = Cut(correlationId, 100), IdempotencyKey = Cut(key, 100),
                 RequestAt = now, ResponseAt = now, HttpStatus = 200, LogStatus = "Succeeded", ErrorCode = Cut("COST:" + agent, 100),
-                ErrorMessage = JsonSerializer.Serialize(new CostRow(agent, model, tin, tout, vnd) { User = askingUserId, Ch = channel ?? ChannelOf(null, correlationId), Src = src }),
+                ErrorMessage = JsonSerializer.Serialize(new CostRow(agent, model, tin, tout, vnd) { User = askingUserId, Ch = channel ?? ChannelOf(null, correlationId), Src = src, Cw = cw > 0 ? cw : null, Cr = cr > 0 ? cr : null }, CostJson),
                 CreatedDate = now, IsDeleted = false,
             });
             await db.SaveChangesAsync();
@@ -255,6 +260,8 @@ namespace AppDelicare.Services.Implement.Agent
             await AlertAsync(now);
             return new { daGhi = true, chiPhiVnd = vnd, nguon = src switch { "PRICE" => "don_gia_cau_hinh", "SUB" => "subscription", _ => "hermes_bao" } };
         }
+
+        private static readonly JsonSerializerOptions CostJson = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
         private static string? Cut(string? s, int n) => s == null ? null : s.Length <= n ? s : s[..n];
 

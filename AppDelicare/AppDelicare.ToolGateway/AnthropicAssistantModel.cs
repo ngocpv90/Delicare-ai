@@ -95,6 +95,15 @@ namespace AppDelicare.ToolGateway
             {
                 parameters = parameters with { Thinking = new ThinkingConfigDisabled() };
             }
+            else if (request.Effort is { } effort)
+            {
+                // AI-28.5: model bậc trên – mức suy nghĩ theo cấu hình (Agent:Assistant:StrongEffort), giữ suy nghĩ thích ứng mặc định.
+                Effort? e = effort switch { "low" => Effort.Low, "medium" => Effort.Medium, "high" => Effort.High, _ => null };
+                if (e is { } ev)
+                {
+                    parameters = parameters with { OutputConfig = new OutputConfig { Effort = ev } };
+                }
+            }
             return parameters;
         }
 

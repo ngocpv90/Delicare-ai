@@ -59,6 +59,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string SystemDynamic { get; init; } = string.Empty;
         public IReadOnlyList<AssistantToolSpec> Tools { get; init; } = [];
         public IReadOnlyList<AssistantMessage> Messages { get; init; } = [];
+        /// <summary>AI-28.5: mức suy nghĩ (low / medium / high) – null = mặc định của model (Haiku: tắt suy nghĩ).</summary>
+        public string? Effort { get; init; }
         /// <summary>false = vòng cuối: giữ danh sách công cụ (đệm không đổi) nhưng cấm gọi thêm – model phải trả lời bằng dữ liệu đã có.</summary>
         public bool AllowTools { get; init; } = true;
     }
@@ -106,6 +108,8 @@ namespace AppDelicare.Services.Implement.Agent
         public IReadOnlyList<string>? OnlyTools { get; init; }
         /// <summary>AI-28.4: mã màn người hỏi đang mở (vd <c>wh-stock</c>) – nạp sẵn chỉ dẫn mảng việc của màn đó.</summary>
         public string? Screen { get; init; }
+        /// <summary>AI-28.5: "" = theo quy tắc · <c>deep</c> = người hỏi bấm Phân tích kỹ (model bậc trên) · <c>top</c> = model cao nhất (chỉ người có quyền Sửa mục Trợ lý; lõi kiểm lại).</summary>
+        public string? Tier { get; init; }
     }
 
     public sealed class AssistantToolCall
@@ -128,6 +132,9 @@ namespace AppDelicare.Services.Implement.Agent
         public string? StopReason { get; init; }
         /// <summary>AI-28.4: mảng việc đã nạp chỉ dẫn riêng trong lượt (theo màn + công cụ đã gọi).</summary>
         public IReadOnlyList<string> Areas { get; init; } = [];
+        /// <summary>AI-28.5: các model đã dùng theo thứ tự + lý do chọn / chuyển bậc (null = model mặc định, không chuyển).</summary>
+        public IReadOnlyList<string> Models { get; init; } = [];
+        public string? Escalation { get; init; }
 
         public static AssistantChatResult Fail(int status, string message, string? code = null) => new() { Status = status, Message = message, Code = code };
     }
@@ -206,6 +213,9 @@ namespace AppDelicare.Services.Implement.Agent
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(a.TimeoutSeconds, 5, 300)));
+            // AI-28.5 (D-214 g): chọn bậc model bằng quy tắc máy chủ – không thêm lượt AI để phân loại.
+            bool canTop = string.Equals(request.Tier, AssistantTiers.Top, StringComparison.OrdinalIgnoreCase) && await gateway.CanUseTopModelAsync(asker);
+            string lastQuestion = messages.Count > 0 ? string.Concat(messages[^1].Content.Where(c => c.Kind == AssistantContent.TextKind).Select(c => c.Text)) : string.Empty;
             string modelName = a.DefaultModel;
             // AI-28.4: công cụ ĐỌC nạp sẵn (sắp theo tên – đệm ổn định); lệnh ĐỀ XUẤT ghi chỉ mở khi cần qua mo_lenh_ghi → lap_de_xuat (danh sách công cụ không đổi giữa cuộc).
             var reads = tools.Where(t => !AssistantWrites.IsPropose(t)).OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
@@ -219,6 +229,14 @@ namespace AppDelicare.Services.Implement.Agent
             var byName = tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
             bool writesOpened = false;
             var areas = AssistantWrites.InitialAreas(agent, request.Screen, tools, a.MaxScreenAreas);
+            var (current, escalation) = AssistantTiers.Start(a, request.Tier, canTop, areas, lastQuestion);
+            if (current == a.DefaultModel && a.StrongModel != a.DefaultModel)
+            {
+                specs.Add(AssistantTiers.EscalateSpec); // Haiku tự xin chuyển khi câu khó / thiếu dữ liệu
+            }
+            var models = new List<string> { current };
+            var usageBy = new Dictionary<string, AssistantUsage>(StringComparer.Ordinal);
+            int toolRounds = 0;
             string fixedPrompt = AssistantPrompt.Fixed();
             string dynamicPrompt = AssistantPrompt.Dynamic(clock.Now, areas);
             var usage = AssistantUsage.Zero;
@@ -234,15 +252,14 @@ namespace AppDelicare.Services.Implement.Agent
                     bool last = round == maxRounds;
                     var turn = await model.CreateAsync(new AssistantModelRequest
                     {
-                        Model = modelName, MaxTokens = Math.Max(256, a.MaxOutputTokens), SystemFixed = fixedPrompt, SystemDynamic = dynamicPrompt,
+                        Model = current, MaxTokens = Math.Max(256, a.MaxOutputTokens), SystemFixed = fixedPrompt, SystemDynamic = dynamicPrompt,
                         Tools = specs, Messages = messages.ToList(), AllowTools = !last && specs.Count > 0,
+                        Effort = current == a.DefaultModel || string.IsNullOrWhiteSpace(a.StrongEffort) ? null : a.StrongEffort.Trim().ToLowerInvariant(),
                     }, cts.Token);
                     usage = usage.Add(turn.Usage);
                     stop = turn.StopReason;
-                    if (!string.IsNullOrEmpty(turn.Model))
-                    {
-                        modelName = turn.Model;
-                    }
+                    modelName = string.IsNullOrEmpty(turn.Model) ? current : turn.Model;
+                    usageBy[modelName] = (usageBy.TryGetValue(modelName, out var u0) ? u0 : AssistantUsage.Zero).Add(turn.Usage);
                     messages.Add(new AssistantMessage("assistant", turn.Content));
                     var uses = turn.Content.Where(c => c.Kind == AssistantContent.ToolUseKind).ToList();
                     if (turn.StopReason != "tool_use" || uses.Count == 0)
@@ -252,13 +269,25 @@ namespace AppDelicare.Services.Implement.Agent
                     }
                     var results = new List<AssistantContent>();
                     var touched = new List<string>();
+                    string? askedUp = null;
+                    bool openedNow = false;
                     foreach (var use in uses)
                     {
                         string name = use.ToolName ?? string.Empty;
                         AssistantContent r;
-                        if (writes.Count > 0 && name == AssistantWrites.OpenTool)
+                        if (name == AssistantTiers.EscalateTool && specs.Contains(AssistantTiers.EscalateSpec))
+                        {
+                            bool can = current == a.DefaultModel;
+                            askedUp = can ? AssistantTiers.Reason(use.Input) : null;
+                            r = AssistantContent.OfToolResult(use.ToolUseId!, can
+                                ? JsonSerializer.Serialize(new { da_chuyen = true, ghi_chu = "Vòng sau dùng model mạnh hơn – kết quả công cụ đã có vẫn dùng được, không cần gọi lại." }, AssistantToolResult.ModelJson)
+                                : ErrorJson("Đang dùng model mạnh – trả lời bằng dữ liệu đã có"), !can);
+                            calls.Add(new AssistantToolCall { Name = name, Status = can ? 200 : 400 });
+                        }
+                        else if (writes.Count > 0 && name == AssistantWrites.OpenTool)
                         {
                             writesOpened = true;
+                            openedNow = true;
                             var open = AssistantWrites.Open(writes.Values, use.Input);
                             r = AssistantContent.OfToolResult(use.ToolUseId!, open.Json, false);
                             touched.AddRange(open.Areas);
@@ -321,24 +350,40 @@ namespace AppDelicare.Services.Implement.Agent
                     {
                         messages.Add(new AssistantMessage("system", [AssistantContent.OfText(areaText)]));
                     }
+                    // AI-28.5 (D-214 g): Haiku tự xin · mở lệnh ghi · quá N vòng công cụ → model bậc trên, giữ nguyên hội thoại + kết quả công cụ đã có.
+                    toolRounds++;
+                    if (current == a.DefaultModel && a.StrongModel != a.DefaultModel)
+                    {
+                        string? why = askedUp != null ? "tro_ly_xin: " + askedUp
+                            : openedNow ? "lenh_ghi"
+                            : toolRounds >= Math.Max(1, a.EscalateAfterToolRounds) ? $"qua_{toolRounds}_vong_cong_cu" : null;
+                        if (why != null)
+                        {
+                            current = a.StrongModel;
+                            escalation = why;
+                            models.Add(current);
+                            maxRounds = Math.Max(maxRounds, round + 2); // model bậc trên có ít nhất 2 vòng
+                            Log.Information("[Assistant] {Agent} {Corr}: chuyển {From} → {To} ({Why})", agent, correlation, a.DefaultModel, current, why);
+                        }
+                    }
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 Log.Information("[Assistant] {Agent} {Corr}: người hỏi ngắt sau {Rounds} vòng", agent, correlation, round);
-                await RecordCostAsync(agent, correlation, asker, modelName, usage);
+                await RecordCostsAsync(agent, correlation, asker, usageBy);
                 return new AssistantChatResult { Status = 499, Code = "NGUOI_HOI_NGAT", Message = "Đã dừng", Usage = usage, Rounds = round, ToolCalls = calls, Model = modelName };
             }
             catch (OperationCanceledException)
             {
                 Log.Warning("[Assistant] {Agent} {Corr}: quá {Sec}s sau {Rounds} vòng", agent, correlation, a.TimeoutSeconds, round);
-                await RecordCostAsync(agent, correlation, asker, modelName, usage);
+                await RecordCostsAsync(agent, correlation, asker, usageBy);
                 return new AssistantChatResult { Status = 504, Code = AssistantCodes.Timeout, Message = "Trợ lý trả lời quá lâu – anh/chị hỏi gọn hơn hoặc thử lại", Usage = usage, Rounds = round, ToolCalls = calls, Model = modelName };
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "[Assistant] {Agent} {Corr}: lỗi gọi model", agent, correlation);
-                await RecordCostAsync(agent, correlation, asker, modelName, usage);
+                await RecordCostsAsync(agent, correlation, asker, usageBy);
                 return new AssistantChatResult { Status = 502, Code = AssistantCodes.ModelError, Message = "Trợ lý AI tạm thời không kết nối được – thử lại sau ít phút hoặc dùng Hỏi nhanh", Usage = usage, Rounds = round, ToolCalls = calls, Model = modelName };
             }
             if (stop == "refusal")
@@ -353,10 +398,10 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 reply += "\n\n_(Câu trả lời dài, đã cắt – hỏi tiếp phần anh/chị cần.)_";
             }
-            await RecordCostAsync(agent, correlation, asker, modelName, usage);
-            Log.Information("[Assistant] {Agent} {Corr} {Model}: {Rounds} vòng, {Tools} công cụ, token vào {In} / ghi đệm {Cw} / đọc đệm {Cr} / ra {Out}",
-                agent, correlation, modelName, round, calls.Count, usage.Input, usage.CacheWrite, usage.CacheRead, usage.Output);
-            return new AssistantChatResult { Reply = reply, Model = modelName, Usage = usage, Rounds = round, ToolCalls = calls, StopReason = stop, Areas = areas };
+            await RecordCostsAsync(agent, correlation, asker, usageBy);
+            Log.Information("[Assistant] {Agent} {Corr} {Models} ({Why}): {Rounds} vòng, {Tools} công cụ, token vào {In} / ghi đệm {Cw} / đọc đệm {Cr} / ra {Out}",
+                agent, correlation, string.Join("→", models), escalation ?? "mặc định", round, calls.Count, usage.Input, usage.CacheWrite, usage.CacheRead, usage.Output);
+            return new AssistantChatResult { Reply = reply, Model = modelName, Usage = usage, Rounds = round, ToolCalls = calls, StopReason = stop, Areas = areas, Models = models, Escalation = escalation };
         }
 
         private static string ErrorJson(string message) => JsonSerializer.Serialize(new { loi = message }, AssistantToolResult.ModelJson);
@@ -389,6 +434,16 @@ namespace AppDelicare.Services.Implement.Agent
         }
 
         /// <summary>D-214 h: ghi chi phí từ usage thật (AgentCostService – IntegrationLog COST, khóa lượt chống ghi 2 lần). AI-28.8 tách 4 loại token / đơn giá.</summary>
+        /// <summary>AI-28.5: mỗi model một dòng chi phí (đơn giá riêng) – lượt đầu khóa theo mã lượt, model chuyển sau thêm hậu tố.</summary>
+        private async Task RecordCostsAsync(string agent, string correlation, string asker, Dictionary<string, AssistantUsage> usageBy)
+        {
+            int i = 0;
+            foreach (var (m, u) in usageBy)
+            {
+                await RecordCostAsync(agent, i++ == 0 ? correlation : correlation + "#" + i, asker, m, u);
+            }
+        }
+
         private async Task RecordCostAsync(string agent, string correlation, string asker, string modelName, AssistantUsage usage)
         {
             if (usage.Total == 0)

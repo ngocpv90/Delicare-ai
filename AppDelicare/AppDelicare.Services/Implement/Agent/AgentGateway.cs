@@ -110,6 +110,8 @@ namespace AppDelicare.Services.Implement.Agent
 
         /// <summary>AI-28.2 / 28.3: lõi trợ lý ghi chi phí từ usage thật – model KHÔNG gọi được (bao_chi_phi bị chặn trong chat, D-214 f6 / h).</summary>
         Task<AgentCallResult> RecordCostForAssistantAsync(string agentCode, string? onBehalfOf, JsonElement arguments, string? correlationId);
+        /// <summary>AI-28.5 (D-214 g): người hỏi (vé web hợp lệ) có quyền Sửa mục Trợ lý → được chọn model cao nhất. Lõi kiểm lại, không tin tham số api gửi.</summary>
+        Task<bool> CanUseTopModelAsync(string? onBehalfOf);
     }
 
     public static partial class AgentToolRegistry
@@ -433,6 +435,12 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return AgentCallResult.Fail(400, ex.Message);
             }
+        }
+
+        public async Task<bool> CanUseTopModelAsync(string? onBehalfOf)
+        {
+            var user = AgentWebTicket.Verify(_configuration, onBehalfOf?.Trim(), DateTime.UtcNow);
+            return user != null && _permissions.IsAllowed(await _permissions.GetAsync(user.Value), AgentCallResult.AssistantScreen, PermissionAction.Edit);
         }
 
         public Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsForAssistantAsync(string agentCode, string? onBehalfOf)

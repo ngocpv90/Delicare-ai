@@ -324,3 +324,51 @@ namespace AppDelicare.Services.Implement.Agent
         }
     }
 }
+
+namespace AppDelicare.Services.Implement.Agent
+{
+    /// <summary>
+    /// AI-28.5 (D-214 g): chọn model theo bậc bằng QUY TẮC MÁY CHỦ (không thêm lượt AI để phân loại). Bắt đầu: người có quyền chọn cao nhất → TopModel;
+    /// "Phân tích kỹ" / mảng chưa đạt nghiệm thu với Haiku (StrongAreas) / câu có cụm phân tích – so sánh (StrongKeywords) → StrongModel; còn lại DefaultModel.
+    /// Trong cuộc: Haiku gọi <c>chuyen_model_manh</c>, mở lệnh ghi, hoặc quá EscalateAfterToolRounds vòng công cụ → StrongModel (lõi xử lý).
+    /// </summary>
+    public static class AssistantTiers
+    {
+        public const string Deep = "deep", Top = "top";
+        public const string EscalateTool = "chuyen_model_manh";
+
+        public static readonly AssistantToolSpec EscalateSpec = new(EscalateTool,
+            "Gọi khi câu hỏi cần phân tích sâu, so sánh nhiều nguồn, suy luận nhiều bước, hoặc em chưa đủ chắc chắn để trả lời đúng. Hệ thống chuyển sang model mạnh hơn và GIỮ kết quả công cụ đã có. "
+            + "Không gọi cho câu tra cứu đơn giản.",
+            """{"type":"object","properties":{"ly_do":{"type":"string","description":"Lý do ngắn (vd: cần so sánh 3 nguồn)"}},"required":["ly_do"]}""");
+
+        public static (string Model, string? Reason) Start(AppDelicare.Model.Option.AssistantOptions a, string? tier, bool canTop, IReadOnlyList<string> areas, string question)
+        {
+            if (canTop && !string.IsNullOrWhiteSpace(a.TopModel))
+            {
+                return (a.TopModel, "nguoi_dung_chon_cao_nhat");
+            }
+            if (string.Equals(tier, Deep, StringComparison.OrdinalIgnoreCase) || string.Equals(tier, Top, StringComparison.OrdinalIgnoreCase))
+            {
+                return (a.StrongModel, "phan_tich_ky");
+            }
+            if (areas.FirstOrDefault(x => a.StrongAreas.Contains(x, StringComparer.OrdinalIgnoreCase)) is { } area)
+            {
+                return (a.StrongModel, "mang_" + area);
+            }
+            string q = " " + QuickMatch.Normalize(question) + " ";
+            if (a.StrongKeywords.Select(k => QuickMatch.Normalize(k)).FirstOrDefault(k => k.Length > 0 && q.Contains(" " + k + " ", StringComparison.Ordinal)) is { } key)
+            {
+                return (a.StrongModel, "cau_phan_tich: " + key);
+            }
+            return (a.DefaultModel, null);
+        }
+
+        public static string Reason(System.Text.Json.JsonElement input)
+        {
+            string r = input.ValueKind == System.Text.Json.JsonValueKind.Object && input.TryGetProperty("ly_do", out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() ?? string.Empty : string.Empty;
+            r = r.Trim();
+            return r.Length == 0 ? "khong_ghi_ly_do" : r.Length > 80 ? r[..80] : r;
+        }
+    }
+}

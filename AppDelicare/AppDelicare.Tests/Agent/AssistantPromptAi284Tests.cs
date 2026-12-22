@@ -118,7 +118,7 @@ namespace AppDelicare.Tests.Agent
             var names = model.Requests[0].Tools.Select(t => t.Name).ToList();
             names.Should().NotContain(x => x.StartsWith("propose_"), "lệnh đề xuất không nạp sẵn");
             names.Should().Contain([AssistantWrites.OpenTool, AssistantWrites.ProposeTool]);
-            names.Where(x => x is not (AssistantWrites.OpenTool or AssistantWrites.ProposeTool)).Should().BeInAscendingOrder(StringComparer.Ordinal, "công cụ sắp theo tên – đệm ổn định");
+            names.Where(x => x is not (AssistantWrites.OpenTool or AssistantWrites.ProposeTool or AssistantTiers.EscalateTool)).Should().BeInAscendingOrder(StringComparer.Ordinal, "công cụ sắp theo tên – đệm ổn định");
             model.Requests.Select(q => string.Join(",", q.Tools.Select(t => t.Name))).Distinct().Should().ContainSingle("danh sách công cụ không đổi giữa các vòng (đệm giữ nguyên)");
             r.ToolCalls.Select(c => (c.Name, c.Status)).Should().Equal(
                 ("propose_stock_count", 403), (AssistantWrites.ProposeTool, 400), (AssistantWrites.OpenTool, 200), ("propose_khong_co", 403), ("propose_stock_count", r.ToolCalls[4].Status));
