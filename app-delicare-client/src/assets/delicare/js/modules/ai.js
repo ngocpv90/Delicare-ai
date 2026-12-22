@@ -16,12 +16,12 @@
   const def = (id, name, grp) => { if (!FN[id]) FN[id] = { extra: true, ph: 'AI', grp, fn: name, id, name, types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' }; };
   def('ai-agents', 'Trung tâm Agent', 'Điều hành'); def('knowledge', 'Kho tri thức', 'Tài liệu & Tri thức'); // HDSD-1: đổi tên nhóm
   ['ai-agent-log', 'ai-flow', 'ai-tasks', 'ai-schedule', 'ai-cost'].forEach(id => def(id, id, 'Điều hành'));
+  def('ai-bot-tro-ly', 'Trợ lý', 'Điều hành'); // AI-28.6 (D-215): màn Trợ lý toàn trang – vẽ ở modules/ai-assist.js (APP.assistScreen)
 
-  const TABS = [['overview', 'Tổng quan', 'ai-agents'], ['chat', 'Chat với agent', null], ['tasks', 'Giao việc', 'ai-tasks'], ['flow', 'Luồng liên phòng', 'ai-flow'],
+  const TABS = [['overview', 'Tổng quan', 'ai-agents'], ['tasks', 'Giao việc', 'ai-tasks'], ['flow', 'Luồng liên phòng', 'ai-flow'],
     ['schedule', 'Lịch chạy', 'ai-schedule'], ['log', 'Nhật ký agent', 'ai-agent-log'], ['usage', 'Sử dụng & chi phí', 'ai-cost']]; // BOT-OFF-4 (D-208 k): bỏ tab Bot Trợ lý (Telegram)
   const SUB = {
     overview: '13 agent vận hành bếp ăn · lệnh ghi luôn có người xác nhận ở Phê duyệt',
-    chat: 'Agent chỉ trả lời trong phạm vi quyền của anh / chị · đề xuất ghi chờ xác nhận ở Phê duyệt › Lệnh của agent',
     tasks: 'Sự cố agent phát hiện, kèm việc nên làm · chỉ hiện việc thuộc quyền của anh / chị · yêu cầu duyệt vẫn ở màn Phê duyệt',
     flow: 'Quy trình QT-SX-01 từ đơn hàng đến báo cáo · trạng thái từng bước tính từ dữ liệu · bước kẹt tự sinh việc cho agent phòng đó',
     schedule: 'Lịch lấy từ app-delicare-agents/schedules.json – cùng một tệp sinh cron cho Hermes',
@@ -32,7 +32,10 @@
   const tabOk = ([key, , id]) => key === 'overview' ? isOverview() : !id || Store.perm(id).access !== false;
   const tabsFor = () => TABS.filter(tabOk);
   const go = (tab, extra) => { location.hash = APP.href('ai-agents?tab=') + tab + (extra ? '&' + Object.entries(extra).filter(([, v]) => v != null && v !== '').map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') : ''); };
-  APP.agentChat = (code, q) => go('chat', { agent: code || 'VIVI', q });
+  // AI-28.6 (D-215): một trợ lý – tab Chat bỏ; mọi đường "Chat với agent" mở màn Trợ lý (giữ conv / q / quick).
+  const toAssist = p => { const q = ['conv', 'q', 'quick'].filter(k => p && p[k]).map(k => k + '=' + encodeURIComponent(p[k])).join('&'); location.replace(APP.href('ai-bot-tro-ly') + (q ? '?' + q : '')); };
+  APP.agentChat = (code, q) => { location.hash = APP.href('ai-bot-tro-ly') + (q ? '?q=' + encodeURIComponent(q) : ''); };
+  APP.register('ai-bot-tro-ly', (el, f, p) => { if (APP.assistScreen) APP.assistScreen(el, p || {}); else el.innerHTML = '<div class="notice warn">Không tải được Trợ lý.</div>'; });
 
   const STATUS = { Succeeded: ['Thành công', 'green'], Denied: ['Bị từ chối', 'orange'], Failed: ['Lỗi', 'red'] };
   const ST = { ok: ['Đang chạy', 'ok'], key: ['Thiếu khóa', 'key'], off: ['Chưa bật', 'off'] };
@@ -50,7 +53,6 @@
   const cache = { agents: null, board: null, boardAt: 0 };
   const chatAgents = () => cache.agents ? Promise.resolve(cache.agents) : Store.query('Agent/GetChatAgents').then(x => (cache.agents = x.ok ? (x.list || []) : []));
   // AI-25.2 (D-143): câu hỏi nhanh kênh web theo quyền người xem (Agent/GetQuick – mọi agent 1 lần, giữ trong phiên trang).
-  const quickAll = () => cache.quick ? Promise.resolve(cache.quick) : Store.query('Agent/GetQuick', { kenh: 'web' }).then(x => (cache.quick = x.ok ? (x.list || []) : []));
   const loadBoard = force => (!force && cache.board && Date.now() - cache.boardAt < 30000) ? Promise.resolve(cache.board)
     : Store.query('Agent/GetTasks', { includeDone: true }).then(x => { if (x.ok && x.data) { cache.board = x.data; cache.boardAt = Date.now(); } return x.ok ? x.data : null; });
 
@@ -66,10 +68,12 @@
   APP.register('ai-agents', (el, f, p) => {
     p = p || {};
     if (p.code) return detail(el, f, p.code);
+    if (p.tab === 'chat') return toAssist(p); // AI-28.6: liên kết cũ #/ai-agents?tab=chat&… → màn Trợ lý
     const list = tabsFor();
-    let tab = p.tab && list.some(t => t[0] === p.tab) ? p.tab : (list.find(t => t[0] !== 'chat') || list[0] || TABS[1])[0]; // không có Tổng quan → tab đầu có quyền (vd Giao việc), Chat sau cùng
+    if (!list.length) return toAssist({}); // không có tab nào trong quyền → màn Trợ lý
+    let tab = p.tab && list.some(t => t[0] === p.tab) ? p.tab : list[0][0]; // không có Tổng quan → tab đầu có quyền (vd Giao việc)
     if (p.tab && p.tab !== tab && TABS.some(t => t[0] === p.tab)) UI.toast('Anh / chị chưa có quyền xem tab này', 'warn');
-    ({ overview, chat, tasks, flow, schedule, log, usage })[tab](el, f, p);
+    ({ overview, tasks, flow, schedule, log, usage })[tab](el, f, p);
   });
   // Mục cũ (AI-6 / AI-11 / AI-12) → tab của Trung tâm Agent.
   [['ai-agent-log', 'log'], ['ai-schedule', 'schedule'], ['ai-flow', 'flow'], ['ai-tasks', 'tasks'], ['ai-cost', 'usage']].forEach(([id, tab]) => APP.register(id, (el, f, p) => {
@@ -94,7 +98,7 @@
   const wirePick = (root, one) => root.querySelectorAll('[data-pick]').forEach(x => {
     // RESP-1.5: màn cảm ứng không có nhấp đúp → chạm mở khung chi tiết ngay (khung có nút 💬 Chat), không chờ 250 ms.
     x.onclick = () => { clearTimeout(clickT); if (matchMedia('(hover: none)').matches) { one(x.dataset.pick); return; } clickT = setTimeout(() => one(x.dataset.pick), 250); };
-    x.ondblclick = e => { e.preventDefault(); clearTimeout(clickT); if (x.dataset.live === '1') go('chat', { agent: x.dataset.pick }); else one(x.dataset.pick); };
+    x.ondblclick = e => { e.preventDefault(); clearTimeout(clickT); if (x.dataset.live === '1') toAssist({}); else one(x.dataset.pick); };
     x.onkeydown = e => { if (e.key === 'Enter' && x.tagName !== 'BUTTON') { e.preventDefault(); one(x.dataset.pick); } };
   });
   /** "Giao xử lý" (D-153 c): câu hỏi cần cải thiện → việc ở Giao việc (98 Công việc). */
@@ -103,7 +107,7 @@
 
   function overview(el, f, p) {
     const seg = `<span class="ac-seg" role="group" aria-label="Khoảng thời gian">${[['today', 'Hôm nay'], ['7d', '7 ngày'], ['30d', '30 ngày']].map(([k, l]) => `<button type="button" data-per="${k}" class="${ov.period === k ? 'on' : ''}" aria-pressed="${ov.period === k}">${l}</button>`).join('')}</span>`;
-    const b = frame(el, f, 'overview', `${seg}<button class="btn" id="acRefresh">${I('refresh')} Làm mới</button><a class="btn primary" href="${APP.href('ai-agents')}?tab=chat&agent=VIVI">Hỏi Trợ lý điều hành</a>`);
+    const b = frame(el, f, 'overview', `${seg}<button class="btn" id="acRefresh">${I('refresh')} Làm mới</button><a class="btn primary" href="${APP.href('ai-bot-tro-ly')}">Hỏi trợ lý</a>`);
     el.querySelector('#acRefresh').onclick = () => { cache.board = null; APP.refresh(); };
     el.querySelectorAll('[data-per]').forEach(x => x.onclick = () => { ov.period = x.dataset.per; APP.refresh(); });
     const canCost = Store.perm('ai-cost').access !== false;
@@ -215,7 +219,7 @@
         const tb = (k, l) => `<button type="button" data-dt="${k}" class="${st.tab === k ? 'on' : ''}">${esc(l)}</button>`;
         box.innerHTML = `<div class="ac-dh">${robot(d.color, d.active, 46)}<div style="flex:1;min-width:0"><b style="font-size:18px">${esc(d.name)}</b> ${tag(s[0], s[1])}<div class="small muted ell">Phục vụ: ${esc(d.serves)}${d.lastAt ? ' · lần gần nhất ' + esc(dm(d.lastAt) + (d.lastWho ? ' · ' + d.lastWho : '')) : ''}</div></div>
           ${Store.perm('ai-agents').edit === true && a.configured ? `<label class="ai-switch" title="${d.active ? 'Tắt' : 'Bật'} agent"><input type="checkbox" data-sw ${d.active ? 'checked' : ''}><span>${d.active ? 'Bật' : 'Tắt'}</span></label>` : ''}
-          ${d.active ? `<a class="btn sm primary" href="${APP.href('ai-agents')}?tab=chat&agent=${esc(d.code)}" data-close>💬 Chat</a>` : ''}<button type="button" class="btn sm" data-close aria-label="Đóng">✕</button></div>
+          ${d.active ? `<a class="btn sm primary" href="${APP.href('ai-bot-tro-ly')}" data-close>Hỏi trợ lý</a>` : ''}<button type="button" class="btn sm" data-close aria-label="Đóng">✕</button></div>
           <div class="ac-dtabs"><span class="ac-seg">${tb('hist', 'Lịch sử hỏi đáp')}${tb('ov', 'Tình hình')}${tb('err', 'Lỗi & cảnh báo' + (d.errors24h ? ' (' + d.errors24h + ')' : ''))}${tb('cfg', 'Cấu hình')}</span></div>
           <div class="ac-db">${st.tab === 'hist' ? histHtml() : st.tab === 'ov' ? ovHtml() : st.tab === 'err' ? errHtml() : cfgHtml()}</div>`;
         const sw = box.querySelector('[data-sw]'); if (sw) sw.onchange = () => toggle(code, sw.checked, () => { close(); cache.agents = null; APP.refresh(); }); // bật / tắt agent – quyền Sửa Trung tâm Agent
@@ -228,7 +232,7 @@
         box.querySelectorAll('[data-assign]').forEach(z => z.onclick = () => assignQa(z.dataset.assign));
         box.querySelectorAll('[data-conv]').forEach(z => z.onclick = () => {
           const r = st.hist.listRow[+z.dataset.conv]; close();
-          if (r.conv && APP.agentConv && APP.agentConv.get(r.conv)) go('chat', { conv: r.conv }); else go('chat', { agent: r.agent, q: r.question || '' });
+          if (r.conv && APP.agentConv && APP.agentConv.get(r.conv)) toAssist({ conv: r.conv }); else toAssist({ q: r.question || '' });
         });
         if (q && st.typing) { st.typing = false; q.focus(); q.setSelectionRange(q.value.length, q.value.length); } // giữ con trỏ khi đang gõ tìm
       };
@@ -278,7 +282,7 @@
         <div class="card mt"><div class="row-flex" style="gap:14px;align-items:center">${robot(a.color, a.active, 56)}<div style="flex:1;min-width:0"><h2 style="margin:0">${esc(a.name)} <span class="muted">(${esc(a.code)})</span></h2>
           <div class="muted">Đợt ${a.wave} · phục vụ ${esc(a.serves)}</div></div>${chip(a.active ? 'Đang bật' : 'Đang tắt', a.active ? 'green' : '')}</div>
           <div class="grid2 mt"><div><div class="muted small">Mục đích</div><div>${esc(a.purpose)}</div></div><div><div class="muted small">Ghi (luôn có người xác nhận)</div><div>${esc(a.writes)}</div></div></div>
-          ${a.active ? `<div class="mt"><a class="btn primary" href="${APP.href('ai-agents')}?tab=chat&agent=${esc(a.code)}">Chat với agent</a></div>` : ''}</div>
+          ${a.active ? `<div class="mt"><a class="btn primary" href="${APP.href('ai-bot-tro-ly')}">Hỏi trợ lý</a></div>` : ''}</div>
         ${UI.kpis([UI.kpi('Lời gọi hôm nay', U.num(a.callsToday), `${U.num(a.okToday)} thành công`, 'chart', 'blue'), UI.kpi('Bị từ chối', U.num(a.deniedToday), 'quyền / tắt / giới hạn', 'shield', a.deniedToday ? 'orange' : 'green'),
           UI.kpi('Công cụ', U.num(d.listTool.length), 'quyền theo màn web tương ứng', 'settings', 'blue'), UI.kpi('Lịch chạy', U.num(d.listSchedule.filter(s => s.enabled).length), 'việc theo giờ đang bật', 'history', 'blue')], 'mt')}
         <div class="card mt"><h3>Công cụ được dùng</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Công cụ</th><th>Làm gì</th><th>Quyền theo màn</th></tr></thead><tbody>
@@ -290,7 +294,7 @@
   }
 
   // ================= Chat với agent (D-138 f; AI-26 D-153 e, f: theo cuộc trò chuyện, dùng chung với khung trợ lý nổi) =================
-  // Cuộc trò chuyện giữ trong phiên trình duyệt (APP.agentConv – modules/ai-assist.js); ⤢ ở khung nổi mở đúng cuộc: #/ai-agents?tab=chat&conv=<id>.
+  // Cuộc trò chuyện giữ trong phiên trình duyệt (APP.agentConv – modules/ai-assist.js); ⤢ ở khung nổi mở đúng cuộc: #/ai-bot-tro-ly?conv=<id> (AI-28.6).
   // AI-25.2 (D-143): kết quả Hỏi nhanh (Agent/RunQuick – KHÔNG qua AI, 0 token) hiện thành thẻ / bảng / danh sách / biểu đồ trong khung chat;
   // "Mở màn" chỉ hiện khi có quyền màn; "Phân tích thêm" gửi kết quả (đã lọc theo quyền) + câu phan_tich sang Chat AI.
   const qNum = v => { const t = String(v == null ? '' : v).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, ''); return t === '' || isNaN(+t) ? null : +t; };
@@ -312,88 +316,8 @@
       + (q.askAi ? `<button type="button" class="btn sm" data-askai="${i}" ${aiOff ? 'disabled title="Trợ lý AI chưa sẵn sàng"' : 'title="Bỏ qua câu nhanh – hỏi trợ lý AI"'}>Hỏi AI</button>` : ''); // AI-28.4
     return `<div class="ac-msg ac-quick"><div class="spread"><b>${esc(d.tieuDe || q.hoi || '')}</b><span class="ac-chip ok">Hỏi nhanh · không dùng AI</span></div>${d.tomTat ? `<div class="mt-s">${esc(d.tomTat)}</div>` : ''}${body ? `<div class="mt-s">${body}</div>` : ''}${more}${open || ai ? `<div class="row-flex mt-s" style="gap:8px">${open}${ai}</div>` : ''}</div>`;
   }
-  APP.agentQuickCard = quickCard; // AI-28.4: khung nổi dùng chung thẻ Hỏi nhanh (câu gõ trùng câu nhanh)
-  const quickText = d => [`Số liệu Hỏi nhanh "${d.tieuDe}"${d.tomTat ? ' – ' + d.tomTat : ''} (${d.tongDong} dòng):`, (d.cot || []).join(' | '), ...(d.dong || []).slice(0, 30).map(r => r.join(' | '))].join('\n');
-  function chat(el, f, p) {
-    const b = frame(el, f, 'chat');
-    Promise.all([chatAgents(), quickAll(), APP.hermesStatus ? APP.hermesStatus(true) : Promise.resolve(null)]).then(([list, quick, hs]) => {
-      if (!b.isConnected) return;
-      if (!list.length) { b.innerHTML = '<div class="notice warn">Không tải được danh sách agent.</div>'; return; }
-      const C = APP.agentConv, live = list.filter(a => a.state !== 'off');
-      const firstLive = code => list.find(a => a.code === String(code || '').toUpperCase() && a.state !== 'off');
-      let conv = p.conv ? C.get(p.conv) : null;
-      if (p.conv && !conv) UI.toast('Cuộc trò chuyện đã hết trong phiên trình duyệt này – mở cuộc mới', 'warn');
-      let cur = conv ? conv.agent : (firstLive(p.agent) || live[0] || list[0]).code;
-      if (!conv) conv = (p.agent && p.q ? null : C.latest(cur)) || C.create(cur);
-      let convId = conv.id, ask = null, waiting = false;
-      const pick = code => { cur = code; const c = C.latest(code) || C.create(code); convId = c.id; ask = null; draw(); };
-      const runQuick = (q, nhap) => {
-        const id = convId;
-        C.push(id, { role: 'user', content: q.hoi + (nhap && Object.values(nhap).some(Boolean) ? ' – ' + Object.values(nhap).filter(Boolean).join(', ') : '') });
-        ask = null; waiting = true; draw();
-        Store.act('Agent/RunQuick', { json: { id: q.id, nhap: nhap || {} }, quiet: true }).then(r => {
-          C.push(id, r.ok ? { role: 'quick', hoi: q.hoi, data: r.data || {} } : { role: 'assistant', err: true, content: '⚠ ' + (r.message || 'Không chạy được câu hỏi nhanh') });
-          waiting = false; if (b.isConnected && convId === id) draw();
-        });
-      };
-      const sendAi = (text, shown, mode, forceAi) => {
-        if (!text || waiting || APP.aiOff(hs, cur)) return;
-        if (APP.voiceStop) APP.voiceStop();
-        const id = convId; waiting = true;
-        const pr = APP.agentSend(id, text, { channel: 'WEB', shown, inputMode: mode, forceAi }); draw();
-        pr.then(() => { waiting = false; if (b.isConnected && convId === id) draw(); });
-      };
-      const isToday = at => String(at || '').slice(0, 10) === U.iso(new Date());
-      const draw = () => {
-        const c = C.get(convId) || C.create(cur); convId = c.id; cur = c.agent;
-        const a = list.find(z => z.code === cur) || list[0], h = c.msgs || [], qs = quick.filter(q => q.agent === cur);
-        // KH-TEST-1.1 (D-199 c – T3): Hermes tắt / không kết nối được → báo rõ, tắt ô hỏi tự do; Hỏi nhanh vẫn chạy (không cần AI).
-        const off = APP.aiOff ? APP.aiOff(hs, cur) : null, isIt = Store.perm('ai-agents').edit !== false;
-        const convs = C.all().filter(z => (z.msgs || []).length), today = convs.filter(z => isToday(z.at)), older = convs.filter(z => !isToday(z.at));
-        const ag = code => list.find(z => z.code === code) || { color: '#4F6B1F', short: code, name: code };
-        const convRow = z => `<button type="button" class="ac-ag ${z.id === convId ? 'on' : ''}" data-cv="${esc(z.id)}">${robot(ag(z.agent).color, true, 30, true)}<span class="ac-row-t"><b class="ell">${esc(ag(z.agent).short)}</b><span class="small muted ell">${esc(z.title || 'Cuộc trò chuyện mới')}</span></span></button>`;
-        const msgHtml = (m, i) => m.role === 'quick' ? quickCard(m, i, !!off) : m.role === 'user' ? (APP.agentMe ? APP.agentMe(m, 'ac-msg me') : `<div class="ac-msg me">${esc(m.content)}</div>`) : APP.agentAnswer(m, { name: a.short || a.name, color: a.color });
-        b.innerHTML = `<div class="ac-chat"><aside class="card ac-chat-list"><div class="ac-chat-lh"><button type="button" class="btn primary sm" id="acNew" style="width:100%;justify-content:center">+ Cuộc trò chuyện mới</button></div>
-          ${today.length ? `<div class="ac-chat-sec">HÔM NAY</div>${today.map(convRow).join('')}` : ''}${older.length ? `<div class="ac-chat-sec">TRƯỚC ĐÓ</div>${older.map(convRow).join('')}` : ''}
-          <div class="ac-chat-sec">AGENT</div><div class="ac-chat-ag">${list.map(z => `<button type="button" class="ac-ag ${z.code === cur && !convs.some(v => v.id === convId) ? 'on' : ''} ${z.state === 'off' ? 'off' : ''}" data-ag="${esc(z.code)}" ${z.state === 'off' ? 'disabled title="Agent chưa bật"' : ''}>${robot(z.color, z.state !== 'off', 30, true)}<span class="ac-row-t"><b class="ell">${esc(z.short)}</b><span class="small muted ell">${esc(z.state === 'off' ? `Đợt ${z.wave} – chưa bật` : z.serves)}</span></span><i class="ac-dot ${esc(z.state)}"></i></button>`).join('')}</div></aside>
-          <section class="card ac-chat-main"><div class="ac-chat-h">${robot(a.color, a.state !== 'off', 34, true)}<div style="min-width:0;flex:1"><b class="ell" style="display:block">${esc(a.name)}</b><span class="small muted ell" style="display:block">Mở từ nút 💬 Chat / ⤢ Mở rộng · lịch sử giữ nguyên trong phiên</span></div>${APP.voiceSpeakBtn ? APP.voiceSpeakBtn('acSpk') : ''}${off ? '<span class="ac-chip warn">Trợ lý AI: chưa sẵn sàng</span>' : '<span class="ac-chip ok">Chỉ đọc · ghi qua Phê duyệt</span>'}</div>
-            ${off ? `<div class="notice warn ac-aioff">${esc(off)}. Các nút Hỏi nhanh bên dưới vẫn dùng được (không cần AI). ${isIt ? '<b>Quản trị:</b> bật Trợ lý AI trên máy chủ theo hướng dẫn triển khai (mục Trợ lý AI), rồi kiểm lại ở tab Tổng quan.' : 'Liên hệ quản trị hệ thống để bật.'}${hs && hs.checkedAt ? ` <span class="small muted">Kiểm lúc ${esc(U.dt(hs.checkedAt))}.</span>` : ''}</div>` : ''}
-            <div class="ac-msgs" id="acMsgs">${h.length ? h.map(msgHtml).join('') : `<div class="muted small ac-empty">Bấm một câu <b>Hỏi nhanh</b> bên dưới để xem số liệu ngay (không dùng AI), hoặc hỏi ${esc(a.short)} bằng lời. Câu trả lời ghi nguồn; đề xuất ghi (nếu có) chờ người có quyền xác nhận ở Phê duyệt › Lệnh của agent.</div>`}${waiting ? '<div class="aa-ans as-typing"><span></span><span></span><span></span></div>' : ''}</div>
-            ${qs.length ? `<div class="ac-asks" aria-label="Hỏi nhanh – không dùng AI">${qs.map(q => `<button type="button" data-qk="${esc(q.id)}" title="Hỏi nhanh · không dùng AI" class="${ask && ask.id === q.id ? 'on' : ''}">${esc(q.hoi)}</button>`).join('')}</div>` : ''}
-            ${ask ? `<form class="ac-qin" id="acQin"><span class="small"><b>${esc(ask.hoi)}</b></span>${Object.entries(ask.nhap).map(([k, l]) => `<input class="input" name="${esc(k)}" placeholder="${esc(l)}" aria-label="${esc(l)}" maxlength="100" required>`).join('')}<button class="btn primary sm" type="submit">Xem</button><button class="btn sm" type="button" id="acQx">Bỏ</button></form>` : ''}
-            <form class="ac-input" id="acForm"><textarea class="input" id="acText" rows="1" maxlength="2000" ${off ? 'disabled' : ''} placeholder="${off ? 'Ô hỏi tự do tắt khi Trợ lý AI chưa bật' : `Hỏi ${esc(a.short)}… (Enter gửi, Shift+Enter xuống dòng)`}" aria-label="Câu hỏi"></textarea><button class="btn primary" type="submit" ${waiting || off ? 'disabled' : ''}>Gửi</button></form></section></div>`;
-        const msgs = b.querySelector('#acMsgs'); msgs.scrollTop = msgs.scrollHeight;
-        b.querySelector('#acNew').onclick = () => { convId = C.create(cur).id; ask = null; draw(); };
-        b.querySelectorAll('[data-cv]').forEach(x => x.onclick = () => { convId = x.dataset.cv; ask = null; draw(); });
-        b.querySelectorAll('[data-ag]').forEach(x => x.onclick = () => pick(x.dataset.ag));
-        const ta = b.querySelector('#acText');
-        if (p.q && cur === (firstLive(p.agent) || {}).code) { ta.value = p.q; p.q = ''; }
-        ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); b.querySelector('#acForm').requestSubmit(); } };
-        b.querySelectorAll('[data-qk]').forEach(x => x.onclick = () => {
-          const q = qs.find(z => z.id === x.dataset.qk); if (!q) return;
-          if (Object.keys(q.nhap || {}).length) { ask = q; draw(); const i = b.querySelector('#acQin input'); if (i) i.focus(); } else runQuick(q);
-        });
-        const qin = b.querySelector('#acQin');
-        if (qin) { qin.onsubmit = e => { e.preventDefault(); runQuick(ask, Object.fromEntries([...qin.querySelectorAll('input')].map(i => [i.name, i.value.trim()]))); }; b.querySelector('#acQx').onclick = () => { ask = null; draw(); }; }
-        if (off) b.querySelectorAll('[data-more]').forEach(x => { x.disabled = true; x.title = 'Cần Trợ lý AI – chưa sẵn sàng'; });
-        b.querySelectorAll('[data-askai]').forEach(x => x.onclick = () => { const m = h[+x.dataset.askai]; if (m && m.askAi && !off) sendAi(m.askAi, 'Hỏi AI: ' + m.askAi, null, true); });
-        b.querySelectorAll('[data-more]').forEach(x => x.onclick = () => {
-          const m = h[+x.dataset.more]; if (!m || !m.data) return;
-          sendAi(`${m.data.phanTich}\n\n${quickText(m.data)}`, 'Phân tích thêm: ' + (m.data.tieuDe || m.hoi));
-        });
-        APP.agentWire(msgs, { onFollow: t => sendAi(t), find: corr => h.find(m => m.corr === corr), onVote: (corr, vote) => { C.patch(convId, corr, { vote }); draw(); } });
-        const fm = b.querySelector('#acForm');
-        const vc = APP.voiceBind ? APP.voiceBind({ key: 'chat', form: fm, ta, onAuto: () => fm.requestSubmit() }) : null;
-        fm.onsubmit = e => { e.preventDefault(); const text = ta.value.trim(); if (text && !waiting) sendAi(text, undefined, vc && vc.take() ? 'VOICE' : null); };
-        if (APP.voiceSpeakWire) APP.voiceSpeakWire(b, 'acSpk', () => { if (b.isConnected) draw(); });
-        if (APP.voiceDecorate) APP.voiceDecorate(msgs);
-        if (!('ontouchstart' in window) && !ask) ta.focus();
-      };
-      draw();
-      // Thẻ agent ở Tổng quan: #/ai-agents?tab=chat&agent=..&quick=<id> → chạy luôn câu nhanh (1 lần).
-      if (p.quick) { const q = quick.find(z => z.id === p.quick && z.agent === cur); p.quick = ''; if (q) { if (Object.keys(q.nhap || {}).length) { ask = q; draw(); } else runQuick(q); } }
-    });
-  }
+  APP.agentQuickCard = quickCard; // AI-28.4 / AI-28.6: màn Trợ lý + khung nổi dùng chung thẻ Hỏi nhanh
+  APP.agentQuickText = d => [`Số liệu Hỏi nhanh "${d.tieuDe}"${d.tomTat ? ' – ' + d.tomTat : ''} (${d.tongDong} dòng):`, (d.cot || []).join(' | '), ...(d.dong || []).slice(0, 30).map(r => r.join(' | '))].join('\n');
 
   // ================= Giao việc (D-138 d) =================
   const tk = { f: 'all', mine: false };
@@ -430,7 +354,7 @@
       ${!done && t.listTodo.length ? `<div class="ac-todo"><div class="small muted">Việc nên làm (agent đề xuất)</div>${t.listTodo.map(x => `<div>• ${esc(x)}</div>`).join('')}</div>` : ''}
       <div class="ac-meta small">${t.sourceName ? `<span>Nguồn: <b>${esc(t.sourceName)}</b></span>` : ''}${t.owner ? `<span>Phụ trách: <b>${esc(t.owner)}</b></span>` : ''}${t.due && !done ? `<span>Hạn: <b class="${t.severity === 'HOT' ? 'txt-red' : ''}">${esc(t.due)}</b></span>` : ''}${t.closeWhen ? `<span>Tự đóng khi: ${esc(t.closeWhen)}</span>` : ''}
         ${done ? `<span>Đóng lúc ${esc(hm(t.closedAt))}${t.closedBy ? ' · ' + esc(t.closedBy) : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>` : t.openedAt ? `<span>Mở lúc ${esc(hm(t.openedAt))}</span>` : ''}</div>
-      ${done ? '' : `<div class="ac-task-a">${t.route ? `<a class="btn sm" href="${esc(t.route)}">Mở chứng từ ↗</a>` : ''}${t.taskId ? `<a class="btn sm" href="${APP.href('wf-task?id=' + t.taskId)}">Xem việc</a>` : ''}<a class="btn sm" href="${APP.href('ai-agents')}?tab=chat&agent=${esc(t.agent)}&q=${encodeURIComponent(t.title)}">Hỏi agent</a>${canEdit ? `<button class="btn sm primary" data-done="${esc(t.key)}">Đã xử lý</button>` : ''}</div>`}</article>`;
+      ${done ? '' : `<div class="ac-task-a">${t.route ? `<a class="btn sm" href="${esc(t.route)}">Mở chứng từ ↗</a>` : ''}${t.taskId ? `<a class="btn sm" href="${APP.href('wf-task?id=' + t.taskId)}">Xem việc</a>` : ''}<a class="btn sm" href="${APP.href('ai-bot-tro-ly')}?q=${encodeURIComponent(t.title)}">Hỏi trợ lý</a>${canEdit ? `<button class="btn sm primary" data-done="${esc(t.key)}">Đã xử lý</button>` : ''}</div>`}</article>`;
   }
 
   // ================= Luồng liên phòng (D-138 e) =================
@@ -453,7 +377,7 @@
             <aside class="card ac-fdet"><div class="spread" style="align-items:flex-start"><div><div class="small muted">Bước ${s.no} · ${esc(s.dept)}</div><b style="font-size:17px">${esc(s.name)}</b></div><span class="ac-chip ${st[1]}">${esc(st[0])}</span></div>
               <div class="ac-step-n ${st[1]}">${esc(s.note)}</div><div class="small muted">Chuỗi xử lý</div>
               <div class="ac-chain">${s.listChain.map(c => `<div><span class="small muted nowrap">${esc(c.at ? hm(c.at) : '—')}</span><i class="ac-sev ${c.status === 'OK' ? 'ok' : c.status === 'FAIL' ? 'hot' : c.status === 'WAIT' ? 'warn' : 'run'}"></i><span><b>${esc(c.kind)}</b> · <span class="small">${esc(c.text)}</span></span></div>`).join('')}</div>
-              <div class="row-flex" style="gap:8px;flex-wrap:wrap">${s.canOpen ? `<a class="btn" href="${APP.href(esc(s.screen))}">Mở màn ${esc(s.screenName)} ↗</a>` : ''}<a class="btn" href="${APP.href('ai-agents')}?tab=chat&agent=${esc(s.agent)}&q=${encodeURIComponent('Bước ' + s.name + ' ngày ' + U.date(fl.day) + ' đang thế nào?')}">Hỏi agent ${esc(s.agentName)}</a>${(s.status === 'BAD' || s.status === 'WARN') && Store.perm('ai-tasks').access !== false ? '<a class="btn primary" href="' + APP.href('ai-agents?tab=tasks') + '">Xem việc đã sinh</a>' : ''}</div></aside></div>`;
+              <div class="row-flex" style="gap:8px;flex-wrap:wrap">${s.canOpen ? `<a class="btn" href="${APP.href(esc(s.screen))}">Mở màn ${esc(s.screenName)} ↗</a>` : ''}<a class="btn" href="${APP.href('ai-bot-tro-ly')}?q=${encodeURIComponent('Bước ' + s.name + ' ngày ' + U.date(fl.day) + ' đang thế nào?')}">Hỏi trợ lý</a>${(s.status === 'BAD' || s.status === 'WARN') && Store.perm('ai-tasks').access !== false ? '<a class="btn primary" href="' + APP.href('ai-agents?tab=tasks') + '">Xem việc đã sinh</a>' : ''}</div></aside></div>`;
         b.querySelectorAll('[data-step]').forEach(z => z.onclick = () => { fl.cur = +z.dataset.step; paint(); if (window.innerWidth < 900) { const det = b.querySelector('.ac-fdet'); if (det) det.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
       };
       paint();

@@ -229,6 +229,7 @@ namespace AppDelicare.Services.Implement.Agent
             int status = 0;
             string? error = null;
             string reply = string.Empty;
+            string? shown = null; // AI-28.6: lõi trợ lý trả {"error":{"message"}} (4xx: hạn mức, quyền…) → hiện đúng câu đó cho người hỏi
             try
             {
                 // API server Hermes kiểu OpenAI: POST {url}/chat/completions, model = kỹ năng delicare-<mã>, user = khóa lịch sử theo người dùng.
@@ -265,6 +266,7 @@ namespace AppDelicare.Services.Implement.Agent
                 if (!res.IsSuccessStatusCode)
                 {
                     error = $"Hermes trả {status}";
+                    shown = status is >= 400 and < 500 and not 401 ? ErrorMessage(text) : null;
                 }
                 else
                 {
@@ -303,7 +305,26 @@ namespace AppDelicare.Services.Implement.Agent
             await db.SaveChangesAsync();
             return error == null
                 ? Result<AgentChatReplyModel>.Success(new AgentChatReplyModel { Agent = agent, Reply = reply, CorrelationId = correlation, Result = result, Conv = conv, Ms = ms }, "OK")
-                : Result<AgentChatReplyModel>.Fail(error == "Không kết nối được Hermes" ? AgentHermesStatus.DownMessage : $"Trợ lý {agent} chưa trả lời được – thử lại sau ít phút");
+                : Result<AgentChatReplyModel>.Fail(shown ?? (error == "Không kết nối được Hermes" ? AgentHermesStatus.DownMessage : $"Trợ lý {agent} chưa trả lời được – thử lại sau ít phút"));
+        }
+
+        /// <summary>AI-28.6: câu báo lỗi kiểu OpenAI <c>{"error":{"message":"…"}}</c> (≤ 300 ký tự); không đọc được → null.</summary>
+        public static string? ErrorMessage(string? body)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body ?? string.Empty);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.Object
+                    && e.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String && m.GetString() is { Length: > 0 } t)
+                {
+                    return t.Length > 300 ? t[..300] : t;
+                }
+            }
+            catch (JsonException)
+            {
+                // thân không phải JSON – dùng câu mặc định
+            }
+            return null;
         }
     }
 }
