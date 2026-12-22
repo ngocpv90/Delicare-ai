@@ -239,10 +239,12 @@
     return `<b class="tl-pt">Cuộc trò chuyện</b>${today.length ? `<div class="tl-ps">Hôm nay</div>${today.map(row).join('')}` : ''}${older.length ? `<div class="tl-ps">Trước đó</div>${older.map(row).join('')}` : ''}${all.length ? '' : '<div class="small muted tl-ps">Chưa có cuộc trò chuyện nào trong phiên này.</div>'}`;
   }
   function moreHtml() {
-    const q = S.info && S.info.quotaPct != null ? `<div class="small muted tl-ps">Đã dùng ${U.num(S.info.quotaPct)} % hạn mức tháng</div>` : '';
+    const q = S.info && S.info.quotaPct != null ? `<div class="small muted tl-ps" data-quota>Đã dùng ${U.num(S.info.quotaPct, 1)} % hạn mức tháng${S.info.quotaLevel === 'FAST' ? ' – chỉ còn model cơ bản' : S.info.quotaLevel === 'BLOCK' ? ' – câu hỏi AI tạm dừng' : ''}</div>` : '';
+    // AI-28.8 (D-215 h): người có quyền Báo cáo sử dụng trợ lý (mặc định CEO) mở báo cáo ngày từ đây; số = câu cần xem của hôm qua.
+    const rep = S.info && S.info.canReport ? `<a class="tl-li" data-report href="${APP.href('ai-agents')}?tab=day">${IC.hist}Báo cáo sử dụng ngày${S.info.reportFlags ? `<span class="tl-sp"></span><span class="badge orange">${U.num(S.info.reportFlags)}</span>` : ''}</a>` : '';
     const spk = APP.voiceSpeakBtn ? APP.voiceSpeakBtn('tlSpk') : '';
     return `<button type="button" class="tl-li" data-nw>${IC.plus}Cuộc trò chuyện mới</button><button type="button" class="tl-li" data-ph>${IC.hist}Các cuộc trò chuyện</button>
-      ${spk ? `<div class="tl-li tl-spk"><span>Đọc to câu trả lời</span><span class="tl-sp"></span>${spk}</div>` : ''}${q}${Store.perm('ai-agents').access !== false ? `<a class="tl-li" href="${APP.href('ai-agents')}">${IC.bot}Vận hành trợ lý</a>` : ''}`;
+      ${spk ? `<div class="tl-li tl-spk"><span>Đọc to câu trả lời</span><span class="tl-sp"></span>${spk}</div>` : ''}${q}${rep}${Store.perm('ai-agents').access !== false ? `<a class="tl-li" href="${APP.href('ai-agents')}">${IC.bot}Vận hành trợ lý</a>` : ''}`;
   }
   const TYPING = '<div class="aa-ans as-typing" aria-label="Trợ lý đang trả lời"><span></span><span></span><span></span></div>';
   function viewHtml(mode) {

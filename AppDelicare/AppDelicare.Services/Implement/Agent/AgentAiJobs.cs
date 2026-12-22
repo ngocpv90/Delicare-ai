@@ -78,10 +78,15 @@ namespace AppDelicare.Services.Implement.Agent
                + "rồi trả lời 1 – 3 câu tóm tắt đã làm gì, bao nhiêu mục. Không có gì cần làm thì nói rõ \"không có việc\". Không đoán số liệu.";
     }
 
+    /// <summary>AI-28.8: kết quả 1 lần hỏi lõi trợ lý của việc nền – Ok + câu trả lời + số lời gọi công cụ, hoặc lý do bỏ qua.</summary>
+    public sealed record AgentAiAskResult(bool Ok, string Reply, int Calls, string? Why);
+
     public interface IAgentAiJobService
     {
         /// <summary>Chạy 1 việc nền AI theo mã (schedules.json). Lỗi / hết ngân sách / chưa cấu hình → Skipped kèm lý do (không chặn job khác).</summary>
         Task<JobOutcome> RunAsync(string task, DateTime now, CancellationToken cancellationToken);
+        /// <summary>AI-28.8: hỏi lõi trợ lý bằng vé của việc <paramref name="task"/> với câu tự soạn (vd phân loại câu hỏi); <paramref name="tier"/> fast = chỉ model mặc định.</summary>
+        Task<AgentAiAskResult> AskAsync(string task, string prompt, DateTime now, CancellationToken cancellationToken, string? tier = null);
     }
 
     public sealed class AgentAiJobService(IConfiguration configuration, IOptionsMonitor<AgentOptions> options, IAgentCostService cost) : IAgentAiJobService
@@ -99,14 +104,30 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return Skip(now, $"Hôm nay không phải ngày chạy ({item.At ?? item.Cron})");
             }
+            var r = await AskAsync(task, AgentAiJobs.Prompt(item, now), now, cancellationToken);
+            if (!r.Ok)
+            {
+                return Skip(now, r.Why ?? "Bỏ qua");
+            }
+            string brief = r.Reply.Replace('\n', ' ').Trim();
+            return new JobOutcome(JobRunStatus.Succeeded, r.Calls, now.Date, brief.Length > 400 ? brief[..400] + "…" : brief.Length == 0 ? "Xong (không có tóm tắt)" : brief);
+        }
+
+        public async Task<AgentAiAskResult> AskAsync(string task, string prompt, DateTime now, CancellationToken cancellationToken, string? tier = null)
+        {
+            var item = AgentAiJobs.Find(configuration, AgentAiJobs.Root, task);
+            if (item == null)
+            {
+                return Fail($"Việc «{task}» không còn trong lịch AI (schedules.json: tắt / đổi sang mẫu / không có)");
+            }
             var a = options.CurrentValue.Assistant;
             if (string.IsNullOrWhiteSpace(a.Url))
             {
-                return Skip(now, "Chưa cấu hình Agent:Assistant:Url (địa chỉ toolgateway) – việc AI theo lịch chưa chạy");
+                return Fail("Chưa cấu hình Agent:Assistant:Url (địa chỉ toolgateway) – việc AI theo lịch chưa chạy");
             }
             if ((await cost.BudgetStateAsync()).Blocked)
             {
-                return Skip(now, "Hết ngân sách AI tháng (Agent:MonthlyBudget) – bỏ qua việc AI lần này");
+                return Fail("Hết ngân sách AI tháng (Agent:MonthlyBudget) – bỏ qua việc AI lần này");
             }
             string correlation = $"sched:{task}:{now:yyyyMMddHHmm}";
             try
@@ -116,7 +137,7 @@ namespace AppDelicare.Services.Implement.Agent
                     Content = new StringContent(JsonSerializer.Serialize(new
                     {
                         model = "delicare-" + item.Agent.ToLowerInvariant(),
-                        messages = new[] { new { role = "user", content = AgentAiJobs.Prompt(item, now) } },
+                        messages = new[] { new { role = "user", content = prompt } },
                         user = "job:" + task,
                         stream = false,
                     }), Encoding.UTF8, "application/json"),
@@ -124,6 +145,10 @@ namespace AppDelicare.Services.Implement.Agent
                 msg.Headers.Add("X-On-Behalf-Of", AgentJobTicket.Issue(configuration, task, DateTime.UtcNow, Math.Clamp(a.JobTimeoutSeconds, 30, 900) / 60 + 5));
                 msg.Headers.Add("X-Agent-Code", item.Agent);
                 msg.Headers.Add("X-Correlation-Id", correlation);
+                if (tier != null)
+                {
+                    msg.Headers.Add("X-Delicare-Tier", tier);
+                }
                 if (Environment.GetEnvironmentVariable(a.ChatKeyEnv) is { Length: > 0 } key)
                 {
                     msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
@@ -136,16 +161,15 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     string why = AgentChatService.ErrorMessage(text) ?? $"toolgateway trả {(int)res.StatusCode}";
                     Log.Warning("[AgentAiJob] {Task}: {Status} {Why}", task, (int)res.StatusCode, why);
-                    return Skip(now, $"Lõi trợ lý từ chối / lỗi ({(int)res.StatusCode}): {why}");
+                    return Fail($"Lõi trợ lý từ chối / lỗi ({(int)res.StatusCode}): {why}");
                 }
                 using var doc = JsonDocument.Parse(text);
                 var root = doc.RootElement;
                 string reply = root.TryGetProperty("choices", out var ch) && ch.ValueKind == JsonValueKind.Array && ch.GetArrayLength() > 0
                     && ch[0].TryGetProperty("message", out var m) && m.TryGetProperty("content", out var c) ? c.GetString() ?? string.Empty : string.Empty;
                 int calls = root.TryGetProperty("delicare", out var dl) && dl.TryGetProperty("tools", out var tl) && tl.ValueKind == JsonValueKind.Array ? tl.GetArrayLength() : 0;
-                string brief = reply.Replace('\n', ' ').Trim();
                 Log.Information("[AgentAiJob] {Task}: xong – {Calls} lời gọi công cụ", task, calls);
-                return new JobOutcome(JobRunStatus.Succeeded, calls, now.Date, brief.Length > 400 ? brief[..400] + "…" : brief.Length == 0 ? "Xong (không có tóm tắt)" : brief);
+                return new AgentAiAskResult(true, reply, calls, null);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException)
             {
@@ -154,9 +178,11 @@ namespace AppDelicare.Services.Implement.Agent
                     throw;
                 }
                 Log.Warning(ex, "[AgentAiJob] {Task}: không gọi được toolgateway", task);
-                return Skip(now, ex is TaskCanceledException or OperationCanceledException ? "Lõi trợ lý không trả lời kịp – bỏ qua lần này" : "Không kết nối được toolgateway – bỏ qua lần này");
+                return Fail(ex is TaskCanceledException or OperationCanceledException ? "Lõi trợ lý không trả lời kịp – bỏ qua lần này" : "Không kết nối được toolgateway – bỏ qua lần này");
             }
         }
+
+        private static AgentAiAskResult Fail(string why) => new(false, string.Empty, 0, why);
 
         private static JobOutcome Skip(DateTime now, string why) => new(JobRunStatus.Skipped, 0, now.Date, why);
     }

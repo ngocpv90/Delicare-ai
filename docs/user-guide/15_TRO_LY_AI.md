@@ -29,6 +29,7 @@ Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm 
 | Lịch chạy | `ai-agents?tab=schedule` | `ai-schedule` | Việc theo giờ của từng agent, lần chạy gần nhất, công tắc bật / tắt (quyền Sửa) |
 | Nhật ký agent | `ai-agents?tab=log` | `ai-agent-log` | Mọi lời gọi công cụ: lúc, agent, công cụ, người hỏi, kết quả, thời gian xử lý, số dòng |
 | Sử dụng & chi phí | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo agent; bảng theo agent, **theo kênh**, **theo mô hình**, **theo người hỏi** |
+| Báo cáo ngày | `ai-agents?tab=day` | `ai-bao-cao-ngay` – **Báo cáo sử dụng trợ lý**, mặc định **chỉ CEO** (CEO cấp thêm trên ma trận quyền) | Sử dụng trợ lý 1 ngày (‹ › đổi ngày): lượt hỏi AI, câu hỏi nhanh, chi phí, số người dùng; **câu cần xem** (Nhạy cảm / Ngoài quyền / Ngoài việc – máy phân loại, có thể nhầm, không phải kết luận vi phạm); theo phòng ban. Mở nhanh từ ⋯ của màn Trợ lý (kèm số câu cần xem của hôm qua) |
 | Chi tiết agent | `ai-agents?code=WH` | `ai-agents` | Mục đích, công cụ (màn kiểm quyền), thư mục tri thức, lịch chạy, hoạt động gần đây |
 
 **Trợ lý nổi:** nút robot góc phải dưới có trên **mọi màn** cho người có quyền "Dùng Trợ lý AI" – mục 2b.
@@ -148,6 +149,13 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 - **Theo dõi:** tab Sử dụng & chi phí có bảng **theo kênh** (Chat trên web / Bot Telegram – chỉ lượt trước 21/12/2026, đã bỏ theo D-208 / Zalo khách hàng / Việc theo lịch), **theo mô hình**, **theo người hỏi** (20 người dùng nhiều nhất); các lượt trước AI-25.7 ghi "Chưa rõ".
 
 - Máy chủ Hermes chạy 3 container (AI-15): **hermes-vivi** (VIVI, KNOW – chat Trợ lý), **hermes-van-hanh** (KITCHEN, QA, LOG, PKG, WH), **hermes-van-phong** (SALES, PLAN, PROC, HR, ACC, CSKH). Một nhóm lỗi không làm dừng nhóm khác; IT xem `app-delicare-agents/README.md`.
+
+## 4c.2 Hạn mức theo phòng ban / người dùng và báo cáo ngày (AI-28.8, D-214 i, D-215 h)
+
+- **Đặt hạn mức:** Trung tâm Agent › **Sử dụng & chi phí** › khung **Hạn mức phòng ban** › **Đặt hạn mức** (chọn phòng ban, nhập số tiền / tháng, lý do) hoặc nút **Đặt** ở từng dòng; **Theo người dùng** để đặt riêng cho một người. Nhập **0** = bỏ hạn mức. Quyền: Sửa mục Sử dụng & chi phí (CEO, FIN-IT). Mỗi lần đặt ghi nhật ký thay đổi.
+- **Phòng ban của người hỏi** = phòng ban của nhân viên gắn với tài khoản. Tài khoản chưa gắn nhân viên hoặc nhân viên thuộc nhiều phòng → nhóm **Chưa rõ phòng ban**. Việc theo lịch không tính vào hạn mức của ai.
+- **Khi chạm mức:** từ **80 %** (`Agent:Quota:WarnPct`) người hỏi nhận 1 thông báo / tháng; từ **100 %** trợ lý chỉ dùng **model cơ bản** (không "Phân tích kỹ hơn") + câu hỏi nhanh vẫn dùng bình thường; **chặn hẳn** câu hỏi AI chỉ khi IT bật `Agent:Quota:HardBlock`. **Tháng đầu** đặt hạn mức chỉ cảnh báo. Người hỏi xem % đã dùng ở ⋯ của màn Trợ lý.
+- **Báo cáo ngày 07:00** (job `AgentUsageDaily`): số liệu ngày trước (không dùng AI); câu bị từ chối vì quyền đánh dấu **Ngoài quyền** theo luật; các câu còn lại do model cơ bản phân loại **Nhạy cảm / Ngoài việc** – chỉ gửi nội dung câu hỏi đã che số điện thoại, CCCD, email, **không gửi tên người hỏi**. Chưa cấu hình model → báo cáo vẫn có số liệu + câu ngoài quyền, ghi "Chưa phân loại bằng máy". Người có quyền Báo cáo sử dụng trợ lý nhận 1 thông báo / ngày.
 
 ## 4e. Hỏi nhanh – không dùng AI, bản tin theo mẫu (AI-25, D-143)
 

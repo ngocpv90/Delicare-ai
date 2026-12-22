@@ -51,7 +51,7 @@ namespace AppDelicare.Tests.Agent
                 }
             }
             items.Where(s => s.GetProperty("mode").GetString() == "ai").Select(s => s.GetProperty("id").GetString())
-                .Should().BeEquivalentTo(["know-review", "acc-month", "know-doc-summary", "know-sop-review"], "chỉ giữ AI cho việc cần suy luận");
+                .Should().BeEquivalentTo(["know-review", "acc-month", "know-doc-summary", "know-sop-review", "usage-classify"], "chỉ giữ AI cho việc cần suy luận (AI-28.8: phân loại câu hỏi cho báo cáo ngày)");
             items.Single(s => s.GetProperty("id").GetString() == "vivi-events").GetProperty("templateJob").GetString().Should().Be(AgentEventPumpService.JobCode);
         }
 

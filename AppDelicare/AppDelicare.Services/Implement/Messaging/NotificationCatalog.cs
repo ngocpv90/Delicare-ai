@@ -91,6 +91,10 @@ namespace AppDelicare.Services.Implement.Messaging
         public const string AgentAlert = "AGENT_ALERT";
         /// <summary>AI-13 (D-133): chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng – CEO / COO / FIN-IT.</summary>
         public const string AgentCostAlert = "AGENT_COST_ALERT";
+        /// <summary>AI-28.8 (D-214 i): người hỏi chạm mức báo / 100 % hạn mức Trợ lý AI tháng – chính người đó, 1 lần / mức / tháng.</summary>
+        public const string AgentQuotaAlert = "AGENT_QUOTA_ALERT";
+        /// <summary>AI-28.8 (D-215 h): báo cáo sử dụng trợ lý ngày trước (07:00) – người có quyền "Báo cáo sử dụng trợ lý".</summary>
+        public const string AgentUsageDaily = "AGENT_USAGE_DAILY";
         /// <summary>AI-26 (D-153 h): agent lỗi / phản hồi chậm vượt ngưỡng – người có quyền Thêm Nhật ký tích hợp (FIN-IT); 1 lần / sự cố.</summary>
         public const string AgentMonitorAlert = "AGENT_MONITOR_ALERT";
         /// <summary>AI-25.4 (D-143): bản tin dựng bằng mẫu (ban-tin.yaml) – người có quyền mục ai-ban-tin-*.</summary>
@@ -135,6 +139,8 @@ namespace AppDelicare.Services.Implement.Messaging
             new(KnowledgeTaskDue, P, Normal, "Việc được giao (sổ công văn, biên bản họp) sắp / quá hạn – người được giao, 07:00"),
             new(AgentBriefing, P, Normal, "Bản tin dựng bằng mẫu từ câu hỏi nhanh (không AI) – sáng / chiều Ban GĐ, kho, bếp, nhắc chốt suất; người có quyền mục ai-ban-tin-*"),
             new(AgentCostAlert, X, Urgent, "Chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng (Agent:MonthlyBudget) – CEO, COO, FIN-IT"),
+            new(AgentQuotaAlert, P, Normal, "Người hỏi đã dùng ≥ Agent:Quota:WarnPct % / 100 % hạn mức Trợ lý AI tháng (phòng ban hoặc cá nhân) – chính người đó, 1 lần / mức / tháng"),
+            new(AgentUsageDaily, X, Digest, "Báo cáo sử dụng Trợ lý AI ngày trước (07:00): số lượt, chi phí, câu cần xem – người có quyền mục Báo cáo sử dụng trợ lý (mặc định CEO)"),
             new(AgentMonitorAlert, X, Urgent, "Agent lỗi ≥ Agent:AlertErrorCount lượt / Agent:AlertErrorWindowMinutes hoặc phản hồi chậm > Agent:AlertSlowSeconds – FIN-IT (quyền Thêm Nhật ký tích hợp), 1 lần / sự cố"),
             new(AgentAlert, D, Normal, "Trợ lý AI cảnh báo chủ động (nhận xét + phương án) – người phụ trách màn liên quan; mỗi sự kiện 1 tin"),
             new(PurchaseDueNoOrder, D, Normal, "Kế hoạch mua: nguyên liệu tới hạn / quá hạn đặt chưa có đơn mua sau lần chạy 14:00 – Mua hàng"),

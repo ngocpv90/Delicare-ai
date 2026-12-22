@@ -19,14 +19,15 @@
   def('ai-bot-tro-ly', 'Trợ lý', 'Điều hành'); // AI-28.6 (D-215): màn Trợ lý toàn trang – vẽ ở modules/ai-assist.js (APP.assistScreen)
 
   const TABS = [['overview', 'Tổng quan', 'ai-agents'], ['tasks', 'Giao việc', 'ai-tasks'], ['flow', 'Luồng liên phòng', 'ai-flow'],
-    ['schedule', 'Lịch chạy', 'ai-schedule'], ['log', 'Nhật ký agent', 'ai-agent-log'], ['usage', 'Sử dụng & chi phí', 'ai-cost']]; // BOT-OFF-4 (D-208 k): bỏ tab Bot Trợ lý (Telegram)
+    ['schedule', 'Lịch chạy', 'ai-schedule'], ['log', 'Nhật ký agent', 'ai-agent-log'], ['usage', 'Sử dụng & chi phí', 'ai-cost'], ['day', 'Báo cáo ngày', 'ai-bao-cao-ngay']]; // AI-28.8 (D-215 h): Báo cáo ngày – mục quyền riêng, mặc định chỉ CEO // BOT-OFF-4 (D-208 k): bỏ tab Bot Trợ lý (Telegram)
   const SUB = {
     overview: '13 agent vận hành bếp ăn · lệnh ghi luôn có người xác nhận ở Phê duyệt',
     tasks: 'Sự cố agent phát hiện, kèm việc nên làm · chỉ hiện việc thuộc quyền của anh / chị · yêu cầu duyệt vẫn ở màn Phê duyệt',
     flow: 'Quy trình QT-SX-01 từ đơn hàng đến báo cáo · trạng thái từng bước tính từ dữ liệu · bước kẹt tự sinh việc cho agent phòng đó',
     schedule: 'Lịch lấy từ app-delicare-agents/schedules.json – cùng một tệp sinh cron cho Hermes',
     log: 'Mọi lời gọi công cụ của agent (kênh HERMES) – ai hỏi, kết quả, thời gian',
-    usage: 'Chi phí mô hình theo token Hermes báo mỗi lượt × đơn giá · ngân sách Agent:MonthlyBudget',
+    usage: 'Chi phí mô hình theo token thật × đơn giá · ngân sách tháng · hạn mức phòng ban / người dùng',
+    day: 'Sử dụng trợ lý ngày trước · câu cần xem do máy phân loại, có thể nhầm',
   };
   const isOverview = () => { const p = Store.perm('ai-agents'); return p.access !== false && !p.tabsOnly; };
   const tabOk = ([key, , id]) => key === 'overview' ? isOverview() : !id || Store.perm(id).access !== false;
@@ -73,10 +74,10 @@
     if (!list.length) return toAssist({}); // không có tab nào trong quyền → màn Trợ lý
     let tab = p.tab && list.some(t => t[0] === p.tab) ? p.tab : list[0][0]; // không có Tổng quan → tab đầu có quyền (vd Giao việc)
     if (p.tab && p.tab !== tab && TABS.some(t => t[0] === p.tab)) UI.toast('Anh / chị chưa có quyền xem tab này', 'warn');
-    ({ overview, tasks, flow, schedule, log, usage })[tab](el, f, p);
+    ({ overview, tasks, flow, schedule, log, usage, day })[tab](el, f, p);
   });
   // Mục cũ (AI-6 / AI-11 / AI-12) → tab của Trung tâm Agent.
-  [['ai-agent-log', 'log'], ['ai-schedule', 'schedule'], ['ai-flow', 'flow'], ['ai-tasks', 'tasks'], ['ai-cost', 'usage']].forEach(([id, tab]) => APP.register(id, (el, f, p) => {
+  [['ai-agent-log', 'log'], ['ai-schedule', 'schedule'], ['ai-flow', 'flow'], ['ai-tasks', 'tasks'], ['ai-cost', 'usage'], ['ai-bao-cao-ngay', 'day']].forEach(([id, tab]) => APP.register(id, (el, f, p) => {
     const q = Object.entries(p || {}).filter(([k]) => k !== 'tab').map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('');
     location.replace(APP.href('ai-agents?tab=') + tab + q);
   }));
@@ -497,9 +498,9 @@
       const src = `<div class="card mt ac-pad"><h3>Theo nguồn · tháng ${esc(mm)}</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguồn</th><th class="num">Lượt</th><th class="num">Chi phí (đ)</th></tr></thead><tbody>`
         + [['Hỏi nhanh · không dùng AI', d.quickRuns, 0], ['Chat AI', d.chatTurns, d.chatVnd], ['Theo lịch', d.scheduleTurns, d.scheduleVnd]].map(([l, n, v]) => `<tr><td>${esc(l)}</td><td class="num">${U.num(n || 0)}</td><td class="num">${U.num(Math.round(v || 0))}</td></tr>`).join('')
         + `</tbody></table></div><div class="small muted mt">${d.savedVnd == null ? 'Chưa đủ dữ liệu để ước số tiền tiết kiệm (cần ít nhất 1 lượt AI có báo chi phí).' : `Ước tiết kiệm nhờ Hỏi nhanh: <b>≈ ${esc(money(d.savedVnd))}</b> (${U.num(d.quickRuns || 0)} lượt × bình quân 1 lượt Chat AI).`}</div></div>`;
-      if (!d.turns) { b.innerHTML = budgetCard(d) + (d.quickRuns ? src : '') + `<div class="card panel empty">${I('chart')}<h2 class="mt">Chưa có dữ liệu chi phí tháng ${esc(mm)}</h2><p class="muted">Số liệu có khi Hermes báo token / chi phí mỗi lượt trả lời (công cụ bao_chi_phi – AI-13). Ngân sách: ${d.budget ? esc(money(d.budget)) : 'chưa đặt (Agent:MonthlyBudget)'}.</p></div>`; wireBudget(b, d); return; }
+      if (!d.turns) { b.innerHTML = budgetCard(d) + '<div id="usQuota"></div>' + (d.quickRuns ? src : '') + `<div class="card panel empty">${I('chart')}<h2 class="mt">Chưa có dữ liệu chi phí tháng ${esc(mm)}</h2><p class="muted">Số liệu có khi Hermes báo token / chi phí mỗi lượt trả lời (công cụ bao_chi_phi – AI-13). Ngân sách: ${d.budget ? esc(money(d.budget)) : 'chưa đặt (Agent:MonthlyBudget)'}.</p></div>`; wireBudget(b, d); quotaCard(b); return; }
       const color = d.pct == null ? 'blue' : d.pct >= 100 ? 'red' : d.pct >= d.alertPct ? 'orange' : 'green';
-      b.innerHTML = budgetCard(d) + UI.kpis([UI.kpi('Đã dùng', shortMoney(d.totalVnd), d.budget ? 'ngân sách ' + money(d.budget) : 'chưa đặt ngân sách', 'chart', color), UI.kpi('% ngân sách', d.pct == null ? '–' : U.num(d.pct, 1) + ' %', d.blocked ? 'đang dừng chat AI' : `cảnh báo từ ${U.num(d.alertPct)} %`, 'shield', color),
+      b.innerHTML = budgetCard(d) + '<div id="usQuota"></div>' + UI.kpis([UI.kpi('Đã dùng', shortMoney(d.totalVnd), d.budget ? 'ngân sách ' + money(d.budget) : 'chưa đặt ngân sách', 'chart', color), UI.kpi('% ngân sách', d.pct == null ? '–' : U.num(d.pct, 1) + ' %', d.blocked ? 'đang dừng chat AI' : `cảnh báo từ ${U.num(d.alertPct)} %`, 'shield', color),
         UI.kpi('Dự báo cuối tháng', shortMoney(d.forecastVnd), 'theo bình quân ngày', 'trend', d.budget && d.forecastVnd > d.budget ? 'red' : 'blue'), UI.kpi('Tháng ' + d.prevMonth.slice(5), shortMoney(d.prevTotalVnd), 'tháng trước', 'history', 'blue'),
         UI.kpi('Bình quân / lượt', d.perTurnVnd == null ? '–' : money(d.perTurnVnd), U.num(d.turns) + ' lượt', 'clock', 'blue'), UI.kpi('Token', U.num((d.tokensIn + d.tokensOut) / 1000, 1) + 'k', 'vào ' + U.num(d.tokensIn / 1000, 1) + 'k · ra ' + U.num(d.tokensOut / 1000, 1) + 'k', 'layers', 'blue')]) + src
         + `<div class="ac-usage mt"><div class="card"><h3>Chi phí theo ngày · tháng ${esc(mm)}</h3>${UI.chart({ type: 'bar', title: 'Chi phí AI theo ngày', unit: 'đ', labels: d.listDay.map(z => String(z.date).slice(8, 10)), fullLabels: d.listDay.map(z => U.date(z.date)), series: [{ name: 'Chi phí (đ)', values: d.listDay.map(z => z.costVnd), role: 'deliver' }], h: 260 })}</div>
@@ -509,6 +510,73 @@
         + `<div class="ac-usage mt">${groupTable('Theo kênh', 'Kênh', d.listChannel, d.totalVnd)}${groupTable('Theo mô hình', 'Mô hình', d.listModel, d.totalVnd)}</div>`
         + `<div class="mt">${groupTable('Theo người hỏi (20 người dùng nhiều nhất)', 'Người hỏi', d.listAsker, d.totalVnd)}</div>`;
       wireBudget(b, d);
+      quotaCard(b);
+    });
+  }
+
+  // ================= AI-28.8 (D-214 i): hạn mức phòng ban / người dùng =================
+  const QL = { NONE: ['Không giới hạn', 'gray'], OK: ['', 'green'], WARN: ['', 'orange'], FAST: [', chỉ model cơ bản', 'red'], BLOCK: [', đã dừng câu hỏi AI', 'red'] };
+  const qChip = r => { const [t, c] = QL[r.level] || QL.NONE; return chip(r.level === 'NONE' ? t : U.num(r.pct, 1) + ' %' + t, c); };
+  const qBar = r => r.pct == null ? '' : `<div class="ac-qbar"><i style="width:${Math.min(100, r.pct)}%" class="${r.pct >= 100 ? 'x' : r.pct >= 80 ? 'y' : ''}"></i></div>`;
+  function quotaCard(b) {
+    const host = b.querySelector('#usQuota'); if (!host) return;
+    Store.query('Agent/GetQuota', { month: us.month }).then(x => {
+      if (!host.isConnected || !x.ok || !x.data) return;
+      const d = x.data, canSet = Store.perm('ai-cost').edit === true, byUser = !!us.byUser;
+      const rows = byUser ? d.listUser : d.listDept;
+      const note = `Hạn mức tính bằng tiền mỗi tháng. Từ ${U.num(d.warnPct)} % báo người dùng; từ 100 % ${d.hardBlock ? 'dừng câu hỏi AI' : 'chỉ còn model cơ bản'} + câu hỏi nhanh (không dùng AI).`
+        + (d.warnOnly ? ' <b>Tháng đầu áp dụng: chỉ cảnh báo.</b>' : '') + ' Người chưa gắn nhân viên / thuộc nhiều phòng ban tính vào «Chưa rõ phòng ban».';
+      host.innerHTML = `<div class="card mt ac-pad" id="usQuotaCard"><div class="row-flex" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;flex:1">Hạn mức ${byUser ? 'người dùng' : 'phòng ban'}</h3>
+          <button type="button" class="btn" id="usQBy">${byUser ? 'Theo phòng ban' : 'Theo người dùng'}</button>${canSet && !byUser ? '<button type="button" class="btn primary" id="usQSet">' + I('edit') + ' Đặt hạn mức</button>' : ''}</div>
+        <div class="small muted mt">${note}</div>
+        ${rows.length ? `<div class="table-wrap mt"><table class="table dc-table"><thead><tr><th>${byUser ? 'Người dùng' : 'Phòng ban'}</th>${byUser ? '<th>Phòng ban</th>' : '<th class="num">Người dùng</th>'}<th class="num">Đã dùng</th><th class="num">Hạn mức</th><th>Mức dùng</th><th>Trạng thái</th>${canSet ? '<th></th>' : ''}</tr></thead><tbody>`
+          + rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td>${byUser ? `<td>${esc(r.dept || '')}</td>` : `<td class="num">${U.num(r.users)}</td>`}<td class="num">${esc(money(r.usedVnd))}</td><td class="num">${r.quotaVnd ? esc(money(r.quotaVnd)) : 'Chưa đặt'}</td><td style="min-width:120px">${qBar(r)}</td><td>${qChip(r)}</td>${canSet ? `<td><button type="button" class="btn sm" data-qset="${i}">Đặt</button></td>` : ''}</tr>`).join('')
+          + '</tbody></table></div>' : `<div class="muted small mt">Chưa có ${byUser ? 'người dùng nào hỏi trợ lý' : 'phòng ban nào dùng trợ lý'} trong tháng.</div>`}</div>`;
+      host.querySelector('#usQBy').onclick = () => { us.byUser = !byUser; quotaCard(b); };
+      const open = (kind, row) => UI.modal({
+        title: 'Đặt hạn mức trợ lý / tháng', size: 'sm', sub: 'Áp dụng ngay cho tháng này và các tháng sau. Nhập 0 để bỏ hạn mức. Ghi nhật ký thay đổi.',
+        body: (row ? `<div class="mb"><b>${esc(row.name)}</b>${row.dept ? ' · ' + esc(row.dept) : ''}</div>`
+          : `<label class="field"><span>Phòng ban</span><select class="input" id="usQKey" data-search>${d.listDeptOption.map(o => `<option value="${esc(o.key)}">${esc(o.name)}</option>`).join('')}</select></label>`)
+          + `<label class="field mt"><span>Hạn mức (đ / tháng)</span><input type="number" class="input" id="usQAmt" min="0" step="10000" value="${row && row.quotaVnd ? row.quotaVnd : ''}"></label>
+          ${row ? `<div class="small muted">Đã dùng tháng này: <b>${esc(money(row.usedVnd))}</b></div>` : ''}
+          <label class="field mt"><span>Lý do</span><input class="input" id="usQNote" maxlength="300" placeholder="Vd. phòng dùng nhiều tháng cao điểm"></label>`,
+        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="usQSave">Lưu</button>',
+        onMount: (m, close) => { m.querySelector('#usQSave').onclick = () => {
+          const amount = Number(m.querySelector('#usQAmt').value), note = m.querySelector('#usQNote').value.trim();
+          const key = row ? row.key : m.querySelector('#usQKey').value;
+          if (!(amount >= 0) || m.querySelector('#usQAmt').value === '') return UI.toast('Nhập hạn mức (0 = bỏ hạn mức)', 'warn');
+          if (note.length < 3) return UI.toast('Nhập lý do (tối thiểu 3 ký tự)', 'warn');
+          Store.act('Agent/SetQuota', { json: { kind, key: key || null, amount, note } }).then(r => { if (!r.ok) return; close(); UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); quotaCard(b); });
+        }; },
+      });
+      const set = host.querySelector('#usQSet'); if (set) set.onclick = () => open('DEPT', null);
+      host.querySelectorAll('[data-qset]').forEach(z => z.onclick = () => open(byUser ? 'USER' : 'DEPT', rows[+z.dataset.qset]));
+    });
+  }
+
+  // ================= AI-28.8 (D-215 h): Báo cáo ngày =================
+  const GRP = { SENSITIVE: ['Nhạy cảm', 'orange'], DENY: ['Ngoài quyền', 'blue'], OFFTOPIC: ['Ngoài việc', 'gray'] };
+  const WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  function day(el, f, p) {
+    const today = TODAY(), d0 = p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.date <= today ? p.date : U.addDays(today, -1);
+    const b = frame(el, f, 'day');
+    const shift = n => go('day', { date: U.addDays(d0, n) });
+    Store.query('Agent/GetUsageReport', { date: d0 }).then(x => {
+      if (!b.isConnected) return;
+      if (!x.ok || !x.data) { b.innerHTML = `<div class="notice warn">${esc(x.message || 'Không tải được báo cáo')}</div>`; return; }
+      const r = x.data, t = new Date(d0 + 'T00:00'), flags = r.listFlag || [];
+      b.innerHTML = `<div class="card ac-pad" id="udCard"><div class="row-flex" style="gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn sm" id="udPrev" aria-label="Ngày trước">‹</button><h3 style="margin:0">${esc(WD[t.getDay()])} ${esc(U.date(d0))}</h3><button type="button" class="btn sm" id="udNext" aria-label="Ngày sau" ${d0 >= today ? 'disabled' : ''}>›</button>
+          <span class="muted">${U.num(r.turns - (r.quickRuns || 0))} lượt hỏi AI · ${U.num(r.quickRuns || 0)} câu hỏi nhanh · ${esc(money(r.costVnd))} · ${U.num(r.users)} người dùng</span></div>
+        <h3 class="mt">${flags.length ? U.num(flags.length) + ' câu cần xem' : 'Không có câu cần xem'}</h3>
+        <p class="small muted">Máy phân loại, có thể nhầm. Đây không phải kết luận vi phạm.${r.classified ? '' : ' ' + esc(r.classifyNote || '') + ' – hiện chỉ có câu bị từ chối vì quyền.'}</p>
+        ${flags.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Giờ</th><th>Câu hỏi</th><th>Người hỏi</th><th>Nhóm</th></tr></thead><tbody>`
+          + flags.map(z => `<tr><td class="muted">${esc(hm(z.at))}</td><td><b>${esc(z.question)}</b></td><td>${esc(z.asker)}${z.dept ? '<div class="small muted">' + esc(z.dept) + '</div>' : ''}</td><td>${chip((GRP[z.group] || ['–'])[0], (GRP[z.group] || [, ''])[1])}</td></tr>`).join('')
+          + '</tbody></table></div>' : ''}</div>`
+        + ((r.listDept || []).length ? `<div class="card mt ac-pad"><h3>Theo phòng ban</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Phòng ban</th><th class="num">Lượt AI</th><th class="num">Người dùng</th><th class="num">Chi phí</th></tr></thead><tbody>`
+          + r.listDept.map(z => `<tr><td>${esc(z.name)}</td><td class="num">${U.num(z.turns)}</td><td class="num">${U.num(z.users)}</td><td class="num">${esc(money(z.costVnd))}</td></tr>`).join('') + '</tbody></table></div></div>' : '');
+      b.querySelector('#udPrev').onclick = () => shift(-1);
+      b.querySelector('#udNext').onclick = () => shift(1);
     });
   }
 

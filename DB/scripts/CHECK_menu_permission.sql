@@ -63,6 +63,7 @@ INSERT INTO @T VALUES
     (N'#/ai-ban-tin-bep', 2, N'#/group/01', 116, N'Bản tin bếp đầu ca', N'AI', 1),
     (N'#/ai-ban-tin-kd', 2, N'#/group/01', 117, N'Nhắc chốt suất', N'AI', 1),
     (N'#/ai-bot-tro-ly', 2, N'#/group/01', 118, N'Dùng Trợ lý AI', N'AI', 1),
+    (N'#/ai-bao-cao-ngay', 2, N'#/group/01', 119, N'Báo cáo sử dụng trợ lý', N'AI', 1),
     (N'#/group/02', 1, NULL, 200, N'Khách hàng & NCC', N'sales', 1),
     (N'#/crm-customer', 2, N'#/group/02', 201, N'Khách hàng', N'', 1),
     (N'#/crm-contract', 2, N'#/group/02', 202, N'Hợp đồng', N'', 1),
@@ -299,6 +300,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/ai-ban-tin-sang', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/ai-ban-tin-chieu', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/ai-bao-cao-ngay', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-customer', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-contract', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
@@ -772,9 +774,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-PLAN', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=80', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-PLAN', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/home', 1, 0, 0, 0, 0, 0, 0);
+    (N'OPS-PLAN', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
@@ -1273,9 +1275,9 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/crm-customer', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-contract', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
-    (N'SAL-HEAD', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1);
+    (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),

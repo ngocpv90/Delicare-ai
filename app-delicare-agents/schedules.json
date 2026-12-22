@@ -326,6 +326,18 @@
       "wave": 1,
       "enabled": true,
       "mode": "ai"
+    },
+    {
+      "id": "usage-classify",
+      "agent": "VIVI",
+      "cron": "0 7 * * *",
+      "at": "07:00",
+      "title": "Báo cáo sử dụng trợ lý ngày trước: máy phân loại câu nhạy cảm / ngoài việc (không gửi tên người hỏi, không công cụ) – AI-28.8",
+      "tools": [],
+      "coreJob": "AgentUsageDaily",
+      "wave": 1,
+      "enabled": true,
+      "mode": "ai"
     }
   ]
 }

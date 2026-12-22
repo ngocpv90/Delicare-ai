@@ -22,6 +22,7 @@ namespace AppDelicare.Model.Helper
             ["#/ai-ban-tin-kho"] = ("#/ai-agents", "Trung tâm Agent"),
             ["#/ai-ban-tin-bep"] = ("#/ai-agents", "Trung tâm Agent"),
             ["#/ai-ban-tin-kd"] = ("#/ai-agents", "Trung tâm Agent"),
+            ["#/ai-bao-cao-ngay"] = ("#/ai-agents", "Trung tâm Agent"), // AI-28.8
             // UI-6.52 (D-139 a) / RPT-1: tab của Bảng điều hành.
             ["#/kpi-daily"] = ("#/dash-exec", "Bảng điều hành"),
             ["#/kpi-monthly"] = ("#/dash-exec", "Bảng điều hành"),

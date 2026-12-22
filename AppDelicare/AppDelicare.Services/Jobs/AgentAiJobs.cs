@@ -54,4 +54,18 @@ namespace AppDelicare.Services.Jobs
         public override string Code => "AgentAiAccMonth";
         public override string Name => "Trợ lý: tóm tắt đối chiếu AMIS tháng (ngày 2)";
     }
+
+    /// <summary>
+    /// AI-28.8 (D-215 h): 07:00 – báo cáo sử dụng trợ lý ngày trước: số liệu 0 token; câu nhạy cảm / ngoài việc do model mặc định phân loại (vé việc <c>usage-classify</c>,
+    /// không gửi tên người hỏi); báo người có quyền mục "Báo cáo sử dụng trợ lý". Chưa cấu hình model → vẫn báo số liệu + câu ngoài quyền.
+    /// </summary>
+    public sealed class AgentUsageDailyJob(IAgentUsageReportService report) : IScheduledJob
+    {
+        public string Code => "AgentUsageDaily";
+        public string Name => "Trợ lý: báo cáo sử dụng ngày trước";
+        public string Description => "07:00 – số lượt, chi phí, người dùng ngày trước + câu cần xem (máy phân loại, có thể nhầm) → người có quyền Báo cáo sử dụng trợ lý";
+        public string DefaultAt => "07:00";
+
+        public Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken) => report.RunDailyAsync(now, cancellationToken);
+    }
 }

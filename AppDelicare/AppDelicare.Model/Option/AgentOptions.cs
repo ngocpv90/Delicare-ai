@@ -114,6 +114,22 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-28.2 (D-214 b): lõi trợ lý gọi thẳng Claude trong toolgateway (thay Hermes).</summary>
         public AssistantOptions Assistant { get; set; } = new();
+
+        /// <summary>AI-28.8 (D-214 i): hạn mức trợ lý theo phòng ban / người dùng (tính bằng tiền, đặt ở tab Chi phí &amp; hạn mức).</summary>
+        public AgentQuotaOptions Quota { get; set; } = new();
+    }
+
+    /// <summary>AI-28.8 (D-214 i): Agent:Quota:* – mức báo, chặn hẳn (tùy chọn, mặc định tắt), tháng đầu chỉ cảnh báo.</summary>
+    public sealed class AgentQuotaOptions
+    {
+        /// <summary>Đã dùng ≥ % này của hạn mức (người hoặc phòng ban) → báo người hỏi 1 lần / tháng.</summary>
+        public decimal WarnPct { get; set; } = 80m;
+
+        /// <summary>true = ≥ 100 % hạn mức thì chặn hẳn câu hỏi AI (câu hỏi nhanh vẫn dùng được). Mặc định false: ≥ 100 % chỉ còn model mặc định (Haiku) + câu hỏi nhanh.</summary>
+        public bool HardBlock { get; set; }
+
+        /// <summary>Tháng đầu tiên có hạn mức chỉ cảnh báo (không hạ model, không chặn) – để quen số liệu.</summary>
+        public bool FirstMonthWarnOnly { get; set; } = true;
     }
 
     /// <summary>

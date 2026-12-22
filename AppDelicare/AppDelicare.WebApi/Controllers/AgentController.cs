@@ -12,8 +12,10 @@ namespace AppDelicare.WebApi.Controllers
     /// AI-6 (D-133) – Trợ lý AI: Trung tâm agent (<c>ai-agents</c>), Nhật ký agent (<c>ai-agent-log</c>), Lịch chạy (<c>ai-schedule</c>).
     /// Bật / tắt agent = Sửa Trung tâm agent (CEO / COO / FIN-IT) – đổi BotConfiguration.BotStatus, ToolGateway kiểm mỗi lời gọi nên có hiệu lực ngay.
     /// </summary>
-    public class AgentController(IAgentAdminService service, IAgentFlowService flows, AppDelicare.Services.Implement.Knowledge.IKnowledgeService knowledge, IAgentCostService cost, IAgentChatService chat, IAgentCenterService center, AppDelicare.Services.Implement.Agent.IAgentQuickService quick, IAgentMonitorService monitor) : BaseController
+    public class AgentController(IAgentAdminService service, IAgentFlowService flows, AppDelicare.Services.Implement.Knowledge.IKnowledgeService knowledge, IAgentCostService cost, IAgentChatService chat, IAgentCenterService center, AppDelicare.Services.Implement.Agent.IAgentQuickService quick, IAgentMonitorService monitor, IAgentQuotaService quota, IAgentUsageReportService usage) : BaseController
     {
+        private readonly IAgentQuotaService _quota = quota;
+        private readonly IAgentUsageReportService _usage = usage;
         private readonly IAgentMonitorService _monitor = monitor;
         private readonly IAgentCenterService _center = center;
         private readonly AppDelicare.Services.Implement.Agent.IAgentQuickService _quick = quick;
@@ -74,6 +76,21 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("SetBudget")]
         [Security.Permission("ai-cost", PermissionAction.Edit)]
         public Task<IActionResult> SetBudget([FromBody] AgentBudgetRequest request) => Run(nameof(SetBudget), () => _cost.SetBudget(request ?? new AgentBudgetRequest()));
+
+        /// <summary>AI-28.8 (D-214 i): hạn mức trợ lý theo phòng ban / người dùng tháng – cùng quyền xem chi phí (ai-cost).</summary>
+        [HttpGet("GetQuota")]
+        [Security.Permission("ai-cost", PermissionAction.View)]
+        public Task<IActionResult> GetQuota([FromQuery] string? month) => Run(nameof(GetQuota), () => _quota.GetQuota(month));
+
+        /// <summary>AI-28.8: đặt / bỏ hạn mức (0 = bỏ) – quyền Sửa ai-cost (CEO, FIN-IT), ghi AuditChange.</summary>
+        [HttpPost("SetQuota")]
+        [Security.Permission("ai-cost", PermissionAction.Edit)]
+        public Task<IActionResult> SetQuota([FromBody] AgentQuotaRequest request) => Run(nameof(SetQuota), () => _quota.SetQuota(request ?? new AgentQuotaRequest()));
+
+        /// <summary>AI-28.8 (D-215 h): báo cáo sử dụng trợ lý 1 ngày (mặc định hôm qua) – mục quyền "Báo cáo sử dụng trợ lý" (mặc định chỉ CEO).</summary>
+        [HttpGet("GetUsageReport")]
+        [Security.Permission(AgentUsageReportService.ScreenId, PermissionAction.View)]
+        public Task<IActionResult> GetUsageReport([FromQuery] DateTime? date) => Run(nameof(GetUsageReport), () => _usage.GetReport(date));
 
         [HttpGet("GetTasks")]
         [Security.Permission("ai-tasks", PermissionAction.View)]

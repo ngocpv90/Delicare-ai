@@ -68,6 +68,7 @@ INSERT INTO @T VALUES
     (N'#/ai-ban-tin-bep', 2, N'#/group/01', 116, N'Bản tin bếp đầu ca', N'AI', 1),
     (N'#/ai-ban-tin-kd', 2, N'#/group/01', 117, N'Nhắc chốt suất', N'AI', 1),
     (N'#/ai-bot-tro-ly', 2, N'#/group/01', 118, N'Dùng Trợ lý AI', N'AI', 1),
+    (N'#/ai-bao-cao-ngay', 2, N'#/group/01', 119, N'Báo cáo sử dụng trợ lý', N'AI', 1),
     (N'#/group/02', 1, NULL, 200, N'Khách hàng & NCC', N'sales', 1),
     (N'#/crm-customer', 2, N'#/group/02', 201, N'Khách hàng', N'', 1),
     (N'#/crm-contract', 2, N'#/group/02', 202, N'Hợp đồng', N'', 1),

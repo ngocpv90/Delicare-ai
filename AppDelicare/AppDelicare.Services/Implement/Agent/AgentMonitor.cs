@@ -186,6 +186,13 @@ namespace AppDelicare.Services.Implement.Agent
         public int Attention { get; set; }
         /// <summary>Agent đang bật để chọn trong khung (Mã, tên ngắn, màu, phục vụ).</summary>
         public List<AgentCenterAgentModel> ListAgent { get; set; } = [];
+        /// <summary>AI-28.8: % hạn mức tháng đã dùng (mức nặng hơn giữa cá nhân và phòng ban); null = chưa đặt hạn mức.</summary>
+        public decimal? QuotaPct { get; set; }
+        /// <summary>AI-28.8: OK · WARN · FAST (chỉ model cơ bản) · BLOCK.</summary>
+        public string? QuotaLevel { get; set; }
+        /// <summary>AI-28.8 (D-215 h): có quyền Báo cáo sử dụng trợ lý + số câu cần xem của hôm qua (⋯ của màn Trợ lý).</summary>
+        public bool CanReport { get; set; }
+        public int ReportFlags { get; set; }
     }
 
     /// <summary>
@@ -305,7 +312,7 @@ namespace AppDelicare.Services.Implement.Agent
     }
 
     public sealed class AgentMonitorService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IPermissionService permissions, IOptionsMonitor<AgentOptions> options,
-        IAgentAdminService admin, IKnowledgeService knowledge, INotificationService notifications, IAgentCenterService center, IWorkTaskService workTasks) : IAgentMonitorService
+        IAgentAdminService admin, IKnowledgeService knowledge, INotificationService notifications, IAgentCenterService center, IWorkTaskService workTasks, IAgentQuotaService quota, IAgentUsageReportService usage) : IAgentMonitorService
     {
         private static Result<T> Status<T>(int code, string message) => new() { ResponseCode = code, ResponseMessage = message };
 
@@ -664,6 +671,16 @@ namespace AppDelicare.Services.Implement.Agent
             if (m.CanUse)
             {
                 m.ListAgent = [.. ((await center.GetChatAgents()).ListData ?? []).Where(a => a.Active)];
+            }
+            if (m.CanUse)
+            {
+                var q = await quota.StateAsync(actor.UserId);
+                (m.QuotaPct, m.QuotaLevel) = (q.Pct, q.Pct == null ? null : q.Level);
+                m.CanReport = permissions.IsAllowed(p, AgentUsageReportService.ScreenId, PermissionAction.View);
+                if (m.CanReport)
+                {
+                    m.ReportFlags = await usage.FlagCountAsync(clock.Today.AddDays(-1));
+                }
             }
             if (m.CanUse && permissions.IsAllowed(p, "ai-tasks", PermissionAction.View))
             {

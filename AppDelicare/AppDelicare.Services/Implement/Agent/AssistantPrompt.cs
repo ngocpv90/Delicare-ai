@@ -334,7 +334,8 @@ namespace AppDelicare.Services.Implement.Agent
     /// </summary>
     public static class AssistantTiers
     {
-        public const string Deep = "deep", Top = "top";
+        /// <summary>AI-28.8: fast = chỉ model mặc định, không chuyển bậc (hết hạn mức tháng, việc nền phân loại câu hỏi).</summary>
+        public const string Deep = "deep", Top = "top", Fast = "fast";
         public const string EscalateTool = "chuyen_model_manh";
 
         public static readonly AssistantToolSpec EscalateSpec = new(EscalateTool,
@@ -344,6 +345,10 @@ namespace AppDelicare.Services.Implement.Agent
 
         public static (string Model, string? Reason) Start(AppDelicare.Model.Option.AssistantOptions a, string? tier, bool canTop, IReadOnlyList<string> areas, string question)
         {
+            if (string.Equals(tier, Fast, StringComparison.OrdinalIgnoreCase))
+            {
+                return (a.DefaultModel, "chi_model_mac_dinh");
+            }
             if (canTop && !string.IsNullOrWhiteSpace(a.TopModel))
             {
                 return (a.TopModel, "nguoi_dung_chon_cao_nhat");

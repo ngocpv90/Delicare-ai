@@ -160,7 +160,7 @@ namespace AppDelicare.Services.Implement.Agent
     }
 
     public sealed class AssistantChatService(IAgentGatewayService gateway, IAssistantModel model, IOptionsMonitor<AgentOptions> options,
-        IAgentCostService cost, IClock clock, IConfiguration configuration) : IAssistantChatService
+        IAgentCostService cost, IClock clock, IConfiguration configuration, IAgentQuotaService quota) : IAssistantChatService
     {
         public async Task<AssistantChatResult> ChatAsync(AssistantChatRequest request, CancellationToken cancellationToken)
         {
@@ -209,6 +209,21 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return AssistantChatResult.Fail(429, AgentCostService.BlockedMessage, AgentCostService.BlockedCode);
             }
+            // (3b) AI-28.8 (D-214 i): hạn mức người hỏi / phòng ban – ≥ 100 %: chỉ model mặc định (hoặc chặn hẳn khi bật Agent:Quota:HardBlock). Việc nền không tính hạn mức.
+            string? tier = request.Tier;
+            if (!isJob && AgentWebTicket.Verify(configuration, asker, DateTime.UtcNow) is { } askerId)
+            {
+                var q = await quota.StateAsync(askerId);
+                if (q.Level == AgentQuotaLevel.Block)
+                {
+                    return AssistantChatResult.Fail(429, AgentQuotaService.BlockedMessage, AgentQuotaService.BlockedCode);
+                }
+                if (q.Level == AgentQuotaLevel.Fast)
+                {
+                    tier = AssistantTiers.Fast;
+                }
+            }
+            bool fastOnly = string.Equals(tier, AssistantTiers.Fast, StringComparison.OrdinalIgnoreCase);
             if (!model.Available)
             {
                 return AssistantChatResult.Fail(503, "Trợ lý AI chưa được cấu hình khóa model – dùng Hỏi nhanh", AssistantCodes.NoModel);
@@ -229,7 +244,7 @@ namespace AppDelicare.Services.Implement.Agent
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(isJob ? TimeSpan.FromSeconds(Math.Clamp(a.JobTimeoutSeconds, 30, 900)) : TimeSpan.FromSeconds(Math.Clamp(a.TimeoutSeconds, 5, 300)));
             // AI-28.5 (D-214 g): chọn bậc model bằng quy tắc máy chủ – không thêm lượt AI để phân loại.
-            bool canTop = string.Equals(request.Tier, AssistantTiers.Top, StringComparison.OrdinalIgnoreCase) && await gateway.CanUseTopModelAsync(asker);
+            bool canTop = !fastOnly && string.Equals(tier, AssistantTiers.Top, StringComparison.OrdinalIgnoreCase) && await gateway.CanUseTopModelAsync(asker);
             string lastQuestion = messages.Count > 0 ? string.Concat(messages[^1].Content.Where(c => c.Kind == AssistantContent.TextKind).Select(c => c.Text)) : string.Empty;
             string modelName = a.DefaultModel;
             // AI-28.4: công cụ ĐỌC nạp sẵn (sắp theo tên – đệm ổn định); lệnh ĐỀ XUẤT ghi chỉ mở khi cần qua mo_lenh_ghi → lap_de_xuat (danh sách công cụ không đổi giữa cuộc).
@@ -244,8 +259,8 @@ namespace AppDelicare.Services.Implement.Agent
             var byName = tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
             bool writesOpened = false;
             var areas = AssistantWrites.InitialAreas(agent, request.Screen, tools, a.MaxScreenAreas);
-            var (current, escalation) = AssistantTiers.Start(a, request.Tier, canTop, areas, lastQuestion);
-            if (current == a.DefaultModel && a.StrongModel != a.DefaultModel)
+            var (current, escalation) = AssistantTiers.Start(a, tier, canTop, areas, lastQuestion);
+            if (!fastOnly && current == a.DefaultModel && a.StrongModel != a.DefaultModel)
             {
                 specs.Add(AssistantTiers.EscalateSpec); // Haiku tự xin chuyển khi câu khó / thiếu dữ liệu
             }
@@ -367,7 +382,7 @@ namespace AppDelicare.Services.Implement.Agent
                     }
                     // AI-28.5 (D-214 g): Haiku tự xin · mở lệnh ghi · quá N vòng công cụ → model bậc trên, giữ nguyên hội thoại + kết quả công cụ đã có.
                     toolRounds++;
-                    if (current == a.DefaultModel && a.StrongModel != a.DefaultModel)
+                    if (!fastOnly && current == a.DefaultModel && a.StrongModel != a.DefaultModel)
                     {
                         string? why = askedUp != null ? "tro_ly_xin: " + askedUp
                             : openedNow ? "lenh_ghi"

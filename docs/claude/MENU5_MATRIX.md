@@ -49,6 +49,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Ban điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | — | — | — | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | X | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | — | X | — | — | — | X | — | X | — | X | — | X | — | X | X | — | — |
+| Ban điều hành › Báo cáo sử dụng trợ lý | `ai-bao-cao-ngay` | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
 | Khách hàng & NCC › Hợp đồng | `crm-contract` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | Q (IX) | Q (IX) | — | X (IX) | — | — | — | X | — | — | — |
 | Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | S | — | S | X | S | S | X | — | — | — | X | S (IX) | — | — |
@@ -162,7 +163,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 149 mục · ô quyền  213
+  CEO           vào 150 mục · ô quyền  214
   CEO-PMO       vào 133 mục · ô quyền  157
   COO           vào 159 mục · ô quyền  228
   OPS-PLAN      vào  58 mục · ô quyền  105

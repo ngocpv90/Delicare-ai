@@ -2920,3 +2920,7 @@ body:has(.tl-fl) .as-fab{display:none}
   .tl-ib,.tl-box .vc-mic,.aa-ib{min-width:44px;height:44px;min-height:44px}.tl-send{width:44px;min-width:44px;height:44px}
   .tl-box textarea{height:44px;padding:11px 6px}.tl-li,.tl-chips button{min-height:44px}.aa-open{min-height:44px}
 }
+/* AI-28.8 (D-214 i): thanh mức dùng hạn mức trợ lý */
+.ac-qbar{height:8px;border-radius:6px;background:#E8ECE5;overflow:hidden}
+.ac-qbar i{display:block;height:100%;background:#91AF42;border-radius:6px}
+.ac-qbar i.y{background:#F0A030}.ac-qbar i.x{background:#D9534F}

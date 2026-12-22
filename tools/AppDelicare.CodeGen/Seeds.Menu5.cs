@@ -108,7 +108,7 @@ public static partial class Seeds
         ]),
         // MENU-7 (D-212 b, c – anh duyệt 2026-12-22 11:32): 12 nhóm theo mảng việc – mã nhóm giữ (#/group/xx), đổi tên / chuyển mục; mục hiện trên thanh bên đứng trước,
         // mục ẩn / tab (giữ dòng + quyền) đứng sau. Trang chủ (#/group/00) không lên thanh bên (FE dbNav); Phê duyệt là một mục đơn đầu thanh bên (FE).
-        new("#/group/01", "Ban điều hành", ["Tổng quan điều hành", "Điều hành"], 100, "kpi", ["dash-exec", "dash-waste", "ai-agents", "kpi-daily", "kpi-monthly", "cost-meal", "dash-pl", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly"]), // AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
+        new("#/group/01", "Ban điều hành", ["Tổng quan điều hành", "Điều hành"], 100, "kpi", ["dash-exec", "dash-waste", "ai-agents", "kpi-daily", "kpi-monthly", "cost-meal", "dash-pl", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly", "ai-bao-cao-ngay"]), // AI-28.8 (D-215 h): Báo cáo sử dụng trợ lý (mục quyền ẩn) · AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
         // MENU-7 (D-212 b): "Khách hàng & NCC" (thay Kinh doanh) – Khách hàng · Hợp đồng · Phản ánh khách hàng · Nhà cung cấp & báo giá · Nguyên liệu.
         new("#/group/02", "Khách hàng & NCC", ["Kinh doanh & Đơn hàng", "Kinh doanh"], 200, "sales",
             ["crm-customer", "crm-contract", "log-complaint", "scm-supplier", "scm-ingredient", "crm-price-policy", "crm-location", "crm-contact", "scm-supplier-material", "scm-ingredient-cat"]),
@@ -255,6 +255,7 @@ public static partial class Seeds
         ["ai-ban-tin-kho"] = ("Bản tin kho buổi sáng", "AI"),
         ["ai-ban-tin-bep"] = ("Bản tin bếp đầu ca", "AI"),
         ["ai-ban-tin-kd"] = ("Nhắc chốt suất", "AI"),
+        ["ai-bao-cao-ngay"] = ("Báo cáo sử dụng trợ lý", "AI"), // AI-28.8 (D-215 h): mục quyền ẩn – báo cáo ngày (07:00), mặc định chỉ CEO
         ["ai-cost"] = ("Sử dụng & chi phí", "AI"), // AI-21 (D-138 g): mục quyền ẩn – chi phí AI chỉ CEO / COO / FIN-IT
         ["acc-amis-code"] = ("Khớp mã AMIS", "ACC"),
         ["acc-amis-recon"] = ("Đối chiếu với AMIS", "ACC"),
@@ -600,6 +601,8 @@ public static partial class Seeds
         {
             G(role, EditR, ["ai-cost"]);
         }
+        // AI-28.8 (D-215 h): Báo cáo sử dụng trợ lý – mặc định CHỈ CEO (CEO cấp thêm trên ma trận quyền).
+        G("CEO", ViewR, ["ai-bao-cao-ngay"]);
         // AI-25.4 (D-143): người nhận bản tin mặc định (Xem mục bản tin) – Ban GĐ: sáng + chiều; kho: Nhân viên kho + TP Vận hành; bếp: Trưởng bếp / trưởng ca; KD: Kinh doanh.
         foreach (string role in new[] { "CEO", "CEO-PMO", "COO" })
         {

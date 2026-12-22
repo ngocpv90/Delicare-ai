@@ -141,7 +141,7 @@ namespace AppDelicare.Services.Implement.Agent
         Task<IResult<AgentCostModel>> SetBudget(AgentBudgetRequest request);
     }
 
-    public sealed class AgentCostService(IUnitOfWork unitOfWork, IClock clock, IOptionsMonitor<AgentOptions> options, INotificationService notifications, IMemoryCache cache, ICurrentActor currentActor) : IAgentCostService
+    public sealed class AgentCostService(IUnitOfWork unitOfWork, IClock clock, IOptionsMonitor<AgentOptions> options, INotificationService notifications, IMemoryCache cache, ICurrentActor currentActor, IAgentQuotaService quota) : IAgentCostService
     {
         public const string Operation = "agent_cost";
         public const string BudgetOperation = "agent_budget";
@@ -258,6 +258,10 @@ namespace AppDelicare.Services.Implement.Agent
             await db.SaveChangesAsync();
             cache.Remove(StateKey);
             await AlertAsync(now);
+            if (askingUserId is { } asked && vnd > 0)
+            {
+                await quota.AfterUsageAsync(asked); // AI-28.8: hạn mức người hỏi / phòng ban – báo 1 lần / mức / tháng
+            }
             return new { daGhi = true, chiPhiVnd = vnd, nguon = src switch { "PRICE" => "don_gia_cau_hinh", "SUB" => "subscription", _ => "hermes_bao" } };
         }
 
