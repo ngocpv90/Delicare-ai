@@ -32,6 +32,7 @@ namespace AppDelicare.Tests.Agent
                 builder.UseEnvironment("Testing")
                     .UseSetting("ConnectionStrings:MainConnectionString", "Server=(localdb)\\none;Database=none;Trusted_Connection=True")
                     .UseSetting("AGENT_KEY_TWH", AgentGatewayAi2Tests.WhKey)
+                    .UseSetting("Jwt:SigningKey", AppDelicare.Tests.Integration.InMemoryApiFactory.SigningKey) // AI-28.1: kiểm vé người hỏi / việc nền
                     .ConfigureTestServices(services =>
                     {
                         services.RemoveAll<DbContextOptions<DatabaseContext>>();
@@ -63,6 +64,8 @@ namespace AppDelicare.Tests.Agent
 
         public ToolGatewayAi1Tests(GatewayFactory factory) => _factory = factory;
 
+        private const string GatewayHttpCorrelation = "X-Correlation-Id";
+
         private HttpClient Client(bool withKey = true)
         {
             var http = _factory.CreateClient();
@@ -70,6 +73,7 @@ namespace AppDelicare.Tests.Agent
             {
                 http.DefaultRequestHeaders.Add("X-Agent-Code", "WH");
                 http.DefaultRequestHeaders.Add("X-Agent-Key", AgentGatewayAi2Tests.WhKey);
+                http.DefaultRequestHeaders.Add("X-On-Behalf-Of", AgentTestTicket.Job()); // AI-28.1 (D-214 f1): không người hỏi → THIEU_NGUOI_HOI
             }
             return http;
         }
@@ -85,6 +89,14 @@ namespace AppDelicare.Tests.Agent
             using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
             doc.RootElement.GetProperty("data").GetProperty("ok").GetBoolean().Should().BeTrue();
             (await http.PostAsJsonAsync("/tools/khong_co", new { })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+            // AI-28.1: có khóa agent nhưng không người hỏi / vé việc nền giả → 403
+            using var noAsker = _factory.CreateClient();
+            noAsker.DefaultRequestHeaders.Add("X-Agent-Code", "WH");
+            noAsker.DefaultRequestHeaders.Add("X-Agent-Key", AgentGatewayAi2Tests.WhKey);
+            noAsker.DefaultRequestHeaders.Add(GatewayHttpCorrelation, "sched:wh-morning-stock:202612030530");
+            (await noAsker.PostAsJsonAsync("/tools/ping", new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden, "sched: tự khai không còn được tin");
+            noAsker.DefaultRequestHeaders.Add("X-On-Behalf-Of", "job:wh-morning-stock:9999999999:" + new string('0', 64));
+            (await noAsker.PostAsJsonAsync("/tools/ping", new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden, "vé sai chữ ký");
             using var anon = Client(withKey: false);
             (await anon.PostAsJsonAsync("/tools/ping", new { })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }

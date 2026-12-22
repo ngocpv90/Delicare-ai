@@ -41,7 +41,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), CorrelationId = correlation,
+                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = AgentTestTicket.Job(), CorrelationId = correlation,
             });
         }
 

@@ -66,7 +66,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args ?? new { }),
+                AgentCode = agent, AgentKey = Key, OnBehalfOf = AgentTestTicket.Job(), Tool = tool, Arguments = JsonSerializer.SerializeToElement(args ?? new { }),
             });
         }
 
@@ -119,7 +119,7 @@ namespace AppDelicare.Tests.Agent
             var logs = await f.QueryAsync(db => db.IntegrationLog.AsNoTracking().Where(l => l.LogStatus == "Denied").ToListAsync());
             logs.Select(l => l.OperationCode).Should().Contain(["tien_do_bep_chi_tiet", "truy_xuat_lo"]);
             using var scope = f.Services.CreateScope();
-            var (_, tools) = await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().ListToolsAsync(new AgentCallRequest { AgentCode = "WH", AgentKey = Key });
+            var (_, tools) = await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().ListToolsAsync(new AgentCallRequest { AgentCode = "WH", AgentKey = Key, OnBehalfOf = AgentTestTicket.Job() });
             tools.Select(t => t.Name).Should().Contain("get_lo_can_date").And.NotContain("tien_do_bep_chi_tiet").And.NotContain("thuc_don_tuan");
         }
 

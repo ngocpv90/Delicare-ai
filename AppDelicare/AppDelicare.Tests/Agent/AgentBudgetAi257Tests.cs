@@ -24,7 +24,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = onBehalfOf, CorrelationId = correlation,
+                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = onBehalfOf ?? (correlation.StartsWith("sched:", StringComparison.Ordinal) ? AgentTestTicket.Job("wh-morning-stock") : AgentWebTicket.Issue(scope.ServiceProvider.GetRequiredService<IConfiguration>(), InMemoryApiFactory.UserId, DateTime.UtcNow)), CorrelationId = correlation,
             });
         }
 

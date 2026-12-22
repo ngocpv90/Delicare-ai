@@ -234,6 +234,7 @@ services:
       Knowledge__VaultPath: /app/App_Data/Knowledge
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}            # AI-25.7: ToolGateway chặn chat AI khi hết ngân sách
       Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY – ToolGateway ký / kiểm vé người hỏi (AI-28.1, D-214 f1)}
       # AI-2 / AI-7 / AI-15 (D-133): khóa từng agent (đủ 13) – tên biến ghi ở BotConfiguration.SecretReference; giá trị chỉ ở .env của server.
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}

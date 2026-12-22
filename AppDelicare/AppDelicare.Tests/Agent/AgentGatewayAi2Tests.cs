@@ -72,7 +72,7 @@ namespace AppDelicare.Tests.Agent
             });
         }
 
-        private static InMemoryApiFactory Factory(params (string Key, string Value)[] settings)
+        internal static InMemoryApiFactory Factory(params (string Key, string Value)[] settings)
         {
             var f = new InMemoryApiFactory();
             f.Settings["AGENT_KEY_TWH"] = WhKey;
@@ -88,7 +88,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = key, OnBehalfOf = onBehalf, Tool = tool, Arguments = JsonSerializer.SerializeToElement(new { }),
+                AgentCode = agent, AgentKey = key, OnBehalfOf = onBehalf ?? AgentTestTicket.Job(), Tool = tool, Arguments = JsonSerializer.SerializeToElement(new { }),
             });
         }
 

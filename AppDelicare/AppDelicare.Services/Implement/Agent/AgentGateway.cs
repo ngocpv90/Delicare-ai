@@ -79,10 +79,13 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>AI-23.1: mục quyền "Dùng bot Trợ lý" – người hỏi qua Telegram / web phải có quyền Xem.</summary>
         public const string AssistantScreen = "ai-bot-tro-ly";
         public const string AssistantBot = "TRO_LY";
+        /// <summary>AI-28.1 (D-214 f1): lời gọi không có người hỏi hợp lệ và không phải việc nền có vé ký → từ chối, 0 dữ liệu.</summary>
+        public const string MissingAsker = "THIEU_NGUOI_HOI";
     }
 
     /// <summary>Kết quả kiểm danh tính agent (AI-2): agent hợp lệ hay mã lỗi + câu báo.</summary>
-    public sealed record AgentIdentity(string AgentCode, Guid AgentUserId, Guid? AskingUserId, Guid? CustomerId = null);
+    /// <param name="JobTask">AI-28.1: việc nền đã xác thực bằng vé <c>job:</c> (Job ký) – mã việc; null = có người hỏi.</param>
+    public sealed record AgentIdentity(string AgentCode, Guid AgentUserId, Guid? AskingUserId, Guid? CustomerId = null, string? JobTask = null);
 
     /// <summary>
     /// AI-1 (D-133): lõi ToolGateway – danh sách công cụ + gọi công cụ. ToolGateway (MCP <c>/mcp</c> + REST <c>/tools/{name}</c>), web (Trung tâm agent) và test
@@ -239,6 +242,23 @@ namespace AppDelicare.Services.Implement.Agent
                 return new Auth(AgentCallResult.Fail(403, $"Agent {code} chưa có tài khoản dịch vụ"), null, channel.Id);
             }
             Guid? asking = null, customer = null;
+            // AI-28.1 (D-214 f1): không có người hỏi → chỉ việc nền có vé "job:<việc>:<hạn>:<HMAC>" (AgentJobTicket, khóa Jwt:SigningKey) được chạy.
+            // KHÔNG tin X-Correlation-Id "sched:…" do bên gọi tự khai; không trả dữ liệu theo quyền agent.
+            if (string.IsNullOrWhiteSpace(request.OnBehalfOf))
+            {
+                Log.Warning("[AgentGateway] {Agent}: lời gọi không có người hỏi – từ chối ({Code})", code, AgentCallResult.MissingAsker);
+                return new Auth(AgentCallResult.Fail(403, "Không xác định được người hỏi – trợ lý không trả dữ liệu", AgentCallResult.MissingAsker), null, channel.Id);
+            }
+            if (request.OnBehalfOf.Trim().StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal))
+            {
+                string? task = AgentJobTicket.Verify(_configuration, request.OnBehalfOf.Trim(), DateTime.UtcNow);
+                if (task == null)
+                {
+                    Log.Warning("[AgentGateway] {Agent}: vé việc nền sai chữ ký / hết hạn – từ chối", code);
+                    return new Auth(AgentCallResult.Fail(403, "Vé việc nền không hợp lệ", AgentCallResult.MissingAsker), null, channel.Id);
+                }
+                return new Auth(null, new AgentIdentity(code, agentUser.Value, null, null, task), channel.Id);
+            }
             if (request.OnBehalfOf?.Trim() is { } zext && zext.StartsWith(ZaloAskerPrefix, StringComparison.Ordinal))
             {
                 // AI-19 (D-06): khách hỏi qua Zalo – "zalo:<id Zalo>" → tài khoản CUSTOMER đã liên kết → người liên hệ → khách. Không thấy → từ chối như người chưa liên kết.
@@ -380,10 +400,10 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     result = AgentCallResult.Fail(403, deny);
                 }
-                else if (tool.Name != "bao_chi_phi" && !correlation.StartsWith("sched:", StringComparison.Ordinal)
+                else if (tool.Name != "bao_chi_phi" && id.JobTask == null
                          && (await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IAgentCostService>(_services).BudgetStateAsync()).Blocked)
                 {
-                    // AI-25.7 (D-151 a): hết ngân sách → từ chối chat AI (web / Telegram / Zalo); việc theo lịch (sched:) và báo chi phí vẫn chạy.
+                    // AI-25.7 (D-151 a): hết ngân sách → từ chối chat AI (web / Telegram / Zalo); việc nền có vé job: (AI-28.1 – không theo sched: tự khai) và báo chi phí vẫn chạy.
                     result = AgentCallResult.Fail(429, AgentCostService.BlockedMessage, AgentCostService.BlockedCode);
                 }
                 else
@@ -467,5 +487,56 @@ namespace AppDelicare.Services.Implement.Agent
                 join c in db.IntegrationChannel.AsNoTracking() on x.IntegrationChannelId equals c.Id
                 where x.UserId == userId && !x.IsDeleted && c.ProviderCode == AgentGatewayService.ChannelCode && !c.IsDeleted
                 select x.Id).AnyAsync();
+    }
+}
+
+namespace AppDelicare.Services.Implement.Agent
+{
+    /// <summary>
+    /// AI-28.1 (D-214 f1): vé danh tính việc nền "job:&lt;mã việc&gt;:&lt;hạn unix&gt;:&lt;HMAC&gt;" – do Job (cùng Jwt:SigningKey) ký, thay việc tin
+    /// X-Correlation-Id "sched:" tự khai. Khóa tách mục đích với vé web (tiền tố khác) nên vé web không dùng thay được.
+    /// </summary>
+    public static class AgentJobTicket
+    {
+        public const string Prefix = "job:";
+        private static readonly System.Text.RegularExpressions.Regex TaskId = new("^[a-z0-9-]{1,60}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static byte[] Key(IConfiguration configuration) => Encoding.UTF8.GetBytes("agent-job-ticket:" + (configuration["Jwt:SigningKey"] ?? throw new InvalidOperationException("Thiếu Jwt:SigningKey")));
+
+        public static string Issue(IConfiguration configuration, string task, DateTime nowUtc, int minutes = 30)
+        {
+            if (!TaskId.IsMatch(task))
+            {
+                throw new ArgumentException("Mã việc nền không hợp lệ", nameof(task));
+            }
+            long exp = new DateTimeOffset(nowUtc.AddMinutes(minutes), TimeSpan.Zero).ToUnixTimeSeconds();
+            string body = $"{task}:{exp}";
+            return Prefix + body + ":" + Convert.ToHexString(HMACSHA256.HashData(Key(configuration), Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
+        }
+
+        /// <summary>Vé hợp lệ + còn hạn → mã việc; còn lại null.</summary>
+        public static string? Verify(IConfiguration configuration, string? ticket, DateTime nowUtc)
+        {
+            if (ticket == null || !ticket.StartsWith(Prefix, StringComparison.Ordinal) || string.IsNullOrEmpty(configuration["Jwt:SigningKey"]))
+            {
+                return null;
+            }
+            var parts = ticket[Prefix.Length..].Split(':');
+            if (parts.Length != 3 || !TaskId.IsMatch(parts[0]) || !long.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long exp))
+            {
+                return null;
+            }
+            byte[] expected = HMACSHA256.HashData(Key(configuration), Encoding.UTF8.GetBytes(parts[0] + ":" + parts[1]));
+            byte[] given;
+            try
+            {
+                given = Convert.FromHexString(parts[2]);
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+            return CryptographicOperations.FixedTimeEquals(expected, given) && DateTimeOffset.FromUnixTimeSeconds(exp).UtcDateTime > nowUtc ? parts[0] : null;
+        }
     }
 }

@@ -42,7 +42,11 @@ namespace AppDelicare.ToolGateway
                 .ConfigureContainer<ContainerBuilder>(b => b.RegisterModule<DelicareServicesModule>())
                 .UseSerilog((context, logger) => SerilogSetup.Configure(logger, context.Configuration));
             builder.Services.AddDelicareCore(builder.Configuration, builder.Environment.ContentRootPath);
-            builder.Services.AddHealthChecks();
+            // AI-28.1 (D-214 f1): vé người hỏi (web:) và vé việc nền (job:) ký bằng Jwt:SigningKey – thiếu khóa thì mọi lời gọi bị từ chối; /health báo rõ.
+            var signingConfig = builder.Configuration;
+            builder.Services.AddHealthChecks().AddCheck("jwt-signing-key", () => string.IsNullOrWhiteSpace(signingConfig["Jwt:SigningKey"])
+                ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("Thiếu Jwt__SigningKey – không kiểm được vé người hỏi")
+                : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
             builder.Services.AddMcpServer(o => o.ServerInfo = new Implementation { Name = "delicare-toolgateway", Version = AgentToolRegistry.Version })
                 .WithHttpTransport(o => o.Stateless = true)
                 .WithListToolsHandler(async (ctx, ct) =>

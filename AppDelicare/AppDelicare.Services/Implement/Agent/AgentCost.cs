@@ -157,6 +157,7 @@ namespace AppDelicare.Services.Implement.Agent
             string ob = onBehalfOf?.Trim() ?? string.Empty;
             return ob.StartsWith(AgentWebTicket.Prefix, StringComparison.Ordinal) ? "WEB"
                 : ob.StartsWith(AgentGatewayService.ZaloAskerPrefix, StringComparison.Ordinal) ? "ZALO"
+                : ob.StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal) ? "LICH" // AI-28.1: việc nền có vé job:
                 : ob.Length > 0 ? "TELEGRAM"
                 : correlationId != null && correlationId.StartsWith("sched:", StringComparison.Ordinal) ? "LICH"
                 : "KHAC";
