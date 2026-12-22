@@ -301,6 +301,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     {
                         bool chosen = scope switch
                         {
+                            "NONE" => false,
                             "ALL" => c.Short > 0,
                             "CELLS" => keys.Contains((row.IngredientId, c.Date)),
                             _ => c.Short > 0 && c.Date == tomorrow,
@@ -318,6 +319,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     Today = m.Today, ListDay = m.ListDay,
                     CheckRule = new() { PriceDeviationPct = _rules.PurchaseLinePriceDeviationPct, AmountMultiple = _rules.PurchaseLineAmountMultiple, AmountWarnMax = _rules.PurchaseLineAmountWarnMax },
                     PickSeed = request.PickSeed is > 0 ? request.PickSeed.Value : Random.Shared.Next(1, int.MaxValue),
+                    ListCountUnitId = [.. countUnits],
                 };
                 var history = await PurchaseLineCheck.HistoryAsync(unitOfWork.DbContext, _rules, picked.Select(p => p.Row.IngredientId), clock.Today);
                 var keyed = picked.Select(p => (Key: Guid.NewGuid(), P: p)).ToList();

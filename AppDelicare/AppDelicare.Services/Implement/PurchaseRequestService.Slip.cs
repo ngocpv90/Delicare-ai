@@ -37,6 +37,11 @@ namespace AppDelicare.Services.Implement
                 return Result<PurchaseSlipDetailModel>.Fail(ConstantHelper.Message.PurchaseSlipNeedSupplier);
             }
             input = [.. input.Where(l => l.Quantity != 0)];
+            string source = (request.Source ?? string.Empty).Trim().ToUpperInvariant();
+            if (source == "HAND" && string.IsNullOrWhiteSpace(request.Reason))
+            {
+                return Result<PurchaseSlipDetailModel>.Fail(ConstantHelper.Message.PurchaseSlipHandReason);
+            }
             foreach (var d in input.Select(l => l.RequiredDate.Date).Distinct())
             {
                 if (d <= today)
@@ -113,7 +118,8 @@ namespace AppDelicare.Services.Implement
                 var pr = new PurchaseRequest
                 {
                     Id = Guid.NewGuid(), RequestNumber = number, RequestNo = number, RequestDate = now, RequiredDate = first, Status = PurchaseRequestStatus.PendingApproval, RequestKind = PurchaseRequestKind.Slip,
-                    RequesterId = by, Note = $"Phiếu mua – {priced.Select(p => p.Day).Distinct().Count()} ngày giao, {priced.Select(p => p.SupplierId).Distinct().Count()} NCC"
+                    RequesterId = by, Note = $"Phiếu mua{PurchaseSlipRules.SourceTag(source)} – {priced.Select(p => p.Day).Distinct().Count()} ngày giao, {priced.Select(p => p.SupplierId).Distinct().Count()} NCC"
+                        + (source == "HAND" ? " – Lý do lập tay: " + request.Reason!.Trim() : string.Empty)
                         + (string.IsNullOrWhiteSpace(request.Note) ? string.Empty : " – " + request.Note.Trim()),
                 };
                 db.PurchaseRequest.Add(pr);

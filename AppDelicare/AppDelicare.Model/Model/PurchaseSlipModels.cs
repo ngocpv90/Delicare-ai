@@ -90,6 +90,23 @@ namespace AppDelicare.Model.Model
         public PurchaseLineCheckRuleModel CheckRule { get; set; } = new();
         /// <summary>MH-1.3: hạt giống đã dùng – giao diện giữ và gửi lại khi tải lại phiếu.</summary>
         public int PickSeed { get; set; }
+        /// <summary>MH-1.4: đơn vị đếm (Cái, Gói… – DecimalPrecision = 0): ô nhập làm tròn lên số nguyên.</summary>
+        public List<Guid> ListCountUnitId { get; set; } = [];
+    }
+
+    /// <summary>MH-1.4 (D-217 e): thêm dòng trên trang Lập phiếu – danh sách nguyên liệu (khi chưa chọn) hoặc dòng NCC / giá từng ngày của nguyên liệu đã chọn.</summary>
+    public class PurchaseSlipRowsModel
+    {
+        public List<PurchaseSlipIngredientOptionModel> ListIngredient { get; set; } = [];
+        public List<PurchaseSlipDraftLineModel> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSlipIngredientOptionModel
+    {
+        public Guid Id { get; set; }
+        public string? Name { get; set; }
+        public Guid UnitId { get; set; }
+        public string? UnitName { get; set; }
     }
 
     /// <summary>SCM4-E08-1: ngưỡng cảnh báo dòng mua bất thường (BusinessRules:PurchaseLine* – PROPOSED – BA/PO CONFIRM); 0 = tắt.</summary>
@@ -299,9 +316,21 @@ namespace AppDelicare.Model.Request.Custom
     }
 
     /// <summary>PM-1.1: lập phiếu mua – dòng (nguyên liệu, ngày giao, số, NCC). [FromBody] (danh sách lồng nhau).</summary>
+    /// <summary>MH-1.4: ListIngredientId trống = trả danh sách nguyên liệu có giá NCC; có = dòng của các nguyên liệu đó cho từng ngày ListDay.</summary>
+    public class PurchaseSlipRowsRequest
+    {
+        public List<Guid> ListIngredientId { get; set; } = [];
+        public List<DateTime> ListDay { get; set; } = [];
+        public int? PickSeed { get; set; }
+    }
+
     public class PurchaseSlipCreateRequest
     {
         public string? Note { get; set; }
+        /// <summary>MH-1.4 (D-217 c, d): nguồn lập – WEEK (theo tuần) · DAY (theo ngày) · HAND (lập tay, bắt buộc lý do) · REQ (từ đề nghị kho).</summary>
+        public string? Source { get; set; }
+        /// <summary>MH-1.4 (D-217 d): lý do lập tay – CEO đọc ở trang duyệt.</summary>
+        public string? Reason { get; set; }
         /// <summary>MH-1.3: hạt giống của lần mở phiếu (GetSlipDraft trả) – máy chủ tính lại căn cứ NCC đúng như lúc điền sẵn.</summary>
         public int? PickSeed { get; set; }
         public List<PurchaseSlipLineInput> ListLine { get; set; } = [];

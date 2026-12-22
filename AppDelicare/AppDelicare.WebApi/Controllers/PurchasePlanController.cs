@@ -87,6 +87,11 @@ namespace AppDelicare.WebApi.Controllers
         [Permission(SlipScreen, PermissionAction.View)]
         public Task<IActionResult> GetSlipDraft([FromBody] AppDelicare.Model.Request.Custom.PurchaseSlipDraftRequest request) => Call(nameof(GetSlipDraft), () => _service.GetSlipDraft(request ?? new()));
 
+        /// <summary>MH-1.4 (D-217 e): dòng "+ Thêm nguyên liệu" của trang Lập phiếu. [FromBody] vì có danh sách.</summary>
+        [HttpPost("GetSlipRows")]
+        [Permission(SlipScreen, PermissionAction.View)]
+        public Task<IActionResult> GetSlipRows([FromBody] AppDelicare.Model.Request.Custom.PurchaseSlipRowsRequest request) => Call(nameof(GetSlipRows), () => _service.GetSlipRows(request ?? new()));
+
         /// <summary>SCB-3.2: Excel đơn tuần – mỗi NCC một trang.</summary>
         [HttpGet("ExportWeek")]
         [Permission(Screen, PermissionAction.Export)]

@@ -68,7 +68,7 @@
   function bind(root, d, redraw, onTab) {
     if (!root) return;
     root.querySelectorAll('[data-mgtog]').forEach(b => b.onclick = () => { const k = b.dataset.mgtog; open.has(k) ? open.delete(k) : open.add(k); redraw(); });
-    root.querySelectorAll('[data-mgslip]').forEach(b => b.onclick = () => { const c = cells(d); if (c.length) window.APP.go('scm-purchase?view=new&cells=' + encodeURIComponent(c.join(','))); });
+    root.querySelectorAll('[data-mgslip]').forEach(b => b.onclick = () => { const c = cells(d); if (c.length) window.APP.go('scm-purchase?view=new&src=' + (String(d.fromDate).slice(0, 10) === String(d.toDate).slice(0, 10) ? 'day' : 'week') + '&cells=' + encodeURIComponent(c.join(','))); });
     if (onTab) root.querySelectorAll('[data-mgtab]').forEach(b => b.onclick = onTab);
   }
   const tabLabel = d => d && !d.error && d.shortCount ? `<span class="dl-c w">thiếu ${U.num(d.shortCount)}</span>` : '';

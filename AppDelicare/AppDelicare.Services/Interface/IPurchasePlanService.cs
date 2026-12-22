@@ -35,6 +35,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần / Đơn hàng theo ngày.</summary>
         Task<IResult<MaterialGapModel>> GetMaterialShortage(MaterialGapRequest request);
         Task<IResult<PurchaseSlipDraftModel>> GetSlipDraft(PurchaseSlipDraftRequest request);
+        /// <summary>MH-1.4: thêm dòng trang Lập phiếu (nguyên liệu × ngày, NCC + giá + căn cứ).</summary>
+        Task<IResult<PurchaseSlipRowsModel>> GetSlipRows(PurchaseSlipRowsRequest request);
         /// <summary>PM-1.6: ô thiếu ngày giao mai chưa lên phiếu (còn trước giờ chốt) – thẻ Việc của tôi.</summary>
         Task<List<(string? Ingredient, decimal Short, string? Unit)>> TomorrowGapAsync();
         /// <summary>SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần (lý do bắt buộc; 0 = bỏ).</summary>

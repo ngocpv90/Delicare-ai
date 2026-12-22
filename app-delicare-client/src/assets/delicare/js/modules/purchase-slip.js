@@ -20,21 +20,6 @@
   const hashParams = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
   const perm = () => Store.perm(SCREEN) || {};
   const LOADING = '<div class="muted small pm-pad">Đang tải…</div>';
-  // SCM4-E08-1: cảnh báo dòng bất thường – cùng quy tắc máy chủ (PurchaseLineCheck): giá lệch bình quân các lần mua trước, tiền dòng gấp N lần bình quân / vượt trần. Chỉ cảnh báo.
-  function warnOf(l, R) {
-    const q = Number(l.qty) || 0, p = Number(l.price) || 0;
-    if (!R || q <= 0 || p <= 0) return '';
-    const amt = Math.round(q * p), u = l.unitName ? '/' + l.unitName : '', out = [];
-    if (l.refUnitPrice > 0 && R.priceDeviationPct > 0) {
-      const pct = Math.round((p - l.refUnitPrice) / l.refUnitPrice * 1000) / 10;
-      if (Math.abs(pct) >= R.priceDeviationPct) out.push(`đơn giá ${money(p)} đ${u} ${pct > 0 ? 'cao hơn' : 'thấp hơn'} giá bình quân ${money(l.refUnitPrice)} đ${u} ${U.num(Math.abs(pct))} % – kiểm tra đơn vị tính của giá nhà cung cấp`);
-    }
-    let big = false;
-    if (l.refAmount > 0 && R.amountMultiple > 0 && amt >= l.refAmount * R.amountMultiple) { big = true; out.push(`tiền dòng gấp ${U.num(Math.round(amt / l.refAmount * 10) / 10)} lần bình quân ${money(l.refAmount)} đ của ${U.num(l.refCount)} lần mua trước`); }
-    if (!big && R.amountWarnMax > 0 && amt >= R.amountWarnMax) out.push(`tiền dòng ≥ ngưỡng cảnh báo ${money(R.amountWarnMax)} đ`);
-    return out.join('; ');
-  }
-
   function style() {
     if (document.getElementById('pmStyle')) return;
     const s = document.createElement('style'); s.id = 'pmStyle';
@@ -97,10 +82,11 @@
     if (hp.view === 'new') return newPage(el, f, hp);
     if (['plan', 'slips', 'send'].includes(hp.tab)) st.tab = hp.tab;
     const p = perm();
-    el.innerHTML = APP.header(f, `${p.add !== false ? `<button class="btn primary" id="pmNew">${I('plus')} Lập phiếu mua</button>` : ''}<button class="btn" id="pmReload" title="Tải lại kế hoạch mua, phiếu mua và việc gửi NCC (không ghi gì)">${I('refresh')} Tải lại</button>`, { noNote: true, noSub: true })
+    el.innerHTML = APP.header(f, `${p.add !== false ? `<button class="btn primary" id="pmNew">${I('plus')} Lập phiếu mua</button><button class="btn" id="pmHand">${I('plus')} Lập phiếu thủ công</button>` : ''}<button class="btn" id="pmReload" title="Tải lại kế hoạch mua, phiếu mua và việc gửi NCC (không ghi gì)">${I('refresh')} Tải lại</button>`, { noNote: true, noSub: true })
       + `<div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" id="pmTabs" role="tablist"></div><div id="pmTool"></div><div id="pmBody">${LOADING}</div></div>`;
     const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="pmCut" class="ow4-cut"></span>');
     const nb = el.querySelector('#pmNew'); if (nb) nb.onclick = () => APP.go(SCREEN + '?view=new');
+    const hb = el.querySelector('#pmHand'); if (hb) hb.onclick = () => APP.go(SCREEN + '?view=new&src=hand');
     el.querySelector('#pmReload').onclick = () => { st.plan = null; st.send = null; st.slips = null; draw(el, f); };
     draw(el, f);
   });
@@ -186,77 +172,10 @@
     body.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => APP.go(SCREEN + '?view=new&cells=' + encodeURIComponent(b.dataset.cell)));
   }
 
-  // ------------------------------------------------------------------ trang Lập phiếu mua
+  // ------------------------------------------------------------------ trang Lập phiếu mua → MH-1.4 (D-217 e): một bảng, modules/purchase-slip-edit.js
   function newPage(el, f, hp) {
     if (perm().add === false) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel pm-pad muted">Tài khoản không có quyền lập phiếu mua.</div>'; return; }
-    const cells = (hp.cells || '').split(',').filter(Boolean);
-    const scope = cells.length ? 'CELLS' : (hp.scope || 'ALL').toUpperCase();
-    el.innerHTML = `<div class="pm-head"><button class="btn sm" id="pmBack">‹ Kế hoạch mua tuần</button><h1>Lập phiếu mua</h1><span class="badge gray">Hệ thống điền sẵn phần còn thiếu / dư</span></div>
-      <div class="card panel dl-card" id="pmNewBox">${LOADING}</div>`;
-    el.querySelector('#pmBack').onclick = () => APP.go(SCREEN + '?tab=plan');
-    Store.act('PurchasePlan/GetSlipDraft', { json: { scope: cells.length ? 'CELLS' : 'ALL', listCellKey: cells }, quiet: true }).then(x => {
-      if (!el.isConnected) return;
-      const box = el.querySelector('#pmNewBox');
-      if (!x.ok) { box.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được phần thiếu')}</div>`; return; }
-      const d = x.data, tomorrow = U.addDays(ymd(d.today), 1);
-      const lines = d.listLine.map((l, i) => Object.assign({ key: i, qty: l.supplierId ? l.quantity : 0, sup: l.supplierId, autoSup: l.supplierId, price: l.unitPrice }, l)); // chưa có giá NCC → để 0 (không lên phiếu), người dùng thêm giá ở Nguyên liệu › Giá NCC rồi tính lại
-      const has = new Set(lines.map(l => ymd(l.date)));
-      const daysOpen = d.listDay.filter(x => !x.isLate).map(x => ymd(x.date));
-      const pick = new Set(scope === 'TOMORROW' ? [tomorrow].filter(x => has.has(x)) : [...has]);
-      st.pick = { d, lines, pick, sup: '', q: '', note: '' };
-      newDraw(el, f);
-      void daysOpen;
-    });
-  }
-  // MH-1.3 (D-217 f): căn cứ hệ thống điền NCC – chỉ khi dòng còn giữ NCC hệ thống điền (đổi NCC → người lập chọn, máy chủ ghi lại khi lập phiếu).
-  function basisHtml(l) {
-    if (!l.pickBasisText || l.sup !== l.autoSup) return '';
-    const over = l.priceOverCheapestPct > 0 ? ` · đắt hơn NCC rẻ nhất ${U.num(l.priceOverCheapestPct, 1)}%` : '';
-    return `<div class="small muted pm-basis">${esc(l.pickBasisText)}${over}</div>${l.priceWarning ? `<div class="pm-reason">⚠ ${esc(l.priceWarning)}</div>` : ''}`;
-  }
-  function newDraw(el, f) {
-    const P = st.pick, d = P.d, box = el.querySelector('#pmNewBox'); if (!box) return;
-    const has = new Set(P.lines.map(l => ymd(l.date))), tomorrow = U.addDays(ymd(d.today), 1);
-    const sups = [...new Set(P.lines.map(l => l.supplierName).filter(Boolean))].sort();
-    const toks = U.foldToks(P.q);
-    const vis = P.lines.filter(l => P.pick.has(ymd(l.date)) && (!P.sup || l.supplierName === P.sup) && (!toks.length || toks.every(t => U.fold(l.ingredientName).includes(t))));
-    const amt = l => (Number(l.qty) || 0) * (l.price || 0);
-    const total = vis.reduce((a, l) => a + amt(l), 0), noSup = vis.filter(l => l.qty && !l.sup).length, noPrice = vis.filter(l => !l.listSupplier.length).length;
-    const nWarn = vis.filter(l => warnOf(l, d.checkRule)).length;
-    const nextWeek = d.listDay.map(x => ymd(x.date)).filter(x => new Date(x + 'T00:00').getDay() !== 0 && x > U.addDays(tomorrow, 1));
-    const quick = (t, ds) => `<button type="button" class="btn sm" data-quick="${esc(ds.filter(x => has.has(x)).join(','))}">${t}</button>`;
-    box.innerHTML = `<div class="pm-chips"><span class="lbl">Ngày giao:</span>${d.listDay.map(x => { const k = ymd(x.date), ok = has.has(k) && !x.isLate; return `<button type="button" class="pm-dc ${P.pick.has(k) ? 'on' : ''}" data-day="${k}" ${ok ? '' : 'disabled'} title="${x.isLate ? 'Đã quá hạn gửi NCC' : ok ? 'hạn gửi ' + hm(x.deadlineAt) + ' ' + dd(x.deadlineAt) : 'Không còn thiếu / dư'}">${dl(k)}${ok ? '' : x.isLate ? ' · quá hạn' : ' · đủ'}</button>`; }).join('')}
-        <span class="grow" style="flex:1"></span>${quick('Ngày mai', [tomorrow])}${quick('Tuần tới', nextWeek)}${quick('Tất cả còn thiếu', [...has])}</div>
-      <div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="pnQ" placeholder="Tìm nguyên liệu…" value="${esc(P.q)}" aria-label="Tìm nguyên liệu"></div>
-        <select class="input" id="pnSup" style="max-width:240px" aria-label="Nhà cung cấp"><option value="">Nhà cung cấp: tất cả</option>${sups.map(s => `<option ${P.sup === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-        <span class="grow"></span><input class="input" id="pnNote" placeholder="Ghi chú phiếu (không bắt buộc)" value="${esc(P.note)}" style="max-width:320px" aria-label="Ghi chú phiếu"></div>
-      ${vis.length ? `<div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Ngày giao</th><th>Nguyên liệu</th><th class="r">Cần</th><th class="r">Đã có phiếu</th><th class="r">Lên phiếu này</th><th>Nhà cung cấp</th><th class="r">Đơn giá (đ)</th><th class="r">Thành tiền (đ)</th></tr></thead><tbody>
-        ${vis.map(l => `<tr><td>${dl(l.date)}</td><td>${esc(l.ingredientName || '')}${l.qty < 0 ? ' <span class="pm-t x">Giảm</span>' : ''}${(l.listRequest || []).length ? ` <span class="pm-t rq" title="${esc(l.listRequest.map(q => (q.number || '') + ' · ' + (q.sourceName || '') + ': ' + qty(q.quantity)).join('\n'))}">yêu cầu ${l.listRequest.length}</span>` : ''}${warnOf(l, d.checkRule) ? `<div class="pm-reason">⚠ ${esc(warnOf(l, d.checkRule))}</div>` : ''}${l.noPriceReason && !l.listSupplier.length ? `<div class="pm-reason">${esc(l.noPriceReason)}</div>` : ''}</td>
-          <td class="r">${qty(l.need)}</td><td class="r">${qty(l.covered)}</td>
-          <td class="r"><input class="input pm-qty" type="number" step="0.01" data-q="${l.key}" value="${esc(l.qty)}" aria-label="Số lên phiếu ${esc(l.ingredientName || '')}"> ${esc(l.unitName || '')}</td>
-          <td><select class="input pm-sup" data-s="${l.key}" aria-label="Nhà cung cấp ${esc(l.ingredientName || '')}">${l.listSupplier.length ? '' : '<option value="">Chưa có giá NCC</option>'}${l.listSupplier.map(o => `<option value="${esc(o.supplierId)}" ${o.supplierId === l.sup ? 'selected' : ''}>${esc(o.supplierName || '')}${o.suggested ? ' (gợi ý)' : ''}</option>`).join('')}</select>${basisHtml(l)}</td>
-          <td class="r">${l.price != null ? money(l.price) : '–'}</td><td class="r">${l.price != null ? (warnOf(l, d.checkRule) ? `<b class="pm-reason">${money(amt(l))}</b>` : money(amt(l))) : '–'}</td></tr>`).join('')}</tbody></table></div>
-        <div class="pm-bar"><span>${U.num(vis.length)} dòng · <b>${money(total)} đ</b>${nWarn ? ` · <span class="pm-reason">⚠ ${U.num(nWarn)} dòng giá / tiền bất thường – kiểm tra trước khi lập</span>` : ''}${noSup ? ` · <span class="pm-reason">${noSup} dòng chưa chọn nhà cung cấp – bỏ số hoặc thêm giá ở ${Store.perm('scm-ingredient').access !== false ? `<a class="lk" href="${APP.href('scm-ingredient')}">Nguyên liệu › Giá nhà cung cấp</a>` : 'Nguyên liệu › Giá nhà cung cấp'}</span>` : noPrice ? ` · <span class="small muted">${noPrice} dòng chưa có giá nhà cung cấp – không lên phiếu</span>` : ''}</span><span class="grow"></span><button class="btn" id="pnCancel">Hủy</button><button class="btn primary" id="pnOk" ${noSup || !vis.some(l => Number(l.qty)) ? 'disabled' : ''}>Lập phiếu &amp; gửi duyệt</button></div>`
-        : `<div class="empty pm-pad">${I('ok')}<p class="mt">Không còn dòng thiếu / dư ở các ngày đã chọn.</p></div>`}`;
-    const g = s => box.querySelector(s);
-    box.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { const k = b.dataset.day; P.pick.has(k) ? P.pick.delete(k) : P.pick.add(k); newDraw(el, f); });
-    box.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => { P.pick = new Set(b.dataset.quick.split(',').filter(Boolean)); newDraw(el, f); });
-    let tq; g('#pnQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { P.q = e.target.value; newDraw(el, f); const n = el.querySelector('#pnQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
-    g('#pnSup').onchange = e => { P.sup = e.target.value; newDraw(el, f); };
-    g('#pnNote').oninput = e => { P.note = e.target.value; };
-    box.querySelectorAll('[data-q]').forEach(i => i.onchange = () => { const l = P.lines[+i.dataset.q]; l.qty = i.value === '' ? 0 : Number(i.value); newDraw(el, f); });
-    box.querySelectorAll('[data-s]').forEach(s => s.onchange = () => { const l = P.lines[+s.dataset.s], o = l.listSupplier.find(x => x.supplierId === s.value); l.sup = s.value; l.price = o ? o.unitPrice : null; l.supplierName = o ? o.supplierName : l.supplierName; newDraw(el, f); });
-    if (g('#pnCancel')) g('#pnCancel').onclick = () => APP.go(SCREEN + '?tab=plan');
-    if (g('#pnOk')) g('#pnOk').onclick = () => {
-      const send = vis.filter(l => Number(l.qty));
-      const btn = g('#pnOk'); btn.disabled = true;
-      Store.act('PurchaseRequest/CreateSlip', { json: { note: P.note, pickSeed: d.pickSeed || null, listLine: send.map(l => ({ ingredientId: l.ingredientId, requiredDate: ymd(l.date), quantity: Number(l.qty), unitId: l.unitId, supplierId: l.sup })) } }).then(r => {
-        if (!r.ok) { btn.disabled = false; return; }
-        UI.toast(esc(r.res.responseMessage || 'Đã lập phiếu mua'), 'ok');
-        st.plan = null; st.slips = null; st.send = null;
-        APP.go(SCREEN + '?pm=' + r.data.slip.id);
-      });
-    };
+    APP.slipEditor.open(el, f, hp);
   }
 
   // ------------------------------------------------------------------ tab Phiếu mua (+ Phê duyệt › Phiếu mua)
