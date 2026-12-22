@@ -127,7 +127,7 @@ namespace AppDelicare.Tests.Agent
                 return Task.CompletedTask;
             });
             using var c = f.CreateAuthorizedClient();
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stop), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 58m), ("ReceiverName", "Chị Hoa"))).Ok();
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stop), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 58m), ("ReceiverName", "Chị Hoa"), ("RejectReasonCode", "SHORTAGE"))).Ok();
 
             var bal = await AgentToolsAi3Tests.Call(f, "PKG", "hop_khay", new { ma_khach = "KP16" });
             bal.Status.Should().Be(200, bal.Message);

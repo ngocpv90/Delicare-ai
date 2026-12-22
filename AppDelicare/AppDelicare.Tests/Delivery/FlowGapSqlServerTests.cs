@@ -1,3 +1,4 @@
+using AppDelicare.Tests.Delivery;
 using AppDelicare.Data.Connection;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
@@ -122,6 +123,7 @@ namespace AppDelicare.Tests.Delivery
                 var loaded = await routes.Load(new DeliveryRouteLoadRequest { Id = routeId, Note = "[DEMO]" });
                 loaded.ResponseCode.Should().Be(200, loaded.ResponseMessage);
                 loaded.Data!.ListLoading.Should().HaveCount(3).And.OnlyContain(l => l.Status == "Loaded" && l.VehicleCode == code);
+                await routes.PickAllAsync(routeId); // GV-1.1
                 var dispatched = await routes.Dispatch(new DeliveryRouteDispatchRequest { Id = routeId, TemperatureC = 65m, DeviceCode = "[DEMO]" });
                 dispatched.ResponseCode.Should().Be(200, dispatched.ResponseMessage);
                 db.ChangeTracker.Clear();

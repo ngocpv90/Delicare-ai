@@ -501,12 +501,13 @@ namespace AppDelicare.Tests.Pilot
                 (await Post("/api/ProductionBatch/RecordSampleRetained", ("Id", batchRice), ("ActualValue", "[DEMO] tủ mẫu 150 g"))).Ok();
                 (await Post("/api/DeliveryRoute/Dispatch", ("Id", routeId), ("TemperatureC", 65m), ("DeviceCode", "[DEMO]-NK"))).Fail(); // chưa xếp hàng
                 (await PostJson("/api/DeliveryRoute/Load", new { id = routeId, note = "[DEMO]" })).Ok();
+                (await http.PickAsync(routeId)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
                 (await Post("/api/DeliveryRoute/Dispatch", ("Id", routeId), ("TemperatureC", 65m), ("DeviceCode", "[DEMO]-NK"), ("Note", "[DEMO]"))).Ok();
                 (await Post("/api/DeliveryStop/Arrive", ("Id", stopId))).Ok();
-                (await Post("/api/DeliveryStop/Deliver", ("Id", stopId), ("TemperatureC", 58m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
+                (await Post("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopId), ("TemperatureC", 58m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
                     ("ReceiverName", "[DEMO] Chị Lan"))).Fail("60");
-                var delivered = (await Post("/api/DeliveryStop/Deliver", ("Id", stopId), ("TemperatureC", 63m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
-                    ("ReceiverName", "[DEMO] Chị Lan"), ("Remark", "[DEMO] 2 suất móp hộp"))).Ok();
+                var delivered = (await Post("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopId), ("TemperatureC", 63m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
+                    ("ReceiverName", "[DEMO] Chị Lan"), ("RejectReasonCode", "PACKAGING"), ("Remark", "[DEMO] 2 suất móp hộp"))).Ok();
                 delivered.GetProperty("route").GetProperty("status").GetString().Should().Be("Completed");
                 db.ChangeTracker.Clear();
                 Guid podId = await db.ProofOfDelivery.AsNoTracking().Where(p => p.DeliveryOrderId == deliveryOrderId && !p.IsDeleted).Select(p => p.Id).SingleAsync();

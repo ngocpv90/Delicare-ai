@@ -25,6 +25,7 @@
   });
   // D-88 (FIX-1.5 – bản đầu, UI-6.10 rà đủ): từ điển trạng thái dùng chung khi bảng / cột chưa có định nghĩa riêng – không in mã tiếng Anh.
   UI.STATUS_VI = {
+    PICKED: 'Nhận suất lên xe', TRAY_RETURN: 'Thu khay', TRAY_LEFT: 'Khay để lượt sau', FINISHED: 'Kết thúc chuyến', CORRECTED: 'Cập nhật lại số', // GV-1 (D-213): sự kiện chuyến mới
     Active: 'Đang hoạt động', Inactive: 'Ngừng hoạt động', Draft: 'Nháp', Submitted: 'Đã gửi', Pending: 'Chờ xử lý', Approved: 'Đã duyệt', Rejected: 'Từ chối',
     Cancelled: 'Đã hủy', Canceled: 'Đã hủy', Confirmed: 'Đã xác nhận', Locked: 'Đã chốt', Published: 'Đã công bố', Superseded: 'Bị thay thế', Expired: 'Hết hiệu lực',
     Open: 'Đang mở', Closed: 'Đã đóng', InProgress: 'Đang thực hiện', Completed: 'Hoàn thành', Delivered: 'Đã giao', Failed: 'Thất bại', OnHold: 'Tạm giữ', Hold: 'Tạm giữ',
@@ -241,7 +242,7 @@
         if (L2.tabs && L2.tabsEl) {
           const tb = all.filter(r => pass(r, 'tab'));
           // DMTC-4.4: tab dạng liên kết { go(), count } – mở khung / trang khác (vd. Chờ IT xử lý ở Tài khoản), không lọc bảng
-          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${!t.go && st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : (t.total && t.total() != null ? t.total() : tb.filter(t.pred).length))}</span></button>`).join('');
+          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${(t.go ? t.active : st.tab === t.k) ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : (t.total && t.total() != null ? t.total() : tb.filter(t.pred).length))}</span></button>`).join('');
           L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { const t = L2.tabs.find(x => x.k === b.dataset.dltab); if (t && t.go) return t.go(); st.tab = b.dataset.dltab; st.page = 1; render(); });
         }
       } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;

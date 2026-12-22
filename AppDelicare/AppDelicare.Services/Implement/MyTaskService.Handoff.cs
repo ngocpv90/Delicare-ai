@@ -187,7 +187,8 @@ namespace AppDelicare.Services.Implement
                     var next = r.ListStop.Where(s => s.Status is "PLANNED" or "ARRIVED").OrderBy(s => s.SequenceNo).FirstOrDefault();
                     if (next == null)
                     {
-                        t = New(SourceDriver, "DRIVER_FINISH", $"Chuyến {r.RouteNo} đã giao hết điểm – về bếp, trả khay", MyTaskUrgency.Normal);
+                        // GV-1.4: giao hết suất – thu khay còn lại hoặc bấm Kết thúc chuyến (khay chưa lấy để lượt sau).
+                        t = New(SourceDriver, "DRIVER_FINISH", $"Chuyến {r.RouteNo} đã giao hết điểm – thu khay hoặc kết thúc chuyến", MyTaskUrgency.Normal);
                     }
                     else
                     {
@@ -199,7 +200,8 @@ namespace AppDelicare.Services.Implement
                 }
                 else if (r.Status == DeliveryRouteStatus.Loading)
                 {
-                    t = New(SourceDriver, "DRIVER_DEPART", $"Chuyến {r.RouteNo} đã xếp – đo nhiệt độ & xuất bến", MyTaskUrgency.High);
+                    // GV-1.1 (D-213 f): đã xếp mà chưa nhận suất → việc là đếm và nhận suất; nhận rồi → đo nhiệt độ & xuất bến.
+                    t = New(SourceDriver, "DRIVER_DEPART", r.Picked ? $"Chuyến {r.RouteNo} đã nhận suất – đo nhiệt độ & xuất bến" : $"Chuyến {r.RouteNo} đã xếp – đếm và nhận suất", MyTaskUrgency.High);
                     t.Description = $"{r.ListStop.Count} điểm" + (r.PlannedStart == null ? string.Empty : $" · xuất bến {r.PlannedStart:HH:mm}");
                     t.DueAt = r.PlannedStart;
                 }
@@ -555,10 +557,14 @@ namespace AppDelicare.Services.Implement
             Row("DISPATCH_FAILED", failed, $"{failed} điểm giao thất bại – cần giao lại", "Lập chuyến giao lại hoặc ghi lý do không giao lại", null, true, "#/log-route?tab=redo");
             // GH-2.1 ④: khách còn khay quá hạn thu (> ContainerReturnDueDays) – xếp thu ở chuyến tới (cùng điều kiện tin nhắc thu khay).
             DateTime due = today.AddDays(-prepRules.Value.ContainerReturnDueDays);
-            var trayLate = await db.ContainerReturn.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContainerReturnStatus.Expected && c.ReturnDate < due)
-                .Select(c => c.CustomerId).Distinct().CountAsync();
-            Row("DISPATCH_TRAY_OVERDUE", trayLate, $"{trayLate} khách quá hạn thu khay", $"Quá {prepRules.Value.ContainerReturnDueDays} ngày chưa thu – xếp thu ở chuyến tới", null, false,
-                "#/log-execution?tab=khay", "Mở Khay hộp");
+            // GV-1.3 (D-213 k): đếm theo ĐIỂM GIAO (khách nhiều điểm không gộp); phiếu còn lại sau thu một phần vẫn tính.
+            var trayLate = (await (from c in db.ContainerReturn.AsNoTracking()
+                                   join d in db.DeliveryOrder.AsNoTracking() on c.DeliveryOrderId equals d.Id into dj
+                                   from d in dj.DefaultIfEmpty()
+                                   where !c.IsDeleted && c.Status == ContainerReturnStatus.Expected && c.ReturnDate < due && c.ExpectedQuantity > 0
+                                   select new { c.CustomerId, Location = d == null ? null : d.CustomerDeliveryLocationId ?? d.DeliveryLocationId }).Distinct().ToListAsync()).Count;
+            Row("DISPATCH_TRAY_OVERDUE", trayLate, $"{trayLate} điểm giao quá hạn thu khay", $"Quá {prepRules.Value.ContainerReturnDueDays} ngày chưa thu – giao tài xế lấy khay", null, false,
+                "#/log-route?tab=khay", "Mở Khay chờ thu");
         }
 
         /// <summary>"Chờ người khác": yêu cầu mình gửi đang chờ duyệt (đang ở ai, quá hạn).</summary>

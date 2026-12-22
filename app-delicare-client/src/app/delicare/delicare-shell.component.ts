@@ -66,6 +66,7 @@ const SCRIPTS = [
   'modules/log-dispatch.js', // UI-6.34 (D-115): Chia suất & đóng gói + Điều phối giao hàng – sau logistics.js
   'modules/log-track.js', // UI-6.35 (D-116): Theo dõi giao hàng + Khay hộp theo khách – sau logistics.js
   'modules/log-today.js', // GH-1.2 (D-194): Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng (theo ca) – sau log-dispatch.js + log-track.js
+  'modules/log-trip.js', // GV-1.8 (D-213): Chuyến của tôi – nhận suất · giao suất · thu khay linh hoạt + ảnh biên bản – sau log-today.js
   'modules/account-create.js', // UI-6.55 (D-150): tạo tài khoản – bộ chọn nhóm theo khối, hộp tạo 1 người, tạo hàng loạt – sau admin.js, trước hr-employee.js
   'modules/hr-employee.js', // UI-6.36 (D-117): Nhân viên – danh sách nghiệp vụ, form Thêm nhân viên, nghỉ việc – sau ghep.js, employee360.js
   'modules/hr-shift.js', // UI-6.37 (D-118): Phân ca tuần Thứ 2 – CN, tô ca, sao chép tuần, thiếu người – sau hr.js, hr-employee.js (unitPicker)

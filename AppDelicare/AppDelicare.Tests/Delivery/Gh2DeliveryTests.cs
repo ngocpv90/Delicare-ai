@@ -192,7 +192,7 @@ namespace AppDelicare.Tests.Delivery
             var rows = Tasks(board).Where(x => x.GetProperty("source").GetString() == MyTaskService.SourceDriver).ToList();
             rows.Should().ContainSingle();
             rows[0].GetProperty("kind").GetString().Should().Be("DRIVER_DEPART");
-            rows[0].GetProperty("title").GetString().Should().Be("Chuyến CX-GH2-1 đã xếp – đo nhiệt độ & xuất bến");
+            rows[0].GetProperty("title").GetString().Should().Be("Chuyến CX-GH2-1 đã xếp – đếm và nhận suất", "GV-1.1: chưa nhận suất thì việc là đếm và nhận suất");
             rows[0].GetProperty("link").GetString().Should().Be("#/log-my-trip");
             // Chuyến của tài xế khác: quyền Chuyến của tôi không đủ – máy chủ chặn.
             (await c.PostFormAsync("/api/DeliveryStop/Arrive", ("Id", t.StopOther))).Fail("không phải chuyến của bạn");

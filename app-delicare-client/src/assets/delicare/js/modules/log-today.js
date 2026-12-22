@@ -68,11 +68,11 @@
     const key = st.date;
     st.key = key; st.data = null;
     const body = el.querySelector('#ltdBody'); if (body) body.innerHTML = '<div class="muted small" style="padding:16px">Đang tải…</div>';
-    Promise.all([Store.query('DeliveryRoute/GetDispatchBoard', { date: st.date }), Store.query('DeliveryRoute/GetTrackBoard', { date: st.date })]).then(([a, b]) => {
+    Promise.all([Store.query('DeliveryRoute/GetDispatchBoard', { date: st.date }), Store.query('DeliveryRoute/GetTrackBoard', { date: st.date }), Store.query('DeliveryRoute/GetTrayPending', {}), Promise.all(['Employee', 'Position'].map(t => Store.ensure(t))).catch(() => null)]).then(([a, b, c]) => {
       if (st.key !== key || !el.isConnected) return;
       const bd = el.querySelector('#ltdBody'); if (!bd) return;
       if (!a.ok || !b.ok) { bd.innerHTML = `<div class="muted" style="padding:16px">${esc((!a.ok ? a.message : b.message) || 'Không tải được bảng giao hàng')}</div>`; return; }
-      st.data = { disp: a.data || {}, track: b.data || {} };
+      st.data = { disp: a.data || {}, track: b.data || {}, trays: (c && c.ok && c.data) || [] };
       const shifts = shiftsOf(st.data);
       if (!shifts.some(s => s.id === st.shift)) {
         // Mặc định ca đang cần làm: ca đầu tiên còn chuyến chưa xong / điểm chưa gán; hết thì ca cuối.
@@ -83,7 +83,7 @@
     }).catch(e => { const bd = el.querySelector('#ltdBody'); if (bd) bd.innerHTML = '<div class="muted" style="padding:16px">Không hiển thị được bảng giao hàng – thử tải lại trang.</div>'; console.error(e); });
   }
   function rowsOf(d, shift) {
-    const disp = d.disp, track = d.track, R = { load: [], run: [], redo: [], done: [] };
+    const disp = d.disp, track = d.track, R = { load: [], run: [], redo: [], done: [], khay: [] };
     const trackOf = id => (track.listRoute || []).find(t => t.id === id);
     (disp.listRoute || []).filter(r => sk(r) === shift && OPEN.includes(r.status)).forEach(r => {
       const pts = r.listPoint || [];
@@ -99,6 +99,7 @@
     });
     R.open = (disp.listRoute || []).filter(r => sk(r) === shift && OPEN.includes(r.status));
     R.trackOf = trackOf;
+    R.khay = (d.trays || []).map(z => Object.assign({ Id: 'k:' + z.locationId }, z));
     return R;
   }
 
@@ -107,7 +108,7 @@
     const d = st.data, body = el.querySelector('#ltdBody'); if (!body || !d) return;
     const canEdit = Store.perm('log-route').edit !== false, canAdd = Store.perm('log-route').add !== false;
     const shifts = shiftsOf(d), shiftName = id => (shifts.find(s => s.id === id) || {}).name || '';
-    const R = rowsOf(d, st.shift);
+    const R = rowsOf(d, st.shift), trackOf = R.trackOf;
     const caPts = R.load.filter(x => x.pt).concat((d.disp.listRoute || []).filter(r => sk(r) === st.shift && !OPEN.includes(r.status)).flatMap(r => (r.listPoint || []).map(pt => ({ pt }))));
     const okN = caPts.filter(x => x.pt.complete).length;
     const caRoutes = (d.disp.listRoute || []).filter(r => sk(r) === st.shift);
@@ -124,9 +125,9 @@
     // Nút Ca: số việc chờ của ca = điểm chưa gán chuyến + chuyến đủ hàng chưa xếp (mockup bản 2).
     const caCount = id => (d.disp.listUnassigned || []).filter(x => sk(x) === id).length + ((shifts.find(s => s.id === id) || {}).waiting || 0) + (d.disp.listRoute || []).filter(r => sk(r) === id && r.status === 'Planned' && r.canLoad && !r.loaded).length;
     const pre = dayPre(st.date, 'data-ld2') + (shifts.length ? `<span class="ltd-ca" role="group" aria-label="Ca giao">${shifts.map(s => { const n = caCount(s.id); return `<button type="button" class="${s.id === st.shift ? 'on' : ''}" data-lca="${esc(s.id)}">${esc(s.name)}${s.start ? ` <small>${esc(String(s.start).slice(0, 5))}</small>` : ''}${n ? `<i>${U.num(n)}</i>` : ''}</button>`; }).join('')}</span>` : '');
-    const TABS = [['load', 'Xếp xe', true], ['run', 'Đang giao', false], ['redo', 'Cần giao lại', true], ['done', 'Đã xong', false]];
+    const TABS = [['load', 'Xếp xe', true], ['run', 'Đang giao', false], ['redo', 'Cần giao lại', true], ['done', 'Đã xong', false], ['khay', 'Khay chờ thu', true]];
     const tab = TABS.some(t => t[0] === st.tab) ? st.tab : 'load';
-    const tabs = TABS.map(([k, label, warn]) => ({ k, label, warn, count: k === 'load' ? R.open.length + (R.load.some(x => !x.r) ? 1 : 0) : R[k].length, pred: () => true, go: () => { st.tab = k; draw(el, f); } }));
+    const tabs = TABS.map(([k, label, warn]) => ({ k, label, warn, count: k === 'load' ? R.open.length + (R.load.some(x => !x.r) ? 1 : 0) : (R[k] || []).length, pred: () => true, active: k === tab, go: () => { st.tab = k; draw(el, f); } }));
     const dots = t => `<span class="ltd-dots">${(t.listStop || []).map(s => `<span class="${{ DELIVERED: 'dl', ARRIVED: 'ar', FAILED: 'fl' }[s.status] || ''} ${s.late && s.status !== 'DELIVERED' ? 'lt' : ''}" title="#${s.sequenceNo} ${esc(s.customerName || '')}${s.late ? ' – trễ' : ''}">${s.sequenceNo}</span>`).join('')}</span>`;
     const ptCell = pt => `<b>${esc(pt.customerName || '')}</b><div class="small muted">${esc(pt.locationName || '')}${pt.deliveryNumber ? ' · ' + esc(pt.deliveryNumber) : ''}</div>`;
     const tempOf = t => t.dispatchTemperature != null ? U.num(t.dispatchTemperature, 1) + ' °C' : '–';
@@ -156,7 +157,14 @@
         { k: 'tm', label: 'Xuất bến → về', render: x => { const back = (x.t.listStop || []).map(s => s.actualArrival).filter(Boolean).sort().pop(); return `${esc(hm(x.t.actualStart) || '–')} → ${esc(hm(back) || '–')}`; } },
         { k: 'pts', label: 'Điểm đã giao', render: x => `${U.num((x.t.listStop || []).filter(s => s.status === 'DELIVERED').length)}/${U.num((x.t.listStop || []).length)}` },
         { k: 'temp', label: 'Nhiệt độ xuất bến', render: x => tempOf(x.t) },
-        { k: 'tray', label: 'Khay hộp', render: x => `Khay thu ${U.num((x.t.listStop || []).reduce((a, s) => a + (s.traysReturned || 0), 0))}` },
+        { k: 'tray', label: 'Khay hộp', render: x => `Khay thu ${U.num((x.t.listStop || []).reduce((a, s) => a + (s.traysReturned || 0), 0))}${x.t.trayWaitPoints ? `<div class="small muted">${U.num(x.t.trayWaitPoints)} điểm chờ khay</div>` : ''}` },
+      ],
+      khay: [
+        { k: 'pt', label: 'Điểm giao', render: x => `<b>${esc(x.customerName || '')}</b><div class="small muted">${esc(x.locationName || '')}${x.address ? ' · ' + esc(x.address) : ''}</div>`, text: x => [x.customerName, x.locationName, x.address].join(' ') },
+        { k: 'n', label: 'Khay còn ở điểm', num: true, render: x => U.num(x.trays), sortv: x => x.trays },
+        { k: 'from', label: 'Từ chuyến', render: x => `${esc(x.fromRouteNo || '–')}${x.since ? `<div class="small muted">${esc(U.date(x.since))}</div>` : ''}`, sortv: x => x.since || '', text: x => x.fromRouteNo || '' },
+        { k: 'why', label: 'Lý do để lại', render: x => esc(x.reason || '–') + (x.overdue ? ' ' + UI.tag('Quá hạn thu', 'orange') : ''), text: x => x.reason || '' },
+        { k: 'drv', label: 'Tài xế lấy', render: x => esc(x.driverName || 'Chưa giao'), text: x => x.driverName || '' },
       ],
     };
     // GH-2.2 (D-198 e): nhãn + MỘT nút theo trạng thái chuyến; yêu cầu duyệt xếp thiếu (DELIVERY_LOAD_SHORT) đọc từ loadApproval của bảng điều phối.
@@ -164,10 +172,12 @@
     const routeTag = r => r.loaded ? UI.tag('Đã xếp lên xe', 'blue') : r.canLoad ? UI.tag('Đủ hàng', 'green') : r.loadApproval === 'PENDING' ? UI.tag('Chờ duyệt xếp', 'orange') : r.loadApproval === 'APPROVED' ? UI.tag('Đã duyệt xếp', 'blue') : UI.tag('Chờ chia', 'orange');
     const routeBtn = r => {
       if (!canEdit) return '';
+      // GV-1.1 (D-213 f): xếp xong → tài xế đếm và nhận suất (điều phối nhận thay được) → mới xuất bến.
+      if (r.loaded && !(trackOf(r.id) || {}).picked) return `<button type="button" class="btn sm primary" data-ldk="${esc(r.id)}">Nhận suất…</button>`;
       if (r.loaded) return `<button type="button" class="btn sm primary" data-ldp="${esc(r.id)}">Xuất bến…</button>`;
       if (r.canLoad) return `<button type="button" class="btn sm primary" data-ldl="${esc(r.id)}">Xếp lên xe</button>`;
       if (r.loadApproval === 'APPROVED') return `<button type="button" class="btn sm primary" data-lda="${esc(r.id)}">Xếp lên xe (đã duyệt)</button>`;
-      if (r.loadApproval === 'PENDING' && !canApprove) return `<span class="small muted" title="${esc(r.loadApprovalNo || '')}">chờ COO / Trưởng mua hàng &amp; kho duyệt</span>`;
+      if (r.loadApproval === 'PENDING' && !canApprove) return `<span class="small muted" title="${esc(r.loadApprovalNo || '')}">chờ duyệt ở Phê duyệt › Xếp xe chưa đủ hàng</span>`;
       return `<button type="button" class="btn sm" data-ldl="${esc(r.id)}">${canApprove ? 'Xếp có điều kiện…' : 'Gửi duyệt xếp…'}</button>`;
     };
     const routeMore = r => `<span class="hdr-over"><button type="button" class="btn sm more acts-more" aria-label="Thao tác khác" aria-haspopup="menu">⋯</button><div class="acts-menu" role="menu">${canEdit && OPEN.includes(r.status) ? `<button type="button" class="btn" data-ldr="${esc(r.id)}">Xe / tài xế…</button>` : ''}<button type="button" class="btn" data-lpr="${esc(r.id)}">In phiếu giao</button><button type="button" class="btn" data-lnt="${esc(r.id)}">Biên bản Excel</button><button type="button" class="btn" data-rd="${esc(r.id)}">Mở trang chuyến</button></div></span>`;
@@ -182,20 +192,26 @@
     const acts = {
       load: x => canEdit && x.pt && moveOpts(x.r && x.r.id) ? `<select class="input ltd-sel" data-mv="${esc(x.pt.deliveryOrderId)}" aria-label="Chuyển chuyến"><option value="">${x.r ? 'Chuyển xe…' : 'Gán chuyến…'}</option>${moveOpts(x.r && x.r.id)}</select>` : '',
       redo: x => canEdit && moveOpts(null) ? `<select class="input ltd-sel" data-mv="${esc(x.pt.deliveryOrderId)}" aria-label="Giao lại bằng chuyến"><option value="">Giao lại bằng chuyến…</option>${moveOpts(null)}</select>` : (canAdd ? '<span class="small muted">Lập chuyến mới của ca để giao lại</span>' : ''),
-      run: x => `<button type="button" class="btn xs" data-rd="${esc(x.t.id)}">Mở trang chuyến</button>`,
+      run: x => `${canEdit ? `<button type="button" class="btn xs" data-lfn="${esc(x.t.id)}">Kết thúc chuyến…</button>` : ''}<button type="button" class="btn xs" data-rd="${esc(x.t.id)}">Mở trang chuyến</button>`,
+      khay: x => canEdit ? `<select class="input ltd-sel" data-ktx="${esc(x.locationId)}" aria-label="Giao tài xế lấy khay"><option value="">${x.driverId ? 'Bỏ giao tài xế' : 'Giao tài xế lấy…'}</option>${drvOpts(x.driverId)}</select>` : '',
       done: x => `<button type="button" class="btn xs" data-rd="${esc(x.t.id)}">Mở trang chuyến</button>`,
     };
+    const drvOpts = cur => (APP.logPick ? APP.logPick.drivers() : []).filter(e => e.Id !== cur).map(e => `<option value="${esc(e.Id)}">${esc(Store.label('Employee', e))}</option>`).join('');
     const waitN = (shifts.find(s => s.id === st.shift) || {}).waiting || 0;
     const empty = { load: caRoutes.length || !canAdd ? `${esc(shiftName(st.shift) || 'Ca này')} không còn chuyến chờ xếp – xem tab Đang giao / Đã xong.`
-      : `${esc(shiftName(st.shift) || 'Ca này')} chưa có chuyến${waitN ? ` – ${U.num(waitN)} đơn đã chốt chờ xếp` : ''}. Hệ thống lập chuyến theo khu vực sau chốt đơn; khách có lịch xe cố định: bấm "Lập chuyến giống lần trước…".` };
+      : `${esc(shiftName(st.shift) || 'Ca này')} chưa có chuyến${waitN ? ` – ${U.num(waitN)} đơn đã chốt chờ xếp` : ''}. Hệ thống lập chuyến theo khu vực sau chốt đơn; khách có lịch xe cố định: bấm "Lập chuyến giống lần trước…".`,
+      khay: 'Không còn điểm nào chờ thu khay sau khi chuyến kết thúc.' };
     UI.table(body, {
       rows: R[tab], navKey: 'log-route', cols: COLS[tab], group, actions: acts[tab],
-      list2: { item: tab === 'load' ? 'điểm giao' : tab === 'redo' ? 'điểm' : 'chuyến', unit: tab === 'load' || tab === 'redo' ? 'điểm' : 'chuyến', placeholder: 'Tìm khách, điểm giao, chuyến, xe', tabsEl, tabs, pre },
+      list2: { item: tab === 'load' ? 'điểm giao' : tab === 'redo' || tab === 'khay' ? 'điểm' : 'chuyến', unit: tab === 'load' || tab === 'redo' || tab === 'khay' ? 'điểm' : 'chuyến', placeholder: 'Tìm khách, điểm giao, chuyến, xe', tabsEl, tabs, pre },
       after: root => {
         root.querySelectorAll('[data-ld2]').forEach(b => b.onclick = () => { st.date = U.addDays(st.date, +b.dataset.ld2); st.shift = ''; load(el, f); });
         root.querySelectorAll('[data-lca]').forEach(b => b.onclick = () => { st.shift = b.dataset.lca; draw(el, f); });
         root.querySelectorAll('[data-mv]').forEach(s => s.onchange = () => { if (!s.value) return; Store.act('DeliveryRoute/MovePoint', { form: { DeliveryOrderId: s.dataset.mv, DeliveryRouteId: s.value }, tables: TABLES }).then(r => { if (r.ok) UI.toast('Đã chuyển điểm giao', 'ok'); reload(); }); });
         root.querySelectorAll('[data-ldl]').forEach(b => b.onclick = e => { e.stopPropagation(); loadRoute((d.disp.listRoute || []).find(r => r.id === b.dataset.ldl), reload); });
+        root.querySelectorAll('[data-ldk]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = trackOf(b.dataset.ldk); if (t && APP.gvTrip) APP.gvTrip.pick(t, reload); });
+        root.querySelectorAll('[data-lfn]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = trackOf(b.dataset.lfn); if (t && APP.gvTrip) APP.gvTrip.finish(t, reload); });
+        root.querySelectorAll('[data-ktx]').forEach(s => s.onchange = () => { const x = R.khay.find(z => z.locationId === s.dataset.ktx); if (!s.value && !(x && x.driverId)) return; Store.act('DeliveryRoute/AssignTrayPending', { form: { DeliveryLocationId: s.dataset.ktx, DriverId: s.value || '' }, tables: TABLES }).then(r => { if (r.ok) UI.toast(s.value ? 'Đã giao tài xế lấy khay' : 'Đã bỏ giao tài xế', 'ok'); reload(); }); });
         root.querySelectorAll('[data-ldp]').forEach(b => b.onclick = e => { e.stopPropagation(); dispatchDlg(b.dataset.ldp, (d.disp.listRoute || []).find(r => r.id === b.dataset.ldp), reload); });
         // Trang chuyến (‹ n / N › theo thứ tự chuyến của ca đang xem) thay hộp nổi.
         const routeIds = [...new Set(R[tab].map(x => (x.r && x.r.id) || (x.t && x.t.id)).filter(Boolean))];
@@ -367,59 +383,8 @@
     load(el, f, p);
   });
 
-  // ================================================================ Chuyến của tôi (tài xế)
-  APP.register('log-my-trip', (el, f, p) => {
-    f = f || FN['log-my-trip']; css();
-    const M = st.mine; if (!M.date) M.date = today();
-    if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) M.date = p.date;
-    el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div id="ltdMine" style="max-width:680px"><div class="card panel small muted">Đang tải…</div></div>';
-    const re = () => APP.SCREENS['log-my-trip'](el, f, {});
-    const box = el.querySelector('#ltdMine');
-    Store.query('DeliveryRoute/GetMyTrack', { date: M.date }).then(x => {
-      if (!box.isConnected) return;
-      const nav = `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${dayPre(M.date, 'data-md2')}</div>`;
-      const wire = () => box.querySelectorAll('[data-md2]').forEach(b => b.onclick = () => { M.date = U.addDays(M.date, +b.dataset.md2); M.shift = ''; re(); });
-      if (!x.ok) { box.innerHTML = nav + `<div class="card panel muted">${esc(x.message || 'Không tải được chuyến của bạn')}</div>`; wire(); return; }
-      const routes = (x.data && x.data.listRoute) || [];
-      if (!routes.length) { box.innerHTML = nav + '<div class="card panel empty">Ngày này bạn không có chuyến giao nào.</div>'; wire(); return; }
-      const cas = []; routes.forEach(r => { const k = sk(r); if (!cas.some(c => c.k === k)) cas.push({ k, n: r.shiftName || 'Cả ngày' }); });
-      if (!cas.some(c => c.k === M.shift)) M.shift = (cas.find(c => routes.some(r => sk(r) === c.k && r.status !== 'Completed')) || cas[cas.length - 1]).k;
-      const mine = routes.filter(r => sk(r) === M.shift);
-      // GH-2.2 (D-198 f): tài xế (OPS-DRV – quyền Sửa "Chuyến của tôi") tự đo nhiệt độ & xuất bến chuyến của mình; máy chủ chặn chuyến của người khác.
-      const canGo = Store.perm('log-route').edit === true || Store.perm('log-my-trip').edit === true;
-      const stopCard = (r, s, cur) => {
-        const cls = s.status === 'DELIVERED' ? 'dl' : s.status === 'FAILED' ? 'fl' : cur ? 'cur' : '';
-        const tg = s.status === 'DELIVERED' ? UI.tag('Đã giao', 'green') : s.status === 'FAILED' ? UI.tag('Thất bại', 'red') : s.status === 'ARRIVED' ? UI.tag('Đã đến · hẹn ' + hm(s.plannedArrival), 'blue') : cur ? UI.tag('Điểm tiếp theo' + (s.late ? ' · trễ' : ''), s.late ? 'orange' : 'blue') : UI.tag('Hẹn ' + (hm(s.plannedArrival) || '–') + (s.late ? ' · trễ' : ''), s.late ? 'orange' : '');
-        const bt = r.status === 'InTransit' && ['PLANNED', 'ARRIVED'].includes(s.status) ? `<div class="bt">${s.status === 'PLANNED' ? `<button class="btn" data-arr="${esc(s.stopId)}">${I('pin')} Đã đến</button>` : ''}<button class="btn primary" data-hand="${esc(s.stopId)}">${I('check')} Bàn giao…</button><button class="btn danger" data-fl="${esc(s.stopId)}">Giao thất bại</button>${s.address ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.address)}">Chỉ đường</a>` : ''}</div>` : '';
-        return `<div class="ltd-stop ${cls}"><div class="spread"><span><span class="ltd-n">${s.sequenceNo}</span><b>${esc(s.customerName || '')}</b></span>${tg}</div>
-          <div class="small muted" style="margin-left:34px">${esc(s.locationName || '')}${s.address ? ' · ' + esc(s.address) : ''}</div><div class="small" style="margin-left:34px">${cur && s.plannedArrival ? 'hẹn ' + hm(s.plannedArrival) + ' · ' : ''}${U.num(s.plannedMeals)} suất${s.accepted != null ? ' · khách nhận ' + U.num(s.accepted) : ''}${s.traysReturned ? ' · đã thu ' + U.num(s.traysReturned) + ' khay' : s.traysDue && !['DELIVERED', 'FAILED'].includes(s.status) ? ' · <b>thu khay kỳ trước: ' + U.num(s.traysDue) + '</b>' : ''}</div>
-          ${s.failReason ? `<div class="small bad" style="margin-left:34px">${esc(s.failReason)}</div>` : ''}${bt}</div>`;
-      };
-      box.innerHTML = nav + `<div class="ltd-cas mb" role="group" aria-label="Ca giao">${cas.map(c => `<button type="button" class="${c.k === M.shift ? 'on' : ''}" data-mca="${esc(c.k)}">${esc(c.n)}</button>`).join('')}</div>`
-        + mine.map(r => {
-          const stops = r.listStop || [], curIdx = stops.findIndex(s => ['PLANNED', 'ARRIVED'].includes(s.status));
-          const stTag = r.status === 'InTransit' ? UI.tag('Đang giao', 'blue') : r.status === 'Completed' ? UI.tag('Đã xong', 'green') : r.status === 'Loading' ? UI.tag('Đã xếp – chờ xuất bến', 'orange') : UI.tag('Chờ xếp xe', 'orange');
-          return `<div class="card panel mb"><div class="spread"><b style="font-size:16px">${esc(r.routeNo || '')}</b>${stTag}</div>
-            <div class="small muted">${esc(r.vehicleName || '')}${r.actualStart ? ' · xuất bến ' + hm(r.actualStart) : r.plannedStart ? ' · xuất bến dự kiến ' + hm(r.plannedStart) : ''} · ${U.num(stops.length)} điểm · ${U.num(stops.reduce((a, s) => a + (s.plannedMeals || 0), 0))} suất</div>
-            ${OPEN.includes(r.status) ? `<div class="notice info mt">${I('info')}<div>${r.status === 'Planned' ? '<b>Chuyến chưa xếp lên xe</b> – điều phối xếp xe khi đủ thực đơn của ca. Bạn sẽ thấy dòng "Đo nhiệt độ & xuất bến" ở Việc của tôi.' : 'Đã xếp xong – đo nhiệt độ thùng (≥ 60 °C) rồi xuất bến.'}</div></div>${r.status === 'Loading' && canGo ? `<button class="btn primary ltd-big mt" style="width:100%" data-mgo="${esc(r.id)}">Đo nhiệt độ & xuất bến</button>` : ''}` : ''}
-            ${stops.map((s, i) => stopCard(r, s, i === curIdx && r.status === 'InTransit')).join('')}</div>`;
-        }).join('');
-      wire();
-      box.querySelectorAll('[data-mca]').forEach(b => b.onclick = () => { M.shift = b.dataset.mca; re(); });
-      box.querySelectorAll('[data-mgo]').forEach(b => b.onclick = () => dispatchDlg(b.dataset.mgo, routes.find(r => r.id === b.dataset.mgo), re));
-      const geo = APP.logTrack ? APP.logTrack.geo : () => Promise.resolve({});
-      box.querySelectorAll('[data-arr]').forEach(b => b.onclick = () => { b.disabled = true; geo().then(g => Store.act('DeliveryStop/Arrive', { form: Object.assign({ Id: b.dataset.arr }, g), tables: TABLES }).then(r => { if (r.ok) { UI.toast('Đã đến điểm giao' + (g.Latitude ? '' : ' (máy không gửi được vị trí)'), 'ok'); re(); } else b.disabled = false; })); });
-      box.querySelectorAll('[data-hand]').forEach(b => b.onclick = () => APP.logTrack && APP.logTrack.handover(b.dataset.hand, re));
-      box.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => {
-        const reasons = (Store.refList ? Store.refList('DeliveryFailReason') : []) || [];
-        UI.modal({ title: 'Giao thất bại', size: 'sm',
-          body: `<div class="field"><label>Lý do *</label><select class="select" id="mfR"><option value="">— Chọn lý do —</option>${reasons.map(z => `<option value="${esc(z.name || z.code)}">${esc(z.name || z.code)}</option>`).join('')}</select></div><div class="field mt"><label>Ghi chú</label><input class="input" id="mfN" maxlength="500"></div><div class="small muted mt">Điểm chuyển sang tab "Cần giao lại" của Giao hàng hôm nay; điều phối được báo ngay.</div>`,
-          foot: '<button class="btn" data-close>Hủy</button><button class="btn danger" id="mfGo">Ghi giao thất bại</button>',
-          onMount: (m, close) => m.querySelector('#mfGo').onclick = () => { const r = m.querySelector('#mfR').value, n = m.querySelector('#mfN').value.trim(); if (!r) return UI.toast('Chọn lý do giao thất bại', 'err');
-            geo().then(g => Store.act('DeliveryStop/Fail', { form: Object.assign({ Id: b.dataset.fl, Reason: n ? r + ' – ' + n : r }, g), tables: TABLES }).then(x2 => { if (x2.ok) { UI.toast('Đã ghi giao thất bại – điều phối sẽ gán chuyến khác', 'warn'); close(); re(); } })); } });
-      });
-    });
-  });
+  // Chuyến của tôi (tài xế) – GV-1.8: chuyển sang modules/log-trip.js (nhận suất · giao suất · thu khay linh hoạt).
+  APP.logToday = Object.assign(APP.logToday || {}, { dispatch: (id, r, re) => dispatchDlg(id, r, re) });
 
   // ================================================================ Sổ giao hàng (tra cứu) – GH-2.2 (D-198 g)
   // Tab: Chuyến (DeliveryRoute/GetBook, tuần ‹ ›) · Giao nhận (GetPodBook, có ảnh) – Chia suất sang Sổ sản xuất (MENU-6, D-201 h)
@@ -470,22 +435,25 @@
       if (!body.isConnected) return;
       if (!x.ok) { body.innerHTML = `<div class="muted" style="padding:16px">${esc(x.message || 'Không tải được sổ giao nhận')}</div>`; return; }
       const rows = (x.data || []).map(r => Object.assign({ Id: r.id }, r));
-      leg.textContent = 'Ghi khi tài xế bấm "Bàn giao" tại điểm (kèm ảnh nếu có) – chỉ xem, in phiếu giao nhận.';
+      leg.textContent = 'Ghi khi tài xế bấm "Giao suất" tại điểm (bắt buộc ảnh biên bản) – chỉ xem, in phiếu giao nhận. Số khác kế hoạch có lý do lệch.';
       UI.table(body, {
         rows, navKey: 'log-execution-pod',
         cols: [
           { k: 'at', label: 'Lúc nhận', render: r => `${esc(U.date(r.receivedAt).slice(0, 5))} ${esc(hm(r.receivedAt))}`, sortv: r => r.receivedAt },
           { k: 'kh', label: 'Khách · điểm giao', render: r => `<b>${esc(r.customerName || '')}</b><div class="small muted">${esc(r.locationName || '')}</div>`, text: r => [r.customerName, r.locationName].join(' ') },
           { k: 'no', label: 'Chuyến · đơn giao', render: r => `${esc(r.routeNo || '')}<div class="small muted">${esc(r.deliveryNumber || '')}</div>`, text: r => [r.routeNo, r.deliveryNumber].join(' ') },
+          { k: 'pl', label: 'Kế hoạch', num: true, render: r => U.num(r.planned), sortv: r => r.planned },
+          { k: 'ld', label: 'Nhận đi', num: true, render: r => (r.loaded == null ? '–' : U.num(r.loaded)), sortv: r => r.loaded || 0 },
           { k: 'dl', label: 'Giao', num: true, render: r => U.num(r.delivered), sortv: r => r.delivered },
-          { k: 'ac', label: 'Nhận', num: true, render: r => U.num(r.accepted) + (r.rejected > 0 ? ` <span class="small bad">trả ${U.num(r.rejected)}</span>` : ''), sortv: r => r.accepted },
+          { k: 'ac', label: 'Khách nhận', num: true, render: r => U.num(r.accepted) + (r.rejected > 0 ? ` <span class="small bad">trả ${U.num(r.rejected)}</span>` : ''), sortv: r => r.accepted },
+          { k: 'why', label: 'Lý do lệch', render: r => (r.accepted !== r.planned ? esc(r.remark || '–') : '<span class="small muted">Đúng kế hoạch</span>'), text: r => r.remark || '' },
           { k: 'rc', label: 'Người nhận', render: r => esc(r.receiverName || '') },
           { k: 't', label: 'Nhiệt độ', num: true, render: r => (r.temperature == null ? '–' : U.num(r.temperature, 1) + ' °C') },
-          { k: 'ph', label: 'Ảnh', nosort: true, render: r => photoBtn(r.photoUrl) || '<span class="small muted">–</span>' },
+          { k: 'ph', label: 'Ảnh biên bản', nosort: true, render: r => (r.photoCount ? `<button type="button" class="btn xs" data-gvpods="${esc(r.id)}">${U.num(r.photoCount)} ảnh</button>` : photoBtn(r.photoUrl) || '<span class="small muted">–</span>'), sortv: r => r.photoCount || 0 },
         ],
         actions: r => `<button type="button" class="btn xs" data-pp="${esc(r.id)}">${I('print')} In</button>`,
-        list2: { item: 'lần giao nhận', unit: 'lần', placeholder: 'Tìm khách, điểm giao, chuyến', pre: week, filters: [{ k: 'ph', label: 'Ảnh', get: r => (r.photoUrl ? 'Có ảnh' : 'Chưa có ảnh') }] },
-        after: root => { wireWeek(root); wirePhoto(root); root.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => Store.download('ProofOfDelivery/Print', { id: b.dataset.pp })); },
+        list2: { item: 'lần giao nhận', unit: 'lần', placeholder: 'Tìm khách, điểm giao, chuyến', pre: week, filters: [{ k: 'ph', label: 'Ảnh', get: r => (r.photoCount || r.photoUrl ? 'Có ảnh' : 'Chưa có ảnh') }, { k: 'why', label: 'Kế hoạch', get: r => (r.accepted !== r.planned ? 'Khác kế hoạch' : 'Đúng kế hoạch') }] },
+        after: root => { wireWeek(root); wirePhoto(root); root.querySelectorAll('[data-gvpods]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = rows.find(z => String(z.id) === b.dataset.gvpods); if (r && APP.gvTrip) APP.gvTrip.photos({ customerName: r.customerName, locationName: r.locationName, receiverName: r.receiverName, accepted: r.accepted, traysReturned: 0, remark: r.remark, listPhoto: r.listPhoto || [] }); }); root.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => Store.download('ProofOfDelivery/Print', { id: b.dataset.pp })); },
       });
     });
     Store.query('DeliveryRoute/GetBook', { from: B.from, to }).then(x => {
@@ -502,8 +470,10 @@
           { k: 'ca', label: 'Ca', render: r => esc(r.t.shiftName || '–'), text: r => r.t.shiftName || '' },
           { k: 'veh', label: 'Xe · tài xế', render: r => `${esc(r.t.vehicleName || '–')}<div class="small muted">${esc(r.t.driverName || '')}</div>`, text: r => [r.t.vehicleName, r.t.driverName].join(' ') },
           { k: 'pts', label: 'Điểm đã giao', render: r => `${U.num((r.t.listStop || []).filter(s => s.status === 'DELIVERED').length)}/${U.num((r.t.listStop || []).length)}` },
+          { k: 'pk', label: 'Nhận đi', num: true, render: r => (r.t.picked || ['InTransit', 'Completed'].includes(r.t.status) ? U.num(r.t.pickedMeals != null ? r.t.pickedMeals : r.t.loadedMeals) : '–'), sortv: r => r.t.pickedMeals || 0 },
+          { k: 'acc', label: 'Khách nhận', num: true, render: r => U.num((r.t.listStop || []).reduce((a, s) => a + (s.accepted || 0), 0)), sortv: r => (r.t.listStop || []).reduce((a, s) => a + (s.accepted || 0), 0) },
           { k: 'temp', label: 'Nhiệt độ xuất bến', render: r => (r.t.dispatchTemperature != null ? U.num(r.t.dispatchTemperature, 1) + ' °C' : '–') },
-          { k: 'tray', label: 'Khay thu', num: true, render: r => U.num((r.t.listStop || []).reduce((a, s) => a + (s.traysReturned || 0), 0)) },
+          { k: 'tray', label: 'Khay thu', num: true, render: r => U.num((r.t.listStop || []).reduce((a, s) => a + (s.traysReturned || 0), 0)) + (r.t.trayWaitPoints ? `<div class="small muted">${U.num(r.t.trayWaitPoints)} điểm chờ khay</div>` : ''), sortv: r => (r.t.listStop || []).reduce((a, s) => a + (s.traysReturned || 0), 0) },
           { k: 'st', label: 'Trạng thái', render: r => UI.tag(r.t.statusName || '', r.t.status === 'Completed' ? 'green' : r.t.status === 'InTransit' ? 'blue' : ''), text: r => r.t.statusName || '' },
         ],
         list2: { item: 'chuyến', unit: 'chuyến', placeholder: 'Tìm chuyến, khách, xe, tài xế', searchText: r => (r.t.listStop || []).map(s => s.customerName).join(' '), pre: week,
@@ -517,7 +487,10 @@
   function trayTab(body, leg, re) {
     const B = st.book, canAdd = Store.perm('log-packaging-ledger').add === true;
     if (B.cust) return trayDetail(body, leg, re);
-    body.innerHTML = '<div id="ltdKit" class="ltd-kit"></div><div id="ltdTray"><div class="muted small" style="padding:16px">Đang tải…</div></div>';
+    if (!B.kv) B.kv = 'loc';
+    body.innerHTML = '<div id="ltdKit" class="ltd-kit"></div><div class="ltd-cas" role="group" aria-label="Cách xem khay" style="margin:8px 12px"><button type="button" data-kv="loc" class="' + (B.kv === 'loc' ? 'on' : '') + '">Theo điểm giao</button><button type="button" data-kv="cust" class="' + (B.kv === 'cust' ? 'on' : '') + '">Theo khách × loại</button></div><div id="ltdTray"><div class="muted small" style="padding:16px">Đang tải…</div></div>';
+    body.querySelectorAll('[data-kv]').forEach(b => b.onclick = () => { B.kv = b.dataset.kv; re(); });
+    if (B.kv === 'loc') locTray(body, leg);
     // Dải "Khay tại bếp": sạch · đang vệ sinh · chờ kiểm · cần ngày mai → đủ / thiếu (PackagingLedger/GetCleanStock).
     Store.query('PackagingLedger/GetCleanStock', {}).then(x => {
       const kit = body.querySelector('#ltdKit'); if (!kit) return;
@@ -528,6 +501,7 @@
       const ki = kit.querySelector('#ltdKIn'); if (ki) ki.onclick = () => kitchenDlg('AVAILABLE', types, re);
       const kl = kit.querySelector('#ltdKLoss'); if (kl) kl.onclick = () => kitchenDlg('LOSS', types, re);
     });
+    if (B.kv === 'loc') return;
     Promise.all([Store.query('PackagingLedger/GetBalance', {}), Store.query('PackagingType/GetAll', { Page: 1, PageSize: 200 })]).then(([x, ty]) => {
       const box = body.querySelector('#ltdTray');
       const fees = {}; ((ty.ok && ty.list) || []).forEach(r => { const t = r.packagingType || r; fees[t.code] = +t.lossFee || 0; }); if (!box) return;
@@ -555,6 +529,31 @@
           filters: [{ k: 'ty', label: 'Loại', get: i => pkName(i.packagingType) }, { k: 'od', label: 'Quá hạn', get: i => (i.overdueQuantity > 0 ? 'Quá hạn thu' : 'Trong hạn') }, { k: 'ov', label: 'Ngưỡng', get: i => (i.isOverThreshold ? 'Vượt ngưỡng' : 'Trong ngưỡng') }] },
       });
       if (init) t.setMulti(init[0], [init[1]]);
+    });
+  }
+  /** GV-1.3 (D-213 i): khay theo điểm giao (PackagingLedger.DeliveryLocationId) – đầu ngày · giao · thu · thất thoát · còn lại (PackagingLedger/GetLocationBalance). */
+  function locTray(body, leg) {
+    const B = st.book; if (!B.kd) B.kd = today();
+    Store.query('PackagingLedger/GetLocationBalance', { date: B.kd }).then(x => {
+      const box = body.querySelector('#ltdTray'); if (!box) return;
+      if (!x.ok) { box.innerHTML = `<div class="muted" style="padding:16px">${esc(x.message || 'Không tải được khay theo điểm giao')}</div>`; return; }
+      const rows = (x.data || []).map(i => Object.assign({ Id: (i.locationId || i.customerId) + '|' + i.packagingType }, i));
+      leg.textContent = 'Khay đếm theo điểm giao: còn lại = đầu ngày + giao − thu − thất thoát. "Chưa rõ điểm giao" là khay ghi trước khi tách theo điểm.';
+      UI.table(box, {
+        rows, navKey: 'log-execution-tray-loc',
+        cols: [
+          { k: 'kh', label: 'Khách · điểm giao', render: i => `<b>${esc(i.customerName || '')}</b><div class="small muted">${esc(i.locationName || 'Chưa rõ điểm giao')}</div>`, text: i => [i.customerName, i.locationName].join(' ') },
+          { k: 'ty', label: 'Loại', render: i => esc(pkName(i.packagingType)), text: i => pkName(i.packagingType) },
+          { k: 'bf', label: 'Đầu ngày', num: true, render: i => U.num(i.before), sortv: i => i.before },
+          { k: 'out', label: 'Giao', num: true, render: i => U.num(i.outToday), sortv: i => i.outToday },
+          { k: 'in', label: 'Thu', num: true, render: i => U.num(i.inToday), sortv: i => i.inToday },
+          { k: 'ls', label: 'Thất thoát', num: true, render: i => U.num(i.lossToday), sortv: i => i.lossToday },
+          { k: 'rm', label: 'Còn lại', num: true, render: i => `<b>${U.num(i.remaining)}</b>`, sortv: i => i.remaining },
+        ],
+        list2: { item: 'dòng điểm × loại', unit: 'dòng', placeholder: 'Tìm khách, điểm giao', pre: dayPre(B.kd, 'data-kd'),
+          filters: [{ k: 'ty', label: 'Loại', get: i => pkName(i.packagingType) }, { k: 'rm', label: 'Còn lại', get: i => (i.remaining > 0 ? 'Còn khay ở điểm' : 'Đã thu hết') }] },
+        after: root => root.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => { B.kd = U.addDays(B.kd, +b.dataset.kd); locTray(body, leg); }),
+      });
     });
   }
   /** Bấm dòng Khay hộp → sổ khách × loại (PackagingLedger/GetAll) – ‹ Khay hộp, ‹ n / N › theo danh sách vừa xem. */

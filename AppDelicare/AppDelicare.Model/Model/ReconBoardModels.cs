@@ -70,6 +70,8 @@ namespace AppDelicare.Model.Model
         public string Source { get; set; } = "POD";
         public bool Confirmed { get; set; }
         public bool HasPod { get; set; }
+        /// <summary>GV-1.8 (D-213 i): ảnh biên bản giao suất / thu khay / sửa số của đơn (DeliveryEvent.PhotoUrl + ProofOfDeliverie.PhotoUrl) – KD xem ngay ở Đối soát.</summary>
+        public List<TrackPhotoModel> ListPhoto { get; set; } = [];
         public List<ReconBoardLineModel> ListLine { get; set; } = [];
     }
 
