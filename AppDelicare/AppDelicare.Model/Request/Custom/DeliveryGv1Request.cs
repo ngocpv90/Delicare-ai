@@ -42,6 +42,12 @@ namespace AppDelicare.Model.Request.Custom
         public string? Note { get; set; }
         /// <summary>Chuyến của người thu (tài xế khác lấy khay) – trống = chuyến của điểm.</summary>
         public Guid? CollectorRouteId { get; set; }
+        /// <summary>GAP-GV-04: mã thao tác máy tài xế sinh khi lưu tạm lúc mất sóng – gửi lại cùng mã không ghi trùng.</summary>
+        [MaxLength(64)]
+        public string? ClientEventId { get; set; }
+        /// <summary>GV-3 (GAP-GV-03): vị trí máy tài xế lúc thu khay (nếu lấy được).</summary>
+        public decimal? Latitude { get; set; }
+        public decimal? Longitude { get; set; }
     }
 
     /// <summary>
@@ -66,6 +72,18 @@ namespace AppDelicare.Model.Request.Custom
     }
 
     /// <summary>GV-1.8 (D-213 l): giao khay chờ thu của một điểm giao cho tài xế (WorkTask, không thêm cột).</summary>
+    /// <summary>
+    /// GV-1.7 (D-213 e): xử lý nhãn "Đơn đổi a → b" của nhiều đơn giao một lần (JSON – danh sách). <c>Mode</c>: KEEP = giữ số kế hoạch (về số trước khi đổi),
+    /// ACK = cập nhật theo đơn (giữ số mới, tắt nhãn).
+    /// </summary>
+    public class DeliveryOrderChangeRequest
+    {
+        public List<Guid> ListDeliveryOrderId { get; set; } = [];
+        [Required]
+        [MaxLength(10)]
+        public string Mode { get; set; } = string.Empty;
+    }
+
     public class TrayPendingAssignRequest
     {
         [Required]

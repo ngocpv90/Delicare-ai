@@ -28,6 +28,24 @@ namespace AppDelicare.Services.Implement
         /// Chặn duy nhất: thiếu ảnh biên bản, thu quá số khay đang ở điểm (D-213 n).
         /// </summary>
         public async Task<IResult<DeliveryRouteDetailModel>> CollectTrays(DeliveryStopTrayRequest request)
+            => await ReplayAsync(request.ClientEventId) ?? await CollectTraysCore(request);
+
+        /// <summary>
+        /// GAP-GV-04 (D-213 p2): thao tác đã gửi trước đó (cùng mã máy tài xế – ExternalEventId CLIENT:…) → trả lại chuyến, không ghi lần nữa. Không có mã / chưa ghi → null.
+        /// </summary>
+        private async Task<IResult<DeliveryRouteDetailModel>?> ReplayAsync(string? clientEventId)
+        {
+            if (DeliveryCode.ClientRef(clientEventId) is not { } key)
+            {
+                return null;
+            }
+            var db = _unitOfWork.DbContext;
+            var routeId = await db.DeliveryEvent.AsNoTracking().Where(e => e.ExternalEventId == key).Select(e => (Guid?)e.DeliveryRouteId).FirstOrDefaultAsync();
+            return routeId == null ? null
+                : Result<DeliveryRouteDetailModel>.Success(await DeliveryRules.RouteDetailAsync(db, routeId.Value, _rules), ConstantHelper.Message.OfflineReplayed);
+        }
+
+        private async Task<IResult<DeliveryRouteDetailModel>> CollectTraysCore(DeliveryStopTrayRequest request)
         {
             using var tran = await _unitOfWork.OpenTransaction();
             try
@@ -84,7 +102,9 @@ namespace AppDelicare.Services.Implement
                 if (total > 0)
                 {
                     DeliveryRules.AddEvent(_unitOfWork, actor, now, route.Id, stop.Id, deliveryOrder.Id, DeliveryCode.EventTrayReturn,
-                        $"Thu {total} khay" + (collector != route.Id ? " (chuyến khác lấy)" : string.Empty) + (DeliveryRules.Clean(request.Note) is { } n ? " – " + n : string.Empty), null, null, request.PhotoUrl);
+                        $"Thu {total} khay" + (collector != route.Id ? " (chuyến khác lấy)" : string.Empty) + (DeliveryRules.Clean(request.Note) is { } n ? " – " + n : string.Empty),
+                        DeliveryRules.Gps(request.Latitude, request.Longitude).Lat, DeliveryRules.Gps(request.Latitude, request.Longitude).Lng, request.PhotoUrl,
+                        null, DeliveryCode.ClientRef(request.ClientEventId));
                 }
                 Guid? locationId = deliveryOrder.CustomerDeliveryLocationId ?? deliveryOrder.DeliveryLocationId;
                 decimal left = (await PackagingRules.AtLocationAsync(db, deliveryOrder.CustomerId, locationId)).Values.Sum();

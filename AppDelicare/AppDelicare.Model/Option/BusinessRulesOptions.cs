@@ -186,6 +186,11 @@ namespace AppDelicare.Model.Option
         public bool PackingManualCreate { get; set; }
         /// <summary>UI-6.34: tự lập chuyến theo khu vực cho ngày giao sau khi chốt đơn.</summary>
         public bool DeliveryAutoPlanAfterLock { get; set; } = true;
+        /// <summary>
+        /// GV-3 (GAP-GV-03 – anh chốt 22/12): Vehicle.Capacity là tải trọng KG → số kg trung bình của 1 suất (kể cả khay / hộp) để quy ra số suất chở được.
+        /// 0 = coi Capacity là số suất như trước (chưa có số thật). PROPOSED – BA/PO CONFIRM (anh cho số thật).
+        /// </summary>
+        public decimal DeliveryKgPerMeal { get; set; }
         /// <summary>UI-6.34: còn N phút tới giờ xuất bến mà chuyến chưa đủ thực đơn → cảnh báo điều phối.</summary>
         public int DispatchShortWarnMinutes { get; set; } = 30;
         /// <summary>UI-6.35 (D-116): còn N phút tới cuối khung nhận mà chưa giao → bot "sắp trễ".</summary>

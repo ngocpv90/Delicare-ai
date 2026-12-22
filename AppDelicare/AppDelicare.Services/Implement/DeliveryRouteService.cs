@@ -364,9 +364,9 @@ namespace AppDelicare.Services.Implement
             .ToList();
 
             decimal load = plannedStops.Sum(s => s.Item.Quantity);
-            if (vehicle.Capacity is > 0 && load > vehicle.Capacity.Value)
+            if (DeliveryRules.MealCapacity(vehicle.Capacity, _rules) is { } mealCap && load > mealCap)
             {
-                warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicleCode, DeliveryRules.Num(vehicle.Capacity.Value)));
+                warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicleCode, DeliveryRules.Num(mealCap)));
             }
             DateTime next = date.AddDays(1);
             var busyRoutes = await db.DeliveryRoute.AsNoTracking()
@@ -701,7 +701,7 @@ namespace AppDelicare.Services.Implement
                         .Select(g => (Area: g.Key, Items: g.OrderByDescending(i => i.Quantity).ToList(), Total: g.Sum(i => i.Quantity)))
                         .OrderByDescending(a => a.Total).ThenBy(a => a.Area, StringComparer.Ordinal).ToList();
                     var assigned = vehicles.ToDictionary(v => v.Vehicle.Id, _ => new List<RouteItem>());
-                    decimal Free(Vehicle v) => v.Capacity is > 0 ? v.Capacity.Value - assigned[v.Id].Sum(i => i.Quantity) : decimal.MaxValue;
+                    decimal Free(Vehicle v) => DeliveryRules.MealCapacity(v.Capacity, _rules) is { } cap ? cap - assigned[v.Id].Sum(i => i.Quantity) : decimal.MaxValue;
                     var groupAreas = new List<DeliveryPlanAreaModel>();
                     foreach (var area in areas)
                     {

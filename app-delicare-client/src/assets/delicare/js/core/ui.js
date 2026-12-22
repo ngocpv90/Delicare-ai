@@ -25,7 +25,7 @@
   });
   // D-88 (FIX-1.5 – bản đầu, UI-6.10 rà đủ): từ điển trạng thái dùng chung khi bảng / cột chưa có định nghĩa riêng – không in mã tiếng Anh.
   UI.STATUS_VI = {
-    PICKED: 'Nhận suất lên xe', TRAY_RETURN: 'Thu khay', TRAY_LEFT: 'Khay để lượt sau', FINISHED: 'Kết thúc chuyến', CORRECTED: 'Cập nhật lại số', // GV-1 (D-213): sự kiện chuyến mới
+    PICKED: 'Nhận suất lên xe', TRAY_RETURN: 'Thu khay', TRAY_LEFT: 'Khay để lượt sau', FINISHED: 'Kết thúc chuyến', CORRECTED: 'Cập nhật lại số', RECOUNT: 'Đếm lại trên xe', ORDER_CHANGED: 'Đơn đổi số', ORDER_KEEP: 'Giữ số kế hoạch', ORDER_ACK: 'Cập nhật theo đơn', // GV-1 (D-213): sự kiện chuyến mới
     Active: 'Đang hoạt động', Inactive: 'Ngừng hoạt động', Draft: 'Nháp', Submitted: 'Đã gửi', Pending: 'Chờ xử lý', Approved: 'Đã duyệt', Rejected: 'Từ chối',
     Cancelled: 'Đã hủy', Canceled: 'Đã hủy', Confirmed: 'Đã xác nhận', Locked: 'Đã chốt', Published: 'Đã công bố', Superseded: 'Bị thay thế', Expired: 'Hết hiệu lực',
     Open: 'Đang mở', Closed: 'Đã đóng', InProgress: 'Đang thực hiện', Completed: 'Hoàn thành', Delivered: 'Đã giao', Failed: 'Thất bại', OnHold: 'Tạm giữ', Hold: 'Tạm giữ',

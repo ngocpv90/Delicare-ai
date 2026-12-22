@@ -207,8 +207,9 @@ namespace AppDelicare.Services.Implement
                 var locs = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name);
                 // GH-1.2 (5.4): chuyến của ĐÚNG ca đang xem (đơn giao cùng ca; đơn giao cũ không ca → chuyến bất kỳ) + giờ xuất bến để chia chuyến đi sớm trước.
                 var dos = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && orderIds.Contains(d.OrderId) && d.Status != DeliveryOrderStatus.Cancelled)
-                    .Select(d => new { d.OrderId, d.DeliveryRouteId, d.ShiftId, d.MealQuantity }).ToListAsync();
+                    .Select(d => new { d.Id, d.OrderId, d.DeliveryRouteId, d.ShiftId, d.MealQuantity }).ToListAsync();
                 dos = [.. dos.OrderByDescending(d => d.ShiftId != null && d.ShiftId == sid)];
+                var changes = await DeliveryRules.OrderChangeLabelsAsync(db, [.. dos.Select(d => d.Id)]); // GV-1.7: nhãn đơn đổi cho bếp
                 var routeIds = dos.Where(d => d.DeliveryRouteId != null).Select(d => d.DeliveryRouteId!.Value).Distinct().ToList();
                 var routeRows = await db.DeliveryRoute.AsNoTracking().Where(r => routeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
                 var routes = routeRows.ToDictionary(r => r.Key, r => r.Value.Name ?? r.Value.RouteNo ?? r.Value.Code);
@@ -247,7 +248,7 @@ namespace AppDelicare.Services.Implement
                         RouteNo = route is { } rn && routeRows.TryGetValue(rn, out var rr) ? rr.RouteNo ?? rr.Code : null,
                         RoutePlannedStart = route is { } rp && routeRows.TryGetValue(rp, out var rr2) ? rr2.PlannedStart : null,
                         RouteVehicle = route is { } rv && routeRows.TryGetValue(rv, out var rr3) && rr3.VehicleId is { } vid ? vehicles.GetValueOrDefault(vid) : null,
-                        Meals = doRow?.ShiftId == sid ? doRow?.MealQuantity : null,
+                        Meals = doRow?.ShiftId == sid ? doRow?.MealQuantity : null, OrderChange = doRow == null ? null : changes.GetValueOrDefault(doRow.Id),
                         DishesTotal = mine.Count, DishesDone = mine.Count(c => c.Status is "PACKED" or "DAMAGED"),
                         ListCell = [.. model.ListDish.Select(d => mine.FirstOrDefault(c => c.DishId == d.DishId) is { } c
                             ? new PackingBoardCellModel { DishId = d.DishId, Status = c.Status, Quantity = c.Quantity, Damaged = c.Damaged }

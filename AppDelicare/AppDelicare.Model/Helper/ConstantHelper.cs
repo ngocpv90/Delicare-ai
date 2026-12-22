@@ -1558,6 +1558,13 @@ namespace AppDelicare.Model.Helper
             public static readonly string RouteNotPicked = "tài xế chưa nhận suất (đếm và ghi số suất trên xe)";
             public static readonly string PhotoRequired = "Chụp ảnh biên bản để xác nhận";
             public static readonly string DeliverOverPicked = "Không giao quá {0} suất đã nhận lên xe cho điểm này";
+            public static readonly string CountReasonRequired = "Số đếm trên xe khác {0} suất đã nhận – ghi lý do";
+            public static readonly string CountInvalid = "Số suất đếm trên xe không hợp lệ";
+            public static readonly string OrderChangeNone = "Không còn điểm nào có đơn đổi cần xử lý";
+            public static readonly string OrderChangeMode = "Chọn Giữ số kế hoạch hoặc Cập nhật theo đơn";
+            public static readonly string GpsNothing = "Chưa có điểm nào có GPS lần giao trước để lưu";
+            public static readonly string GpsApplied = "Đã lưu tọa độ cho {0} điểm giao";
+            public static readonly string OfflineReplayed = "Thao tác này đã được ghi trước đó (gửi lại khi có sóng)";
             public static readonly string DeliverReasonRequired = "Khách nhận {0} suất khác kế hoạch {1} – chọn lý do";
             public static readonly string TrayOverLocation = "Điểm giao {0} chỉ còn {1} {2} – không thu {3}";
             public static readonly string TrayNothing = "Nhập số khay thu được (lớn hơn 0) hoặc chọn để lượt sau";

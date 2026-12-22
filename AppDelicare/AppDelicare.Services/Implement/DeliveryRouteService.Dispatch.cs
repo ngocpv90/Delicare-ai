@@ -45,6 +45,7 @@ namespace AppDelicare.Services.Implement
                 var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
                 string? ShiftName(Guid? id) => id is { } k && shifts.TryGetValue(k, out var s) ? s.Name ?? s.Code : null;
                 Guid? RouteShift(Guid routeId) { var ids = dos.Where(d => d.DeliveryRouteId == routeId && d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList(); return ids.Count == 1 ? ids[0] : null; }
+                var changes = await DeliveryRules.OrderChangeLabelsAsync(db, [.. dos.Select(d => d.Id)]); // GV-1.7
                 var loadedIds = (await db.DeliveryLoading.AsNoTracking().Where(l => !l.IsDeleted && l.Status == DeliveryLoadingStatus.Loaded).Select(l => l.DeliveryOrderId).ToListAsync()).ToHashSet();
                 DispatchPointModel Point(Model.Entity.DeliveryOrder d)
                 {
@@ -55,7 +56,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryOrderId = d.Id, OrderId = d.OrderId, DeliveryNumber = d.DeliveryNumber ?? d.DeliveryNo, CustomerName = custs.GetValueOrDefault(d.CustomerId),
                         LocationName = (d.CustomerDeliveryLocationId ?? d.DeliveryLocationId) is { } l ? locs.GetValueOrDefault(l) : null,
                         Meals = stop?.PlannedMealQty ?? d.MealQuantity ?? 0m, PlannedTime = d.PlannedDeliveryTime, Complete = miss.Count == 0, ListMissing = miss,
-                        ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId),
+                        ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId), OrderChange = changes.GetValueOrDefault(d.Id),
                     };
                 }
                 // GH-2.1 ⑥: trạng thái yêu cầu duyệt xếp thiếu hàng mới nhất của từng chuyến (Từ chối / Hủy cũ hơn yêu cầu đang chờ không hiện).

@@ -14,7 +14,7 @@ namespace AppDelicare.Model.Helper
         public static readonly IReadOnlyDictionary<string, string> Common = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             // GV-1 (D-213): sự kiện chuyến mới (DeliveryEvent.EventType) – khớp UI.STATUS_VI.
-            ["PICKED"] = "Nhận suất lên xe", ["TRAY_RETURN"] = "Thu khay", ["TRAY_LEFT"] = "Khay để lượt sau", ["FINISHED"] = "Kết thúc chuyến", ["CORRECTED"] = "Cập nhật lại số",
+            ["PICKED"] = "Nhận suất lên xe", ["TRAY_RETURN"] = "Thu khay", ["TRAY_LEFT"] = "Khay để lượt sau", ["FINISHED"] = "Kết thúc chuyến", ["CORRECTED"] = "Cập nhật lại số", ["RECOUNT"] = "Đếm lại trên xe", ["ORDER_CHANGED"] = "Đơn đổi số", ["ORDER_KEEP"] = "Giữ số kế hoạch", ["ORDER_ACK"] = "Cập nhật theo đơn",
             ["Active"] = Active, ["Inactive"] = Inactive, ["Draft"] = "Nháp", ["Submitted"] = "Đã gửi", ["Pending"] = "Chờ xử lý",
             ["PendingApproval"] = "Chờ duyệt", ["Approved"] = "Đã duyệt", ["Rejected"] = "Từ chối", ["Cancelled"] = "Đã hủy", ["Canceled"] = "Đã hủy",
             ["Confirmed"] = "Đã xác nhận", ["Locked"] = "Đã chốt", ["Published"] = "Đã công bố", ["Superseded"] = "Bị thay thế", ["Expired"] = "Hết hiệu lực",
