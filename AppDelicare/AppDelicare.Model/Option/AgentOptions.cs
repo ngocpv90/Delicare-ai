@@ -111,6 +111,51 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-26: địa chỉ web (vd https://erp.delicare.vn) – cảnh báo bot kèm nút mở khung chi tiết agent; trống = không có nút.</summary>
         public string? WebBaseUrl { get; set; }
+
+        /// <summary>AI-28.2 (D-214 b): lõi trợ lý gọi thẳng Claude trong toolgateway (thay Hermes).</summary>
+        public AssistantOptions Assistant { get; set; } = new();
+    }
+
+    /// <summary>
+    /// AI-28.2 (D-214): cấu hình lõi trợ lý trong toolgateway – Agent:Assistant:*. Tên model / giới hạn không ghi cứng trong logic.
+    /// Khóa Claude CHỈ ở toolgateway (biến môi trường tên <see cref="ApiKeyEnv"/>), không ghi ở đây.
+    /// </summary>
+    public sealed class AssistantOptions
+    {
+        /// <summary>Model mặc định cho tra cứu (D-214 g: Haiku trước).</summary>
+        public string DefaultModel { get; set; } = "claude-haiku-5-5";
+
+        /// <summary>Model bậc trên (phân tích, nhiều nguồn, lệnh ghi; Haiku xin chuyển) – AI-28.5.</summary>
+        public string StrongModel { get; set; } = "claude-sonnet-5-5";
+
+        /// <summary>Trần số vòng gọi model trong 1 câu hỏi (mỗi vòng có thể gọi nhiều công cụ). Hết vòng → buộc trả lời bằng dữ liệu đã có.</summary>
+        public int MaxRounds { get; set; } = 6;
+
+        /// <summary>Trần token ra mỗi lần gọi model.</summary>
+        public int MaxOutputTokens { get; set; } = 1500;
+
+        /// <summary>Tổng thời gian chờ 1 câu hỏi (giây, 5–300).</summary>
+        public int TimeoutSeconds { get; set; } = 60;
+
+        /// <summary>Số câu hỏi chạy cùng lúc – toàn hệ thống / mỗi người.</summary>
+        public int MaxConcurrent { get; set; } = 8;
+
+        public int MaxConcurrentPerUser { get; set; } = 2;
+
+        /// <summary>Trần ký tự 1 kết quả công cụ gửi model – quá thì bớt dòng của danh sách (giữ JSON hợp lệ) kèm "còn N dòng".</summary>
+        public int ToolResultMaxChars { get; set; } = 12000;
+
+        /// <summary>Số lượt lịch sử tối đa nhận từ api (mỗi lượt user / assistant).</summary>
+        public int HistoryTurns { get; set; } = 20;
+
+        /// <summary>Số lần SDK tự thử lại khi Claude quá tải / lỗi mạng.</summary>
+        public int MaxRetries { get; set; } = 2;
+
+        /// <summary>TÊN biến môi trường giữ khóa Claude (chỉ toolgateway).</summary>
+        public string ApiKeyEnv { get; set; } = "ANTHROPIC_API_KEY";
+
+        /// <summary>TÊN biến môi trường giữ Bearer nội bộ api → toolgateway; trống / không đặt = không đòi Bearer (vé người hỏi vẫn bắt buộc).</summary>
+        public string ChatKeyEnv { get; set; } = "HERMES_API_KEY";
     }
 
     /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>

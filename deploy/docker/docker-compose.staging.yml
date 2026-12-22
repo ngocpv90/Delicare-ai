@@ -204,6 +204,9 @@ services:
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}            # AI-25.7: ToolGateway chặn chat AI khi hết ngân sách
       Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY – ToolGateway ký / kiểm vé người hỏi (AI-28.1, D-214 f1)}
+      # AI-28.2 (D-214 b): lõi trợ lý gọi thẳng Claude – khóa Claude CHỈ ở toolgateway; HERMES_API_KEY = Bearer nội bộ api → toolgateway (trống = không đòi, vé người hỏi vẫn bắt buộc).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}
       AGENT_KEY_KITCHEN: ${AGENT_KEY_KITCHEN:-}

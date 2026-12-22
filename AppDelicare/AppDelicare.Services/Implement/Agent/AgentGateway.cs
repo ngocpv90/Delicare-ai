@@ -60,6 +60,10 @@ namespace AppDelicare.Services.Implement.Agent
         public string Tool { get; init; } = string.Empty;
         public JsonElement Arguments { get; init; }
         public string? CorrelationId { get; init; }
+
+        /// <summary>AI-28.2: lời gọi từ lõi trợ lý CÙNG tiến trình (đã kiểm Bearer + vé người hỏi) – bỏ qua khóa agent. <c>internal</c>: lớp HTTP / MCP
+        /// của toolgateway (assembly khác) không đặt được, nên không ai từ ngoài bỏ qua khóa agent. Vé người hỏi + quyền vẫn kiểm như thường.</summary>
+        internal bool TrustedInProcess { get; init; }
     }
 
     /// <summary>Kết quả gọi công cụ – <c>Status</c> theo HTTP: 200 / 400 / 401 / 403 / 404 / 429 / 500 / 503.</summary>
@@ -95,6 +99,12 @@ namespace AppDelicare.Services.Implement.Agent
     {
         Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsAsync(AgentCallRequest request);
         Task<AgentCallResult> CallAsync(AgentCallRequest request);
+
+        /// <summary>AI-28.2: lõi trợ lý (cùng tiến trình) liệt kê công cụ cho người hỏi – không cần khóa agent; vé + quyền kiểm như thường.</summary>
+        Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsForAssistantAsync(string agentCode, string? onBehalfOf);
+
+        /// <summary>AI-28.2: lõi trợ lý gọi 1 công cụ cho người hỏi – kiểm lại quyền MỖI lần gọi (D-214 f2), ghi IntegrationLog như lời gọi ngoài.</summary>
+        Task<AgentCallResult> CallForAssistantAsync(string agentCode, string? onBehalfOf, string tool, JsonElement arguments, string? correlationId);
     }
 
     public static partial class AgentToolRegistry
@@ -210,16 +220,23 @@ namespace AppDelicare.Services.Implement.Agent
                 return new Auth(AgentCallResult.Fail(503, "Trợ lý AI đang tắt"), null, channel?.Id);
             }
             string code = (request.AgentCode ?? string.Empty).Trim().ToUpperInvariant();
-            if (code.Length == 0 || string.IsNullOrEmpty(request.AgentKey))
+            if (code.Length == 0 || (!request.TrustedInProcess && string.IsNullOrEmpty(request.AgentKey)))
             {
                 return new Auth(AgentCallResult.Fail(401, "Thiếu mã hoặc khóa agent"), null, channel.Id);
             }
             var bot = await db.BotConfiguration.AsNoTracking().Where(b => !b.IsDeleted && b.IntegrationChannelId == channel.Id && b.BotCode == code)
                 .Select(b => new { b.BotStatus, b.SecretReference }).FirstOrDefaultAsync();
-            string? secret = bot?.SecretReference is { Length: > 0 } name ? Environment.GetEnvironmentVariable(name) ?? _configuration[name] : null;
-            if (bot == null || string.IsNullOrEmpty(secret) || !SameKey(secret, request.AgentKey))
+            if (bot == null)
             {
-                return new Auth(AgentCallResult.Fail(401, "Khóa agent không đúng"), null, channel.Id);
+                return new Auth(AgentCallResult.Fail(401, request.TrustedInProcess ? $"Không có mảng việc {code}" : "Khóa agent không đúng"), null, channel.Id);
+            }
+            if (!request.TrustedInProcess)
+            {
+                string? secret = bot.SecretReference is { Length: > 0 } name ? Environment.GetEnvironmentVariable(name) ?? _configuration[name] : null;
+                if (string.IsNullOrEmpty(secret) || !SameKey(secret, request.AgentKey!))
+                {
+                    return new Auth(AgentCallResult.Fail(401, "Khóa agent không đúng"), null, channel.Id);
+                }
             }
             if (bot.BotStatus != "Active")
             {
@@ -369,6 +386,12 @@ namespace AppDelicare.Services.Implement.Agent
             }
             return (AgentCallResult.Ok(null), list);
         }
+
+        public Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsForAssistantAsync(string agentCode, string? onBehalfOf)
+            => ListToolsAsync(new AgentCallRequest { AgentCode = agentCode, OnBehalfOf = onBehalfOf, TrustedInProcess = true });
+
+        public Task<AgentCallResult> CallForAssistantAsync(string agentCode, string? onBehalfOf, string tool, JsonElement arguments, string? correlationId)
+            => CallAsync(new AgentCallRequest { AgentCode = agentCode, OnBehalfOf = onBehalfOf, Tool = tool, Arguments = arguments, CorrelationId = correlationId, TrustedInProcess = true });
 
         public async Task<AgentCallResult> CallAsync(AgentCallRequest request)
         {
