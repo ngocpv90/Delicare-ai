@@ -67,6 +67,7 @@ namespace AppDelicare.Services.Ioc
             // CUST-1.B (D-205 k, Q3): nhập khách hàng – giới hạn + kho tạm / hàng đợi nền (singleton, worker ở WebApi).
             services.AddOptions<CustomerImportOptions>().Bind(configuration.GetSection(CustomerImportOptions.Section));
             services.AddSingleton<AppDelicare.Services.Implement.CustomerImportStore>();
+            services.AddSingleton<AppDelicare.Services.Implement.Agent.AssistantFileStore>(); // AI-29.1 (D-216): tệp trợ lý phân tích – thư mục api-docs dùng chung
             services.AddScoped<IReferenceGuard, ReferenceGuard>();
             // BE3.2: cảm biến IoT (Iot:ApiKeys là bí mật – biến môi trường / user-secrets).
             services.Configure<IotOptions>(configuration.GetSection(IotOptions.Section));

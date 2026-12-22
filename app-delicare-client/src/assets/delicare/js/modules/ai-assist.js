@@ -135,8 +135,9 @@
     const c = APP.agentConv.get(convId); if (!c) return Promise.resolve();
     const hist = c.msgs.filter(m => (m.role === 'user' || m.role === 'assistant') && !m.err).slice(-20).map(m => ({ role: m.role, content: m.content }));
     const voice = ctx.inputMode === 'VOICE';
-    APP.agentConv.push(convId, Object.assign({ role: 'user', content: ctx.shown || text, at: nowIso() }, voice ? { voice: true } : {}));
-    return Store.act('Agent/Chat', { json: { agent: c.agent, message: text, history: hist, conv: convId, channel: ctx.channel || 'WEB', route: ctx.route || null, recordId: ctx.recordId || null, screenName: ctx.screenName || null, inputMode: voice ? 'VOICE' : null, forceAi: ctx.forceAi ? true : null, tier: ctx.tier || null }, quiet: true }).then(r => {
+    APP.agentConv.push(convId, Object.assign({ role: 'user', content: ctx.shown || text, at: nowIso() }, voice ? { voice: true } : {}, ctx.fileName ? { file: ctx.fileName } : {}));
+    // AI-29.6: fileId = tệp đang đính (Trợ lý phân tích tệp) – máy chủ kiểm quyền + chủ tệp, ghép ngữ cảnh tệp, model mạnh.
+    return Store.act('Agent/Chat', { json: { agent: c.agent, message: text, history: hist, conv: convId, channel: ctx.channel || 'WEB', route: ctx.route || null, recordId: ctx.recordId || null, screenName: ctx.screenName || null, inputMode: voice ? 'VOICE' : null, forceAi: ctx.forceAi ? true : null, tier: ctx.tier || null, fileId: ctx.fileId || null }, quiet: true }).then(r => {
       const d = r.data || {};
       // AI-28.4: câu gõ trùng câu nhanh → máy chủ trả kết quả câu nhanh (không dùng AI, 0 token) + nút "Hỏi AI" (gửi lại, bỏ qua câu nhanh).
       if (r.ok && d.result === 'quick' && d.quick) { APP.agentConv.push(convId, { role: 'quick', hoi: text, data: d.quick, askAi: text, ai: false, at: nowIso() }); return; }
@@ -155,7 +156,7 @@
     return s === 'on' ? null : s === 'down' ? 'Trợ lý AI tạm thời không kết nối được – dùng Hỏi nhanh, thử lại sau ít phút' : 'Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh';
   };
   /** Tin người hỏi (khung nổi / tab Chat): nhãn nhỏ "🎤 nói" khi câu hỏi nhập bằng giọng nói (AI-27). */
-  APP.agentMe = (m, cls) => `<div class="${cls}">${esc(m.content)}${m.voice ? '<span class="vc-tag">🎤 nói</span>' : ''}</div>`;
+  APP.agentMe = (m, cls) => `<div class="${cls}">${esc(m.content)}${m.voice ? '<span class="vc-tag">🎤 nói</span>' : ''}${m.file ? `<span class="af-fq">${APP.assistFile ? APP.assistFile.icon : ''}${esc(m.file)}</span>` : ''}</div>`; // AI-29: tin kèm tệp hiện tên tệp
 
   // ================= 3) MỘT TRỢ LÝ (AI-28.6 – D-214, D-215; mockup mot-tro-ly bản 5) =================
   // Dùng chung cho màn toàn trang #/ai-bot-tro-ly (không dải tiêu đề) và khung nổi 440 px (tiêu đề 42 px "Trợ lý · Đang xem: <màn>", ⤢ toàn màn, ✕).
@@ -191,6 +192,7 @@
   };
 
   const C = () => APP.agentConv;
+  const AF = () => APP.assistFile; // AI-29: Trợ lý phân tích tệp (modules/ai-file.js)
   function curConv() {
     let c = S.conv && C().get(S.conv);
     if (!c) c = C().get(ssGet(CUR_KEY)) || C().all().find(x => x.agent === VIVI) || C().create(VIVI);
@@ -201,13 +203,13 @@
   const loadHermes = () => { if (S.hermes !== undefined) return; S.hermes = null; APP.hermesStatus().then(st => { S.hermes = st; redraw(); }); };
   const redraw = () => { if (S.redraw) S.redraw(); };
 
-  /** Gửi câu hỏi AI vào cuộc hiện tại (cuộc cũ của agent khác → mở cuộc mới). o = { mode: 'VOICE', forceAi, tier: 'deep', shown } */
+  /** Gửi câu hỏi AI vào cuộc hiện tại (cuộc cũ của agent khác → mở cuộc mới). o = { mode: 'VOICE', forceAi, tier: 'deep', shown, fileId (AI-29), fileName } */
   function ask(text, o = {}) {
     if (!text || S.waiting || APP.aiOff(S.hermes, VIVI)) return;
     if (APP.voiceStop) APP.voiceStop();
     let c = curConv(); if (c.agent !== VIVI) c = newConv();
     const ctx = APP.assistContext(); S.waiting = true; S.pop = ''; S.ask = null;
-    const p = APP.agentSend(c.id, text, { channel: S.mode === 'full' ? 'WEB' : 'PANEL', route: ctx.route, recordId: ctx.recordId, screenName: ctx.screenName, inputMode: o.mode, forceAi: o.forceAi, tier: o.tier, shown: o.shown });
+    const p = APP.agentSend(c.id, text, { channel: S.mode === 'full' ? 'WEB' : 'PANEL', route: ctx.route, recordId: ctx.recordId, screenName: ctx.screenName, inputMode: o.mode, forceAi: o.forceAi, tier: o.tier, shown: o.shown, fileId: o.fileId, fileName: o.fileName });
     redraw(); p.then(() => { S.waiting = false; redraw(); });
   }
   /** Câu hỏi nhanh (Agent/RunQuick – không qua AI, 0 token). Câu cần nhập (nhap) → hiện ô nhập ngay trên hộp hỏi. */
@@ -244,12 +246,13 @@
     const rep = S.info && S.info.canReport ? `<a class="tl-li" data-report href="${APP.href('ai-agents')}?tab=day">${IC.hist}Báo cáo sử dụng ngày${S.info.reportFlags ? `<span class="tl-sp"></span><span class="badge orange">${U.num(S.info.reportFlags)}</span>` : ''}</a>` : '';
     const spk = APP.voiceSpeakBtn ? APP.voiceSpeakBtn('tlSpk') : '';
     return `<button type="button" class="tl-li" data-nw>${IC.plus}Cuộc trò chuyện mới</button><button type="button" class="tl-li" data-ph>${IC.hist}Các cuộc trò chuyện</button>
+      ${AF() && AF().can(S.info) ? `<button type="button" class="tl-li tl-mob" data-afpick>${AF().clip}Đính tệp Excel, CSV</button>` : ''}
       ${spk ? `<div class="tl-li tl-spk"><span>Đọc to câu trả lời</span><span class="tl-sp"></span>${spk}</div>` : ''}${q}${rep}${Store.perm('ai-agents').access !== false ? `<a class="tl-li" href="${APP.href('ai-agents')}">${IC.bot}Vận hành trợ lý</a>` : ''}`;
   }
   const TYPING = '<div class="aa-ans as-typing" aria-label="Trợ lý đang trả lời"><span></span><span></span><span></span></div>';
   function viewHtml(mode) {
     const c = curConv(), off = APP.aiOff(S.hermes, VIVI), ctx = APP.assistContext();
-    const msgs = (c.msgs || []).map((m, i) => m.role === 'user' ? APP.agentMe(m, 'tl-q') : m.role === 'assistant' ? APP.agentAnswer(m, { deep: !off }) : m.role === 'quick' && APP.agentQuickCard ? APP.agentQuickCard(m, i, !!off) : '').join('');
+    const msgs = (c.msgs || []).map((m, i) => m.role === 'user' ? APP.agentMe(m, 'tl-q') : m.role === 'assistant' ? APP.agentAnswer(m, { deep: !off }) : m.role === 'quick' && APP.agentQuickCard ? APP.agentQuickCard(m, i, !!off) : m.role === 'file' && AF() ? AF().card(m, i, !!off) : '').join('');
     const three = screenQuick();
     const empty = mode === 'full' ? `<div class="tl-em">${quickGrid(S.quick || [])}</div>`
       : `<div class="tl-em3"><div class="small muted">Hỏi về màn đang xem – trợ lý trả lời theo đúng quyền của anh / chị, có nguồn số liệu.</div>${three.map(q => `<button type="button" class="tl-li" data-qk="${esc(q.id)}">${IC.bolt}<span>${esc(q.hoi)}</span></button>`).join('')}</div>`;
@@ -259,7 +262,7 @@
     return `${mode === 'panel' ? `<div class="tl-hd"><b>Trợ lý</b><span class="small muted ell">Đang xem: ${esc(ctx.shown || '')}</span><span class="tl-sp"></span>${ib('tlFull', IC.full, 'Mở toàn màn hình')}${ib('tlX', IC.x, 'Đóng (Esc) – giữ cuộc trò chuyện')}</div>` : ''}
       <div class="tl-ms" id="tlMs">${old}${msgs || empty}${S.waiting ? TYPING : ''}</div>
       ${off ? `<div class="notice warn tl-off">${esc(off)}.</div>` : ''}
-      <div class="tl-in">${askF}<form class="tl-box" id="tlF">${ib('tlN', IC.plus, 'Cuộc trò chuyện mới', 'tl-h2')}${ib('tlH', IC.hist, 'Các cuộc trò chuyện', 'tl-h2')}${ib('tlQ', IC.bolt, 'Câu hỏi nhanh, không dùng AI')}
+      <div class="tl-in">${askF}${AF() ? AF().bar(S.info, S.waiting) : ''}<form class="tl-box" id="tlF">${ib('tlN', IC.plus, 'Cuộc trò chuyện mới', 'tl-h2')}${ib('tlH', IC.hist, 'Các cuộc trò chuyện', 'tl-h2')}${ib('tlQ', IC.bolt, 'Câu hỏi nhanh, không dùng AI')}${AF() ? AF().btn(S.info) : ''}
         <textarea id="tlT" rows="1" maxlength="2000" ${off ? 'disabled' : ''} placeholder="${off ? 'Trợ lý AI chưa sẵn sàng – dùng câu hỏi nhanh' : 'Hỏi trợ lý…'}" aria-label="Câu hỏi"></textarea>${ib('tlM', IC.more, 'Thêm')}<button class="tl-send" type="submit" title="Gửi" aria-label="Gửi" ${S.waiting || off ? 'disabled' : ''}>${IC.send}</button></form>
         <div class="tl-nt">Trợ lý có thể nhầm, hãy kiểm lại số quan trọng. Câu hỏi được lưu theo quy định công ty.</div></div>
       <div class="tl-pop tl-hist ${S.pop === 'hist' ? 'on' : ''}">${S.pop === 'hist' ? histHtml() : ''}</div><div class="tl-pop tl-more ${S.pop === 'more' ? 'on' : ''}">${S.pop === 'more' ? moreHtml() : ''}</div><div class="tl-pop tl-qk ${S.pop === 'qk' ? 'on' : ''}">${S.pop === 'qk' ? quickGrid(S.quick || []) : ''}</div>`;
@@ -293,7 +296,9 @@
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fm.requestSubmit(); } };
     const vc = APP.voiceBind ? APP.voiceBind({ key: 'assist-' + mode, form: fm, ta, onAuto: () => fm.requestSubmit() }) : null;
     const mic = fm.querySelector('.vc-mic'); if (mic) fm.insertBefore(mic, $('#tlM'));
-    fm.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t || S.waiting || off) return; ta.value = ''; ask(t, { mode: vc && vc.take() ? 'VOICE' : null }); };
+    // AI-29.6: đang đính tệp → câu hỏi tự do đi kèm tệp (máy chủ ghép ngữ cảnh tệp; công cụ tep_*).
+    fm.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t || S.waiting || off) return; ta.value = ''; const f = AF() && AF().can(S.info) ? AF().current() : null; ask(t, { mode: vc && vc.take() ? 'VOICE' : null, fileId: f ? f.id : null, fileName: f ? f.name : null }); };
+    if (AF()) AF().wire(host, { info: S.info, off: !!off, conv: () => curConv().id, msgs: msgsOf, isWaiting: () => S.waiting, setWaiting: b => { S.waiting = b; redraw(); }, redraw, ask: (t, o) => ask(t, o) });
     if (APP.voiceSpeakWire) APP.voiceSpeakWire(host, 'tlSpk', redraw);
     if (APP.voiceDecorate) APP.voiceDecorate(ms);
     APP.agentWire(ms, {

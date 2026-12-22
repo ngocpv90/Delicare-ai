@@ -122,6 +122,40 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-28.8 (D-214 i): hạn mức trợ lý theo phòng ban / người dùng (tính bằng tiền, đặt ở tab Chi phí &amp; hạn mức).</summary>
         public AgentQuotaOptions Quota { get; set; } = new();
+
+        /// <summary>AI-29.1 (D-216): tệp Excel / CSV người dùng đính cho trợ lý – lưu trong DocumentStorage:RootPath/assistant-files, không bảng.</summary>
+        public AgentFileOptions Files { get; set; } = new();
+    }
+
+    /// <summary>AI-29.1 (D-216 a, i): Agent:Files:* – giới hạn tệp trợ lý phân tích. Giá trị PROPOSED – BA/PO CONFIRM.</summary>
+    public sealed class AgentFileOptions
+    {
+        /// <summary>Dung lượng tối đa 1 tệp (MB) – D-216 a: 20 MB.</summary>
+        public int MaxFileSizeMb { get; set; } = 20;
+
+        /// <summary>Tự xóa tệp (cả bản đánh dấu) sau số ngày này – D-216 i: 7 ngày (job AssistantFilePurge).</summary>
+        public int RetentionDays { get; set; } = 7;
+
+        /// <summary>Chặn tệp nén bất thường: tổng dung lượng sau giải nén tối đa (MB).</summary>
+        public int MaxUnzippedMb { get; set; } = 200;
+
+        /// <summary>Tỷ lệ nén tối đa của 1 phần trong tệp .xlsx (bom nén có tỷ lệ hàng nghìn lần).</summary>
+        public int MaxCompressionRatio { get; set; } = 200;
+
+        /// <summary>Số sheet tối đa đọc.</summary>
+        public int MaxSheets { get; set; } = 30;
+
+        /// <summary>Số ô có dữ liệu tối đa đọc (mọi sheet cộng lại).</summary>
+        public int MaxCells { get; set; } = 1_000_000;
+
+        /// <summary>Số tệp tối đa mỗi người đang giữ (tệp cũ nhất tự xóa khi vượt).</summary>
+        public int MaxFilesPerUser { get; set; } = 20;
+
+        /// <summary>Số dòng tối đa 1 công cụ tep_* trả về cho model (còn lại báo "còn N dòng").</summary>
+        public int MaxRowsToModel { get; set; } = 40;
+
+        /// <summary>Job dọn tệp quá hạn chạy mỗi N giờ (AppDelicare.Job – AssistantFilePurgeHost).</summary>
+        public int PurgeHours { get; set; } = 6;
     }
 
     /// <summary>AI-28.8 (D-214 i): Agent:Quota:* – mức báo, chặn hẳn (tùy chọn, mặc định tắt), tháng đầu chỉ cảnh báo.</summary>

@@ -111,6 +111,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string? Screen { get; init; }
         /// <summary>AI-28.5: "" = theo quy tắc · <c>deep</c> = người hỏi bấm Phân tích kỹ (model bậc trên) · <c>top</c> = model cao nhất (chỉ người có quyền Sửa mục Trợ lý; lõi kiểm lại).</summary>
         public string? Tier { get; init; }
+        /// <summary>AI-29.6: câu hỏi kèm tệp (header X-Delicare-File) → nạp thêm công cụ tep_* (không có tệp: không nạp – giữ khối cố định ≤ 7.000 token).</summary>
+        public bool WithFile { get; init; }
     }
 
     public sealed class AssistantToolCall
@@ -201,7 +203,7 @@ namespace AppDelicare.Services.Implement.Agent
                 return AssistantChatResult.Fail(error.Status, error.Message ?? "Từ chối", error.Code);
             }
             // Trò chuyện: bỏ công cụ hệ thống / chỉ của việc nền / chỉ của khách. Việc nền: đúng danh sách của việc (được cả ghi_ban_chu, gui_canh_bao…), trừ công cụ khách + báo chi phí.
-            var tools = allowed.Where(t => isJob ? !AssistantTools.CustomerOnly(t) && t.Name != "bao_chi_phi" : AssistantTools.InChat(t))
+            var tools = allowed.Where(t => isJob ? !AssistantTools.CustomerOnly(t) && t.Name != "bao_chi_phi" : AssistantTools.InChat(t) && (request.WithFile || !AssistantTools.FileTool(t)))
                 .Where(t => only == null || only.Contains(t.Name, StringComparer.Ordinal))
                 .ToList();
             // (3) Ngân sách (D-151) – việc nền vẫn chạy.

@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **443 khóa** trong 16 section.
+Tổng: **452 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -89,6 +89,15 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Agent:Quota:WarnPct` | decimal | 80m | Đã dùng ≥ % này của hạn mức (người hoặc phòng ban) → báo người hỏi 1 lần / tháng. | – |
 | `Agent:Quota:HardBlock` | bool | – | true = ≥ 100 % hạn mức thì chặn hẳn câu hỏi AI (câu hỏi nhanh vẫn dùng được). Mặc định false: ≥ 100 % chỉ còn model mặc định (Haiku) + câu hỏi nhanh. | – |
 | `Agent:Quota:FirstMonthWarnOnly` | bool | true | Tháng đầu tiên có hạn mức chỉ cảnh báo (không hạ model, không chặn) – để quen số liệu. | – |
+| `Agent:Files:MaxFileSizeMb` | int | 20 | Dung lượng tối đa 1 tệp (MB) – D-216 a: 20 MB. | D-216 |
+| `Agent:Files:RetentionDays` | int | 7 | Tự xóa tệp (cả bản đánh dấu) sau số ngày này – D-216 i: 7 ngày (job AssistantFilePurge). | D-216 |
+| `Agent:Files:MaxUnzippedMb` | int | 200 | Chặn tệp nén bất thường: tổng dung lượng sau giải nén tối đa (MB). | – |
+| `Agent:Files:MaxCompressionRatio` | int | 200 | Tỷ lệ nén tối đa của 1 phần trong tệp .xlsx (bom nén có tỷ lệ hàng nghìn lần). | – |
+| `Agent:Files:MaxSheets` | int | 30 | Số sheet tối đa đọc. | – |
+| `Agent:Files:MaxCells` | int | 1_000_000 | Số ô có dữ liệu tối đa đọc (mọi sheet cộng lại). | – |
+| `Agent:Files:MaxFilesPerUser` | int | 20 | Số tệp tối đa mỗi người đang giữ (tệp cũ nhất tự xóa khi vượt). | – |
+| `Agent:Files:MaxRowsToModel` | int | 40 | Số dòng tối đa 1 công cụ tep_* trả về cho model (còn lại báo "còn N dòng"). | – |
+| `Agent:Files:PurgeHours` | int | 6 | Job dọn tệp quá hạn chạy mỗi N giờ (AppDelicare.Job – AssistantFilePurgeHost). | – |
 
 ## BusinessRules
 

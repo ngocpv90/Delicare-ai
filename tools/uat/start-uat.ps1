@@ -99,6 +99,9 @@ if ($KitchenStore) { $env:BusinessRules__KitchenStore__Enabled = 'true'; $env:Bu
 if ($KitchenReceive) { $env:BusinessRules__Prep__KitchenReceiveWeigh = 'true'; Write-Host '   Bếp cân nhận hàng: bật' } else { Remove-Item Env:BusinessRules__Prep__KitchenReceiveWeigh -ErrorAction SilentlyContinue }
 # SCB-3 (D-161 f): công tắc đặt hàng theo tuần (BusinessRules:Purchase:WeeklyOrder) cho phiên UAT.
 if ($WeeklyOrder) { $env:BusinessRules__Purchase__WeeklyOrder = 'true'; $env:BusinessRules__Menu__WeeklyLockEnabled = 'true'; Write-Host '   Đặt hàng theo tuần + khóa thực đơn: bật' } else { Remove-Item Env:BusinessRules__Purchase__WeeklyOrder, Env:BusinessRules__Menu__WeeklyLockEnabled -ErrorAction SilentlyContinue }
+# AI-29.6: api / job / toolgateway dùng CHUNG thư mục tệp (Docker: volume api-docs). Máy dev mỗi tiến trình có ContentRoot riêng → đặt đường dẫn tuyệt đối
+# (đúng chỗ api vẫn lưu) để job dọn tệp Trợ lý phân tích tệp và toolgateway đọc được tệp đã tải.
+$env:DocumentStorage__RootPath = Join-Path $root 'AppDelicare\AppDelicare.WebApi\App_Data\DocumentFiles'
 Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--no-build', '--project', 'AppDelicare.WebApi', '--launch-profile', 'http') `
     -WorkingDirectory (Join-Path $root 'AppDelicare') -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir 'api.log') -RedirectStandardError (Join-Path $logDir 'api.err.log')

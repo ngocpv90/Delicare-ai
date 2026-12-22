@@ -61,7 +61,8 @@ IHost host = Host.CreateDefaultBuilder(args)
         {
             services.AddHostedService<JobSchedulerService>();
             services.AddHostedService<AppDelicare.Job.AgentEventPumpHost>(); // AI-25.5: vivi-events theo mẫu mỗi Agent:EventPumpMinutes
-            services.AddHostedService<AppDelicare.Job.ApprovalExpiryHost>(); // FIX-E2E-1.2: yêu cầu duyệt / đơn khách lẻ quá mốc → Hết hạn, mỗi ApprovalMilestone:CheckMinutes
+            services.AddHostedService<AppDelicare.Job.ApprovalExpiryHost>();
+            services.AddHostedService<AppDelicare.Job.AssistantFilePurgeHost>(); // AI-29.6: tệp Trợ lý phân tích tệp quá Agent:Files:RetentionDays ngày → xóa // FIX-E2E-1.2: yêu cầu duyệt / đơn khách lẻ quá mốc → Hết hạn, mỗi ApprovalMilestone:CheckMinutes
         }
     })
     .ConfigureContainer<ContainerBuilder>((_, builder) => builder.RegisterModule<DelicareServicesModule>())

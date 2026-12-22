@@ -86,7 +86,7 @@ public static partial class Seeds
 
     public static readonly MenuGroup[] Menu5Groups =
     [
-        new(MyWorkGroupLink, "Trang chủ", ["Việc của tôi"], 10, "my", ["home", "wf-task", "hr-my", "ai-bot-tro-ly"]), // AI-28.9b (D-215 a): Trợ lý – nhóm Trang chủ (không lên thanh bên), FE ghim mục đơn "Trợ lý" ngay trên Phê duyệt // HOME-1 (D-200 a, g): Trang chủ mục đầu + Giao việc cạnh Phê duyệt; hr-my ẩn (Ui6HiddenLinks)
+        new(MyWorkGroupLink, "Trang chủ", ["Việc của tôi"], 10, "my", ["home", "wf-task", "hr-my", "ai-bot-tro-ly", "ai-phan-tich-tep"]), // AI-29 (D-216 b): Trợ lý phân tích tệp – mục quyền ẩn (nút đính tệp trong màn Trợ lý) // AI-28.9b (D-215 a): Trợ lý – nhóm Trang chủ (không lên thanh bên), FE ghim mục đơn "Trợ lý" ngay trên Phê duyệt // HOME-1 (D-200 a, g): Trang chủ mục đầu + Giao việc cạnh Phê duyệt; hr-my ẩn (Ui6HiddenLinks)
         new(ApprovalGroupLink, "Phê duyệt", [], 20, "approve",
         [
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
@@ -256,6 +256,7 @@ public static partial class Seeds
         ["ai-ban-tin-kho"] = ("Bản tin kho buổi sáng", "AI"),
         ["ai-ban-tin-bep"] = ("Bản tin bếp đầu ca", "AI"),
         ["ai-ban-tin-kd"] = ("Nhắc chốt suất", "AI"),
+        ["ai-phan-tich-tep"] = ("Trợ lý phân tích tệp", "AI"), // AI-29 (D-216 b): mục quyền ẩn – đính tệp Excel ở màn Trợ lý (kiểm lỗi · đối soát doanh thu · lãi giảm); mặc định CEO, COO
         ["ai-bao-cao-ngay"] = ("Báo cáo sử dụng trợ lý", "AI"), // AI-28.8 (D-215 h): mục quyền ẩn – báo cáo ngày (07:00), mặc định chỉ CEO
         ["ai-cost"] = ("Chi phí & hạn mức", "AI"), // AI-21 (D-138 g): mục quyền ẩn – chi phí AI chỉ CEO / COO / FIN-IT
         ["acc-amis-code"] = ("Khớp mã AMIS", "ACC"),
@@ -612,6 +613,11 @@ public static partial class Seeds
         }
         // AI-28.8 (D-215 h): Báo cáo sử dụng trợ lý – mặc định CHỈ CEO (CEO cấp thêm trên ma trận quyền).
         G("CEO", ViewR, ["ai-bao-cao-ngay"]);
+        // AI-29 (D-216 b): Trợ lý phân tích tệp – mặc định CEO, COO (CEO cấp thêm trên ma trận quyền). Chỉ đọc → chỉ Xem.
+        foreach (string role in new[] { "CEO", "COO" })
+        {
+            G(role, ViewR, ["ai-phan-tich-tep"]);
+        }
         // AI-25.4 (D-143): người nhận bản tin mặc định (Xem mục bản tin) – Ban GĐ: sáng + chiều; kho: Nhân viên kho + TP Vận hành; bếp: Trưởng bếp / trưởng ca; KD: Kinh doanh.
         foreach (string role in new[] { "CEO", "CEO-PMO", "COO" })
         {

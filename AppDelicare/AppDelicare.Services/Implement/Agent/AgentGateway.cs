@@ -121,7 +121,7 @@ namespace AppDelicare.Services.Implement.Agent
         public static JsonSerializerOptions WebJson => Web;
 
         /// <summary>Danh bạ công cụ (AI-1: ping; AI-3 thêm công cụ đọc).</summary>
-        public static IReadOnlyList<AgentToolDef> All { get; } = [.. Build(), .. ReadTools(), .. OpsReadTools(), .. AlertTools(), .. CostTools(), .. KnowledgeTools(), .. Wave3Tools(), .. CustomerTools(), .. CommandTools()];
+        public static IReadOnlyList<AgentToolDef> All { get; } = [.. Build(), .. ReadTools(), .. OpsReadTools(), .. AlertTools(), .. CostTools(), .. KnowledgeTools(), .. Wave3Tools(), .. CustomerTools(), .. CommandTools(), .. FileTools()];
 
         // ---- tham số công cụ (JSON Schema đơn giản) ----
         public static string? Str(JsonElement a, string k) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s.Trim() : null;
@@ -596,6 +596,9 @@ namespace AppDelicare.Services.Implement.Agent
     public static class AssistantTools
     {
         public static readonly IReadOnlySet<string> JobOnly = new HashSet<string>(StringComparer.Ordinal) { "ghi_ban_chu", "ghi_tom_tat" };
+
+        /// <summary>AI-29.6: công cụ Trợ lý phân tích tệp (tep_*, phan_tich_lai_giam) – chỉ nạp khi câu hỏi kèm tệp.</summary>
+        public static bool FileTool(AgentToolDef t) => t.ScreenId == AssistantFileService.ScreenId;
 
         public static bool InChat(AgentToolDef t) => !AssistantCodes.SystemTools.Contains(t.Name) && !JobOnly.Contains(t.Name) && !CustomerOnly(t);
 

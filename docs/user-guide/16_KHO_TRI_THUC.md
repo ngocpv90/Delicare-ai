@@ -42,6 +42,7 @@ Máy tự xuất (job **Xuất kho tri thức** 23:30, **Bản tin sáng / Báo 
 - Agent chỉ đọc thư mục trong phạm vi của nó (vd WH: 40, 45, 80) **và** bạn cũng phải được xem thư mục đó; **không bao giờ** đọc BOD.
 - Agent chỉ ghi vào **96 Nhật ký / 97 Tương tác / 98 Công việc** theo mẫu cố định; không sửa tay được các thư mục này.
 - Câu trả lời dùng kho luôn nêu **tiêu đề + ngày hiệu lực**; ghi chú quá hạn rà soát được gắn "cần rà soát".
+- **Tệp Excel đính ở Trợ lý (AI-29, D-216) không vào kho tri thức:** lưu riêng theo người tải, chỉ người đó mở được, tự xóa sau 7 ngày. Muốn lưu lâu dài → tải lên **Kho tài liệu** như thường (phân quyền theo vùng, mục AI-22.1).
 
 ## 6. Lỗi thường gặp
 

@@ -70,6 +70,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'CEO', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/ai-phan-tich-tep', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=wf-inbox', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=crm-contract', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=crm-price-policy', 1, 0, 1, 0, 0, 0, 0),
@@ -274,6 +275,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=wf-inbox', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -478,6 +480,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'COO', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/ai-phan-tich-tep', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=wf-inbox', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -562,11 +565,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-disposal', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-label', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-reservation', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
@@ -683,6 +686,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-PLAN', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -887,6 +891,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -1061,13 +1066,13 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/knowledge?folder=20-hd', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/knowledge?folder=60-ct', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=70-hs', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/knowledge?folder=70-hs', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/adm-user', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/adm-usergroup', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/adm-permission', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/adm-objectmenu', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-SCM', N'#/adm-objectmenu', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/adm-document', 0, 0, 0, 0, 0, 0, 0),
@@ -1092,6 +1097,7 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -1296,6 +1302,7 @@ INSERT INTO @R VALUES
     (N'OPS-KSTORE', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -1500,6 +1507,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -1559,7 +1567,8 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/crm-order-week', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/crm-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-purchase', 1, 0, 0, 0, 1, 1, 0),
@@ -1567,8 +1576,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM-HEAD', N'#/menu-dish-cat', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-SCM-HEAD', N'#/menu-dish-cat', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/crm-forecast', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-requirement', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-pr', 0, 0, 0, 0, 0, 0, 0),
@@ -1705,6 +1713,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -1909,6 +1918,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -2058,7 +2068,8 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/log-vehicle', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/log-packaging-type', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/log-packaging-norm', 1, 1, 1, 0, 0, 0, 0),
-    (N'OPS-KIT-HEAD', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
@@ -2068,8 +2079,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/knowledge?folder=40', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/knowledge?folder=45', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/knowledge?folder=50', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT-HEAD', N'#/knowledge?folder=55', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-KIT-HEAD', N'#/knowledge?folder=55', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/knowledge?folder=60', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/knowledge?folder=80', 1, 0, 0, 0, 0, 0, 0),
@@ -2114,6 +2124,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -2318,6 +2329,7 @@ INSERT INTO @R VALUES
     (N'OPS-DRV', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-DRV', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -2522,6 +2534,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -2556,7 +2569,8 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=kb-sop', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/dash-exec', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-POS', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
@@ -2569,8 +2583,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/crm-customer', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/scm-supplier', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-POS', N'#/scm-supplier', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
@@ -2727,6 +2740,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -2931,6 +2945,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -3055,7 +3070,8 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/crm-reconciliation', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-billing', 1, 0, 0, 0, 1, 1, 0),
     (N'SAL-SALES', N'#/acc-voucher', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/acc-period', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/acc-period', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/acc-amis-code', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/acc-amis-recon', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/adm-employee', 0, 0, 0, 0, 0, 0, 0),
@@ -3070,8 +3086,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/adm-company', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/adm-position', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/hr-shift', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/scm-uom', 1, 1, 1, 1, 0, 0, 1);
-INSERT INTO @R VALUES
+    (N'SAL-SALES', N'#/scm-uom', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-SALES', N'#/scm-uom-conversion', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-SALES', N'#/scm-warehouse', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-zone', 0, 0, 0, 0, 0, 0, 0),
@@ -3136,6 +3151,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -3340,6 +3356,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -3544,6 +3561,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -3553,7 +3571,8 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-pm', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-po', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-po-director', 0, 0, 0, 0, 0, 0, 0),
@@ -3571,8 +3590,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=adm-user', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=log-load-short', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-CS', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
@@ -3749,6 +3767,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -3953,6 +3972,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC-HEAD', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -4052,7 +4072,8 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/prod-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/cost-standard', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/cost-actual', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC-HEAD', N'#/qc-record', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC-HEAD', N'#/qc-record', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/qc-review', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/qc-supplier-issue', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/qc-book', 0, 0, 0, 0, 0, 0, 0),
@@ -4072,8 +4093,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/log-loading', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/log-gps', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/log-pod', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC-HEAD', N'#/log-container-return', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-ACC-HEAD', N'#/log-container-return', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/log-return-inspection', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/crm-reconciliation', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/crm-billing', 0, 0, 0, 0, 0, 0, 0),
@@ -4158,6 +4178,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -4362,6 +4383,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR-HEAD', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -4551,7 +4573,8 @@ INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/int-log', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/kpi-refresh', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/adm-merge-conflict', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-HR-HEAD', N'#/int-outbound', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR-HEAD', N'#/int-outbound', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
@@ -4566,6 +4589,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -4573,8 +4597,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/wf-inbox?type=menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=menu-recipe-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-IT', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-pm', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
@@ -4771,6 +4794,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -4975,6 +4999,7 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/wf-task', 1, 1, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC-HEAD', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -5049,7 +5074,8 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-kstore', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
-    (N'SEC-HEAD', N'#/scm-inv-balance', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC-HEAD', N'#/scm-inv-balance', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/scm-docs', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-wh-status', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
@@ -5074,8 +5100,7 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/prod-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/cost-standard', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/cost-actual', 0, 0, 0, 0, 0, 0, 0),
-    (N'SEC-HEAD', N'#/qc-record', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SEC-HEAD', N'#/qc-record', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/qc-review', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/qc-supplier-issue', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/qc-book', 0, 0, 0, 0, 0, 0, 0),
@@ -5180,6 +5205,7 @@ INSERT INTO @R VALUES
     (N'SEC', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/ai-bot-tro-ly', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC', N'#/ai-phan-tich-tep', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
