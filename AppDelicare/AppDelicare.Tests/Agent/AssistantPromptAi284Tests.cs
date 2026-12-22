@@ -68,7 +68,10 @@ namespace AppDelicare.Tests.Agent
         public void Fixed_block_fits_7000_tokens_for_all_13_areas_in_one_block()
         {
             string root = QuickCatalog.Root()!;
-            var chat = AgentToolRegistry.All.Where(AssistantTools.InChat).ToList();
+            // AI-29.6: công cụ tệp (tep_*) chỉ nạp khi câu hỏi kèm tệp – không thuộc khối cố định của câu hỏi thường (kiểm riêng dưới).
+            var chat = AgentToolRegistry.All.Where(t => AssistantTools.InChat(t) && !AssistantTools.FileTool(t)).ToList();
+            var fileTools = AgentToolRegistry.All.Where(AssistantTools.FileTool).ToList();
+            fileTools.Should().HaveCount(6).And.OnlyContain(t => AssistantTools.InChat(t));
             string ToolText(IEnumerable<AgentToolDef> ts) => string.Concat(ts.Select(t => t.Name + t.Description + t.InputSchemaJson));
             string writeSpecs = string.Concat(AssistantWrites.Specs.Select(s => s.Name + s.Description + s.InputSchemaJson));
             string common = AssistantPrompt.Fixed();
@@ -83,6 +86,9 @@ namespace AppDelicare.Tests.Agent
             output.WriteLine($"Chỉ dẫn 1 mảng (nạp khi cần, sau điểm đệm): tối đa {areaMax} token");
             output.WriteLine("TRƯỚC (Hermes, mỗi agent SOUL + công cụ): " + string.Join(", ", before.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value}")));
             after.Should().BeLessThanOrEqualTo(7000, "AI-28.4: khối cố định ≤ 7.000 token");
+            int files = AssistantPrompt.EstimateTokens(ToolText(fileTools));
+            output.WriteLine($"Công cụ tệp (chỉ khi kèm tệp): {files} token");
+            files.Should().BeLessThanOrEqualTo(1500, "AI-29.6: 6 công cụ tệp nạp thêm khi có tệp – gọn");
         }
 
         [Fact]

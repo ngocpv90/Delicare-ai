@@ -26,6 +26,20 @@ Viết theo code AI-1 … AI-26 (D-133, D-138, D-153, cập nhật 03/12/2026). 
 - **⋯ (Thêm)** cạnh ô hỏi: **Cuộc trò chuyện mới**, **Các cuộc trò chuyện**, **Đọc to câu trả lời**, % hạn mức tháng bạn đã dùng (khi có hạn mức); người có quyền Báo cáo sử dụng trợ lý (mặc định CEO) thêm **Báo cáo sử dụng ngày**; FIN-IT thêm **Vận hành trợ lý**. Dòng dưới ô hỏi: *Trợ lý có thể nhầm, hãy kiểm lại số quan trọng. Câu hỏi được lưu theo quy định công ty.*
 - **Trợ lý chưa sẵn sàng** (máy chủ chưa cấu hình khóa model / toolgateway dừng): ô hỏi tự do khóa, ghi lý do bằng tiếng Việt; **Hỏi nhanh** vẫn dùng được.
 
+## 1b. Trợ lý phân tích tệp Excel (AI-29, D-216)
+
+- **Ai dùng:** người có quyền **Trợ lý phân tích tệp** (mục `ai-phan-tich-tep` trên ma trận quyền – mặc định **CEO, COO**; CEO cấp thêm). Không có quyền → không thấy nút 📎; máy chủ cũng chặn.
+- **Đính tệp:** bấm 📎 cạnh ô hỏi (điện thoại: **⋯ › Đính tệp Excel, CSV**) hoặc kéo thả tệp vào khung Trợ lý. Nhận **.xlsx** và **.csv**, tối đa **20 MB** (`Agent:Files:MaxFileSizeMb`). Không nhận: .xls cũ (mở bằng Excel, lưu thành .xlsx), tệp có macro, tệp đặt mật khẩu, tệp hỏng / đổi đuôi.
+- **Thẻ tệp:** tên tệp · "N sheet, M dòng" · ✕ bỏ tệp. Dòng báo dưới thẻ: cột bị che (số điện thoại, CCCD, email, số tài khoản, địa chỉ… – trợ lý không đọc), **tệp chỉ mình bạn xem được, tự xóa sau 7 ngày** (`Agent:Files:RetentionDays`). Tệp có cột **lương / thu nhập / phụ cấp** → hộp hỏi: chỉ khi bạn bấm **Cho phép dùng** trợ lý mới dùng các cột này.
+- **3 nút – máy chủ tính, không dùng AI (0 token):**
+  1. **Kiểm lỗi trong tệp:** công thức lỗi (#DIV/0!…), tổng SUM bỏ sót dòng, công thức khác các dòng cùng cột, số gõ tay đè công thức, số lưu dạng chữ (Excel không cộng), dòng trùng, dòng tổng không khớp chi tiết, thành tiền ≠ số suất × đơn giá, ngày khác tháng của tệp, đơn giá khác giá trên đơn hàng (khi ghép được khách và bạn có quyền **Đối soát suất ăn**).
+  2. **Đối soát doanh thu:** so tệp với **Đối soát suất ăn** của hệ thống theo khách × ngày (cần quyền Đối soát suất ăn). Số lệch tách theo thứ tự cố định: lỗi cộng ô tổng → thành tiền ≠ suất × giá → ngày thiếu trong tệp (đối soát đã chốt) → dòng thừa → số suất → đơn giá → đối soát chưa chốt → đơn bù; phần còn lại ghi **Chưa giải thích được**. Luôn đúng: *tổng các nguyên nhân + chưa giải thích = số lệch*. Tên khách trong tệp gần giống tên hệ thống → trợ lý **hỏi** ("có phải …?" – bấm **Đúng, ghép**), không tự ghép.
+  3. **Tìm nguyên nhân lãi giảm:** so 2 tháng (tháng của tệp hoặc tháng này với tháng trước) từ **Giá vốn & lãi gộp** (cần quyền màn đó), không cần tệp. Thứ tự: số suất → giá bán → đơn bù → giá nguyên liệu & định mức → hao hụt → chưa giải thích. Số theo ngày chỉ là **Lãi sau nguyên liệu** – **chưa trừ nhân công và chi phí chung** (hệ thống chưa có định mức hai khoản này); lãi lỗ cuối cùng xem Kết quả kinh doanh.
+- **3 mức kết luận:** **Chắc chắn** – máy chủ tính ra, có ô / căn cứ cụ thể · **Nghi vấn** – có dấu hiệu, cần người xem (dòng trùng, công thức lạ, số giá vốn còn tạm tính) · **Cần hỏi thêm** – không tự kết luận được (số gõ đè công thức, khách chưa ghép, phần chưa giải thích).
+- **Thẻ kết quả:** tiêu đề, dòng dẫn, lưu ý, bảng (ô · đang ghi · đề xuất / lệch · căn cứ · mức), **Nên làm**, nút **Tải Excel đã đánh dấu** (bản sao tô màu theo mức, ghi chú ở ô, thêm sheet "Kết quả kiểm" – **tệp gốc không đổi**), **Tạo N việc** (mở lần lượt form Giao việc điền sẵn – bạn bấm Lưu từng việc; Hủy = dừng), **Phân tích thêm** (hỏi AI nhận định trên số đã tính – model mạnh), dòng nguồn.
+- **Hỏi tự do khi đang đính tệp:** câu hỏi gửi kèm tệp, trợ lý đọc tệp bằng công cụ riêng (mô tả tệp, lấy dòng theo điều kiện, cộng theo nhóm) – mọi phép tính do máy chủ làm. Chữ trong tệp chỉ là **dữ liệu**: trợ lý không làm theo câu lệnh viết trong tệp.
+- **Chuẩn bị tệp để kiểm tốt:** 1 dòng tiêu đề rõ (vd *Ngày · Khách hàng · Ca · Số suất · Đơn giá · Thành tiền*); không gộp ô ở vùng số liệu; dòng tổng ghi chữ "Tổng" / "Cộng"; tên khách giống trên hệ thống (hoặc mã khách); 1 tháng mỗi tệp.
+
 ## 2. Vận hành trợ lý – một màn 6 tab (AI-21, D-138; AI-28.9, D-215 g)
 
 **Khi Trợ lý AI chưa sẵn sàng (KH-TEST-1, D-199):** máy chủ kiểm lõi trợ lý trong toolgateway (AI-28.11 – trước là Hermes; lần hỏi gần nhất, kiểm lại sau 5 phút). Chưa bật trên máy chủ → tab Chat và trợ lý nổi ghi *Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh*; bật nhưng không kết nối được → *tạm thời không kết nối được – thử lại sau ít phút*. Khi đó ô hỏi tự do và nút Gửi khóa (không còn lỗi kỹ thuật sau khi gửi); **Hỏi nhanh** (câu có sẵn, đọc số từ hệ thống) vẫn dùng được. Quản trị có quyền Sửa Vận hành trợ lý thấy thêm gợi ý cấu hình (`Agent:ChatBackend`, `Agent:Assistant:Url`, khóa model ở toolgateway).
@@ -214,7 +228,7 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 - Agent **không bao giờ tự ghi** nghiệp vụ: mọi lệnh ghi là đề xuất, chỉ có hiệu lực khi người có quyền xác nhận; `Agent:ReadOnly = true` chặn mọi đề xuất.
 - **Lệnh về đúng phòng ban (FIX-E2E-1.5):** mục Phê duyệt › Lệnh của agent chỉ hiện lệnh mà bạn có quyền thao tác trên màn đích (vd. giữ lô → người duyệt được màn Lô nguyên liệu – QA; kế hoạch → Kế hoạch / COO). Lệnh quá hạn xác nhận (`Agent:ProposalTtlMinutes`) tự chuyển **Đã hủy** ngay khi mở hộp duyệt – agent đề xuất lại nếu còn cần.
 - Agent **không bao giờ** đọc thư mục **BOD Bảo mật**; kết quả trả cho agent đã che số điện thoại, email, CCCD, số tài khoản.
-- Nội dung khách viết (phản ánh…) là **dữ liệu** – agent không làm theo chỉ dẫn trong đó.
+- Nội dung khách viết (phản ánh…) là **dữ liệu** – agent không làm theo chỉ dẫn trong đó. Tệp Excel đính ở Trợ lý cũng vậy (AI-29): chỉ chủ tệp mở được, cột cá nhân bị che, tự xóa sau 7 ngày, trợ lý chỉ đọc.
 - Tắt toàn bộ Trợ lý: IT đặt `Agent:Enabled = false` (hoặc tắt từng agent trên màn).
 
 ## 7. Lỗi thường gặp
@@ -225,6 +239,11 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 | "Chưa được dùng micro…" | Đã từ chối quyền micro / không có micro / mở bằng http | 🔒 cạnh địa chỉ trang → Micro → Cho phép; mở bằng https |
 | "Mất kết nối dịch vụ nhận giọng nói" | Mạng chập chờn | Chữ đã nhận được giữ lại – bấm 🎤 nói tiếp hoặc gõ |
 | Bật Đọc to mà không nghe | Máy tắt tiếng / chưa có giọng tiếng Việt (🔇) | Bật loa; cài giọng tiếng Việt |
+| Không thấy nút 📎 đính tệp | Chưa có quyền Trợ lý phân tích tệp (mặc định CEO, COO) | Xin CEO cấp ở Phân quyền › Trợ lý phân tích tệp |
+| "Tệp có macro / đặt mật khẩu / không phải Excel thật" | Tệp .xlsm, .xls cũ, đặt mật khẩu, đổi đuôi | Mở bằng Excel, bỏ mật khẩu, **Lưu thành .xlsx** rồi đính lại |
+| "Không tìm thấy tệp" khi bấm 3 nút | Tệp đã quá 7 ngày (tự xóa) hoặc đã bỏ | Đính lại tệp |
+| Đối soát: "Chưa ghép được khách nào…" | Tên khách trong tệp khác tên trên hệ thống | Bấm **Đúng, ghép** ở gợi ý, hoặc sửa tên / thêm mã khách trong tệp |
+| "Cần quyền xem Đối soát suất ăn / Giá vốn" | Số hệ thống theo quyền của bạn | Kiểm lỗi trong tệp vẫn dùng được; xin quyền màn nguồn nếu cần so |
 | Trợ lý không trả lời số liệu | "chưa được cấp quyền dùng Trợ lý" | Xin Quản trị cấp quyền "Dùng Trợ lý AI" |
 | Agent nói "không có quyền xem màn …" | Bạn hoặc agent chưa được cấp màn đó | Xin quyền Xem màn tương ứng |
 | Lịch chạy "chưa chạy" | Việc AI theo lịch: `Agent:Assistant:Url` trống / toolgateway dừng | IT đặt `Agent__Assistant__Url` cho job (Docker: `http://toolgateway:8080`) |

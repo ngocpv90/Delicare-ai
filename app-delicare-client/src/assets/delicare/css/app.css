@@ -2920,6 +2920,29 @@ body:has(.tl-fl) .as-fab{display:none}
   .tl-ib,.tl-box .vc-mic,.aa-ib{min-width:44px;height:44px;min-height:44px}.tl-send{width:44px;min-width:44px;height:44px}
   .tl-box textarea{height:44px;padding:11px 6px}.tl-li,.tl-chips button{min-height:44px}.aa-open{min-height:44px}
 }
+/* AI-29 (D-216, mockup mot-tro-ly bản 5): Trợ lý phân tích tệp – thẻ tệp, 3 nút kịch bản, dòng báo, thẻ kết quả */
+.af-att{padding:0 2px 6px;display:flex;flex-direction:column;gap:6px}
+.af-chip{display:flex;align-items:center;gap:8px;border:1px solid #E8ECE5;border-radius:10px;padding:2px 4px 2px 10px;background:#F8FAF5;min-width:0;max-width:100%}
+.af-chip b{min-width:0}.af-chip svg{flex:none;color:#567321}
+.af-busy{padding:8px 12px;color:#4A5A50}
+.af-spin{width:16px;height:16px;flex:none;border:2px solid #CFD8C3;border-top-color:#567321;border-radius:50%;animation:af-rot .8s linear infinite}
+@keyframes af-rot{to{transform:rotate(360deg)}}
+.af-sc{display:flex;gap:6px;flex-wrap:wrap}.af-sc .btn{font-size:13px}
+.af-warn{color:#5E6853;line-height:1.45}
+.af-lnk{border:0;background:none;padding:0;color:#567321;font:inherit;text-decoration:underline;cursor:pointer}
+.af-fq{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:12px;font-weight:500;color:#4A5A50;background:#fff;border:1px solid #DDE3D6;border-radius:99px;padding:1px 8px;vertical-align:middle}
+.af-fq svg{width:14px;height:14px}
+.af-cell{display:block;font-size:12px;color:#66747C}
+.af-t td,.af-t th{vertical-align:top;padding:7px 10px;border-bottom:1px solid #EEF1EA}.af-t th{font-size:12px;color:#55626A;font-weight:600}.af-t .num{text-align:right;white-space:nowrap}
+.tl-mob{display:none}
+.af-tot td{background:#F8FAF5}
+.af-tw{max-height:none!important}
+.af-act{display:flex;gap:6px;flex-wrap:wrap}.af-act .btn svg{vertical-align:-4px}
+.af-asks{display:flex;flex-direction:column;gap:4px;border:1px solid #F2DCA6;background:#FFFBF0;border-radius:10px;padding:8px 10px}
+.af-ask{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}.af-ask .ell{min-width:0}
+.tl.af-drag{outline:2px dashed #91AF42;outline-offset:-6px}
+@media (max-width:640px){ .af-h{display:none} .af-sc .btn{flex:1 1 auto} .tl-box #afPick{display:none} .tl-mob{display:flex} } /* AI-29: điện thoại – nút ghim vào menu ⋯ (giữ ô nhập đủ rộng) */
+@media (max-width:1199px),(pointer:coarse){ .af-sc .btn,.af-act .btn,.af-ask .btn{min-height:44px} }
 /* AI-28.8 (D-214 i): thanh mức dùng hạn mức trợ lý */
 .ac-qbar{height:8px;border-radius:6px;background:#E8ECE5;overflow:hidden}
 .ac-qbar i{display:block;height:100%;background:#91AF42;border-radius:6px}

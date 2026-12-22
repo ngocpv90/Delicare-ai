@@ -62,6 +62,7 @@ namespace AppDelicare.ToolGateway
                 {
                     AgentCode = agent, OnBehalfOf = H("X-On-Behalf-Of"), Messages = turns, CorrelationId = http.Items[GatewayHttp.CorrelationHeader] as string,
                     Screen = H("X-Delicare-Screen") is { Length: <= 60 } scr ? scr : null, // AI-28.4: màn đang mở → nạp sẵn chỉ dẫn mảng việc
+                    WithFile = H("X-Delicare-File") == "1", // AI-29.6: câu hỏi kèm tệp → nạp công cụ tep_*
                     Tier = H("X-Delicare-Tier") is AssistantTiers.Deep or AssistantTiers.Top or AssistantTiers.Fast ? H("X-Delicare-Tier") : null, // AI-28.8: fast – chỉ model mặc định // AI-28.5: top – lõi kiểm lại quyền
                 }, http.RequestAborted);
                 if (result.Status != 200)

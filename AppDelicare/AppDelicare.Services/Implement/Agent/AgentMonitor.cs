@@ -205,6 +205,10 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>AI-28.8 (D-215 h): có quyền Báo cáo sử dụng trợ lý + số câu cần xem của hôm qua (⋯ của màn Trợ lý).</summary>
         public bool CanReport { get; set; }
         public int ReportFlags { get; set; }
+        /// <summary>AI-29 (D-216 b): có quyền Trợ lý phân tích tệp → hiện nút đính tệp Excel / CSV; FileMaxMb / FileDays = giới hạn hiện trên giao diện.</summary>
+        public bool CanFile { get; set; }
+        public int FileMaxMb { get; set; }
+        public int FileDays { get; set; }
     }
 
     /// <summary>
@@ -728,6 +732,12 @@ namespace AppDelicare.Services.Implement.Agent
                 var q = await quota.StateAsync(actor.UserId);
                 (m.QuotaPct, m.QuotaLevel) = (q.Pct, q.Pct == null ? null : q.Level);
                 m.CanReport = permissions.IsAllowed(p, AgentUsageReportService.ScreenId, PermissionAction.View);
+                m.CanFile = permissions.IsAllowed(p, AssistantFileService.ScreenId, PermissionAction.View);
+                if (m.CanFile)
+                {
+                    var fo = options.CurrentValue.Files ?? new AgentFileOptions();
+                    (m.FileMaxMb, m.FileDays) = (fo.MaxFileSizeMb, fo.RetentionDays);
+                }
                 if (m.CanReport)
                 {
                     m.ReportFlags = await usage.FlagCountAsync(clock.Today.AddDays(-1));

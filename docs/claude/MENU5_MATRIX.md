@@ -10,6 +10,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Trang chủ › Trang chủ | `home` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | Trang chủ › Giao việc | `wf-task` | X + Thêm | X + Thêm | X + Thêm | X | X | X | X | X + Thêm | X | X + Thêm | X + Thêm | X | X | X | X | X | X + Thêm | X | X | X + Thêm | X | X + Thêm | X | X | X + Thêm | X |
 | Trang chủ › Trợ lý | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | — | X | — | — | — | X | — | X | — | X | — | X | — | X | X | — | — |
+| Trang chủ › Trợ lý phân tích tệp | `ai-phan-tich-tep` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Tất cả yêu cầu duyệt | `wf-inbox?type=wf-inbox` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Hợp đồng | `wf-inbox?type=crm-contract` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Chính sách giá | `wf-inbox?type=crm-price-policy` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -163,9 +164,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 147 mục · ô quyền  207
+  CEO           vào 148 mục · ô quyền  208
   CEO-PMO       vào 133 mục · ô quyền  157
-  COO           vào 155 mục · ô quyền  220
+  COO           vào 156 mục · ô quyền  221
   OPS-PLAN      vào  58 mục · ô quyền  105
   OPS-SCM       vào  42 mục · ô quyền   84
   OPS-WH        vào  49 mục · ô quyền  128

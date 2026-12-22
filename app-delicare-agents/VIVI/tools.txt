@@ -23,9 +23,15 @@ kpi_khoang
 lay_su_kien
 nhiet_do_ngay
 phan_anh_khach
+phan_tich_lai_giam
 ping
 propose_note_update
 su_co_ngay
+tep_doi_soat_doanh_thu
+tep_kiem_loi
+tep_lay_dong
+tep_mo_ta
+tep_tong_nhom
 tien_do_bep
 tim_tri_thuc
 truy_xuat_lo

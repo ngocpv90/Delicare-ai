@@ -16,6 +16,7 @@ INSERT INTO @T VALUES
     (N'#/wf-task', 2, N'#/group/00', 12, N'Giao việc', N'P8', 1),
     (N'#/hr-my', 2, N'#/group/00', 13, N'Việc của tôi', N'P8', 0),
     (N'#/ai-bot-tro-ly', 2, N'#/group/00', 14, N'Trợ lý', N'AI', 1),
+    (N'#/ai-phan-tich-tep', 2, N'#/group/00', 15, N'Trợ lý phân tích tệp', N'AI', 1),
     (N'#/group/approve', 1, NULL, 20, N'Phê duyệt', N'approve', 1),
     (N'#/wf-inbox?type=wf-inbox', 2, N'#/group/approve', 9901, N'Tất cả yêu cầu duyệt', N'', 1),
     (N'#/wf-inbox?type=crm-contract', 2, N'#/group/approve', 9902, N'Hợp đồng', N'', 1),
