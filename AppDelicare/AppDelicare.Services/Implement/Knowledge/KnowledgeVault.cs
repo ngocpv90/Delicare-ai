@@ -72,6 +72,7 @@ namespace AppDelicare.Services.Implement.Knowledge
         public static string[]? AgentScope(string agent) => agent.ToUpperInvariant() switch
         {
             "VIVI" or "KNOW" => null,
+            "TRO_LY" => null, // AI-28.3: trợ lý chung – theo quyền người hỏi; BOD / 70-HS chặn ở KnowledgeService (D-214 f5)
             "SALES" => ["20", "20-HD", "30", "55", "80"],
             "PLAN" => ["30", "40", "50", "80"],
             "PROC" => ["30", "40", "40-HD", "60", "80"],

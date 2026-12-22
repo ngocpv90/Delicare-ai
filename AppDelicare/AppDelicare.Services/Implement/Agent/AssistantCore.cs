@@ -175,7 +175,7 @@ namespace AppDelicare.Services.Implement.Agent
                 return AssistantChatResult.Fail(error.Status, error.Message ?? "Từ chối", error.Code);
             }
             bool isJob = asker.StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal);
-            var tools = allowed.Where(t => !AssistantCodes.SystemTools.Contains(t.Name) && !t.CustomerScoped)
+            var tools = allowed.Where(AssistantTools.InChat)
                 .Where(t => request.OnlyTools == null || request.OnlyTools.Contains(t.Name, StringComparer.Ordinal))
                 .ToList();
             // (3) Ngân sách (D-151) – việc nền vẫn chạy.
@@ -335,13 +335,13 @@ namespace AppDelicare.Services.Implement.Agent
             }
             try
             {
-                // Ghi qua gateway (công cụ bao_chi_phi): chạy dưới tài khoản dịch vụ trợ lý + người hỏi, kênh theo vé, khóa lượt chống ghi 2 lần – như mọi lời gọi khác.
+                // Ghi qua gateway (hàm riêng – model không gọi được): tài khoản dịch vụ trợ lý + người hỏi, kênh theo vé, khóa lượt chống ghi 2 lần.
                 var args = JsonSerializer.SerializeToElement(new
                 {
                     mo_hinh = modelName, token_vao = usage.Input + usage.CacheWrite + usage.CacheRead, token_ra = usage.Output,
                     token_ghi_dem = usage.CacheWrite, token_doc_dem = usage.CacheRead, luot = correlation,
                 });
-                var r = await gateway.CallForAssistantAsync(agent, asker, "bao_chi_phi", args, correlation);
+                var r = await gateway.RecordCostForAssistantAsync(agent, asker, args, correlation);
                 if (r.Status != 200)
                 {
                     Log.Warning("[Assistant] {Agent} {Corr}: không ghi được chi phí – {Status} {Msg}", agent, correlation, r.Status, r.Message);

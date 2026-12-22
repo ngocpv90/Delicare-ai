@@ -133,7 +133,7 @@ namespace AppDelicare.Tests.Agent
             model.Requests.Select(x => x.AllowTools).Should().Equal(true, true, false);
             r.ToolCalls.Should().OnlyContain(t => t.Status == 403);
             (await f.QueryAsync(db => db.IntegrationLog.CountAsync(l => l.OperationCode == "khach_don_hang"))).Should().Be(0, "không chạy công cụ ngoài danh sách");
-            (await f.QueryAsync(db => db.IntegrationLog.CountAsync(l => l.OperationCode == "bao_chi_phi"))).Should().Be(1, "chỉ lõi tự ghi chi phí 1 lần – lời gọi bao_chi_phi của model bị chặn");
+            (await f.QueryAsync(db => db.IntegrationLog.CountAsync(l => l.OperationCode == "bao_chi_phi"))).Should().Be(0, "lời gọi bao_chi_phi của model bị chặn trước khi chạy; lõi ghi chi phí bằng hàm riêng");
             (await f.QueryAsync(db => db.IntegrationLog.Where(l => l.OperationCode == AgentCostService.Operation).Select(l => l.ErrorMessage).SingleAsync())).Should().NotContain("999999", "model không tự báo được chi phí (D-214 h)");
             var res = model.Requests[1].Messages[2].Content.Single();
             res.IsError.Should().BeTrue();
