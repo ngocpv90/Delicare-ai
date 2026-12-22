@@ -54,5 +54,13 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.DeliveryBookCountModel>> GetBookCounts(DateTime? from, DateTime? to);
         public Task<IResult<List<AppDelicare.Model.Model.PodBookRowModel>>> GetPodBook(AppDelicare.Model.Model.PodBookRequest request);
         public Task<int> RemindLateStopsAsync(DateTime now);
+        /// <summary>GV-1.1 (D-213 f): tài xế nhận suất lên xe (đếm số trên xe).</summary>
+        public Task<IResult<DeliveryRouteDetailModel>> Pick(DeliveryRoutePickRequest request);
+        /// <summary>GV-1.1 (D-213 k): kết thúc chuyến – điểm chưa giao cần lý do.</summary>
+        public Task<IResult<DeliveryRouteDetailModel>> Finish(DeliveryRouteFinishRequest request);
+        /// <summary>GV-1.3 (D-213 j): khay chờ thu theo điểm giao.</summary>
+        public Task<IResult<List<TrayPendingModel>>> GetTrayPending(Guid? driverId = null);
+        public Task<IResult<List<TrayPendingModel>>> GetMyTrayPending();
+        public Task<IResult<bool>> AssignTrayPending(TrayPendingAssignRequest request);
     }
 }

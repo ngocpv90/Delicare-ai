@@ -872,7 +872,7 @@
         <td>${esc(r.customerName || '')}<div class="small muted">${esc(r.locationName || '')}</div></td>
         <td class="num">${U.num(r.ordered)}</td>
         <td class="num">${Number(r.delivered) !== Number(r.ordered) ? `<span class="bad">${U.num(r.delivered)}</span>` : U.num(r.delivered)}</td>
-        <td class="num"><b class="${Number(r.accepted) !== Number(r.delivered) ? 'bad' : ''}">${U.num(r.accepted)}</b></td>
+        <td class="num"><b class="${Number(r.accepted) !== Number(r.delivered) ? 'bad' : ''}">${U.num(r.accepted)}</b>${(r.listPhoto || []).length ? `<div><button type="button" class="lk small" data-rcph="${r.orderId}" title="Ảnh biên bản giao nhận">${U.num(r.listPhoto.length)} ảnh</button></div>` : ''}</td>
         <td class="num">${lines.length ? `<span>${U.num(rcVal(r, 'served') != null ? rcVal(r, 'served') : r.accepted)}</span>` : inp(r, 'served')}</td>
         <td class="num">${inp(r, 'returned')}</td>
         <td class="num">${inp(r, 'fault')}</td>
@@ -899,6 +899,8 @@
       ${pager}
       <div class="small muted rc-foot"><span class="rc-sw"></span> dòng đã sửa (tự chọn) · Tiền = (Khách nhận − Lỗi Delicare) × đơn giá cố định lúc chốt đơn · Phục vụ mặc định = khách nhận, chỉ để dự báo · Enter = xuống dòng dưới cùng cột · Điểm phát bấm "Đã phục vụ đủ" trên bot sau bữa → đơn tự xác nhận.</div>`;
     const redraw = () => rcTable(el, f, canEdit, canClose);
+    // GV-1.8 (D-213 i): KD xem ảnh biên bản ngay ở Đối soát.
+    box.querySelectorAll('[data-rcph]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = all.find(z => z.orderId === b.dataset.rcph); if (r && APP.gvTrip) APP.gvTrip.photos({ customerName: r.customerName, locationName: r.locationName, accepted: r.accepted, traysReturned: 0, listPhoto: r.listPhoto }); });
     const q = box.querySelector('#rcQ'); if (q) q.oninput = () => { rcb.q = q.value; rcb.page = 1; redraw(); const n = el.querySelector('#rcQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
     const qx = box.querySelector('#rcQx'); if (qx) qx.onclick = () => { rcb.q = ''; rcb.page = 1; redraw(); };
     [box.querySelector('#rcClr'), box.querySelector('#rcClr2')].forEach(b => { if (b) b.onclick = () => { rcb.flt = {}; rcb.q = ''; rcb.page = 1; redraw(); }; });

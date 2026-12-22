@@ -891,7 +891,7 @@ namespace AppDelicare.Services.Implement
                         return Fail(string.Format(ConstantHelper.Message.LoadMenuIncomplete, string.Join("; ", lacks)));
                     }
                     // LOG2-E19-1 (UAT-FULL-2): người không có quyền duyệt bấm "Xếp có điều kiện" → gửi yêu cầu vào Phê duyệt › Xếp xe chưa đủ hàng
-                    // (COO / Trưởng mua hàng & kho); duyệt xong, người điều phối bấm Xếp lên xe lại là xếp được (yêu cầu đã duyệt của chuyến = quyền một lần).
+                    // (người có quyền Duyệt mục "Xếp xe chưa đủ hàng" – theo ma trận quyền, không theo tên nhóm); duyệt xong, người điều phối bấm Xếp lên xe lại là xếp được (yêu cầu đã duyệt của chuyến = quyền một lần).
                     bool right = _permissions.IsAllowed(await _permissions.GetAsync(actor.UserId), DeliveryRules.LoadShortApproveScreen, PermissionAction.Approve);
                     bool approved = !right && await db.ApprovalRequest.AsNoTracking().AnyAsync(a => !a.IsDeleted && a.BusinessType == DeliveryRules.LoadShortBusinessType
                         && a.BusinessId == route.Id && a.RequestStatus == ApprovalRequestService.Approved);
@@ -908,7 +908,7 @@ namespace AppDelicare.Services.Implement
                         _unitOfWork.CommitTransaction();
                         return Result<DeliveryLoadModel>.Fail(string.Format(ConstantHelper.Message.LoadOverrideSent, DeliveryRules.RouteNumber(route), sent.RequestNo));
                     }
-                    string note = $"Xếp có điều kiện {ProductionRules.Time(now)}: {reason} ({string.Join("; ", lacks)})";
+                    string note = $"{DeliveryRules.ConditionalLoadMark} {ProductionRules.Time(now)}: {reason} ({string.Join("; ", lacks)})";
                     route.Description = string.IsNullOrWhiteSpace(route.Description) ? note : route.Description + " | " + note;
                     if (route.Description.Length > 2000)
                     {

@@ -100,6 +100,21 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>GV-1.8 (D-213 k): khay theo điểm giao × loại của một ngày – Sổ giao hàng › Khay hộp (quyền Xem như GetBalance).</summary>
+        [HttpGet("GetLocationBalance")]
+        public async Task<IActionResult> GetLocationBalance(DateTime? date)
+        {
+            try
+            {
+                return Ok(await _service.GetLocationBalance(date));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetLocationBalance: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>BE2.5: ghi tay 1 dòng sổ bao bì (OUT tồn đầu kỳ / IN / LOSS thất thoát) có lý do – không vượt số còn ở khách. Quyền Thêm của màn sổ bao bì.</summary>
         [Security.Permission("log-packaging-ledger", PermissionAction.Add)]
         [HttpPost("Record")]

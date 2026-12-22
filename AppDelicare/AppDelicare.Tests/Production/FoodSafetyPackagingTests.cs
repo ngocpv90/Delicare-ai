@@ -204,9 +204,9 @@ namespace AppDelicare.Tests.Production
                 return Task.CompletedTask;
             });
             using var c = _factory.CreateAuthorizedClient();
-            (string, object?)[] Body(int returned, int damaged) => [("Id", s.Stop), ("TemperatureC", 65m), ("DeliveredQuantity", 60m), ("ReceiverName", "Chị Lan"),
+            (string, object?)[] Body(int returned, int damaged) => [("PhotoUrl", LegacyHttp.TestPhoto), ("Id", s.Stop), ("TemperatureC", 65m), ("DeliveredQuantity", 60m), ("ReceiverName", "Chị Lan"),
                 ("ListReturn[0].PackagingType", s.Type), ("ListReturn[0].ReturnedQty", returned), ("ListReturn[0].DamagedQty", damaged)];
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", Body(100, 0))).Fail("Khách");
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", Body(100, 0))).Fail("không thu");
             (await _factory.QueryAsync(db => db.ProofOfDelivery.CountAsync(p => p.DeliveryOrderId == s.DeliveryOrder))).Should().Be(0, "thu quá số còn ở khách → không ghi bàn giao");
             (await c.PostFormAsync("/api/DeliveryStop/Deliver", Body(15, 2))).Ok();
             var crs = await _factory.QueryAsync(db => db.ContainerReturn.AsNoTracking().Where(r => r.Id == cr1 || r.Id == cr2).ToDictionaryAsync(r => r.Id));
@@ -259,8 +259,8 @@ namespace AppDelicare.Tests.Production
             using var c = _factory.CreateAuthorizedClient();
 
             // Bàn giao 60 / nhận 58 (63 °C) → sổ bao bì OUT 58 khay loại của kết quả đóng gói + phiếu thu hồi Chờ thu hồi.
-            var delivered = (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", s.Stop), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 58m),
-                ("ReceiverName", "Chị Hoa"))).Ok();
+            var delivered = (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", s.Stop), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 58m),
+                ("ReceiverName", "Chị Hoa"), ("RejectReasonCode", "SHORTAGE"))).Ok();
             Warnings(delivered).Should().Contain($"Sổ bao bì: giao 58 {s.Type} cho khách (OUT), chờ thu hồi");
             var outRow = await _factory.QueryAsync(db => db.PackagingLedger.AsNoTracking().SingleAsync(l => l.CustomerId == s.Customer));
             (outRow.TransactionType, outRow.PackagingType, outRow.Quantity, outRow.ReferenceNo, outRow.OrderId, outRow.RecordedBy)
@@ -367,7 +367,7 @@ namespace AppDelicare.Tests.Production
             // Chưa giao → không thu hồi.
             (await c.PostFormAsync("/api/ContainerReturn/Record", ("DeliveryOrderId", s.DeliveryOrder), ("ReturnedQuantity", 1))).Fail("Đã giao (hiện tại: Đang giao)");
             // Hộp dùng 1 lần: PackagingQuantity = 0 → không ghi sổ bao bì, không phiếu thu hồi.
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", s.Stop), ("TemperatureC", 65m), ("DeliveredQuantity", 60m), ("ReceiverName", "Anh Nam"),
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", s.Stop), ("TemperatureC", 65m), ("DeliveredQuantity", 60m), ("ReceiverName", "Anh Nam"),
                 ("PackagingQuantity", 0m))).Ok();
             (await _factory.QueryAsync(db => db.PackagingLedger.CountAsync(l => l.CustomerId == s.Customer))).Should().Be(0);
             (await _factory.QueryAsync(db => db.ContainerReturn.CountAsync(r => r.DeliveryOrderId == s.DeliveryOrder))).Should().Be(0);

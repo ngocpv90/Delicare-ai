@@ -146,6 +146,7 @@ namespace AppDelicare.Tests.Delivery
             loaded.GetProperty("route").GetProperty("route").GetProperty("status").GetString().Should().Be("Loading");
             loaded.GetProperty("listLoading").EnumerateArray().Select(l => l.GetProperty("loadedQty").GetDecimal()).Should().BeEquivalentTo([40m, 60m]);
             loaded.GetProperty("listExecution").EnumerateArray().Select(l => l.GetProperty("status").GetString()).Should().OnlyContain(x => x == "LOADED");
+            (await c.PickAsync(routeId)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
             var dispatched = (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId), ("Latitude", 10.8m), ("Longitude", 106.7m))).Ok();
             (await _factory.QueryAsync(db => db.DeliveryExecution.Where(e => e.DeliveryRouteId == routeId).Select(e => e.Status).ToListAsync())).Should().OnlyContain(x => x == "DISPATCHED");
             dispatched.GetProperty("route").GetProperty("status").GetString().Should().Be("InTransit");
@@ -157,10 +158,10 @@ namespace AppDelicare.Tests.Delivery
             // Điểm #1 (B): đến; bàn giao 58 °C (có khắc phục) → lưu lần đo, chặn; 62 °C → giao 40 / nhận 40.
             Guid stopB = stops[0].GetProperty("id").GetGuid(), stopA = stops[1].GetProperty("id").GetGuid();
             (await c.PostFormAsync("/api/DeliveryStop/Arrive", ("Id", stopB), ("Latitude", 10.81m), ("Longitude", 106.71m))).Ok();
-            var cold = await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopB), ("TemperatureC", 58m), ("CorrectiveAction", "Báo bếp"), ("DeliveredQuantity", 40m), ("ReceiverName", "Chị Lan"));
+            var cold = await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopB), ("TemperatureC", 58m), ("CorrectiveAction", "Báo bếp"), ("DeliveredQuantity", 40m), ("ReceiverName", "Chị Lan"));
             cold.Fail("58 °C dưới ngưỡng 60 °C");
             (await _factory.QueryAsync(db => db.DeliveryStop.AsNoTracking().SingleAsync(x => x.Id == stopB))).StopStatus.Should().Be("Arrived");
-            var deliveredB = (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopB), ("TemperatureC", 62m), ("DeliveredQuantity", 40m), ("ReceiverName", "Chị Lan"),
+            var deliveredB = (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopB), ("TemperatureC", 62m), ("DeliveredQuantity", 40m), ("ReceiverName", "Chị Lan"),
                 ("SignatureUrl", "/files/pod/sign-b.png"))).Ok();
             Stops(deliveredB)[0].GetProperty("stopStatus").GetString().Should().Be("Delivered");
             Stops(deliveredB)[0].GetProperty("pod").GetProperty("signatureUrl").GetString().Should().Be("/files/pod/sign-b.png");
@@ -168,10 +169,10 @@ namespace AppDelicare.Tests.Delivery
             (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == s.OrderA))).Status.Should().Be("InProduction");
 
             // Điểm #2 (A): chưa đo nhiệt độ tại điểm → chặn; 63 °C, giao 58, nhận 56 → thiếu 2, phản ánh PA- tự động, chuyến hoàn thành.
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("DeliveredQuantity", 58m), ("ReceiverName", "Anh Minh"))).Fail("Chưa đo nhiệt độ bàn giao");
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 58m), ("AcceptedQuantity", 59m), ("ReceiverName", "Anh Minh"))).Fail("số nhận");
-            var deliveredA = (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 58m), ("AcceptedQuantity", 56m),
-                ("ReceiverName", "Anh Minh"), ("Remark", "2 suất móp hộp"))).Ok();
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopA), ("DeliveredQuantity", 58m), ("ReceiverName", "Anh Minh"))).Fail("Chưa đo nhiệt độ bàn giao");
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 58m), ("AcceptedQuantity", 59m), ("ReceiverName", "Anh Minh"))).Fail("số nhận");
+            var deliveredA = (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 58m), ("AcceptedQuantity", 56m),
+                ("ReceiverName", "Anh Minh"), ("RejectReasonCode", "SHORTAGE"), ("Remark", "2 suất móp hộp"))).Ok();
             deliveredA.GetProperty("route").GetProperty("status").GetString().Should().Be("Completed");
             var stopAResult = Stops(deliveredA)[1];
             stopAResult.GetProperty("deliveredMealQty").GetDecimal().Should().Be(58);
@@ -251,10 +252,11 @@ namespace AppDelicare.Tests.Delivery
             Guid routeId = route.GetProperty("route").GetProperty("id").GetGuid(), stopA = Stops(route)[0].GetProperty("id").GetGuid();
             (await c.PostFormAsync("/api/DeliveryRoute/RecordTemperature", ("Id", routeId), ("TemperatureC", 65m))).Ok();
             (await PostJson(c, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = s.Driver })).Ok();
+            (await c.PickAsync(routeId)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
             (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Ok();
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 57m),
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 57m),
                 ("ReceiverName", "Anh Minh"), ("RejectReasonCode", "khong-co-ma"))).Fail("Phân loại phản ánh");
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 57m),
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 57m),
                 ("ReceiverName", "Anh Minh"), ("RejectReasonCode", "Chất lượng món"))).Ok();
             var complaint = await _factory.QueryAsync(db => db.CustomerComplaint.AsNoTracking().SingleAsync(x => x.OrderId == s.OrderA));
             complaint.CategoryCode.Should().Be("QUALITY", "lý do tài xế chọn – nhận cả nhãn, lưu mã");
@@ -274,11 +276,12 @@ namespace AppDelicare.Tests.Delivery
             Guid stopA = stops.Single(x => x.GetProperty("orderId").GetGuid() == s.OrderA).GetProperty("id").GetGuid();
             (await c.PostFormAsync("/api/DeliveryRoute/RecordTemperature", ("Id", routeId), ("TemperatureC", 65m))).Ok();
             (await PostJson(c, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = s.Driver })).Ok();
+            (await c.PickAsync(routeId)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
             (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Ok();
             // B thất bại, A giao 60.
             (await c.PostFormAsync("/api/DeliveryStop/Arrive", ("Id", stopB))).Ok();
             (await c.PostFormAsync("/api/DeliveryStop/Fail", ("Id", stopB), ("Reason", "Khách đóng cửa"))).Ok();
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("ReceiverName", "Anh Minh"))).Ok();
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("ReceiverName", "Anh Minh"))).Ok();
             Guid doB = await _factory.QueryAsync(db => db.DeliveryOrder.AsNoTracking().Where(d => d.OrderId == s.OrderB && !d.IsDeleted).Select(d => d.Id).SingleAsync());
 
             // Giao lại: chuyến 2 (đơn C) – MovePoint đơn giao B sang chuyến 2.
@@ -296,11 +299,12 @@ namespace AppDelicare.Tests.Delivery
             (await _factory.QueryAsync(db => db.DeliveryOrder.CountAsync(d => d.OrderId == s.OrderB && !d.IsDeleted))).Should().Be(1, "giao lại dùng lại đơn giao cũ");
             (await c.PostFormAsync("/api/DeliveryRoute/RecordTemperature", ("Id", route2Id), ("TemperatureC", 66m))).Ok();
             (await PostJson(c, "/api/DeliveryRoute/Load", new { id = route2Id, employeeId = s.Driver })).Ok();
+            (await c.PickAsync(route2Id)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
             (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", route2Id))).Ok();
             var stops2 = Stops((await c.GetResultAsync("/api/DeliveryRoute/GetDetail?id=" + route2Id)).Ok());
             Guid stopB2 = stops2.Single(x => x.GetProperty("orderId").GetGuid() == s.OrderB).GetProperty("id").GetGuid();
             stopB2.Should().NotBe(stopB, "điểm dừng mới trên chuyến 2");
-            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopB2), ("TemperatureC", 64m), ("DeliveredQuantity", 40m), ("ReceiverName", "Chị Lan"))).Ok();
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopB2), ("TemperatureC", 64m), ("DeliveredQuantity", 40m), ("ReceiverName", "Chị Lan"))).Ok();
 
             // Một biên bản giao, đối soát tính 40 một lần.
             (await _factory.QueryAsync(db => db.ProofOfDelivery.CountAsync(p => p.DeliveryOrderId == doB && !p.IsDeleted))).Should().Be(1);

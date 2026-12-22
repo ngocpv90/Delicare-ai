@@ -65,8 +65,11 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Sau giờ chốt đơn | Hệ thống **tự lập chuyến theo từng ca** (xe dùng lại cho ca sau); kiểm chuyến "Chưa có tài xế" → **Xe / tài xế…** | Giao hàng hôm nay |
 | Bếp chia xong món của ca | Điểm giao "Đủ thực đơn" của ca → **Xếp lên xe** | Giao hàng hôm nay › Xếp xe |
+| Xếp xong | Tài xế **Đếm và nhận suất** (ghi tổng số suất trên xe; điều phối nhận thay được bằng **Nhận suất…**) | Chuyến của tôi / Giao hàng hôm nay |
 | Giờ xuất bến của ca | **Xuất bến…** – đo nhiệt độ thùng ≥ 60 °C (dưới ngưỡng: ghi khắc phục, đo lại) | Giao hàng hôm nay / Chuyến của tôi |
-| Trên đường | Tài xế: **Đã đến → Bàn giao…** hoặc **Giao thất bại** | Chuyến của tôi (điện thoại) |
+| Trên đường | Tài xế: **Giao suất** và **Thu khay** ở từng điểm, **điểm nào trước cũng được**; hoặc **Không giao được** | Chuyến của tôi (điện thoại) |
+| Hết điểm / hết giờ | **Kết thúc chuyến…** – điểm chưa giao sang Cần giao lại (ghi lý do), khay chưa lấy sang **Khay chờ thu** | Chuyến của tôi / Giao hàng hôm nay |
+| Khay để lượt sau | Giao một tài xế đi lấy (tài xế nào lấy cũng được) | Giao hàng hôm nay › Khay chờ thu · Chuyến của tôi › Khay cần lấy |
 | Có điểm thất bại | Giao lại bằng chuyến **cùng ca** hoặc lập chuyến mới của ca | Giao hàng hôm nay › Cần giao lại |
 | Cuối ngày / tra cứu | Chuyến theo tuần, sổ giao nhận, bản đồ | Sổ giao hàng |
 
@@ -74,45 +77,51 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 ### 4.1 Giao hàng hôm nay – `log-route` (GH-1, gộp Điều phối giao hàng + phần điều phối của Theo dõi giao hàng)
 1. Chọn **ngày** (‹ ›) và **ca** (Sáng / Trưa / Tối / Đêm; dữ liệu cũ chưa tách ca hiện "Chuyến cũ (cả ngày)"). Đầu trang: "x / y điểm đủ thực đơn" và "x / y chuyến đã xuất bến" **của ca đang chọn**.
-2. 4 tab: **Xếp xe** · **Đang giao** · **Cần giao lại** · **Đã xong** (số trên tab là của ca đang chọn).
+2. 5 tab: **Xếp xe** · **Đang giao** · **Cần giao lại** · **Đã xong** (số trên tab là của ca đang chọn) · **Khay chờ thu** (mọi điểm còn khay sau khi chuyến kết thúc – không theo ca).
 3. **Xếp xe** – nhóm theo chuyến của ca (xe, tài xế, giờ xuất bến, x/y điểm đủ): mỗi điểm giao có suất của ca, giờ giao, "Đủ thực đơn" hoặc "Còn thiếu" + món thiếu (chỉ tính **món của ca đó**).
    - **Xe / tài xế…** – đổi xe hoặc gán tài xế cho chuyến chưa xuất bến (chỉ cảnh báo xe bận khi xe đã có chuyến **cùng ca**).
    - **Chuyển xe…** – chuyển điểm giao sang chuyến khác **cùng ca** (khác ca bị chặn).
    - **Xếp lên xe** – đủ thực đơn của ca là xếp được. Chưa đủ → hộp liệt kê điểm / món thiếu; người có quyền **Phê duyệt › Xếp xe chưa đủ hàng** có thể **Xếp có điều kiện** (lý do bắt buộc).
-   - **Xuất bến…** (sau khi xếp) – nhiệt độ thùng; dưới 60 °C bắt ghi hành động khắc phục. Máy chủ chặn khi mẻ **của ca chuyến** chưa đóng gói xong / chưa lưu mẫu, hoặc lần đo cuối dưới ngưỡng.
+   - **Nhận suất…** (GV-1, D-213 f – sau khi xếp, trước xuất bến): tổng số suất đếm được trên xe; khác số đã xếp → ghi số từng điểm (tổng phải khớp) + lý do. Tài xế tự làm ở Chuyến của tôi; điều phối làm thay cho xe ngoài / tài xế không có tài khoản. Đếm lại được tới lúc xuất bến. Chưa nhận suất thì máy chủ chặn xuất bến.
+   - **Xếp có điều kiện** (D-213 o): chuyến được duyệt xếp thiếu món chỉ cần các món **có trên xe** đã đóng gói + lưu mẫu, không đòi đủ mẻ của cả ca. Vẫn chặn khi chưa lưu mẫu / dưới 60 °C.
+   - **Xuất bến…** (sau khi nhận suất) – nhiệt độ thùng; dưới 60 °C bắt ghi hành động khắc phục. Máy chủ chặn khi mẻ **của ca chuyến** chưa đóng gói xong / chưa lưu mẫu, hoặc lần đo cuối dưới ngưỡng.
 4. **+ Lập chuyến** – bắt buộc chọn **Ca**; chọn xe (ẩn xe Ngừng / [DEMO]), tài xế, giờ xuất bến (trống = giờ giao sớm nhất của ca − thời gian vận chuyển); danh sách điểm chưa gán / cần giao lại **của ca** (mặc định chọn hết).
    - **Lập chuyến giống lần trước…** (GH-2.5 – khách có lịch xe cố định): chọn **Ca** và **Chép từ** (mặc định cùng thứ tuần trước nếu hôm đó có chuyến của ca, không có thì lần giao gần nhất cùng ca; chọn được ngày khác trong danh sách) → hộp xem trước từng chuyến: xe, tài xế, giờ xuất bến, số suất, điểm giao theo thứ tự → **Lập n chuyến**.
    - Chép đúng **xe, tài xế, nhóm điểm giao, thứ tự điểm, giờ xuất bến / về** (vd 03:30) – nên mốc chia suất và dòng Việc của tôi của Bếp tính theo giờ xuất bến thật. Điểm lần trước không có đơn hôm nay → bỏ; điểm có đơn nhưng lần trước không có (điểm mới) → **Chưa gán chuyến** (gán tay bằng Gán chuyến… hoặc + Lập chuyến); xe lần trước đang Bảo trì / Ngừng hoặc đã có chuyến cùng ca → báo, điểm của xe đó để Chưa gán chuyến; tài xế nghỉ việc / trùng giờ → chuyến chưa có tài xế (gán ở Xe / tài xế…).
    - Ca chưa có chuyến nào vẫn hiện trên nút Ca kèm số đơn đã chốt chờ xếp.
    - Ca đã có chuyến **tự lập theo khu vực sau chốt đơn** (còn Kế hoạch, chưa xếp hàng, chưa giao) → hộp hiện ô **Thay n chuyến kế hoạch của ca (CX-…)**: tích → xem trước tính như đã thay, **Lập** sẽ xóa các chuyến đó và xếp lại điểm theo lần trước (chuyến đã xếp hàng / đã có sự kiện giao giữ nguyên). Không cần quyền Xóa chuyến (PROPOSED – anh xác nhận). Nơi xếp xe hoàn toàn theo lịch cố định có thể tắt tự lập chuyến sau chốt (`BusinessRules:DeliveryAutoPlanAfterLock = false`).
-5. **Đang giao** – mỗi dòng một chuyến: dải điểm theo thứ tự (xám chờ, xanh dương đã đến, xanh lá đã giao, đỏ thất bại, cam trễ), nhiệt độ xuất bến (lần đo cuối trước khi xuất), "Điểm n trễ (hẹn HH:mm)". **Trễ tính theo giờ của ca**: khung nhận của điểm nếu nằm trong ca, không thì giờ bắt đầu ca.
+5. **Đang giao** – mỗi dòng một chuyến (nút **Kết thúc chuyến…**): dải điểm theo thứ tự (xám chờ, xanh dương đã đến, xanh lá đã giao, đỏ thất bại, cam trễ), nhiệt độ xuất bến (lần đo cuối trước khi xuất), "Điểm n trễ (hẹn HH:mm)". **Trễ tính theo giờ của ca**: khung nhận của điểm nếu nằm trong ca, không thì giờ bắt đầu ca.
 6. **Cần giao lại** – điểm giao thất bại (lý do, từ chuyến nào): giao lại bằng chuyến cùng ca, hoặc **Lập chuyến** mới của ca.
-7. **Đã xong** – chuyến hoàn thành: giờ xuất bến → về, điểm đã giao, nhiệt độ, khay thu.
+7. **Đã xong** – chuyến đã giao xong phần suất: giờ xuất bến → về, điểm đã giao, nhiệt độ, khay thu, "n điểm chờ khay". Chuyến chỉ còn chờ khay **không làm xe / tài xế bận**.
+8. **Khay chờ thu** – điểm giao · số khay còn ở điểm · từ chuyến nào · lý do để lại · tài xế được giao. Ô **Giao tài xế lấy…** tạo việc cho tài xế (Việc của tôi + tab Khay cần lấy); thu đủ thì việc tự đóng. Không giao ai thì tài xế nào thu cũng được.
 - **Giờ giao của điểm theo ca:** khung nhận của điểm nếu nằm trong [giờ bắt đầu ca − 30′, giờ kết thúc ca]; không thì **giờ bắt đầu ca − `Delivery:ArriveBeforeShiftMinutes`** (mặc định 30 phút).
 - **Tự lập chuyến:** chốt đơn xong hệ thống lập chuyến theo khu vực **cho từng ca** (mọi xe sẵn sàng); thiếu xe → điểm vào "Chưa gán chuyến" của ca + thông báo. Đơn chốt muộn / bổ sung nằm ở "Chưa gán chuyến" của ca, chỉ gán được vào chuyến cùng ca.
 - **Thông báo:** "🚚 Chuyến … đủ hàng"; sắp trễ / đã trễ theo giờ của ca.
 
-### 4.2 Chuyến của tôi – `log-my-trip` (tài xế, điện thoại)
-Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế** chỉ có màn này + Việc của tôi; điều phối OPS-LOG lái xe cũng dùng). Chuyến chưa xếp lên xe → thông báo "Chuyến chưa xếp lên xe" – chờ điều phối xếp khi đủ thực đơn của ca. Chọn ngày, **nút ca** (cao ≥ 44 px).
-- Chuyến đã xếp → **Đo nhiệt độ & xuất bến** (như 4.1 bước 3).
-- Đang giao → mỗi điểm một thẻ:
-  - **Đã đến** – gửi tọa độ máy (không cho phép định vị vẫn ghi được, chờ tối đa vài giây).
-  - **Bàn giao…** – Số suất giao, Khách nhận (≤ số giao), **Người nhận*** (điền sẵn), Điện thoại, Nhiệt độ (dưới 60 °C ghi khắc phục), Ghi chú, **Ảnh phiếu giao / suất ăn tại điểm** (tùy chọn – chụp bằng điện thoại; xem lại ở Sổ giao hàng › Giao nhận), **Thu khay kỳ trước** (điền sẵn số còn ở khách) → **Ghi bàn giao**: xác nhận giao + khay giao đi + khay thu về trong một lần ghi.
-  - **Giao thất bại** – lý do theo danh mục + ghi chú → điểm vào tab **Cần giao lại** của Giao hàng hôm nay, điều phối nhận tin ngay.
-  - **Chỉ đường** – mở bản đồ tới địa chỉ điểm.
-- Khách nhận ít hơn số giao → ô **Lý do khách không nhận*** → hệ thống tự tạo phản ánh `PA-…` đúng phân loại.
+### 4.2 Chuyến của tôi – `log-my-trip` (tài xế, điện thoại – GV-1, D-213)
+Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế**; điều phối OPS-LOG lái xe cũng dùng). Hai tab: **Hôm nay** · **Khay cần lấy**. Chọn ngày, **nút ca** (cao ≥ 44 px).
+- Ô **Việc bây giờ** luôn nói việc kế tiếp và vì sao chờ: *Chờ xếp xe* → *Đếm và nhận suất* → *Đo nhiệt độ và xuất bến* → *Còn n điểm chưa giao, m điểm chờ khay* → *Chuyến đã xong*. Dưới là thanh 4 bước: Nhận suất · Xuất bến · Giao và thu khay · Xong chuyến.
+- **Đếm và nhận suất** – ghi tổng số suất đếm được; khác số đã xếp → ghi số từng điểm + lý do lệch.
+- Khối **Suất nhận lên xe / Khách đã nhận / Còn trên xe**; lọc điểm **Tất cả · Chưa giao · Còn khay · Đã xong**. Mọi điểm chưa giao có nút như nhau – **không bắt giao theo thứ tự**; "Gợi ý: đang gần nhất" chỉ hiện khi điểm có tọa độ.
+- **Giao suất** – Khách nhận **Đủ n** hoặc **Số khác** (giao không quá số đã nhận lên xe của điểm); khác **kế hoạch** → chọn lý do (sinh phản ánh `PA-…`). **Người nhận** chọn từ danh bạ điểm (hoặc Người khác…), nhiệt độ (dưới 60 °C ghi khắc phục), số khay để lại, **ảnh biên bản bắt buộc** (mở máy ảnh). Tích **Thu khay luôn tại đây** nếu thu cùng lúc (không điền sẵn – ghi số thực thu).
+- **Thu khay** – lúc nào cũng được sau xuất bến: trước, cùng lúc hoặc sau khi giao; một phần, nhiều lần. Không điền sẵn; nút **Thu đủ n** chỉ điền khi bấm. Còn lại → *Để ngỏ* hoặc *Để lượt sau: lý do*. Ảnh biên bản bắt buộc. Không thu quá số khay đang ở **điểm giao** đó (khách nhiều điểm không lẫn khay).
+- **Cập nhật lại số** (điểm đã giao) – sửa số khách nhận / khay đã thu: lý do + ảnh mới, có lịch sử. Khóa số suất khi Kinh doanh đã xác nhận đối soát; khóa khay khi bếp đã kiểm.
+- **Không giao được** – lý do + ghi chú → điểm vào **Cần giao lại**; điều phối nhận tin ngay.
+- **Kết thúc chuyến…** – được bấm khi còn điểm / còn khay: điểm chưa giao → Cần giao lại (lý do bắt buộc); khay còn ở điểm → **Khay cần lấy** của mọi tài xế.
+- Tab **Khay cần lấy** – điểm còn khay (giao cho mình gắn nhãn *Giao cho tôi*) → **Ghi khay đã lấy** (ảnh bắt buộc), **Chỉ đường**.
+- Bấm **n ảnh biên bản** trên thẻ điểm để xem lại ảnh và lịch sử sửa.
 
 ### 4.3 Sổ giao hàng – `log-execution` (tra cứu, GH-2 – D-198 g)
 Năm tab, theo tuần (‹ ›), tab hiện theo quyền; cạnh tên tab là **số dòng của tuần đang xem** (Khay hộp = số dòng khách × loại): **Chuyến · Giao nhận · Chia suất** (quyền Xem Sổ giao hàng – Bếp, Điều phối, Điểm phát, Kế toán, Điều hành) · **Khay hộp** (quyền Xem `log-packaging-ledger`) · **Bản đồ**.
-- **Chuyến**: lọc **Ca** / **Trạng thái**; cột Ngày · Chuyến · Ca · Xe · tài xế · Điểm đã giao · Nhiệt độ xuất bến · Khay thu · Trạng thái; bấm dòng → trang chuyến.
-- **Giao nhận**: các lần bàn giao – chỉ xem, **In** phiếu giao nhận; dòng có ảnh → **Xem ảnh** (xem ngay trong trang, nút **Tải về**).
+- **Chuyến**: lọc **Ca** / **Trạng thái**; cột Ngày · Chuyến · Ca · Xe · tài xế · Điểm đã giao · **Nhận đi** · **Khách nhận** · Nhiệt độ xuất bến · Khay thu (+ "n điểm chờ khay") · Trạng thái; bấm dòng → trang chuyến (nút **Nhận suất** / **Kết thúc chuyến** theo trạng thái).
+- **Giao nhận**: các lần giao suất – **Kế hoạch · Nhận đi · Giao · Khách nhận · Lý do lệch** · người nhận · nhiệt độ · **n ảnh** (xem ngay trong trang); lọc *Khác kế hoạch*; **In** phiếu giao nhận.
 - **Chia suất**: kết quả chia theo ngày · ca · điểm giao · món (phần, hỏng / thiếu + lý do, mẻ); chip "n hỏng / thiếu ›" ở Chia suất & đóng gói mở thẳng tab này đã lọc.
 - **Khay hộp**: xem 4.4.
 - **Bản đồ**: vị trí theo sự kiện có tọa độ (đến điểm, giao thất bại) – không phải định vị liên tục.
 - Link cũ `#/log-execution?mode=driver` mở **Chuyến của tôi**; `?tab=board` mở tab Đang giao của Giao hàng hôm nay; `#/log-packaging-ledger` mở tab Khay hộp.
 
 ### 4.4 Khay hộp – tab của Sổ giao hàng (`log-packaging-ledger` ẩn khỏi menu, giữ quyền)
-**Khay giao đi và thu về ghi tự động khi tài xế bàn giao** – không ghi tay.
+**Khay giao đi và thu về ghi tự động khi tài xế giao suất / thu khay** – không ghi tay. Hai cách xem: **Theo điểm giao** (mặc định, GV-1.3 – đầu ngày · giao · thu · thất thoát · còn lại của từng điểm; "Chưa rõ điểm giao" là khay ghi trước khi tách theo điểm mà không suy được điểm) · **Theo khách × loại** (như cũ, phí thất thoát tính theo khách).
 1. **Khay tại bếp** (đầu tab): mỗi loại – sạch · đang vệ sinh · chờ kiểm · cần ngày mai (suất đã chốt × số khay mỗi suất **theo loại**: khay inox, hộp giữ nhiệt 1 / suất; thùng giữ nhiệt 1 / 50 suất – cấu hình `PackagingUnitsPerMealByType`) → **đủ / thiếu N**.
    - **Khai tồn / nhập khay mới…** (quyền Thêm): chọn loại (điền sẵn loại thiếu nhiều nhất) rồi chọn
      - **Đếm thực tế (khai tồn)** – mặc định: gõ số khay sạch đếm được; hệ thống ghi một dòng điều chỉnh để số "sạch" **bằng đúng số đếm** (khớp sổ → báo "Số khay đếm khớp sổ – không cần ghi").
@@ -159,7 +168,14 @@ Xem `10_DIEM_PHAT.md` mục 4.3 (cùng màn).
 | Chỉ ghi vị trí khi chuyến đang xếp hàng / đang giao | |
 | Chưa cho phép trình duyệt dùng vị trí của thiết bị | Cho phép định vị trong trình duyệt |
 | Khách … chỉ còn … – không thu hồi … | Số thu về vượt số còn ở khách |
-| Khay hộp giao / thu ghi tự động khi tài xế bàn giao … chỉ ghi tay thất thoát | Thu khay trong form **Bàn giao**; ghi tay chỉ "Ghi thất thoát" |
+| Khay hộp giao / thu ghi tự động khi tài xế bàn giao … chỉ ghi tay thất thoát | Thu khay bằng **Thu khay** / **Giao suất** ở Chuyến của tôi; ghi tay chỉ "Ghi thất thoát" |
+| … tài xế chưa nhận suất (đếm và ghi số suất trên xe) | Bấm **Đếm và nhận suất** (hoặc điều phối **Nhận suất…**) rồi xuất bến |
+| Chụp ảnh biên bản để xác nhận | Chụp ảnh biên bản khi giao suất / thu khay / sửa số |
+| Không giao quá n suất đã nhận lên xe cho điểm này | Giao ≤ số đã nhận; thiếu thì ghi Số khác |
+| Khách nhận n suất khác kế hoạch m – chọn lý do | Chọn lý do lệch |
+| Điểm giao … chỉ còn n … – không thu m | Thu ≤ số khay đang ở điểm đó |
+| Còn n điểm chưa giao – ghi lý do… | Ghi lý do khi kết thúc chuyến |
+| Kinh doanh đã xác nhận đối soát đơn … | Báo Kinh doanh sửa ở Đối soát suất ăn |
 
 ## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 

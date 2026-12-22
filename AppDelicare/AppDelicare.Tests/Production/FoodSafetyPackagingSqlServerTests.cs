@@ -1,3 +1,4 @@
+using AppDelicare.Tests.Delivery;
 using AppDelicare.Data.Connection;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
@@ -112,11 +113,12 @@ namespace AppDelicare.Tests.Production
                 recheck.ResponseCode.Should().Be(200, recheck.ResponseMessage);
                 recheck.Data!.Run.ListItem[0].HistoryCount.Should().Be(2);
                 recheck.Data.Run.ListPassRate7d.Last().Rate.Should().Be(100);
+                await routes.PickAllAsync(routeId); // GV-1.1
                 var dispatched = await routes.Dispatch(new DeliveryRouteDispatchRequest { Id = routeId, TemperatureC = 65m, DeviceCode = "[DEMO]" });
                 dispatched.ResponseCode.Should().Be(200, dispatched.ResponseMessage);
 
                 // 2) Bàn giao 50 → OUT 50 khay (loại của kết quả đóng gói) + phiếu Chờ thu hồi.
-                var delivered = await stops.Deliver(new DeliveryStopDeliverRequest { Id = stop.Id, TemperatureC = 64m, DeliveredQuantity = 50, ReceiverName = "[DEMO] Người nhận" });
+                var delivered = await stops.Deliver(new DeliveryStopDeliverRequest { PhotoUrl = AppDelicare.Tests.Delivery.PickTestHelper.Photo, Id = stop.Id, TemperatureC = 64m, DeliveredQuantity = 50, ReceiverName = "[DEMO] Người nhận" });
                 delivered.ResponseCode.Should().Be(200, delivered.ResponseMessage);
                 delivered.Data!.ListWarning.Should().Contain("Sổ bao bì: giao 50 [DEMO] KHAY B25 cho khách (OUT), chờ thu hồi");
                 Guid deliveryOrder = stop.DeliveryOrderId!.Value;

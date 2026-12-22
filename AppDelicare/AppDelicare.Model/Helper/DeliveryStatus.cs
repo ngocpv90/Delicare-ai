@@ -225,6 +225,16 @@ namespace AppDelicare.Model.Helper
         public const string EventPosition = "POSITION";
         /// <summary>BOT-3.2 (D-72): đổi xe / tài xế của chuyến chưa xuất phát (DeliveryRoute/Reassign).</summary>
         public const string EventReassigned = "REASSIGNED";
+        /// <summary>GV-1.1 (D-213 f): tài xế (hoặc điều phối làm thay) đếm và nhận suất lên xe trước khi xuất bến.</summary>
+        public const string EventPicked = "PICKED";
+        /// <summary>GV-1.2 (D-213 g, i): thu khay tại điểm giao (riêng với giao suất; ảnh biên bản bắt buộc).</summary>
+        public const string EventTrayReturn = "TRAY_RETURN";
+        /// <summary>GV-1.2 (D-213 l): khay còn ở điểm để lượt sau (lý do) – điểm vào danh sách Khay chờ thu.</summary>
+        public const string EventTrayLeft = "TRAY_LEFT";
+        /// <summary>GV-1.4 (D-213 l): kết thúc chuyến (điểm chưa giao → Cần giao lại).</summary>
+        public const string EventFinished = "FINISHED";
+        /// <summary>GV-1.4 (D-213 j): cập nhật lại số suất / khay đã xác nhận (lý do + ảnh mới).</summary>
+        public const string EventCorrected = "CORRECTED";
 
         /// <summary>BE3.1: nhãn DeliveryEvent.EventType cho timeline / bản đồ.</summary>
         public static string EventLabel(string? type) => type switch
@@ -237,6 +247,11 @@ namespace AppDelicare.Model.Helper
             EventFailed => "Giao không thành công",
             EventPosition => "Vị trí xe",
             EventReassigned => "Đổi xe / tài xế",
+            EventPicked => "Nhận suất lên xe",
+            EventTrayReturn => "Thu khay",
+            EventTrayLeft => "Khay để lượt sau",
+            EventFinished => "Kết thúc chuyến",
+            EventCorrected => "Cập nhật lại số",
             _ => type ?? string.Empty,
         };
         /// <summary>Tiền tố DeliveryEvent.ExternalEventId trỏ tới dòng TemperatureLog cùng lần đo (TemperatureLog không có cột chuyến / điểm – GAP-DLV-01).</summary>

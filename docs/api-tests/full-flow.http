@@ -1358,6 +1358,21 @@ Content-Type: application/json
 
 { "id": "{{routeId}}", "note": "[DEMO]" }
 
+### 12.7a CHỐT → 400 (GV-1.1, D-213 f): xếp xong nhưng tài xế chưa đếm và nhận suất thì chưa xuất bến
+# @expect responseMessage contains nhận suất
+POST {{base}}/api/DeliveryRoute/Dispatch
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{routeId}}&TemperatureC=65&DeviceCode=[DEMO]-NK
+
+### 12.7b Tài xế (điều phối nhận thay) đếm được đủ 1000 suất trên xe → sự kiện PICKED → xuất bến
+POST {{base}}/api/DeliveryRoute/Pick
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{routeId}}", "totalQuantity": 1000 }
+
 ###
 POST {{base}}/api/DeliveryRoute/Dispatch
 Authorization: Bearer {{token}}
@@ -1376,12 +1391,57 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{stopId}}
 
+### 12.8a Ảnh biên bản giao nhận tài xế chụp tại điểm (GV-1.4, D-213 i – bắt buộc khi giao suất) → PhotoUrl
+# @name bbphoto
+POST {{base}}/api/DocumentFile/Upload
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=B29BOUNDARY
+
+--B29BOUNDARY
+Content-Disposition: form-data; name="Category"
+
+evidence
+--B29BOUNDARY
+Content-Disposition: form-data; name="Resource"
+
+DeliveryOrder
+--B29BOUNDARY
+Content-Disposition: form-data; name="RecordId"
+
+{{deliveryOrderId}}
+--B29BOUNDARY
+Content-Disposition: form-data; name="File"; filename="[DEMO] anh bien ban giao {{key}}.pdf"
+Content-Type: application/pdf
+
+%PDF-1.4
+% [DEMO] GV-1 ảnh biên bản giao suất – chuyến {{key}}
+--B29BOUNDARY--
+
+###
+@bbPhoto = api/DocumentFile/Download?id={{bbphoto.response.body.data.id}}
+
+### 12.8b CHỐT → 400 (D-213 n): thiếu ảnh biên bản
+# @expect responseMessage contains ảnh biên bản
+POST {{base}}/api/DeliveryStop/Deliver
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{stopId}}&TemperatureC=63&DeliveredQuantity=1000&AcceptedQuantity=1000&ReceiverName=[DEMO] Chị Lan
+
 ### 12.9 CHỐT AN TOÀN → 400: bàn giao 58 °C < 60 °C
 POST {{base}}/api/DeliveryStop/Deliver
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{stopId}}&TemperatureC=58&DeliveredQuantity=1000&AcceptedQuantity=998&ReceiverName=[DEMO] Chị Lan
+Id={{stopId}}&TemperatureC=58&DeliveredQuantity=1000&AcceptedQuantity=998&ReceiverName=[DEMO] Chị Lan&PhotoUrl={{bbPhoto}}&RejectReasonCode=PACKAGING
+
+### 12.9a CHỐT → 400 (D-213 n): khách nhận 998 khác kế hoạch 1000 mà không có lý do
+# @expect responseMessage contains lý do
+POST {{base}}/api/DeliveryStop/Deliver
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{stopId}}&TemperatureC=63&DeliveredQuantity=1000&AcceptedQuantity=998&ReceiverName=[DEMO] Chị Lan&PhotoUrl={{bbPhoto}}
 
 ### 12.10 Bàn giao 63 °C, giao 1000 / nhận 998 (2 suất từ chối → phản ánh PA- tự động) → đơn Đã giao, chuyến Hoàn thành;
 ###       sổ bao bì OUT 998 "HOP_GIU_NHIET" (Hộp giữ nhiệt) (loại của kết quả đóng gói, 1 hộp / suất nhận) + phiếu thu hồi Chờ thu hồi
@@ -1390,7 +1450,7 @@ POST {{base}}/api/DeliveryStop/Deliver
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{stopId}}&TemperatureC=63&DeliveredQuantity=1000&AcceptedQuantity=998&ReceiverName=[DEMO] Chị Lan&Remark=[DEMO] 2 suất móp hộp
+Id={{stopId}}&TemperatureC=63&DeliveredQuantity=1000&AcceptedQuantity=998&ReceiverName=[DEMO] Chị Lan&Remark=[DEMO] 2 suất móp hộp&PhotoUrl={{bbPhoto}}&RejectReasonCode=PACKAGING
 
 ###
 # @name pod

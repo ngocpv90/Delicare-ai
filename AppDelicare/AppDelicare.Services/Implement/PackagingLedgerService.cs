@@ -289,6 +289,15 @@ namespace AppDelicare.Services.Implement
                 _unitOfWork.CommitTransaction();
                 var warnings = new List<string>();
                 var balance = await PackagingRules.CheckThresholdAsync(db, _rules, customer.Id, packaging, warnings);
+                if (type == PackagingTransactionType.Loss)
+                {
+                    // GV-1.3: tin thất thoát hộp khay cho người có quyền màn Bảng kê công nợ (kế toán) – mã CONTAINER_LOSS đã khai, trước đây chưa nơi nào gửi.
+                    await Messaging.BusinessNotifier.ToMenusAsync(_notifications, db, Messaging.NotificationCatalog.ContainerLoss, ["#/crm-billing"], new
+                    {
+                        title = $"Thất thoát {PackagingRules.Num(request.Quantity)} {packaging} – {customer.DisplayName ?? customer.Name}",
+                        detail = string.Join(" · ", new[] { reason }.Concat(warnings)),
+                    }, $"{Messaging.NotificationCatalog.ContainerLoss}:{row.Id:N}");
+                }
                 return Result<PackagingRecordModel>.Success(new PackagingRecordModel { Ledger = row, Balance = balance, ListWarning = warnings }, ConstantHelper.Message.SaveSuccess);
             }
             catch (Exception ex)

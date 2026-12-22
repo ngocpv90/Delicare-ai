@@ -307,6 +307,7 @@
 
   // ================= CHUYẾN GIAO =================
   const RFLOW = ['Planned', 'Loading', 'InTransit', 'Completed'];
+  const notPicked = d => (d.listBlocker || []).some(b => /chưa nhận suất/.test(b));
   const photoId = url => { const m = /[?&]id=([0-9a-f-]{36})/i.exec(url || ''); return m ? m[1] : ''; };
   D.page({
     id: 'log-route-detail', screen: 'log-route', table: 'DeliveryRoute', kind: 'doc', api: 'DeliveryRoute/GetOverview', resource: 'DeliveryRoute',
@@ -319,7 +320,10 @@
         steps: D.stepsOf(RFLOW, s, [], st('DeliveryRoute', 'Status')),
         buttons: [
           { act: 'load', icon: 'package', label: 'Xếp hàng lên xe', ok: edit && s === 'Planned', primary: true },
-          { act: 'dispatch', icon: 'play', label: 'Xuất bến', ok: edit && s === 'Loading', primary: true },
+          // GV-1.1 (D-213 f): xếp xong → nhận suất (tài xế, điều phối nhận thay) → xuất bến; GV-1.5: kết thúc chuyến khi còn điểm / còn khay.
+          { act: 'pick', icon: 'check', label: 'Nhận suất', ok: edit && s === 'Loading' && notPicked(d), primary: true },
+          { act: 'dispatch', icon: 'play', label: 'Xuất bến', ok: edit && s === 'Loading' && !(notPicked(d)), primary: true },
+          { act: 'finish', icon: 'check', label: 'Kết thúc chuyến', ok: edit && has(d, 'finish') },
           { act: 'stops', icon: 'edit', label: 'Sắp điểm dừng', ok: edit && s === 'Planned' && (d.listStop || []).length > 0 },
           { act: 'position', icon: 'pin', label: 'Ghi vị trí hiện tại', ok: ['Loading', 'InTransit'].includes(s) },
           { act: 'print', icon: 'export', label: 'In phiếu giao (PDF)', ok: true },
@@ -377,8 +381,12 @@
         rowsTo(box, rows, 'CustomerComplaint');
       } },
     ],
-    onAct: (act, o, id) => {
+    onAct: (act, o, id, reload) => {
       if (act === 'exec') return APP.go('log-execution');
+      if ((act === 'pick' || act === 'finish') && APP.gvTrip) {
+        const r = (o.detail || {}).route || {};
+        return Store.query('DeliveryRoute/GetTrackBoard', { date: U.day(r.deliveryDate) }).then(x => { const t = ((x.ok && x.data && x.data.listRoute) || []).find(z => z.id === id); if (!t) return UI.toast(esc(x.message || 'Không tải được chuyến'), 'err'); APP.gvTrip[act](t, reload); });
+      }
       const L = APP.logRoute; if (!L || !L[act]) return;
       L[act](id);
     },

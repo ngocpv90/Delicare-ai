@@ -52,6 +52,10 @@ namespace AppDelicare.Services.Implement
                 var doIds = dos.Select(d => d.Id).ToList();
                 var pods = await db.ProofOfDelivery.AsNoTracking().Where(p => doIds.Contains(p.DeliveryOrderId) && !p.IsDeleted).ToListAsync();
                 var recs = await db.OrderReconciliation.AsNoTracking().Where(r => ids.Contains(r.OrderId) && !r.IsDeleted).ToListAsync();
+                // GV-1.8 (D-213 i): ảnh biên bản theo đơn giao – sự kiện có ảnh (giao suất, thu khay, sửa số).
+                var evPhotos = await db.DeliveryEvent.AsNoTracking()
+                    .Where(e => e.DeliveryOrderId != null && doIds.Contains(e.DeliveryOrderId.Value) && e.PhotoUrl != null && e.PhotoUrl != "")
+                    .Select(e => new { DeliveryOrderId = e.DeliveryOrderId!.Value, e.EventType, e.PhotoUrl, e.EventAt }).ToListAsync();
                 var locIds = orders.Where(x => x.o.DeliveryLocationId != null).Select(x => x.o.DeliveryLocationId!.Value).Distinct().ToList();
                 var locs = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name);
                 var model = new ReconBoardModel
@@ -98,6 +102,11 @@ namespace AppDelicare.Services.Implement
                         UnitAmount = ordered > 0 ? Math.Round(amount / ordered, 2) : 0m,
                         ReconciliationId = rec?.Id, ReconciliationStatus = rec?.Status,
                         Source = SourceOf(rec?.Remark, rec != null), Confirmed = confirmed, HasPod = op.Count != 0,
+                        ListPhoto = evPhotos.Where(e => doSet.Contains(e.DeliveryOrderId))
+                            .Select(e => new TrackPhotoModel { Kind = DeliveryCode.EventLabel(e.EventType), Url = e.PhotoUrl, At = e.EventAt })
+                            .Concat(op.Where(p => !string.IsNullOrEmpty(p.PhotoUrl) && !evPhotos.Any(e => e.PhotoUrl == p.PhotoUrl))
+                                .Select(p => new TrackPhotoModel { Kind = "Giao suất", Url = p.PhotoUrl, At = p.ReceivedAt ?? p.ConfirmedAt }))
+                            .OrderByDescending(p => p.At).ToList(),
                         ListLine = ol.Count > 1 && ol.Any(l => l.MenuOptionNo != null)
                             ? ol.OrderBy(l => MenuService.MealRank(l.MealType)).ThenBy(l => l.MenuOptionNo ?? 0).Select(l => new ReconBoardLineModel
                             {
@@ -106,7 +115,10 @@ namespace AppDelicare.Services.Implement
                             }).ToList()
                             : [],
                     };
-                    row.Tab = closed ? TabClosed : accepted != ordered || fault > 0 ? TabVariance : confirmed ? TabConfirmed : TabPending;
+                    // GV-1.8 (D-213 q): đối soát chỉ xử lý dòng lệch – đơn đã giao, có biên bản, khách nhận = đặt và đã có bản đối soát tự lập lúc giao suất
+                    // → thẳng "Chờ chốt" (không bắt KD xác nhận từng dòng khớp số); Close vốn nhận bản Khớp tự lập. PROPOSED – BA/PO CONFIRM.
+                    bool autoMatched = rec != null && op.Count != 0 && o.Status == OrderStatus.Delivered && rec.Status == ReconciliationStatus.Matched;
+                    row.Tab = closed ? TabClosed : accepted != ordered || fault > 0 ? TabVariance : confirmed || autoMatched ? TabConfirmed : TabPending;
                     model.ListRow.Add(row);
                     model.Ordered += ordered;
                     model.Delivered += delivered;
@@ -127,7 +139,7 @@ namespace AppDelicare.Services.Implement
                         {
                             model.MatchedPendingCount++;
                         }
-                        if (confirmed)
+                        if (row.Tab == TabConfirmed)
                         {
                             model.ConfirmedOpenCount++;
                         }

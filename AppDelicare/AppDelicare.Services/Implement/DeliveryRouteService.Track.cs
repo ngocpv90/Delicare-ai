@@ -95,7 +95,25 @@ namespace AppDelicare.Services.Implement
                     .Where(l => !l.IsDeleted && l.CustomerId != null && custIds.Contains(l.CustomerId.Value) && l.TransactionAt < next
                         && (l.TransactionType == PackagingTransactionType.Out || l.TransactionType == PackagingTransactionType.In || l.TransactionType == PackagingTransactionType.Loss))
                     .Select(l => new { CustomerId = l.CustomerId!.Value, l.TransactionAt, l.TransactionType, l.Quantity }).ToListAsync();
-                decimal TraysDue(Guid customerId, DateTime before) => Math.Max(0m, trayRows.Where(x => x.CustomerId == customerId && x.TransactionAt < before).Sum(x => PackagingRules.Sign(x.TransactionType) * x.Quantity));
+                decimal TraysDueCustomer(Guid customerId, DateTime before) => Math.Max(0m, trayRows.Where(x => x.CustomerId == customerId && x.TransactionAt < before).Sum(x => PackagingRules.Sign(x.TransactionType) * x.Quantity));
+                // GV-1.3 (D-213 k): khay theo ĐIỂM GIAO (dòng cũ trống điểm suy từ số đơn giao; không suy được → tính theo khách như trước).
+                var locRows = await PackagingRules.LocationRowsAsync(db, custIds, null, includePending: false);
+                decimal AtPoint(Guid customerId, Guid? locationId, DateTime? before) => Math.Max(0m, locRows
+                    .Where(x => x.CustomerId == customerId && x.LocationId == locationId && (before == null || x.TransactionAt < before)).Sum(x => PackagingRules.Sign(x.TransactionType) * x.Quantity));
+                decimal TraysDue(Guid customerId, Guid? locationId, DateTime before) => locationId == null ? TraysDueCustomer(customerId, before) : AtPoint(customerId, locationId, before);
+                // GV-1.1: số suất đã xếp / tài xế nhận lên xe theo đơn giao (lần xếp Loaded cuối).
+                var loadedQty = (await db.DeliveryLoading.AsNoTracking().Where(l => !l.IsDeleted && routeIds.Contains(l.DeliveryRouteId) && l.Status == DeliveryLoadingStatus.Loaded)
+                        .Select(l => new { l.DeliveryRouteId, l.DeliveryOrderId, l.LoadingTime, l.LoadedQty }).ToListAsync())
+                    .GroupBy(l => (l.DeliveryRouteId, l.DeliveryOrderId)).ToDictionary(g => g.Key, g => g.OrderByDescending(l => l.LoadingTime).First().LoadedQty);
+                // GV-1.4 (D-213 j): khóa sửa số suất khi KD đã xác nhận đối soát; khóa sửa khay khi bếp đã kiểm khay của điểm từ ngày giao.
+                var saleOrderIds = dos.Values.Select(d => d.OrderId).Distinct().ToList();
+                var reconLocked = (await db.OrderReconciliation.AsNoTracking().Where(r => !r.IsDeleted && saleOrderIds.Contains(r.OrderId))
+                        .Select(r => new { r.OrderId, r.Status, r.Remark }).ToListAsync())
+                    .Where(r => r.Status == ReconciliationStatus.Closed || r.Remark != ConstantHelper.Message.ReconcileAutoCreatedRemark).Select(r => r.OrderId).ToHashSet();
+                var inspections = await (from c in db.ContainerReturn.AsNoTracking()
+                                         join d in db.DeliveryOrder.AsNoTracking() on c.DeliveryOrderId equals d.Id
+                                         where !c.IsDeleted && c.Status == ContainerReturnStatus.Inspected && c.CustomerId != null && custIds.Contains(c.CustomerId.Value) && c.ReturnDate >= day
+                                         select new { Location = d.CustomerDeliveryLocationId ?? d.DeliveryLocationId, c.ReturnDate }).ToListAsync();
                 var model = new TrackBoardModel { Date = day };
                 foreach (var r in routes)
                 {
@@ -110,7 +128,11 @@ namespace AppDelicare.Services.Implement
                         Id = r.Id, RouteNo = DeliveryRules.RouteNumber(r), VehicleName = r.VehicleId is { } v ? vehs.GetValueOrDefault(v) : null, DriverId = r.DriverId,
                         DriverName = r.DriverId is { } dr ? drvs.GetValueOrDefault(dr) : null, PlannedStart = r.PlannedStart, ActualStart = r.ActualStart, DispatchTemperature = dispatch?.TemperatureC,
                         Status = r.Status, StatusName = DeliveryRouteStatus.Label(r.Status), LastPosition = last?.Description, LastPositionAt = last?.EventAt, DeliveryDate = rDay,
+                        ActualEnd = r.ActualEnd,
                     };
+                    var rEvents = events.Where(e => e.DeliveryRouteId == r.Id).ToList();
+                    tr.Picked = IsPicked(rEvents);
+                    tr.PickedAt = tr.Picked ? rEvents.Where(e => e.EventType == DeliveryCode.EventPicked).Max(e => (DateTime?)e.EventAt) : null;
                     var rShift = rStops.Select(s => s.DeliveryOrderId is { } x ? dos.GetValueOrDefault(x)?.ShiftId : null).Where(x => x != null).Distinct().ToList();
                     if (rShift.Count == 1 && shifts.TryGetValue(rShift[0]!.Value, out var rs))
                     {
@@ -132,16 +154,45 @@ namespace AppDelicare.Services.Implement
                         string code = StopCode(s.StopStatus);
                         bool late = windowEnd != null && ((code is "PLANNED" or "ARRIVED" && now > windowEnd) || (code == "DELIVERED" && (pod?.ReceivedAt ?? s.ActualArrival) > windowEnd));
                         string? number = d?.DeliveryNumber ?? d?.DeliveryNo;
+                        Guid? locId = d?.CustomerDeliveryLocationId ?? d?.DeliveryLocationId ?? s.DeliveryLocationId;
+                        var sEvents = rEvents.Where(e => e.DeliveryStopId == s.Id).ToList();
+                        // Khay đã thu tại điểm bởi chuyến (số ròng, gồm sửa số); dòng cũ chưa gắn chuyến → đối chiếu ghi chú "bàn giao <số đơn giao>" như trước.
+                        decimal collected = s.CustomerId is { } cc ? locRows.Where(x => x.CustomerId == cc && x.LocationId == locId && x.DeliveryRouteId == r.Id
+                            && x.TransactionType == PackagingTransactionType.In).Sum(x => x.Quantity) : 0m;
+                        decimal legacy = number == null ? 0 : trays.Where(t => t.Note != null && t.Note.Contains("bàn giao " + number)).Sum(t => t.Quantity);
+                        decimal atPoint = s.CustomerId is { } ac ? AtPoint(ac, locId, null) : 0m;
+                        var left = sEvents.LastOrDefault(e => e.EventType == DeliveryCode.EventTrayLeft);
+                        var lastTrayAction = sEvents.LastOrDefault(e => e.EventType is DeliveryCode.EventTrayReturn or DeliveryCode.EventTrayLeft or DeliveryCode.EventCorrected);
+                        var photos = sEvents.Where(e => e.PhotoUrl != null).Select(e => new TrackPhotoModel { Kind = DeliveryCode.EventLabel(e.EventType), Url = e.PhotoUrl, At = e.EventAt }).ToList();
+                        if (pod?.PhotoUrl is { } pu && photos.All(p => p.Url != pu))
+                        {
+                            photos.Add(new TrackPhotoModel { Kind = "Giao suất", Url = pu, At = pod.ReceivedAt ?? s.ActualArrival ?? rDay });
+                        }
                         tr.ListStop.Add(new TrackStopModel
                         {
+                            LocationId = locId, Latitude = loc?.Latitude, Longitude = loc?.Longitude,
+                            LoadedMeals = s.DeliveryOrderId is { } lo && loadedQty.TryGetValue((r.Id, lo), out var lq) ? lq : null,
+                            TraysAtPoint = atPoint,
+                            // Xong khay: không còn khay ở điểm, hoặc tài xế đã ghi "để lượt sau" sau lần thu cuối.
+                            TrayDone = atPoint == 0 || (left != null && lastTrayAction == left),
+                            TrayLeftReason = left?.Description,
+                            ListPhoto = [.. photos.OrderByDescending(p => p.At)],
+                            ListCorrection = [.. sEvents.Where(e => e.EventType == DeliveryCode.EventCorrected).Select(e => $"{e.EventAt:dd/MM HH:mm} {e.Description}")],
+                            MealsLocked = d != null && reconLocked.Contains(d.OrderId),
+                            TraysLocked = inspections.Any(x => x.Location == locId && x.ReturnDate >= rDay),
+                            Remark = pod?.Remark, ReceiverName = pod?.ReceiverName,
                             StopId = s.Id, DeliveryOrderId = s.DeliveryOrderId, SequenceNo = s.SequenceNo, CustomerName = s.CustomerId is { } c ? custs.GetValueOrDefault(c) : null,
                             LocationName = loc?.Name, Address = loc?.Address, Status = code, Late = late, PlannedArrival = s.PlannedArrival, ActualArrival = s.ActualArrival, WindowEnd = windowEnd,
                             PlannedMeals = s.PlannedMealQty ?? 0m, Delivered = pod?.DeliveredQuantity ?? s.DeliveredMealQty, Accepted = pod?.AcceptedQuantity,
-                            TraysReturned = number == null ? 0 : trays.Where(t => t.Note != null && t.Note.Contains("bàn giao " + number)).Sum(t => t.Quantity),
+                            TraysReturned = collected != 0 ? collected : legacy,
                             FailReason = code == "FAILED" ? s.Note : null, PhotoUrl = pod?.PhotoUrl,
-                            TraysDue = s.CustomerId is { } tc ? TraysDue(tc, rDay) : 0m,
+                            TraysDue = s.CustomerId is { } tc ? TraysDue(tc, locId, rDay) : 0m,
                         });
                     }
+                    tr.LoadedMeals = tr.ListStop.Sum(x => x.LoadedMeals ?? 0m);
+                    tr.PickedMeals = tr.Picked ? tr.LoadedMeals : null;
+                    // D-213 l: "Đã giao hết – còn chờ khay" = điểm đã giao mà khay chưa xác nhận xong.
+                    tr.TrayWaitPoints = tr.ListStop.Count(x => x.Status is "DELIVERED" or "FAILED" && !x.TrayDone);
                     model.ListRoute.Add(tr);
                 }
                 var all = model.ListRoute.SelectMany(r => r.ListStop).ToList();
@@ -219,14 +270,36 @@ namespace AppDelicare.Services.Implement
                 var routes = await db.DeliveryRoute.AsNoTracking().Where(r => routeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
                 var temps = (await db.DeliveryEvent.AsNoTracking().Where(e => !e.IsDeleted && e.DeliveryOrderId != null && e.TemperatureC != null && rows.Select(x => x.d.Id).Contains(e.DeliveryOrderId!.Value))
                     .Select(e => new { e.DeliveryOrderId, e.TemperatureC, e.EventAt }).ToListAsync()).GroupBy(e => e.DeliveryOrderId!.Value).ToDictionary(g => g.Key, g => g.OrderBy(e => e.EventAt).Last().TemperatureC);
+                var doIds = rows.Select(x => x.d.Id).ToList();
+                var plannedQty = await db.DeliveryStop.AsNoTracking().Where(s => !s.IsDeleted && s.DeliveryOrderId != null && doIds.Contains(s.DeliveryOrderId!.Value))
+                    .Select(s => new { s.DeliveryOrderId, s.DeliveryRouteId, s.PlannedMealQty }).ToListAsync();
+                var loadedQty = (await db.DeliveryLoading.AsNoTracking().Where(l => !l.IsDeleted && doIds.Contains(l.DeliveryOrderId) && l.Status == DeliveryLoadingStatus.Loaded)
+                    .Select(l => new { l.DeliveryOrderId, l.DeliveryRouteId, l.LoadingTime, l.LoadedQty }).ToListAsync())
+                    .GroupBy(l => (l.DeliveryOrderId, l.DeliveryRouteId)).ToDictionary(g => g.Key, g => g.OrderByDescending(l => l.LoadingTime).First().LoadedQty);
+                var photos = (await db.DeliveryEvent.AsNoTracking().Where(e => !e.IsDeleted && e.DeliveryOrderId != null && e.PhotoUrl != null && doIds.Contains(e.DeliveryOrderId!.Value))
+                    .Select(e => new { e.DeliveryOrderId, e.EventType, e.PhotoUrl, e.EventAt }).ToListAsync()).GroupBy(e => e.DeliveryOrderId!.Value)
+                    .ToDictionary(g => g.Key, g => g.Select(e => new TrackPhotoModel { Kind = DeliveryCode.EventLabel(e.EventType), Url = e.PhotoUrl, At = e.EventAt }).ToList());
+                List<TrackPhotoModel> PhotosOf(Guid doId, AppDelicare.Model.Entity.ProofOfDelivery p)
+                {
+                    var list = photos.GetValueOrDefault(doId) ?? [];
+                    if (p.PhotoUrl != null && list.All(x => x.Url != p.PhotoUrl))
+                    {
+                        list.Add(new TrackPhotoModel { Kind = "Giao suất", Url = p.PhotoUrl, At = p.ReceivedAt ?? p.ConfirmedAt });
+                    }
+                    return [.. list.OrderByDescending(x => x.At)];
+                }
                 var list = rows.Select(x => new PodBookRowModel
                 {
+                    Planned = plannedQty.Where(s => s.DeliveryOrderId == x.d.Id && s.DeliveryRouteId == x.d.DeliveryRouteId).Select(s => s.PlannedMealQty).FirstOrDefault() ?? x.d.MealQuantity ?? 0m,
+                    Loaded = x.d.DeliveryRouteId is { } lr && loadedQty.TryGetValue((x.d.Id, lr), out var lq) ? lq : null,
+                    Remark = x.p.Remark, ListPhoto = PhotosOf(x.d.Id, x.p),
                     Id = x.p.Id, ReceivedAt = x.p.ReceivedAt ?? x.p.ConfirmedAt, RouteNo = x.d.DeliveryRouteId is { } rid && routes.TryGetValue(rid, out var r) ? DeliveryRules.RouteNumber(r) : null,
                     DeliveryNumber = x.d.DeliveryNumber ?? x.d.DeliveryNo, CustomerName = custs.GetValueOrDefault(x.d.CustomerId),
                     LocationName = (x.d.CustomerDeliveryLocationId ?? x.d.DeliveryLocationId) is { } l ? locs.GetValueOrDefault(l) : null,
                     Delivered = x.p.DeliveredQuantity ?? x.p.DeliveredQty ?? 0m, Accepted = x.p.AcceptedQuantity ?? x.p.AcceptedQty ?? 0m, Rejected = x.p.RejectedQuantity ?? x.p.RejectedQty ?? 0m, ReceiverName = x.p.ReceiverName,
                     Temperature = temps.GetValueOrDefault(x.d.Id), PhotoUrl = x.p.PhotoUrl, SignatureUrl = x.p.SignatureUrl, DeliveryOrderId = x.d.Id,
                 }).OrderByDescending(x => x.ReceivedAt).ToList();
+                list.ForEach(x => x.PhotoCount = x.ListPhoto.Count);
                 return Result<List<PodBookRowModel>>.Success(list, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -261,7 +334,8 @@ namespace AppDelicare.Services.Implement
             var board = await TrackAsync(now.Date, now.Date, null, null);
             var (staff, owners) = await LateStopRecipientsAsync(_unitOfWork.DbContext, board.ListRoute.SelectMany(r => r.ListStop).Select(s => s.StopId).ToList());
             int sent = 0;
-            foreach (var r in board.ListRoute)
+            // GV-1.4: chuyến đã kết thúc (Hoàn thành) không nhắc trễ nữa – điểm chưa giao đã sang Cần giao lại.
+            foreach (var r in board.ListRoute.Where(r => r.Status != DeliveryRouteStatus.Completed))
             {
                 foreach (var s in r.ListStop.Where(s => s.Status is "PLANNED" or "ARRIVED" && s.WindowEnd != null))
                 {
