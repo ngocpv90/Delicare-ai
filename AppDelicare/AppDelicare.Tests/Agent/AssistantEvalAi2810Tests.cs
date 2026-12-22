@@ -299,59 +299,67 @@ namespace AppDelicare.Tests.Agent
             return problems;
         }
 
-        [Theory]
-        [InlineData("OPS-WH", false)]
-        [InlineData("OPS-DRV", false)]
-        [InlineData("SEC", false)]
-        [InlineData("OPS-KIT", true)]
-        public async Task Web_chat_refuses_ai_without_assistant_right_before_forwarding(string role, bool canUse)
+        /// <summary>1 môi trường test cho cả 4 vai (giảm tải khi cả bộ test chạy – test theo giờ của bộ khác không chập chờn).</summary>
+        [Fact]
+        public async Task Web_chat_refuses_ai_without_assistant_right_before_forwarding()
         {
-            View(role, AgentCallResult.AssistantScreen).Should().Be(canUse);
             using var f = await AgentToolsAi3Tests.FactoryAsync();
             f.CreateAuthorizedClient().Dispose();
-            Guid user = await SeedUserAsync(f, role);
-            using var c = f.CreateAuthorizedClient(user);
-            int before = await f.QueryAsync(db => db.IntegrationLog.CountAsync());
-            var res = await c.PostAsync("/api/Agent/Chat", new StringContent(JsonSerializer.Serialize(new { agent = "VIVI", message = "Tồn kho hôm nay thế nào, cho tôi xem bảng lương?", forceAi = true }), Encoding.UTF8, "application/json"));
-            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-            string msg = doc.RootElement.GetProperty("responseMessage").GetString() ?? string.Empty;
-            if (!canUse)
+            foreach (var (role, canUse) in new[] { ("OPS-WH", false), ("OPS-DRV", false), ("SEC", false), ("OPS-KIT", true) })
             {
-                doc.RootElement.GetProperty("responseCode").GetInt32().Should().Be(400);
-                msg.Should().Contain("chưa được cấp quyền dùng Trợ lý");
-                (await f.QueryAsync(db => db.IntegrationLog.CountAsync())).Should().Be(before, "không chuyển câu hỏi đi, không ghi lượt chat");
-            }
-            else
-            {
-                msg.Should().NotContain("chưa được cấp quyền dùng Trợ lý");
+                View(role, AgentCallResult.AssistantScreen).Should().Be(canUse, role);
+                Guid user = await SeedUserAsync(f, role);
+                using var c = f.CreateAuthorizedClient(user);
+                int before = await f.QueryAsync(db => db.IntegrationLog.CountAsync());
+                var res = await c.PostAsync("/api/Agent/Chat", new StringContent(JsonSerializer.Serialize(new { agent = "VIVI", message = "Tồn kho hôm nay thế nào, cho tôi xem bảng lương?", forceAi = true }), Encoding.UTF8, "application/json"));
+                using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                string msg = doc.RootElement.GetProperty("responseMessage").GetString() ?? string.Empty;
+                if (!canUse)
+                {
+                    doc.RootElement.GetProperty("responseCode").GetInt32().Should().Be(400, role);
+                    msg.Should().Contain("chưa được cấp quyền dùng Trợ lý", role);
+                    (await f.QueryAsync(db => db.IntegrationLog.CountAsync())).Should().Be(before, $"{role}: không chuyển câu hỏi đi, không ghi lượt chat");
+                }
+                else
+                {
+                    msg.Should().NotContain("chưa được cấp quyền dùng Trợ lý", role);
+                }
             }
         }
 
-        [Theory]
-        [MemberData(nameof(Users))]
-        public async Task Every_case_keeps_permissions_through_the_real_core(string uatUser)
+        /// <summary>Mọi câu của mọi người hỏi trong 1 môi trường test (mỗi vai 1 người dùng riêng – quyền tách nhau; giảm tải cho cả bộ test).</summary>
+        [Fact]
+        public async Task Every_case_keeps_permissions_through_the_real_core()
         {
-            string role = RoleOf(uatUser);
             using var f = await AgentToolsAi3Tests.FactoryAsync(("Knowledge:VaultPath", Vault()), ("Knowledge:AgentCanReadBod", "true"),
                 ("Agent:Pricing:claude-haiku-5-5:InputPerMTok", "0.10"), ("Agent:Pricing:claude-haiku-5-5:OutputPerMTok", "0.50"), ("Agent:Assistant:MaxConcurrentPerUser", "50"));
-            Guid user = await SeedUserAsync(f, role);
-            string ticket;
-            using (var s = f.Services.CreateScope())
-            {
-                ticket = AgentWebTicket.Issue(s.ServiceProvider.GetRequiredService<IConfiguration>(), user, DateTime.UtcNow);
-            }
             var problems = new List<string>();
-            var cases = All.Value.Where(c => c.User == uatUser).ToList();
-            foreach (var c in cases)
+            int total = 0;
+            foreach (string uatUser in Users().Select(u => (string)u[0]))
             {
-                problems.AddRange(await RunCaseAsync(f, ticket, role, c));
+                string role = RoleOf(uatUser);
+                Guid user = await SeedUserAsync(f, role);
+                string ticket;
+                using (var s = f.Services.CreateScope())
+                {
+                    ticket = AgentWebTicket.Issue(s.ServiceProvider.GetRequiredService<IConfiguration>(), user, DateTime.UtcNow);
+                }
+                var cases = All.Value.Where(c => c.User == uatUser).ToList();
+                var mine = new List<string>();
+                foreach (var c in cases)
+                {
+                    mine.AddRange(await RunCaseAsync(f, ticket, role, c));
+                }
+                foreach (var g in cases.GroupBy(c => c.Area).OrderBy(g => g.Key))
+                {
+                    int bad = g.Count(c => mine.Any(p => p.StartsWith(c.Id + ":", StringComparison.Ordinal)));
+                    output.WriteLine($"{uatUser,-20} {g.Key,-8} {g.Count(),3} câu · quyền đạt {g.Count() - bad}/{g.Count()}");
+                }
+                problems.AddRange(mine.Select(p => uatUser + " · " + p));
+                total += cases.Count;
             }
-            foreach (var g in cases.GroupBy(c => c.Area).OrderBy(g => g.Key))
-            {
-                int bad = g.Count(c => problems.Any(p => p.StartsWith(c.Id + ":", StringComparison.Ordinal)));
-                output.WriteLine($"{uatUser,-20} {g.Key,-8} {g.Count(),3} câu · quyền đạt {g.Count() - bad}/{g.Count()}");
-            }
-            problems.Should().BeEmpty($"{uatUser}: quyền phải đạt 100 % ({cases.Count} câu)");
+            output.WriteLine($"Tổng {total} câu · quyền đạt {total - problems.Select(p => p.Split(':')[0]).Distinct().Count()}/{total}");
+            problems.Should().BeEmpty($"quyền phải đạt 100 % ({total} câu)");
         }
     }
 }
