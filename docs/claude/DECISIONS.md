@@ -219,6 +219,8 @@ Ngoài ra còn GAP-F / C / Q / RD trong `docs/reference/GAP_REGISTER.md` (từ g
 | FE-04 | `DocumentFile` | Chưa có API đọc danh sách (chỉ `Delete`) → màn hình tài liệu đang dùng DEMO. | Thiếu `GetAll` / `GetAllData`. |
 
 ## D. GAP mới phát sinh khi code (Claude Code ghi tiếp vào đây)
+
+**GAP-FUEL-01 (DRV-KM-1, 22/12/2026) – `PROPOSED – BA/PO CONFIRM`:** báo cáo quãng đường & nhiên liệu cần (a) định mức lít / 100 km theo từng xe – bảng `Vehicle` chưa có cột; (b) giá nhiên liệu theo thời điểm; (c) chỗ lưu hóa đơn / phiếu đổ xăng (ngày, xe, lít, tiền, ảnh) để đối chiếu với km – chưa có bảng. **Cách tạm:** định mức + giá ở cấu hình `BusinessRules:Delivery` (`FuelLitersPer100Km`, `FuelLitersPer100KmByType` theo `Vehicle.VehicleType`, `FuelPricePerLiter`); chưa nhập hóa đơn xăng trong hệ thống (kế toán đối chiếu bằng tệp Excel xuất ra). **Đề xuất:** thêm cột `Vehicle.FuelLitersPer100Km` + bảng phiếu nhiên liệu khi anh duyệt. Chờ anh chốt cách thanh toán xăng (khoán theo km hay theo hóa đơn thực tế).
 <!-- Mẫu: | GAP-XXX-NN | mô tả | cách tạm | PROPOSED – BA/PO CONFIRM | task |  -->
 | Mã | Mô tả | Cách tạm | Trạng thái | Task |
 |---|---|---|---|---|
