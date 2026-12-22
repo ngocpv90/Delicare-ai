@@ -35,6 +35,55 @@
     load();
   }
 
+  // DRV-KM-1 (anh yêu cầu 22/12/2026): báo cáo quãng đường + nhiên liệu ước tính – DeliveryEvent/GetTripFuelReport · ExportTripFuelReport.
+  // Kỳ mặc định = tháng này; xem theo Chuyến / Xe / Tài xế; chuyến đứt quãng / không có định vị được đánh dấu để không lấy nhầm số thiếu làm căn cứ thanh toán.
+  const FU = { from: '', to: '', view: 'trip' };
+  function fuelTab(body) {
+    const today = U.day(new Date());
+    if (!FU.from) { FU.from = today.slice(0, 8) + '01'; FU.to = today; }
+    const q = () => ({ From: FU.from, To: FU.to });
+    const relTag = r => (r.reliability === 'OK' ? UI.tag('Đủ dữ liệu', 'green') : r.reliability === 'GAP' ? UI.tag(r.reliabilityName, 'orange') : UI.tag('Không có định vị', 'gray'));
+    const n1 = v => (v == null ? '–' : U.num(v, 1)), n2 = v => (v == null ? '–' : U.num(v, 2)), mo = v => (v == null ? '–' : U.money(v));
+    const warn = g => (g.gapTrips || g.noDataTrips ? [g.gapTrips ? g.gapTrips + ' chuyến đứt quãng' : '', g.noDataTrips ? g.noDataTrips + ' chuyến không có định vị' : ''].filter(Boolean).join(' · ') : '');
+    const load = () => Store.query('DeliveryEvent/GetTripFuelReport', q()).then(x => {
+      if (!body.isConnected) return;
+      const tool = `<div class="hm-tool"><label class="field"><span>Từ ngày</span><input type="date" class="input" id="fuF" value="${esc(FU.from)}"></label><label class="field"><span>Đến ngày</span><input type="date" class="input" id="fuT" value="${esc(FU.to)}"></label>
+        <div class="tabs" role="tablist">${[['trip', 'Theo chuyến'], ['vehicle', 'Theo xe'], ['driver', 'Theo tài xế']].map(([k, l]) => `<button type="button" class="tab ${FU.view === k ? 'active' : ''}" data-fuv="${k}">${l}</button>`).join('')}</div>
+        <button type="button" class="btn" data-fux style="margin-left:auto">${I('export')} Xuất Excel</button></div>`;
+      const wire = () => {
+        body.querySelector('#fuF').onchange = e => { FU.from = e.target.value || FU.from; load(); };
+        body.querySelector('#fuT').onchange = e => { FU.to = e.target.value || FU.to; load(); };
+        body.querySelectorAll('[data-fuv]').forEach(b => b.onclick = () => { FU.view = b.dataset.fuv; load(); });
+        body.querySelector('[data-fux]').onclick = () => Store.download('DeliveryEvent/ExportTripFuelReport', q());
+      };
+      if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel">${tool}<div class="muted">${esc(x.message || 'Không tải được báo cáo')}</div></div>`; wire(); return; }
+      const d = x.data, trips = d.listTrip || [];
+      const kp = UI.kpis([UI.kpi('Số chuyến', U.num(d.tripCount), '', 'truck'), UI.kpi('Quãng đường', n1(d.distanceKm) + ' km', '', 'route'),
+        d.hasNorm ? UI.kpi('Nhiên liệu ước tính', n2(d.fuelLiters) + ' lít', d.pricePerLiter ? mo(d.fuelAmount) : 'Chưa đặt giá nhiên liệu', 'chart') : null,
+        UI.kpi('Chuyến thiếu dữ liệu', U.num((d.gapTrips || 0) + (d.noDataTrips || 0)), (d.gapTrips || 0) + ' đứt quãng · ' + (d.noDataTrips || 0) + ' không có định vị', 'alert', (d.gapTrips || d.noDataTrips) ? 'orange' : '')]);
+      const fuelHead = d.hasNorm ? '<th class="num">Nhiên liệu (lít)</th><th class="num">Thành tiền</th>' : '';
+      const fuelCell = r => (d.hasNorm ? `<td class="num" data-lb="Nhiên liệu (lít)">${n2(r.fuelLiters)}</td><td class="num" data-lb="Thành tiền">${mo(r.fuelAmount)}</td>` : '');
+      let table;
+      if (FU.view === 'trip') table = trips.length ? `<table class="table dc-table dt"><thead><tr><th>Ngày giao</th><th>Chuyến</th><th>Xe</th><th>Tài xế</th><th class="num">Điểm giao</th><th class="num">Quãng đường (km)</th><th>Độ tin cậy</th>${fuelHead}</tr></thead><tbody>${trips.map(r => `<tr>
+          <td data-lb="Ngày giao">${esc(U.date(String(r.deliveryDate).slice(0, 10)))}</td><td data-lb="Chuyến"><b>${esc(r.routeNumber || '')}</b><span class="sub">${esc(r.statusName || '')}${r.actualStart ? ' · ' + hhmm(r.actualStart) + (r.actualEnd ? ' – ' + hhmm(r.actualEnd) : '') : ''}</span></td>
+          <td data-lb="Xe">${esc(r.vehiclePlate || '–')}${r.vehicleType ? `<span class="sub">${esc(r.vehicleType)}</span>` : ''}</td><td data-lb="Tài xế">${esc(r.driverName || '–')}</td>
+          <td class="num" data-lb="Điểm giao">${U.num(r.stopCount)}</td><td class="num" data-lb="Quãng đường (km)"><b>${r.reliability === 'NONE' ? '–' : n1(r.distanceKm)}</b></td><td data-lb="Độ tin cậy">${relTag(r)}</td>${fuelCell(r)}</tr>`).join('')}</tbody></table>` : '';
+      else {
+        const list = (FU.view === 'vehicle' ? d.listVehicle : d.listDriver) || [], first = FU.view === 'vehicle' ? 'Xe' : 'Tài xế';
+        table = list.length ? `<table class="table dc-table dt"><thead><tr><th>${first}</th><th class="num">Số chuyến</th><th class="num">Quãng đường (km)</th>${fuelHead}<th>Lưu ý</th></tr></thead><tbody>${list.map(g => `<tr>
+          <td data-lb="${first}"><b>${esc(g.name)}</b>${g.sub ? `<span class="sub">${esc(g.sub)}</span>` : ''}</td><td class="num" data-lb="Số chuyến">${U.num(g.tripCount)}</td><td class="num" data-lb="Quãng đường (km)"><b>${n1(g.distanceKm)}</b></td>${fuelCell(g)}
+          <td data-lb="Lưu ý">${warn(g) ? UI.tag(warn(g), 'orange') : UI.tag('Đủ dữ liệu', 'green')}</td></tr>`).join('')}</tbody></table>` : '';
+      }
+      body.innerHTML = `<div class="card panel"><div class="panel-head"><div><div class="panel-title">Quãng đường và nhiên liệu</div><div class="panel-desc">Quãng đường tính từ vị trí điện thoại tài xế tự gửi trong chuyến. Dùng để đối chiếu hóa đơn xăng dầu theo xe / tài xế.</div></div></div>
+        ${tool}${kp}${(d.gapTrips || d.noDataTrips) ? '<div class="notice warn">' + I('alert') + '<div><b>Có chuyến thiếu dữ liệu định vị</b>Số km của các chuyến này thấp hơn thực tế (tài xế tắt màn hình hoặc mất mạng). Đối chiếu thêm đồng hồ xe trước khi dùng làm căn cứ thanh toán.</div></div>' : ''}
+        ${d.hasNorm ? '' : '<div class="notice">' + I('alert') + '<div><b>Chưa đặt định mức nhiên liệu</b>Báo cáo hiện chỉ có số km. Liên hệ quản trị viên để đặt định mức (lít / 100 km) và giá nhiên liệu.</div></div>'}
+        ${table ? '<div class="table-wrap">' + table + '</div>' : '<div class="mt-empty">Không có chuyến nào trong khoảng ngày đã chọn.</div>'}</div>`;
+      wire();
+    });
+    body.innerHTML = '<div class="card panel muted small">Đang tải…</div>';
+    load();
+  }
+
   // DRV-TRACK-1: điện thoại tài xế tự gửi vị trí khi chuyến của mình Đang giao (DeliveryEvent/TrackPosition – máy chủ giãn tối thiểu 60 giây một dòng sổ).
   // Trình duyệt chỉ định vị được khi ứng dụng đang mở trên màn hình → giữ màn hình sáng (Wake Lock) trong lúc gửi; tắt màn hình / chuyển ứng dụng thì tạm ngưng.
   const TRK = { route: null, watch: null, sentAt: 0, km: null, at: '', paused: false, err: '', lock: null, n: 0, checked: 0 };
@@ -110,7 +159,7 @@
         });
       } });
   };
-  APP.logTrack = { handover: (id, re) => handover(id, re), podBook: (b, d) => podBook(b, d), mapTab: (b, d) => mapTab(b, d), geo: () => geo(), photo, track: (routes, isToday) => trkSync(routes, isToday) };
+  APP.logTrack = { handover: (id, re) => handover(id, re), podBook: (b, d) => podBook(b, d), mapTab: (b, d) => mapTab(b, d), fuelTab: b => fuelTab(b), geo: () => geo(), photo, track: (routes, isToday) => trkSync(routes, isToday) };
   function handover(stopId, re) {
     Store.query('DeliveryStop/GetHandover', { id: stopId }).then(x => {
       if (!x.ok) return UI.toast(esc(x.message || 'Không tải được dữ liệu bàn giao'), 'err');

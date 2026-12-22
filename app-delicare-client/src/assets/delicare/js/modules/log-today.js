@@ -439,7 +439,7 @@
     if (p && p.tab === 'board') return APP.go('log-route?tab=run');
     if (p && p.tab === 'pack') { location.replace(APP.href('prod-book?tab=chia-suat' + (p.dmg ? '&dmg=1' : '') + (p.date ? '&date=' + encodeURIComponent(p.date) : ''))); return; }
     const canExec = can('log-execution'), canTray = can('log-packaging-ledger');
-    const TABS = [...(canExec ? [['route', 'Chuyến'], ['pod', 'Giao nhận']] : []), ...(canTray ? [['khay', 'Khay hộp']] : []), ...(canExec ? [['map', 'Bản đồ']] : [])];
+    const TABS = [...(canExec ? [['route', 'Chuyến'], ['pod', 'Giao nhận']] : []), ...(canTray ? [['khay', 'Khay hộp']] : []), ...(canExec ? [['map', 'Bản đồ'], ['km', 'Km & nhiên liệu']] : [])];
     if (p && p.tab) B.tab = { balance: 'khay', returns: 'khay', book: 'khay', tray: 'khay' }[p.tab] || p.tab;
     if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) { const t = new Date(p.date + 'T00:00:00'); B.from = U.addDays(p.date, -((t.getDay() + 6) % 7)); }
     B.cust = p && p.c ? { c: p.c, t: p.t || '' } : (p && Object.keys(p).length ? null : B.cust);
@@ -447,7 +447,7 @@
     if (!B.from) { const t = new Date(today() + 'T00:00:00'); B.from = U.addDays(today(), -((t.getDay() + 6) % 7)); }
     const to = U.addDays(B.from, 6);
     el.innerHTML = APP.header(f, '', { noNote: true, noSub: true })
-      + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" class="tab ${B.tab === k ? 'active' : ''}" data-bt="${k}">${l}${k === 'map' ? '' : `<span class="dl-c" data-btc="${k}"></span>`}</button>`).join('')}</div><div id="ltdBook"><div class="muted small" style="padding:16px">Đang tải…</div></div><div class="ks-leg small muted" id="ltdLeg"></div></div>`;
+      + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" class="tab ${B.tab === k ? 'active' : ''}" data-bt="${k}">${l}${k === 'map' || k === 'km' ? '' : `<span class="dl-c" data-btc="${k}"></span>`}</button>`).join('')}</div><div id="ltdBook"><div class="muted small" style="padding:16px">Đang tải…</div></div><div class="ks-leg small muted" id="ltdLeg"></div></div>`;
     const re = () => APP.SCREENS['log-execution'](el, f, {});
     el.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { B.tab = b.dataset.bt; B.cust = null; history.replaceState(null, '', APP.href('log-execution?tab=' + B.tab)); re(); });
     const body = el.querySelector('#ltdBook'), leg = el.querySelector('#ltdLeg');
@@ -467,6 +467,7 @@
       el.querySelectorAll('[data-bk]').forEach(c => c.onclick = () => { B.tab = 'khay'; B.cust = null; B.kf = c.dataset.bk; re(); });
     });
     if (B.tab === 'map') { body.style.padding = '12px'; return APP.logTrack ? APP.logTrack.mapTab(body, today()) : null; }
+    if (B.tab === 'km') { body.style.padding = '12px'; return APP.logTrack && APP.logTrack.fuelTab ? APP.logTrack.fuelTab(body) : null; } // DRV-KM-1
     if (B.tab === 'khay') return trayTab(body, leg, re);
     if (B.tab === 'pod') return Store.query('DeliveryRoute/GetPodBook', { from: B.from, to }).then(x => {
       if (!body.isConnected) return;

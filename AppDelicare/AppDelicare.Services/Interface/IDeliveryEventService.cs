@@ -20,5 +20,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.DeliveryEventItemModel>> RecordPosition(AppDelicare.Model.Request.Custom.DeliveryPositionRequest request);
         /// <summary>DRV-TRACK-1: máy tài xế tự gửi vị trí định kỳ khi chuyến Đang giao (chỉ tài xế của chuyến / điều phối; có giãn cách tối thiểu).</summary>
         public Task<IResult<AppDelicare.Model.Model.TrackPositionResultModel>> TrackPosition(AppDelicare.Model.Request.Custom.DeliveryPositionRequest request);
+        /// <summary>DRV-KM-1: báo cáo quãng đường + nhiên liệu ước tính theo chuyến / xe / tài xế.</summary>
+        public Task<IResult<AppDelicare.Model.Model.TripFuelReportModel>> GetTripFuelReport(AppDelicare.Model.Request.Custom.TripFuelReportRequest request);
+        public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportTripFuelReport(AppDelicare.Model.Request.Custom.TripFuelReportRequest request);
     }
 }

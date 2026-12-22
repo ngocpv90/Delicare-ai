@@ -99,6 +99,49 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>DRV-TRACK-1: máy tài xế tự gửi vị trí định kỳ khi chuyến Đang giao (form: routeId, latitude, longitude) – trả quãng đường đã đi.</summary>
+        /// <summary>DRV-KM-1: báo cáo quãng đường + nhiên liệu ước tính theo chuyến / xe / tài xế (from, to – tối đa 92 ngày; vehicleId?, driverId?).</summary>
+        [HttpGet("GetTripFuelReport")]
+        public async Task<IActionResult> GetTripFuelReport([FromQuery] AppDelicare.Model.Request.Custom.TripFuelReportRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetTripFuelReport(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetTripFuelReport: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DRV-KM-1: tệp Excel của báo cáo trên (3 trang: theo chuyến, theo xe, theo tài xế).</summary>
+        [HttpGet("ExportTripFuelReport")]
+        public async Task<IActionResult> ExportTripFuelReport([FromQuery] AppDelicare.Model.Request.Custom.TripFuelReportRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                var result = await _service.ExportTripFuelReport(request);
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportTripFuelReport: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpPost("TrackPosition")]
         [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // DRV-TRACK-1: tài xế (OPS-DRV) – service chặn chuyến không phải của mình
         public async Task<IActionResult> TrackPosition([FromForm] AppDelicare.Model.Request.Custom.DeliveryPositionRequest request)

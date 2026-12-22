@@ -18,7 +18,7 @@ using System.Net;
 
 namespace AppDelicare.Services.Implement
 {
-    public class DeliveryEventService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IReferenceGuard referenceGuard
+    public partial class DeliveryEventService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IReferenceGuard referenceGuard
         , IClock clock, ICurrentActor currentActor, IPermissionService permissionService, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IDeliveryEventService
     {
         private readonly IPermissionService _permissionService = permissionService;
