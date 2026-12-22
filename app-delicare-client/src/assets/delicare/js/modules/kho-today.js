@@ -35,25 +35,25 @@
       : x.acts && x.acts.length ? `<div class="kt-acts">${x.acts.map(a => `<button class="btn ${a.primary ? 'primary' : ''}" data-kt="${esc(a.key)}">${esc(a.label)}</button>`).join('')}</div>`
       : x.label ? `<button class="btn ${x.hot ? 'primary' : ''}" data-kt="${esc(x.key)}">${esc(x.label)}</button>` : '') + '</div>';
 
-  /** KHO-2.4 (D-164 i): danh sách dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – InventoryBalance/GetBelowMin; "Đã đặt, chờ về" khi có PO;
+  /** KHO-2.4 (D-164 i): danh sách dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – InventoryBalance/GetBelowMin; MH-1.1 (D-217 i): có đơn đang về vẫn cảnh báo, ghi "Đang về" bên cạnh;
    *  Tạo đề nghị mua (không bắt buộc) – số điền sẵn = tối đa − tồn, không có tối đa để trống; gọi PurchaseRequest/Create (Nháp). Dùng chung: Kho hôm nay, Việc của tôi. */
   APP.belowMinOpen = after => {
     Store.query('InventoryBalance/GetBelowMin').then(x => {
       if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được danh sách dưới tồn tối thiểu'), 'err');
       const d = x.data, list = d.listItem || [], canPr = d.canCreatePurchaseRequest, canX = Store.perm('scm-inv-balance').exp === true;
-      const row = (r, i) => `<tr><td>${canPr && !r.ordered ? `<label class="lq-ck" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center"><input type="checkbox" data-bm="${i}" ${r.suggestedQuantity ? 'checked' : ''} style="width:20px;height:20px"></label>` : ''}</td>`
+      const row = (r, i) => `<tr><td>${canPr ? `<label class="lq-ck" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center"><input type="checkbox" data-bm="${i}" ${r.suggestedQuantity ? 'checked' : ''} style="width:20px;height:20px"></label>` : ''}</td>`
         + `<td><b>${esc(r.ingredientName || '')}</b><div class="small muted">${esc(r.ingredientCode || '')}${r.preferredSupplierName ? ' · ' + esc(r.preferredSupplierName) : ''}</div></td>`
         + `<td class="num"><b>${U.num(r.quantity, 3)}</b> ${esc(r.unitName || '')}<div class="small muted">Kho ${U.num(r.mainQuantity, 3)}${r.kitchenQuantity ? ' · kho bảo quản ' + U.num(r.kitchenQuantity, 3) : ''}</div></td>`
         + `<td class="num">${U.num(r.minimumStock, 3)}${r.maximumStock != null ? `<div class="small muted">tối đa ${U.num(r.maximumStock, 3)}</div>` : ''}</td>`
-        + `<td>${r.ordered ? `<span class="badge blue">Đã đặt, chờ về</span><div class="small muted">${esc(r.orderedDetail || '')}</div>` : '<span class="badge red">Dưới tối thiểu</span>'}</td>`
-        + `<td>${canPr && !r.ordered ? `<input class="input" inputmode="decimal" data-bq="${i}" style="width:110px;text-align:right" value="${r.suggestedQuantity != null ? U.num(r.suggestedQuantity, 3) : ''}" placeholder="Nhập số">` : ''}</td></tr>`;
+        + `<td><span class="badge red">Dưới tối thiểu</span>${r.orderedDetail ? `<div class="small muted">${esc(r.orderedDetail)}</div>` : ''}</td>`
+        + `<td>${canPr ? `<input class="input" inputmode="decimal" data-bq="${i}" style="width:110px;text-align:right" value="${r.suggestedQuantity != null ? U.num(r.suggestedQuantity, 3) : ''}" placeholder="Nhập số">` : ''}</td></tr>`;
       UI.modal({
         title: 'Nguyên liệu dưới tồn tối thiểu', size: 'lg',
-        sub: `${U.num(d.belowCount || 0)} cần đặt · ${U.num(d.orderedCount || 0)} đã đặt, chờ về – tồn tính cả kho bảo quản (chưa nấu), không tính món đã nấu`,
+        sub: `${U.num(d.belowCount || 0)} dưới mức · ${U.num(d.orderedCount || 0)} có hàng đang về – tồn tính cả kho bảo quản (chưa nấu), không tính món đã nấu`,
         body: list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th class="num">Tồn</th><th class="num">Tối thiểu</th><th>Trạng thái</th><th>${canPr ? 'Yêu cầu mua' : ''}</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
-          + (canPr ? '<div class="small muted mt">Yêu cầu mua không bắt buộc – hiện ở ô thiếu của Mua hàng › Kế hoạch mua tuần để Mua hàng đưa vào phiếu mua. Số điền sẵn = tối đa − tồn; chưa có mức tối đa thì tự nhập.</div>' : '')
+          + (canPr ? `<div class="field mt" style="max-width:240px"><label>Ngày cần hàng <span class="req">*</span></label><input type="date" class="input" id="bmNeed" min="${Store.ctx.date || ''}"></div>` : '') + (canPr ? '<div class="small muted mt">Yêu cầu mua không bắt buộc – hiện ở ô thiếu của Mua hàng › Kế hoạch mua tuần để Mua hàng đưa vào phiếu mua. Số điền sẵn = tối đa − tồn; chưa có mức tối đa thì tự nhập.</div>' : '')
           : '<div class="muted">Không có nguyên liệu dưới tồn tối thiểu.</div>',
-        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr && list.some(r => !r.ordered) ? '<button class="btn primary" id="bmPr">Tạo yêu cầu mua</button>' : ''}`,
+        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr && list.length ? '<button class="btn primary" id="bmPr">Tạo yêu cầu mua</button>' : ''}`,
         onMount: (m, close) => {
           const xb = m.querySelector('#bmX'); if (xb) xb.onclick = () => Store.download('InventoryBalance/ExportBelowMin', {}).then(r => { if (r.ok) UI.toast('Đã tải file Excel dưới tồn tối thiểu', 'ok'); });
           const pb = m.querySelector('#bmPr');
@@ -64,7 +64,8 @@
             });
             if (!lines.length) return UI.toast('Tích nguyên liệu cần yêu cầu mua', 'warn');
             const bad = lines.find(l => !(l.q > 0)); if (bad) return UI.toast(`Nhập số yêu cầu mua cho ${esc(bad.r.ingredientName || '')}`, 'warn');
-            Store.act('PurchaseRequest/Create', { json: { note: 'Dưới tồn tối thiểu (Kho hôm nay)', submit: false, listLine: lines.map(l => ({ ingredientId: l.r.ingredientId, quantity: l.q, unitId: l.r.unitId, note: `Tồn ${U.num(l.r.quantity, 3)} / tối thiểu ${U.num(l.r.minimumStock, 3)}` })) }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] })
+            const need = m.querySelector('#bmNeed').value; if (!need) return UI.toast('Chọn ngày cần hàng', 'warn');
+            Store.act('PurchaseRequest/Create', { json: { note: 'Dưới tồn tối thiểu (Kho hôm nay)', submit: false, requiredDate: need, listLine: lines.map(l => ({ ingredientId: l.r.ingredientId, quantity: l.q, unitId: l.r.unitId, note: `Tồn ${U.num(l.r.quantity, 3)} / tối thiểu ${U.num(l.r.minimumStock, 3)}` })) }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] })
               .then(r => { if (!r.ok) return; close(); const no = r.data && r.data.purchaseRequest && (r.data.purchaseRequest.requestNumber || r.data.purchaseRequest.prNo); UI.toast(`Đã tạo yêu cầu mua${no ? ' ' + esc(no) : ''} – Mua hàng đưa vào phiếu mua`, 'ok'); if (after) after(); });
           };
         },

@@ -26,7 +26,7 @@ namespace AppDelicare.Services.Implement
                 var perms = await _permissionService.GetAsync(actor.UserId);
                 return Result<MinStockBoardModel>.Success(new MinStockBoardModel
                 {
-                    BelowCount = list.Count(x => !x.Ordered), OrderedCount = list.Count(x => x.Ordered), ListItem = list,
+                    BelowCount = list.Count(x => x.BelowMin), OrderedCount = list.Count(x => x.Ordered), ListItem = list,
                     CanCreatePurchaseRequest = _permissionService.IsAllowed(perms, "scm-purchase", PermissionAction.Add) || _permissionService.IsAllowed(perms, "scm-stockcount", PermissionAction.Add), // KHO-4.6: NV kho lập yêu cầu mua (Nháp)
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }

@@ -11,7 +11,7 @@ namespace AppDelicare.Tests.Inventory
     /// <summary>
     /// KHO-2.4 (D-164 i): một hàm dưới tồn tối thiểu theo mã gốc – gà (tối thiểu 10 kg, Ingredient.MinimumStock) = thô ở Kho + sơ chế ở Kho + sơ chế ở kho bảo quản,
     /// gà đã nấu không tính; gạo (chính sách kho: tối thiểu 100, tối đa 300) – xuất kho tụt dưới mức → gợi ý đề nghị mua 300 − tồn. Báo 1 lần (chống trùng);
-    /// có PO chờ về → "Đã đặt, chờ về", không báo, không đếm chuông. Tạo đề nghị mua từ danh sách.
+    /// có PO chờ về → MH-1.1 (D-217 i): vẫn cảnh báo, đếm chuông, ghi đơn đang về bên cạnh. Tạo đề nghị mua từ danh sách (bắt buộc ngày cần).
     /// </summary>
     public class MinStockTests
     {
@@ -89,7 +89,7 @@ namespace AppDelicare.Tests.Inventory
             (await f.QueryAsync(db => MinStockRules.NotifyNewAsync(db, cap, ["OPS-WH-24"]))).Should().Be(0, "còn dưới mức – không báo lại");
             cap.Sent.Should().OnlyContain(r => r.UserIds.SequenceEqual(new[] { user }));
 
-            // Có PO chờ về cho gà (đặt dạng sơ chế) → "Đã đặt, chờ về", không đếm chuông.
+            // Có PO chờ về cho gà (đặt dạng sơ chế) → MH-1.1 (D-217 i, thay D-164 i): vẫn cảnh báo + đếm chuông, ghi đơn đang về bên cạnh.
             await f.SeedAsync(db =>
             {
                 Guid po = Guid.NewGuid();
@@ -98,12 +98,12 @@ namespace AppDelicare.Tests.Inventory
                 return Task.CompletedTask;
             });
             var after = (await c.GetResultAsync("/api/InventoryBalance/GetBelowMin")).Ok();
-            after.GetProperty("belowCount").GetInt32().Should().Be(1);
+            after.GetProperty("belowCount").GetInt32().Should().Be(2, "có đơn mở không tắt cảnh báo");
             after.GetProperty("orderedCount").GetInt32().Should().Be(1);
             var ordered = after.GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == ga);
-            ordered.GetProperty("statusText").GetString().Should().Be(MinStockRules.StatusOrdered);
+            ordered.GetProperty("statusText").GetString().Should().Be(MinStockRules.StatusBelow);
             ordered.GetProperty("orderedDetail").GetString().Should().Contain("PO-24");
-            (await c.GetResultAsync("/api/Common/GetAlerts")).ListData.EnumerateArray().Single(a => a.GetProperty("code").GetString() == "STOCK_BELOW_MIN").GetProperty("count").GetInt32().Should().Be(1);
+            (await c.GetResultAsync("/api/Common/GetAlerts")).ListData.EnumerateArray().Single(a => a.GetProperty("code").GetString() == "STOCK_BELOW_MIN").GetProperty("count").GetInt32().Should().Be(2);
 
             // Nhập thêm gạo rồi lại tụt dưới mức → lần chạm ngưỡng mới → báo lại 1 lần.
             f.Clock.FixedNow = Today.AddHours(10);
@@ -111,7 +111,7 @@ namespace AppDelicare.Tests.Inventory
             (await f.QueryAsync(db => MinStockRules.NotifyNewAsync(db, cap, ["OPS-WH-24"]))).Should().Be(1, "gạo có lần nhập mới, vẫn dưới mức; gà đã đặt");
 
             // Tạo đề nghị mua từ danh sách (API sẵn có, Nháp).
-            var pr = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseRequest/Create", new { note = "Dưới tồn tối thiểu", submit = false, listLine = new[] { new { ingredientId = gao, quantity = 205m, unitId = kg } } }))).Ok();
+            var pr = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseRequest/Create", new { note = "Dưới tồn tối thiểu", submit = false, requiredDate = new DateTime(2099, 12, 31), listLine = new[] { new { ingredientId = gao, quantity = 205m, unitId = kg } } }))).Ok();
             pr.GetProperty("purchaseRequest").GetProperty("status").GetString().Should().Be("Draft");
         }
     }

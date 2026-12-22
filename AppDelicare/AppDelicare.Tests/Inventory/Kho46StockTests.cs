@@ -149,7 +149,10 @@ namespace AppDelicare.Tests.Inventory
             using var f = x.F;
             using var wh = f.CreateAuthorizedClient(x.Warehouse);
             using var kit = f.CreateAuthorizedClient(x.Kitchen);
-            object Body(bool submit) => new { note = "[DEMO] Từ Tồn kho", submit, listLine = new[] { new { ingredientId = x.Ing, quantity = 90m, unitId = x.Unit } } };
+            object Body(bool submit) => new { note = "[DEMO] Từ Tồn kho", submit, requiredDate = new DateTime(2099, 12, 31), listLine = new[] { new { ingredientId = x.Ing, quantity = 90m, unitId = x.Unit } } };
+            // MH-1.1 (D-217 l3): thiếu ngày cần → từ chối, không rơi vào hôm nay.
+            (await LegacyResult.ReadAsync(await wh.PostAsJsonAsync("/api/PurchaseRequest/Create", new { note = "[DEMO] Từ Tồn kho", submit = false, listLine = new[] { new { ingredientId = x.Ing, quantity = 90m, unitId = x.Unit } } })))
+                .Fail("Chọn ngày cần hàng");
 
             var r = await LegacyResult.ReadAsync(await wh.PostAsJsonAsync("/api/PurchaseRequest/Create", Body(true)));
             r.Code.Should().Be(200, r.Message);

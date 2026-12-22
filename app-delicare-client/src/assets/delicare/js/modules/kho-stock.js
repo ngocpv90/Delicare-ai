@@ -160,12 +160,14 @@
     const list = Object.values(by).map(x => Object.assign(x, { q: Math.max(0, Math.round((x.target - x.use) * 100) / 100) }));
     UI.modal({ title: buy ? 'Lập phiếu mua' : 'Yêu cầu mua', size: 'lg', sub: 'Số gợi ý = mức an toàn (không có thì tối thiểu) − xuất được · sửa nếu cần',
       body: `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th class="num">Xuất được</th><th class="num">Mức an toàn / tối thiểu</th><th class="num">Số cần mua</th></tr></thead><tbody>${list.map((x, i) => `<tr><td><b>${esc(x.name || '')}</b></td><td class="num">${q2(x.use)} ${esc(x.unit || '')}</td><td class="num">${x.target ? q2(x.target) : '<span class="muted">–</span>'}</td><td class="num"><input class="input" data-bq="${i}" inputmode="decimal" value="${x.q ? U.num(x.q, 2) : ''}" placeholder="Nhập số" style="width:110px;text-align:right"></td></tr>`).join('')}</tbody></table></div>`
+        + `<div class="field mt" style="max-width:240px"><label>Ngày cần hàng <span class="req">*</span></label><input type="date" class="input" id="kbNeed" min="${Store.ctx.date || ''}"></div>`
         + `<div class="small muted mt">${buy ? 'Hệ thống tạo yêu cầu mua rồi mở trang Lập phiếu mua – các dòng này nằm trong phần còn thiếu để chọn nhà cung cấp.' : 'Yêu cầu mua hiện ở ô thiếu của Mua hàng › Kế hoạch mua tuần để Mua hàng đưa vào phiếu mua.'}</div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="kbGo">${buy ? 'Tạo và lập phiếu mua' : 'Tạo yêu cầu mua'}</button>`,
       onMount: (m, close) => m.querySelector('#kbGo').onclick = () => {
         const lines = []; for (let i = 0; i < list.length; i++) { const v = U.parseNum ? U.parseNum(m.querySelector(`[data-bq="${i}"]`).value) : Number(String(m.querySelector(`[data-bq="${i}"]`).value).replace(/\./g, '').replace(',', '.')); if (v > 0) lines.push({ ingredientId: list[i].ingredientId, quantity: v, unitId: list[i].unitId, note: `Tồn kho: xuất được ${q2(list[i].use)} / mức ${q2(list[i].target)}` }); }
         if (!lines.length) return UI.toast('Nhập số cần mua cho ít nhất một mặt hàng', 'warn');
-        Store.act('PurchaseRequest/Create', { json: { note: 'Từ Tồn kho', submit: false, listLine: lines }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] }).then(r => {
+        const need = m.querySelector('#kbNeed').value; if (!need) return UI.toast('Chọn ngày cần hàng', 'warn');
+        Store.act('PurchaseRequest/Create', { json: { note: 'Từ Tồn kho', submit: false, requiredDate: need, listLine: lines }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] }).then(r => {
           if (!r.ok) return; close();
           const no = r.data && r.data.purchaseRequest && (r.data.purchaseRequest.requestNumber || r.data.purchaseRequest.prNo);
           UI.toast(`Đã tạo yêu cầu mua${no ? ' ' + esc(no) : ''}${buy ? ' – mở Lập phiếu mua' : ' – Mua hàng đưa vào phiếu mua'}`, 'ok');

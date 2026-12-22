@@ -229,10 +229,11 @@ namespace AppDelicare.Tests.Purchasing
             });
             await ReceiveAsync(x, c, 40m, sendToPrep: false);
 
-            // Dưới tối thiểu: 8 kg sơ chế ÷ (1 − 20 %) = 10 kg nhận < 50; 40 kg Đang nhập = đang về → "Đã đặt, chờ về".
+            // Dưới tối thiểu: 8 kg sơ chế ÷ (1 − 20 %) = 10 kg nhận < 50; 40 kg Đang nhập = đang về – MH-1.1 (D-217 i): vẫn "Dưới tối thiểu", ghi đang về.
             var item = (await c.GetResultAsync("/api/InventoryBalance/GetBelowMin")).Ok().GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == x.Chicken);
             item.GetProperty("mainQuantity").GetDecimal().Should().Be(10m, "dạng sơ chế quy về kg nhận");
-            item.GetProperty("statusText").GetString().Should().Be(MinStockRules.StatusOrdered);
+            item.GetProperty("statusText").GetString().Should().Be(MinStockRules.StatusBelow);
+            item.GetProperty("ordered").GetBoolean().Should().BeTrue();
             item.GetProperty("orderedDetail").GetString().Should().Contain("Đang nhập – sơ chế 40");
 
             // Kiểm kê: chỉ có dòng hàng sơ chế (8 kg); hàng Đang nhập ở ListIntake.

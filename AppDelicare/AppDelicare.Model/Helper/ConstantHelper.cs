@@ -377,6 +377,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestQuantityInvalid = "Số lượng mỗi dòng phải lớn hơn 0";
             public static readonly string PurchaseRequestLineUnitMissing = "Nguyên liệu «{0}» chưa có đơn vị kho – chọn đơn vị cho dòng";
             public static readonly string PurchaseRequestDatePast = "Ngày cần hàng không được trước hôm nay";
+            public static readonly string PurchaseRequestNeedDateRequired = "Chọn ngày cần hàng cho từng mặt hàng đề nghị mua";
             public static readonly string PurchaseAutoPoCreated = "{0} đã duyệt → hệ thống lập {1}";
             public static readonly string PurchaseAutoPoNeedPick = "; {0} dòng cần chọn nhà cung cấp";
             public static readonly string PurchaseAutoPoFailed = "Đề nghị đã duyệt nhưng chưa tự lập được đơn mua ({0}) – vào Đơn mua hàng › Chọn nhà cung cấp hoặc bấm Lập PO";
@@ -1380,6 +1381,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ReservationDone = "Đã giữ chỗ nguyên liệu cho lệnh {0}";
             public static readonly string MrpIncomingNoDate = "PO {0} chưa có ngày giao dự kiến – không tính vào hàng sắp về";
             public static readonly string MrpIncomingCounted = "Đã trừ hàng sắp về từ PO: {0}";
+            public static readonly string MrpIncomingOverdue = "Đơn mua quá ngày hẹn chưa giao – không tính là hàng đang về (hẹn lại ngày giao để tính lại): {0}";
             public static readonly string LotExpiryOnHoldSkipped = "Lô đang tạm giữ – xử lý riêng (không tự hủy tồn)";
             public static readonly string LotExpiryReason = "Hết hạn sử dụng {0}";
             public static readonly string LotExpiryNone = "Không có lô hết hạn cần xử lý";

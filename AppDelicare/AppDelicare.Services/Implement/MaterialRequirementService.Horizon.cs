@@ -158,7 +158,7 @@ namespace AppDelicare.Services.Implement
                 {
                     continue;
                 }
-                var (c, error) = await ComputeAsync(d, request.OrganizationUnitId, request.WarehouseId, seen, null, (lines, labels), customers);
+                var (c, error) = await ComputeAsync(d, request.OrganizationUnitId, request.WarehouseId, seen, null, (lines, labels), customers, reservedFrom: from);
                 if (c == null)
                 {
                     if (error != null)

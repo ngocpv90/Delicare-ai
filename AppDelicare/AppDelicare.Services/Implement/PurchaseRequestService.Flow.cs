@@ -66,6 +66,9 @@ namespace AppDelicare.Services.Implement
                         return Result<PurchaseRequestDetailModel>.Fail(ConstantHelper.Message.PurchaseRequestDatePast);
                     }
                     var (lines, error) = await BuildLinesAsync(id, request.RequiredDate, request.ListLine);
+                    // MH-1.1 (D-217 l3, j): đề nghị mua luôn có ngày cần – trước đây thiếu ngày → rơi vào ngày lập (hôm nay), bảng kế hoạch xem từ ngày mai nên không ai thấy.
+                    error ??= lines.Any(l => l.RequiredDate == null) ? ConstantHelper.Message.PurchaseRequestNeedDateRequired
+                        : lines.Any(l => l.RequiredDate!.Value.Date < _clock.Today) ? ConstantHelper.Message.PurchaseRequestDatePast : null;
                     if (error != null)
                     {
                         _unitOfWork.RollbackTransaction();

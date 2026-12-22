@@ -168,7 +168,7 @@ namespace AppDelicare.Services.Implement.Agent
                     var svc = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IInventoryBalanceService>(ctx.Services);
                     if (Bool(args, "duoi_toi_thieu") == true)
                     {
-                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO chờ về thì ghi "Đã đặt, chờ về".
+                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO đúng hẹn thì ghi số đang về (MH-1.1 – vẫn là dưới mức).
                         var low = (await svc.GetBelowMin()).Data?.ListItem ?? [];
                         string? kw = Str(args, "tu_khoa");
                         if (!string.IsNullOrWhiteSpace(kw)) low = [.. low.Where(x => (x.IngredientName ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase) || (x.IngredientCode ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase))];
