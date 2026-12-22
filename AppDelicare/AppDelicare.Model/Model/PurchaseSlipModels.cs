@@ -88,6 +88,8 @@ namespace AppDelicare.Model.Model
         public List<PurchaseSlipDraftLineModel> ListLine { get; set; } = [];
         /// <summary>SCM4-E08-1: ngưỡng cảnh báo dòng bất thường (giao diện tính lại khi người dùng sửa số / đổi NCC).</summary>
         public PurchaseLineCheckRuleModel CheckRule { get; set; } = new();
+        /// <summary>MH-1.3: hạt giống đã dùng – giao diện giữ và gửi lại khi tải lại phiếu.</summary>
+        public int PickSeed { get; set; }
     }
 
     /// <summary>SCM4-E08-1: ngưỡng cảnh báo dòng mua bất thường (BusinessRules:PurchaseLine* – PROPOSED – BA/PO CONFIRM); 0 = tắt.</summary>
@@ -125,6 +127,11 @@ namespace AppDelicare.Model.Model
         public string? Warning { get; set; }
         /// <summary>SCM4-E08-1: vì sao không có giá NCC (vd giá theo kg không quy đổi được sang Cái).</summary>
         public string? NoPriceReason { get; set; }
+        /// <summary>MH-1.3 (D-217 f): căn cứ điền NCC (mã + chữ) – chỉ khi NCC của dòng là NCC hệ thống điền sẵn.</summary>
+        public string? PickBasis { get; set; }
+        public string? PickBasisText { get; set; }
+        public decimal? PriceOverCheapestPct { get; set; }
+        public string? PriceWarning { get; set; }
     }
 
     public class PurchaseSlipSupplierOptionModel
@@ -204,6 +211,8 @@ namespace AppDelicare.Model.Model
         public decimal Amount { get; set; }
         /// <summary>SCM4-E08-1: lý do cảnh báo của dòng (null = bình thường).</summary>
         public string? Warning { get; set; }
+        /// <summary>MH-1.3 (D-217 f): căn cứ chọn NCC lúc lập phiếu (vd "Hệ thống tự đề xuất · đắt hơn NCC rẻ nhất 5%") – hiện ở trang CEO duyệt.</summary>
+        public string? PickBasisText { get; set; }
     }
 
     /// <summary>PM-1 (D-180 e): tab "Gửi NCC" – một dòng = 1 NCC × 1 ngày giao (gộp các phần đã duyệt chưa gửi).</summary>
@@ -270,6 +279,8 @@ namespace AppDelicare.Model.Request.Custom
         public bool ConfirmedOnly { get; set; }
         /// <summary>MH-1.2: kèm cách ra số (món × suất × định lượng) mọi ngày.</summary>
         public bool IncludeDishUse { get; set; }
+        /// <summary>MH-1.3 (D-217 f): hạt giống chọn NCC ngẫu nhiên – trống = máy chủ cấp mới (một lần mở phiếu); gửi lại khi tải lại để NCC không đổi.</summary>
+        public int? PickSeed { get; set; }
     }
 
     /// <summary>MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần (FromDate – ToDate = tuần) / Đơn hàng theo ngày (FromDate = ToDate).</summary>
@@ -291,6 +302,8 @@ namespace AppDelicare.Model.Request.Custom
     public class PurchaseSlipCreateRequest
     {
         public string? Note { get; set; }
+        /// <summary>MH-1.3: hạt giống của lần mở phiếu (GetSlipDraft trả) – máy chủ tính lại căn cứ NCC đúng như lúc điền sẵn.</summary>
+        public int? PickSeed { get; set; }
         public List<PurchaseSlipLineInput> ListLine { get; set; } = [];
     }
 

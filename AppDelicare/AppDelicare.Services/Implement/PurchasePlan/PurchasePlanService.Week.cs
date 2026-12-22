@@ -317,12 +317,13 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 {
                     Today = m.Today, ListDay = m.ListDay,
                     CheckRule = new() { PriceDeviationPct = _rules.PurchaseLinePriceDeviationPct, AmountMultiple = _rules.PurchaseLineAmountMultiple, AmountWarnMax = _rules.PurchaseLineAmountWarnMax },
+                    PickSeed = request.PickSeed is > 0 ? request.PickSeed.Value : Random.Shared.Next(1, int.MaxValue),
                 };
                 var history = await PurchaseLineCheck.HistoryAsync(unitOfWork.DbContext, _rules, picked.Select(p => p.Row.IngredientId), clock.Today);
                 var keyed = picked.Select(p => (Key: Guid.NewGuid(), P: p)).ToList();
                 var picks = await SupplierPick.SuggestAsync(unitOfWork.DbContext, uomConversionService, _rules, clock.Today,
                     keyed.Where(k => k.P.Row.UnitId != Guid.Empty).Select(k => new SupplierPick.Need(k.Key, k.P.Row.IngredientId, Math.Max(0.01m, Math.Abs(k.P.Qty)), k.P.Row.UnitId, k.P.Cell.Date)).ToList(),
-                    _plan.SplitMaxCorrectionPct);
+                    _plan.SplitMaxCorrectionPct, draft.PickSeed);
                 foreach (var (key, (row, cell, qty)) in keyed)
                 {
                     var pick = picks.GetValueOrDefault(key);
@@ -348,6 +349,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     }
                     line.SupplierName = opt?.SupplierName ?? (line.SupplierId == row.SupplierId ? row.SupplierName : null);
                     line.UnitPrice = opt?.UnitPrice;
+                    if (qty > 0 && pick != null && line.SupplierId == pick.SupplierId)
+                    {
+                        line.PickBasis = pick.PickBasis; line.PickBasisText = pick.PickBasisText; line.PriceOverCheapestPct = pick.PriceOverCheapestPct; line.PriceWarning = pick.PriceWarning;
+                    }
                     if (qty > 0 && pick?.SupplierId == line.SupplierId && pick?.OrderQuantity is { } moq && moq > qty)
                     {
                         // UI-6.18: gợi ý làm tròn lên mức đặt tối thiểu của NCC (Mua hàng sửa được).
@@ -368,6 +373,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                                 Date = line.Date, IngredientId = line.IngredientId, IngredientName = line.IngredientName, UnitId = line.UnitId, UnitName = line.UnitName, Need = line.Need,
                                 Covered = line.Covered, Quantity = partQty, ListRequest = i == 0 ? line.ListRequest : [], ListSupplier = line.ListSupplier,
                                 SupplierId = o.SupplierId, SupplierName = o.SupplierName, UnitPrice = o.UnitPrice, NoPriceReason = line.NoPriceReason,
+                                PickBasis = pick!.PickBasis, PickBasisText = pick.PickBasisText,
                             });
                         }
                         continue;

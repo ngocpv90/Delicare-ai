@@ -199,7 +199,7 @@
       const box = el.querySelector('#pmNewBox');
       if (!x.ok) { box.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được phần thiếu')}</div>`; return; }
       const d = x.data, tomorrow = U.addDays(ymd(d.today), 1);
-      const lines = d.listLine.map((l, i) => Object.assign({ key: i, qty: l.supplierId ? l.quantity : 0, sup: l.supplierId, price: l.unitPrice }, l)); // chưa có giá NCC → để 0 (không lên phiếu), người dùng thêm giá ở Nguyên liệu › Giá NCC rồi tính lại
+      const lines = d.listLine.map((l, i) => Object.assign({ key: i, qty: l.supplierId ? l.quantity : 0, sup: l.supplierId, autoSup: l.supplierId, price: l.unitPrice }, l)); // chưa có giá NCC → để 0 (không lên phiếu), người dùng thêm giá ở Nguyên liệu › Giá NCC rồi tính lại
       const has = new Set(lines.map(l => ymd(l.date)));
       const daysOpen = d.listDay.filter(x => !x.isLate).map(x => ymd(x.date));
       const pick = new Set(scope === 'TOMORROW' ? [tomorrow].filter(x => has.has(x)) : [...has]);
@@ -207,6 +207,12 @@
       newDraw(el, f);
       void daysOpen;
     });
+  }
+  // MH-1.3 (D-217 f): căn cứ hệ thống điền NCC – chỉ khi dòng còn giữ NCC hệ thống điền (đổi NCC → người lập chọn, máy chủ ghi lại khi lập phiếu).
+  function basisHtml(l) {
+    if (!l.pickBasisText || l.sup !== l.autoSup) return '';
+    const over = l.priceOverCheapestPct > 0 ? ` · đắt hơn NCC rẻ nhất ${U.num(l.priceOverCheapestPct, 1)}%` : '';
+    return `<div class="small muted pm-basis">${esc(l.pickBasisText)}${over}</div>${l.priceWarning ? `<div class="pm-reason">⚠ ${esc(l.priceWarning)}</div>` : ''}`;
   }
   function newDraw(el, f) {
     const P = st.pick, d = P.d, box = el.querySelector('#pmNewBox'); if (!box) return;
@@ -228,7 +234,7 @@
         ${vis.map(l => `<tr><td>${dl(l.date)}</td><td>${esc(l.ingredientName || '')}${l.qty < 0 ? ' <span class="pm-t x">Giảm</span>' : ''}${(l.listRequest || []).length ? ` <span class="pm-t rq" title="${esc(l.listRequest.map(q => (q.number || '') + ' · ' + (q.sourceName || '') + ': ' + qty(q.quantity)).join('\n'))}">yêu cầu ${l.listRequest.length}</span>` : ''}${warnOf(l, d.checkRule) ? `<div class="pm-reason">⚠ ${esc(warnOf(l, d.checkRule))}</div>` : ''}${l.noPriceReason && !l.listSupplier.length ? `<div class="pm-reason">${esc(l.noPriceReason)}</div>` : ''}</td>
           <td class="r">${qty(l.need)}</td><td class="r">${qty(l.covered)}</td>
           <td class="r"><input class="input pm-qty" type="number" step="0.01" data-q="${l.key}" value="${esc(l.qty)}" aria-label="Số lên phiếu ${esc(l.ingredientName || '')}"> ${esc(l.unitName || '')}</td>
-          <td><select class="input pm-sup" data-s="${l.key}" aria-label="Nhà cung cấp ${esc(l.ingredientName || '')}">${l.listSupplier.length ? '' : '<option value="">Chưa có giá NCC</option>'}${l.listSupplier.map(o => `<option value="${esc(o.supplierId)}" ${o.supplierId === l.sup ? 'selected' : ''}>${esc(o.supplierName || '')}${o.suggested ? ' (gợi ý)' : ''}</option>`).join('')}</select></td>
+          <td><select class="input pm-sup" data-s="${l.key}" aria-label="Nhà cung cấp ${esc(l.ingredientName || '')}">${l.listSupplier.length ? '' : '<option value="">Chưa có giá NCC</option>'}${l.listSupplier.map(o => `<option value="${esc(o.supplierId)}" ${o.supplierId === l.sup ? 'selected' : ''}>${esc(o.supplierName || '')}${o.suggested ? ' (gợi ý)' : ''}</option>`).join('')}</select>${basisHtml(l)}</td>
           <td class="r">${l.price != null ? money(l.price) : '–'}</td><td class="r">${l.price != null ? (warnOf(l, d.checkRule) ? `<b class="pm-reason">${money(amt(l))}</b>` : money(amt(l))) : '–'}</td></tr>`).join('')}</tbody></table></div>
         <div class="pm-bar"><span>${U.num(vis.length)} dòng · <b>${money(total)} đ</b>${nWarn ? ` · <span class="pm-reason">⚠ ${U.num(nWarn)} dòng giá / tiền bất thường – kiểm tra trước khi lập</span>` : ''}${noSup ? ` · <span class="pm-reason">${noSup} dòng chưa chọn nhà cung cấp – bỏ số hoặc thêm giá ở ${Store.perm('scm-ingredient').access !== false ? `<a class="lk" href="${APP.href('scm-ingredient')}">Nguyên liệu › Giá nhà cung cấp</a>` : 'Nguyên liệu › Giá nhà cung cấp'}</span>` : noPrice ? ` · <span class="small muted">${noPrice} dòng chưa có giá nhà cung cấp – không lên phiếu</span>` : ''}</span><span class="grow"></span><button class="btn" id="pnCancel">Hủy</button><button class="btn primary" id="pnOk" ${noSup || !vis.some(l => Number(l.qty)) ? 'disabled' : ''}>Lập phiếu &amp; gửi duyệt</button></div>`
         : `<div class="empty pm-pad">${I('ok')}<p class="mt">Không còn dòng thiếu / dư ở các ngày đã chọn.</p></div>`}`;
@@ -244,7 +250,7 @@
     if (g('#pnOk')) g('#pnOk').onclick = () => {
       const send = vis.filter(l => Number(l.qty));
       const btn = g('#pnOk'); btn.disabled = true;
-      Store.act('PurchaseRequest/CreateSlip', { json: { note: P.note, listLine: send.map(l => ({ ingredientId: l.ingredientId, requiredDate: ymd(l.date), quantity: Number(l.qty), unitId: l.unitId, supplierId: l.sup })) } }).then(r => {
+      Store.act('PurchaseRequest/CreateSlip', { json: { note: P.note, pickSeed: d.pickSeed || null, listLine: send.map(l => ({ ingredientId: l.ingredientId, requiredDate: ymd(l.date), quantity: Number(l.qty), unitId: l.unitId, supplierId: l.sup })) } }).then(r => {
         if (!r.ok) { btn.disabled = false; return; }
         UI.toast(esc(r.res.responseMessage || 'Đã lập phiếu mua'), 'ok');
         st.plan = null; st.slips = null; st.send = null;
@@ -311,7 +317,7 @@
         <td>${dl(g.date)}</td><td class="r">${U.num(g.listLine.length)}</td><td class="r"><b>${money(g.amount)}</b></td>
         <td>${g.warningCount ? `<span class="pm-t s" title="Giá / tiền bất thường so các lần mua trước">⚠ ${U.num(g.warningCount)} dòng bất thường</span> ` : ''}${g.hasDecrease ? '<span class="pm-t x">Giảm</span> ' : ''}${g.sentAlready && dec === 'PENDING' ? '<span class="pm-t p">Đơn đã gửi NCC → sẽ gửi bổ sung</span>' : ''}${g.purchaseOrderNumber && dec !== 'PENDING' ? `<span class="small muted">${esc(g.purchaseOrderNumber)}</span>` : ''}</td>
         <td><span class="badge ${dec === 'APPROVED' ? 'green' : dec === 'REJECTED' ? 'red' : 'orange'}">${esc(g.decisionName || '')}</span>${g.reason ? `<div class="pm-reason">Lý do: ${esc(g.reason)}</div>` : ''}</td></tr>`
-        + (open ? g.listLine.map(l => `<tr class="sub"><td>${esc(l.ingredientName || '')}</td><td></td><td class="r">${qty(l.quantity)} ${esc(l.unitName || '')}</td><td class="r">${money(l.amount)}</td><td class="small muted">${l.unitPrice != null ? money(l.unitPrice) + ' đ/' + esc(l.unitName || '') : ''}</td><td>${l.warning ? `<div class="pm-reason">⚠ ${esc(l.warning)}</div>` : ''}</td></tr>`).join('') : '');
+        + (open ? g.listLine.map(l => `<tr class="sub"><td>${esc(l.ingredientName || '')}</td><td></td><td class="r">${qty(l.quantity)} ${esc(l.unitName || '')}</td><td class="r">${money(l.amount)}</td><td class="small muted">${l.unitPrice != null ? money(l.unitPrice) + ' đ/' + esc(l.unitName || '') : ''}</td><td>${l.pickBasisText ? `<div class="small muted">Căn cứ NCC: ${esc(l.pickBasisText)}</div>` : ''}${l.warning ? `<div class="pm-reason">⚠ ${esc(l.warning)}</div>` : ''}</td></tr>`).join('') : '');
     }).join('');
     const selAmt = sel.reduce((a, g) => a + (g.amount || 0), 0);
     box.innerHTML = `<div class="pm-head"><button class="btn sm" id="psBack">‹ ${approver ? 'Phiếu mua chờ duyệt' : 'Phiếu mua'}</button><h1>Phiếu mua ${esc(s.number || '')}</h1><span class="badge ${ST_COLOR[s.status] || 'gray'}">${esc(s.statusName || '')}</span><span class="small muted">Lập ${U.dt(s.createdDate)} · ${esc(s.createdByName || '')}</span><span class="grow"></span>

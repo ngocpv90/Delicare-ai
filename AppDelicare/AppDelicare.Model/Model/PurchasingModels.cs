@@ -253,6 +253,14 @@ namespace AppDelicare.Model.Model
         public Guid? PurchaseRequestId { get; set; }
         public string? PurchaseRequestNumber { get; set; }
         public Guid? PurchaseRequestLineId { get; set; }
+        /// <summary>MH-1.3 (D-217 f): căn cứ điền NCC – ONLY / SAME_DAY / SPLIT / MANUAL_SPLIT / PREFERRED / AUTO.</summary>
+        public string? PickBasis { get; set; }
+        /// <summary>MH-1.3: chữ căn cứ (vd "Hệ thống tự đề xuất") – hiện ở trang Lập phiếu và trang CEO duyệt.</summary>
+        public string? PickBasisText { get; set; }
+        /// <summary>MH-1.3: NCC điền sẵn đắt hơn NCC rẻ nhất đạt chuẩn bao nhiêu % (null = rẻ nhất / không so được).</summary>
+        public decimal? PriceOverCheapestPct { get; set; }
+        /// <summary>MH-1.3: cảnh báo NCC tăng giá ≥ ApprovalFlagPricePct so lần trước (vẫn điền).</summary>
+        public string? PriceWarning { get; set; }
         public List<SupplierPickCardModel> ListCard { get; set; } = [];
         /// <summary>UI-6.54 (D-149 g): mọi NCC có dòng bảng giá cho nguyên liệu (ListCard chỉ 3 thẻ đầu).</summary>
         [System.Text.Json.Serialization.JsonIgnore]

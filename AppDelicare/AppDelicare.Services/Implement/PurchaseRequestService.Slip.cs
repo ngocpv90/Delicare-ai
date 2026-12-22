@@ -66,10 +66,10 @@ namespace AppDelicare.Services.Implement
             // Đơn giá bảng giá của đúng NCC đã chọn tại ngày giao (quy về đơn vị dòng) – cùng nguồn gợi ý NCC (SupplierPick).
             var keyed = lines.Select(l => (Key: Guid.NewGuid(), L: l)).ToList();
             var picks = await SupplierPick.SuggestAsync(db, _uomConversionService, _rules, today,
-                keyed.Select(k => new SupplierPick.Need(k.Key, k.L.IngredientId, Math.Abs(k.L.Qty), k.L.Unit, k.L.Day)).ToList(), _plan.SplitMaxCorrectionPct);
+                keyed.Select(k => new SupplierPick.Need(k.Key, k.L.IngredientId, Math.Abs(k.L.Qty), k.L.Unit, k.L.Day)).ToList(), _plan.SplitMaxCorrectionPct, request.PickSeed ?? 0);
             var supIds = lines.Select(l => l.SupplierId).Distinct().ToList();
             var sups = await db.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id) && !s.IsDeleted).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code ?? string.Empty);
-            var priced = new List<(Guid IngredientId, DateTime Day, Guid SupplierId, Guid Unit, decimal Qty, decimal Price, Guid? PriceId)>();
+            var priced = new List<(Guid IngredientId, DateTime Day, Guid SupplierId, Guid Unit, decimal Qty, decimal Price, Guid? PriceId, string? Basis)>();
             foreach (var (key, l) in keyed)
             {
                 if (!sups.ContainsKey(l.SupplierId))
@@ -88,7 +88,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<PurchaseSlipDetailModel>.Fail(string.Format(ConstantHelper.Message.PurchaseSlipNoPrice, sups[l.SupplierId], ings[l.IngredientId].Name, l.Day.ToString("dd/MM")));
                 }
-                priced.Add((l.IngredientId, l.Day, l.SupplierId, l.Unit, l.Qty, Math.Round(card.PricePerLineUnit!.Value, 4), card.PriceId));
+                priced.Add((l.IngredientId, l.Day, l.SupplierId, l.Unit, l.Qty, Math.Round(card.PricePerLineUnit!.Value, 4), card.PriceId, l.Qty > 0 ? SupplierPick.BasisNote(picks.GetValueOrDefault(key), l.SupplierId) : null));
             }
             // UI-6.51 (D-137 b) → PM-1 (D-180 h): job không còn lập đề nghị → lưu quyết định thay thế nguyên liệu của ngày giao khi Mua hàng LẬP PHIẾU có nguyên liệu
             // thuộc cặp thay thế (sản xuất / phiếu xuất áp đúng tỷ lệ đã mua). Tính trước transaction (chỉ đọc).
@@ -124,7 +124,7 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = Guid.NewGuid(), PurchaseRequestId = pr.Id, IngredientId = p.IngredientId, Quantity = Math.Abs(p.Qty), UnitId = p.Unit, UomId = p.Unit, RequiredDate = p.Day,
                         LineKind = p.Qty < 0 ? PurchaseLineKind.Decrease : PurchaseLineKind.Increase, SupplierId = p.SupplierId, UnitPrice = Math.Round(p.Price, 4),
-                        DecisionStatus = PurchaseSlipRules.Pending, Note = p.Qty < 0 ? "Giảm" : null,
+                        DecisionStatus = PurchaseSlipRules.Pending, Note = p.Qty < 0 ? "Giảm" : p.Basis,
                     };
                     db.PurchaseRequestLine.Add(line);
                     prLines.Add(line);
@@ -695,6 +695,7 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = l.Id, IngredientId = l.IngredientId, IngredientName = ings.GetValueOrDefault(l.IngredientId), Quantity = PurchaseSlipRules.Signed(l), UnitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
                         UnitPrice = PurchaseSlipRules.PriceOf(l), Amount = Math.Round(PurchaseSlipRules.Signed(l) * (PurchaseSlipRules.PriceOf(l) ?? 0m), 0),
+                        PickBasisText = PurchaseSlipRules.IsDecrease(l) ? null : SupplierPick.BasisOfNote(l.Note),
                         Warning = PurchaseLineCheck.Reasons(PurchaseSlipRules.Signed(l), PurchaseSlipRules.PriceOf(l), units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
                             history.GetValueOrDefault((l.IngredientId, l.UnitId != Guid.Empty ? l.UnitId : l.UomId)), _rules) is { Count: > 0 } rs2 ? string.Join("; ", rs2) : null,
                     })],
