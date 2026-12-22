@@ -82,10 +82,11 @@
   // Mục đang mở: mục theo vai trò (các màn khác không tô mục nào).
   const mark = () => {
     pickRole();
-    const h = location.hash.slice(APP.base().length), on = (roleId ? h.split('?')[0] === roleId : /^home\?tab=(?!assigned)/.test(h)) ? 'role' : '';
+    const h = location.hash.slice(APP.base().length), on = (roleId ? h.split('?')[0] === roleId : /^home\?tab=(?!assigned)/.test(h)) ? 'role' : /^home(\?|$)/.test(h) ? 'home' : '';
     bar.querySelectorAll('[data-tb]').forEach(a => { const act = a.dataset.tb === on; a.classList.toggle('on', act); if (a.tagName === 'A') { if (act) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } });
   };
   window.addEventListener('hashchange', mark); mark();
+  bar.addEventListener('click', e => { const t = e.target.closest('[data-tb]'); if (!t) return; t.classList.remove('tb-tap'); void t.offsetWidth; t.classList.add('tb-tap'); setTimeout(() => t.classList.remove('tb-tap'), 450); });
 
   // Số thông báo theo chuông của khung.
   const src = document.getElementById('notifyCount');
