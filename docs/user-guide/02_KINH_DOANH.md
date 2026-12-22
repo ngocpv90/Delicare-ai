@@ -23,39 +23,37 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt | — |
-| Điều hành › Bảng điều hành | `dash-exec` | X | — | X | — |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
-| Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | — | X (IX) | — |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
-| Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
-| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
-| Điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — | X | — |
-| Kinh doanh › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
-| Kinh doanh › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | S | X | S | X |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
-| Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
-| Thực đơn & Món ăn › Menu món ăn | `menu-set` | S (Xuất) | — | S (Xuất) | — |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — | X | — |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | X |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |
-| Mua hàng › Đơn mua hàng | `scm-po` | X (IX) | — | X (IX) | — |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | Q | — | Q | — |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | — | Q | — |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | Q | — | Q | — |
-| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
-| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X | — |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | — | X (IX) | — |
-| Quản lý Kho › Chứng từ kho | `scm-docs` | X | — | X | — |
-| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | — | X | — |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — | X | — |
-| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | — | Sửa | — |
-| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | — | X | — |
+| Ban điều hành › Bảng điều hành | `dash-exec` | X | — | X | — |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
+| Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | — | X (IX) | — |
+| Ban điều hành › Giao việc | `ai-tasks` | S | — | S | — |
+| Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
+| Ban điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
+| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — | X | — |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
+| Khách hàng & NCC › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
+| Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
+| Khách hàng & NCC › Nhà cung cấp & báo giá | `scm-supplier` | Q | — | Q | — |
+| Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | Q | — | Q | — |
+| Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | — | Q | — |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | S | X | S | X |
+| Kế hoạch kinh doanh › Menu món ăn | `menu-set` | S (Xuất) | — | S (Xuất) | — |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
+| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |
+| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X (IX) | — | X (IX) | — |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | — | X | — |
+| Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
+| Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X | — |
+| Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | — | X (IX) | — |
+| Kho › Chứng từ kho | `scm-docs` | X | — | X | — |
+| Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | — | X | — |
+| Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — | X | — |
+| Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | — | Sửa | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S | — | S | — |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | — | X | — |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — | X (IX) | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X | — | X | — |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | — | X | — |
@@ -66,28 +64,30 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X | — | X | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X | — | X | — |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X | — | X | — |
-| Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — |
-| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X |
-| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X | X | — |
-| Danh mục hệ thống › Đơn vị tính | `scm-uom` | Q | — | Q | — |
-| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | X | — | X | — |
-| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — | X | — |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
-| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | — | X | — |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X | — | X | — |
-| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | X | — | X | — |
-| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | X | — | X | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
-| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | S (IX) | S (IX) | S (IX) | — |
-| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | — | X (IX) | — |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
+| Giao vận › Giao hàng hôm nay | `log-route` | X | X | X | — |
+| Giao vận › Sổ giao hàng | `log-execution` | X | X | X | X |
+| Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — |
+| Kế toán › Đối soát suất ăn | `crm-reconciliation` | S | X | S | X |
+| Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X | X | X | — |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X | X | X |
+| Danh mục & tài liệu › Đơn vị tính | `scm-uom` | Q | — | Q | — |
+| Danh mục & tài liệu › Kho & vị trí | `scm-warehouse` | X | — | X | — |
+| Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | — | X | — |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
+| Danh mục & tài liệu › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | — | X | — |
+| Danh mục & tài liệu › 40 Kho & Truy xuất | `knowledge?folder=40` | X | — | X | — |
+| Danh mục & tài liệu › 50 Sản xuất | `knowledge?folder=50` | X | — | X | — |
+| Danh mục & tài liệu › 55 Giao vận | `knowledge?folder=55` | X | — | X | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
+| Danh mục & tài liệu › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | S (IX) | S (IX) | S (IX) | — |
+| Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | — | X (IX) | — |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
 <!-- MENU5:END -->
 
 Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơn sau giờ chốt, hợp đồng do Ban điều hành duyệt – xem `12_QUAN_LY_DUYET.md`).

@@ -50,15 +50,15 @@ namespace AppDelicare.Services.Implement
     /// cảnh báo thiếu dữ liệu (chỉ khi tính được – không bịa số). Một lần gọi, truy vấn có tham số. Không thêm bảng / cột.
     /// </summary>
     public partial class CatalogSummaryService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissions, IOptions<BusinessRulesOptions> rules,
-        IOptions<ReferenceListsOptions> referenceLists, IAmisCatalogService amisCatalog, IPackagingNormService packagingNorm) : ICatalogSummaryService
+        IOptions<ReferenceListsOptions> referenceLists, IPackagingNormService packagingNorm) : ICatalogSummaryService
     {
-        /// <summary>10 mục của nhóm theo thứ tự D-121 / D-122 + MENU-6 (D-201 b): Loại hộp / khay, Định mức bao bì (GH-2 chuyển sang), Khớp mã AMIS = thẻ trên trang Danh mục.</summary>
+        /// <summary>10 mục của nhóm theo thứ tự D-121 / D-122 + MENU-6 (D-201 b): Loại hộp / khay, Định mức bao bì (GH-2 chuyển sang) = thẻ trên trang Danh mục.</summary>
         public static readonly (string Screen, string Name, string Section)[] Items =
         [
             ("adm-orgunit", "Công ty & đơn vị", "Tổ chức"), ("adm-position", "Chức vụ", "Tổ chức"), ("hr-shift", "Ca làm việc", "Tổ chức"),
             ("scm-uom", "Đơn vị tính", "Mua hàng & kho"), ("scm-warehouse", "Kho & vị trí", "Mua hàng & kho"),
             ("prod-line", "Dây chuyền & bàn nấu", "Sản xuất"), ("log-vehicle", "Xe giao hàng", "Giao hàng"),
-            ("log-packaging-type", "Loại hộp / khay", "Giao hàng"), ("log-packaging-norm", "Định mức bao bì", "Giao hàng"), ("acc-amis-code", "Khớp mã AMIS", "Kế toán"),
+            ("log-packaging-type", "Loại hộp / khay", "Giao hàng"), ("log-packaging-norm", "Định mức bao bì", "Giao hàng"), // MENU-7 (D-212 h): bỏ thẻ Khớp mã AMIS – chỉ là tab của Chốt sổ tháng (D-204)
             ("adm-reference", "Danh mục dùng chung", "Dùng chung"), ("adm-admin-unit", "Địa giới hành chính", "Dùng chung"), ("kpi-definition", "Danh mục chỉ số", "Dùng chung"),
         ];
 
@@ -161,13 +161,6 @@ namespace AppDelicare.Services.Implement
                             var meals = mx.Data?.ListMeal ?? [];
                             c.Count = meals.Count(m => m.ActiveVersion != null);
                             W(c, "NORM_MISSING", meals.Count(m => m.ActiveVersion == null), "{0} bữa chưa có định mức bao bì đang áp dụng", "log-packaging-norm");
-                            break;
-                        case "acc-amis-code":
-                            // Khớp mã AMIS (ACC-1): số bản ghi Delicare đang dùng; chưa có trên AMIS / lệch tên – đơn vị → "n mã AMIS chưa khớp".
-                            var am = (await amisCatalog.GetMatch(null)).Data;
-                            c.Count = am?.Total ?? 0;
-                            c.LastModified = am?.ReceivedAt;
-                            W(c, "AMIS_UNMATCHED", am == null ? 0 : am.ListKind.Sum(k => k.NeedsAction), "{0} mã AMIS chưa khớp", "acc-amis-code");
                             break;
                         case "kpi-definition":
                             var kpi = db.KpiMetricDefinition.AsNoTracking().Where(k => !k.IsDeleted);

@@ -97,31 +97,50 @@
   };
   const cutOf = r => r.closedAt ? [stamp(r.closedAt), r.autoConfirmed ? 'tự xác nhận ' + r.autoConfirmed + ' điểm' : 'đã chốt'] : r.weekLockAt ? [lockShort(r.weekLockAt) + ' ' + dm(r.weekLockAt), left(r.weekLockAt) ? 'còn ' + left(r.weekLockAt) : ''] : ['–', ''];
   const whoOf = (nm, sys, at, none) => sys ? 'Hệ thống' : nm ? String(nm).replace(/\s*\([^)]*\)\s*$/, '') : at ? 'Hệ thống' : none;
+  // PERF-1: nhịp 1 lấy FIRST tuần mới nhất (đúng thứ tự mặc định của bảng – tuần mới trước) để hiện ngay; nhịp 2 lấy đủ ở nền rồi vẽ lại bảng tại chỗ
+  // (giữ tab / ô tìm / trang). Lần đầu gửi Mine=true – máy chủ áp luôn "Khách tôi phụ trách" (không tải mọi khách rồi gọi lại). Quay lại danh sách: hiện dữ liệu lần trước, làm mới ở nền.
+  const FIRST = 10; // = số dòng mỗi trang của bảng (pageSize 10)
+  const prepWeeks = data => { (data.listData || []).forEach(r => { r.Id = U.day(r.weekStart); }); return data; };
+  const getWeeks = (size, mine) => Store.query('Order/GetWeeks', { PageSize: size, OwnerId: lw.owner || null, Mine: mine ? true : null, BranchId: Store.ctx.branch });
+  const weekKey = () => (lw.owner || '') + '|' + (Store.ctx.branch || '');
   function loadWeeks() {
-    const key = (lw.owner || '') + '|' + (Store.ctx.branch || '');
+    const mine = lw.owner === undefined, key = weekKey();
     if (lw.data && lw.key === key) return Promise.resolve(lw.data);
-    lw.key = key;
-    return Store.query('Order/GetWeeks', { PageSize: 500, OwnerId: lw.owner || null, BranchId: Store.ctx.branch }).then(x => {
+    lw.key = key; lw.partial = false; lw.loadingAll = false;
+    return getWeeks(FIRST, mine).then(x => {
       if (lw.key !== key) return null;
       if (!x.ok || !x.data) { UI.toast(esc(x.message || 'Không tải được danh sách tuần'), 'err'); return null; }
-      lw.data = x.data; (lw.data.listData || []).forEach(r => { r.Id = U.day(r.weekStart); });
-      // NV kinh doanh mặc định "Khách tôi phụ trách" (người xem có phụ trách khách) – tải lại một lần theo người phụ trách.
-      if (lw.owner === undefined) { lw.owner = x.data.meIsOwner ? x.data.meId : ''; if (lw.owner) { lw.data = null; return loadWeeks(); } }
+      if (mine) { lw.owner = x.data.meIsOwner ? x.data.meId : ''; lw.key = weekKey(); }
+      lw.data = prepWeeks(x.data); lw.stale = false;
+      lw.partial = (x.data.listData || []).length < (x.data.totalRecords || 0);
+      if (lw.partial) refreshWeeks();
       return lw.data;
+    });
+  }
+  // Tải đủ ở nền (sau nhịp 1, hoặc làm mới khi quay lại) → thay dữ liệu TẠI CHỖ (bảng đọc lw.data qua hàm) rồi vẽ lại.
+  function refreshWeeks() {
+    const key = lw.key; lw.loadingAll = true; if (lw.onMore) lw.onMore();
+    return getWeeks(500, false).then(x => {
+      if (lw.key !== key || !lw.data) return;
+      lw.loadingAll = false;
+      if (!x.ok || !x.data) { if (lw.onMore) lw.onMore(); return; }
+      const keep = lw.data; Object.keys(keep).forEach(k => delete keep[k]); Object.assign(keep, prepWeeks(x.data));
+      lw.partial = false; lw.stale = false; if (lw.onFull) lw.onFull();
     });
   }
   const openWeek = id => { if (APP.D360 && APP.D360.rememberList) APP.D360.rememberList(id); location.hash = APP.href('crm-order-week?week=' + id); };
   function weekList(el, f) {
     const perm = Store.perm(f.id), canEdit = perm.edit !== false, d = lw.data, next = d ? U.day(d.nextWeek) : nextMonday();
     const acts = canEdit ? `<button class="btn primary" id="owlNext">${I('edit')} Làm tuần sau (${dm(next)})</button><button class="btn" id="owlOther">${I('plus')} Lập tuần khác</button>` : `<button class="btn" id="owlNext">Xem tuần sau</button>`;
-    el.innerHTML = APP.header(f, acts, { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="owlBody"><div class="small muted">Đang tải…</div></div></div>';
+    el.innerHTML = APP.header(f, acts, { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="owlMore"></div><div id="owlBody">' + UI.listLoading('Đang tải danh sách tuần…') + '</div></div>';
     el.querySelector('#owlNext').onclick = () => openWeek(next);
     if (el.querySelector('#owlOther')) el.querySelector('#owlOther').onclick = () => otherWeekDialog();
     const nr = d && (d.listData || []).find(r => r.Id === next), h1 = el.querySelector('.page-heading h1');
     if (h1 && nr && nr.weekLockAt && left(nr.weekLockAt)) h1.insertAdjacentHTML('beforeend', `<span class="ow4-cut"><span class="ow3-tag">Chốt tuần sau: còn ${esc(left(nr.weekLockAt))}</span></span>`);
     if (!d) { if (!lw.busy) { lw.busy = true; loadWeeks().then(x => { lw.busy = false; if (x && el.isConnected && APP.current === 'crm-order-week' && st.inList) weekList(el, f); }); } return; }
     const body = el.querySelector('#owlBody');
-    const years = [...new Set((d.listData || []).flatMap(r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)]))].sort().reverse();
+    const yearsOf = () => [...new Set((d.listData || []).flatMap(r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)]))].sort().reverse();
+    const years = yearsOf();
     const owners = d.listOwner || [], mine = d.meIsOwner;
     const ownerSel = `<select class="select ow5-own" id="owlOwner" aria-label="Khách phụ trách"><option value="">Mọi khách</option>${mine ? `<option value="${esc(d.meId)}" ${lw.owner === d.meId ? 'selected' : ''}>Khách tôi phụ trách</option>` : ''}${owners.filter(o => o.id !== d.meId).map(o => `<option value="${esc(o.id)}" ${lw.owner === o.id ? 'selected' : ''}>KD: ${esc(o.name || '')}</option>`).join('')}</select>`;
     const cols = [
@@ -134,12 +153,14 @@
       { k: 'cut', label: 'Chốt tuần', text: () => '', sortv: r => r.closedAt || r.weekLockAt || '', render: r => { const [a, b] = cutOf(r); return `<span class="small"><b>${esc(a)}</b></span>${b ? `<div class="small muted">${esc(b)}</div>` : ''}`; } },
     ];
     if (lw.q.trim()) cols.push(MATCH_COL);
-    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
-      { k: 'making', label: 'Đang lập', pred: r => r.weekState === 'NEW' || r.weekState === 'MAKING', warn: true },
-      { k: 'closed', label: 'Đã chốt', pred: r => r.weekState === 'CLOSED' },
-      { k: 'past', label: 'Đã qua', pred: r => r.weekState === 'PAST' }];
+    // PERF-1: đang tải dở (nhịp 1) và chưa tìm → số trên tab lấy số đếm của máy chủ (không đếm theo phần đã tải).
+    const srv = c => () => (lw.partial && lw.data === d && !lw.q.trim() && d[c] != null ? d[c] : null);
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true, total: srv('countAll') },
+      { k: 'making', label: 'Đang lập', pred: r => r.weekState === 'NEW' || r.weekState === 'MAKING', warn: true, total: srv('countMaking') },
+      { k: 'closed', label: 'Đã chốt', pred: r => r.weekState === 'CLOSED', total: srv('countClosed') },
+      { k: 'past', label: 'Đã qua', pred: r => r.weekState === 'PAST', total: srv('countPast') }];
     const canRecon = Store.perm('crm-reconciliation').access !== false;
-    UI.table(body, {
+    const tbl = UI.table(body, {
       rows: () => d.listData || [], navKey: 'crm-order-week', sort: 'wk', dir: -1, pageSize: 10,
       list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm khách, điểm giao, số tuần…', tabsEl: el.querySelector('[data-dltabs]'), tabs, pre: ownerSel,
         filters: [{ k: 'yr', label: 'Năm', get: r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)], order: years }],
@@ -154,6 +175,13 @@
         if (a === 'recon') return APP.go('crm-reconciliation?end=' + U.addDays(id, 6));
       }),
     });
+    // PERF-1: dòng "đang tải thêm / đang cập nhật" + vẽ lại khi nhịp 2 về (chỉ khi vẫn đang ở danh sách này).
+    const moreEl = el.querySelector('#owlMore');
+    const showMore = () => { if (!moreEl || !moreEl.isConnected) return; const left = (d.totalRecords || 0) - (d.listData || []).length; moreEl.innerHTML = lw.partial && left > 0 ? UI.listMore('Đang tải thêm ' + left + ' tuần cũ hơn…') : lw.loadingAll ? UI.listMore('Đang cập nhật số mới nhất…') : ''; };
+    lw.onMore = showMore;
+    lw.onFull = () => { if (!el.isConnected || APP.current !== 'crm-order-week' || !st.inList || lw.data !== d) return; years.splice(0, years.length, ...yearsOf()); tbl.render(); showMore(); };
+    showMore();
+    if (lw.stale && !lw.loadingAll) refreshWeeks();
     // Khách phụ trách: tải lại từ máy chủ (đếm theo khách của người đó). Cột Khớp tìm chỉ hiện khi đang tìm (bắt ô tìm trước khi bảng vẽ lại).
     if (!body._owl) {
       body._owl = true;
@@ -184,7 +212,7 @@
     params = params || {};
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + `<div class="notice gap">${I('alert')}<div>Màn đăng ký suất tuần dùng dữ liệu API – chuyển sang chế độ API để nhập.</div></div>`; return; }
     // DKT-3.2 (D-211 a, d): không ?week / ?loc / ?tab → danh sách các tuần (tải mới mỗi lần vào – số đã đổi ở chi tiết).
-    if (!params.week && !params.loc && !params.tab) { st.inList = true; lw.data = null; return weekList(el, f); }
+    if (!params.week && !params.loc && !params.tab) { st.inList = true; if (lw.data && lw.key !== weekKey()) lw.data = null; else lw.stale = !!lw.data; return weekList(el, f); } // PERF-1: giữ danh sách lần trước, làm mới ở nền
     st.inList = false;
     // Tham số (?week= ?tab= từ thẻ việc / Đơn hàng theo ngày) áp 1 lần cho mỗi link; ?loc= = trang chi tiết điểm giao (kể cả link cũ tới tab "Nhập số theo điểm giao").
     const pk = (params.week || '') + '|' + (params.tab || '');
@@ -628,7 +656,7 @@
 
   // ---------- Trang chi tiết điểm giao (DKT-2.4, D-177 f) ----------
   function detailPage(el, f) {
-    el.innerHTML = `<div class="breadcrumb"><a href="${APP.href(APP.home())}">Trang chủ</a><span>›</span><span>${esc(f.grp)}</span><span>›</span><a href="javascript:void 0" data-owback>${esc(f.name)}</a><span>›</span><strong id="owDNo">…</strong></div>
+    el.innerHTML = `<div class="breadcrumb"><a class="bc-home" href="${APP.href(APP.home())}" aria-label="Trang chủ" title="Trang chủ">${I('home')}</a><span>›</span><span>${esc(f.grp)}</span><span>›</span><a href="javascript:void 0" data-owback>${esc(f.name)}</a><span>›</span><strong id="owDNo">…</strong></div>
       <div class="ow4-dh"><button class="btn sm" data-owback title="Về danh sách (giữ tab, bộ lọc, tuần)">‹ Danh sách</button><div class="ow4-dt"><h1 id="owDT">…</h1><div class="small muted" id="owDM"></div></div><span class="grow"></span><div class="dp-nav" id="owDNav"></div><div class="row-flex ow4-dact heading-actions" id="owDAct"></div></div>
       <div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" role="tablist"><button type="button" class="tab" data-owdt="num">Số theo menu</button><button type="button" class="tab" data-owdt="hist">Lịch sử</button></div><div id="owBody" class="ow4-pad"></div></div>`;
     el.querySelectorAll('[data-owback]').forEach(b => b.onclick = () => { if (st.dirty && !window.confirm('Có số chưa lưu – bỏ qua và về danh sách?')) return; backToList(); });

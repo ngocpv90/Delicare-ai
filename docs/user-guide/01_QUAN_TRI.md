@@ -21,19 +21,19 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Menu › Mục | screen-id | FIN-IT |
 |---|---|---|
 | Phê duyệt › Tài khoản | `wf-inbox?type=adm-user` | Duyệt |
-| Điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) |
-| Điều hành › Trung tâm Agent | `ai-agents` | S |
-| Điều hành › Giao việc | `ai-tasks` | S |
-| Điều hành › Lịch chạy | `ai-schedule` | S |
-| Điều hành › Sử dụng & chi phí | `ai-cost` | S |
+| Ban điều hành › Trung tâm Agent | `ai-agents` | S |
+| Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) |
+| Ban điều hành › Giao việc | `ai-tasks` | S |
+| Ban điều hành › Lịch chạy | `ai-schedule` | S |
+| Ban điều hành › Sử dụng & chi phí | `ai-cost` | S |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
-| Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
-| Danh mục hệ thống › Danh mục dùng chung | `adm-reference` | Q (IX) |
-| Danh mục hệ thống › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
-| Danh mục hệ thống › Danh mục chỉ số | `kpi-definition` | S (IX) |
-| Tài liệu & Tri thức › 95 Nguồn BOT | `knowledge?folder=95` | S |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | S |
+| Danh mục & tài liệu › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
+| Danh mục & tài liệu › Danh mục dùng chung | `adm-reference` | Q (IX) |
+| Danh mục & tài liệu › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
+| Danh mục & tài liệu › Danh mục chỉ số | `kpi-definition` | S (IX) |
+| Danh mục & tài liệu › 95 Nguồn BOT | `knowledge?folder=95` | S |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | S |
 | Quản trị hệ thống › Tài khoản | `adm-user` | Q (IX) |
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | Q (IX) |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | Q (IX) |
@@ -304,7 +304,7 @@ Chỉ xem / lọc / xuất. Audit log ghi mọi thêm / sửa / xóa; tab **Lị
 
 Kiểm nhanh một quy đổi trước khi dùng trong công thức / phiếu nhập.
 
-1. **Mở Thử quy đổi** – Danh mục hệ thống › Đơn vị tính → nút **Thử quy đổi** trên đầu màn. {target: uom-try}
+1. **Mở Thử quy đổi** – Danh mục & tài liệu › Đơn vị tính → nút **Thử quy đổi** trên đầu màn. {target: uom-try}
 2. **Nhập số lượng, chọn Từ đơn vị / Sang đơn vị** → bấm **Quy đổi**.
 3. **Đọc kết quả** – theo quy đổi đang hiệu lực (vd 1 kg = 1.000 g; thùng 10 kg → kg). Chưa có quy đổi giữa 2 đơn vị → báo "Chưa có quy đổi" – thêm quy đổi ở cột trái của màn. {target: uom-list}
 

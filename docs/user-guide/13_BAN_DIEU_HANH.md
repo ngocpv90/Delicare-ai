@@ -39,49 +39,49 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | — |
-| Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X (IX) |
-| Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X (IX) |
-| Điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | Sửa (IX) |
-| Điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — |
-| Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
-| Điều hành › Lịch chạy | `ai-schedule` | S | — | S | — |
-| Điều hành › Sử dụng & chi phí | `ai-cost` | S | — | X | — |
-| Kinh doanh › Khách hàng | `crm-customer` | X | X | X | X (IX) |
-| Kinh doanh › Hợp đồng | `crm-contract` | X | X | X | X (IX) |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X (IX) |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | S (IX) |
-| Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | X (IX) |
-| Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
-| Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
-| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | X (IX) |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | X (IX) |
-| Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | X | X | X | X (IX) |
-| Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | X | X | X | X (IX) |
-| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | X (IX) |
+| Ban điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X (IX) |
+| Ban điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X (IX) |
+| Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) |
+| Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | Sửa (IX) |
+| Ban điều hành › Giao việc | `ai-tasks` | S | — | S | — |
+| Ban điều hành › Lịch chạy | `ai-schedule` | S | — | S | — |
+| Ban điều hành › Sử dụng & chi phí | `ai-cost` | S | — | X | — |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | X | X | X | X (IX) |
+| Khách hàng & NCC › Hợp đồng | `crm-contract` | X | X | X | X (IX) |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
+| Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
+| Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
+| Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | X (IX) |
+| Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | X (IX) |
+| Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | X | X | X | X (IX) |
+| Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | X | X | X | X (IX) |
+| Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | X (IX) |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) | X (IX) | — |
-| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X (IX) |
-| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | X + Thêm (IX) |
+| Giao vận › Sổ giao hàng | `log-execution` | X | X | X | X (IX) |
+| Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | X + Thêm (IX) |
+| Kế toán › Đối soát suất ăn | `crm-reconciliation` | X | X | X | S (IX) |
+| Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | Q (IX) |
+| Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | Q (IX) |
+| Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | X (IX) |
+| Kế toán › Khớp mã AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-code` | X (IX) | X | X (IX) | Q (IX) |
+| Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | Q (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | X | X | X | X (IX) |
-| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |
-| Tài liệu & Tri thức › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — |
-| Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | X | X | X | S |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | S | X |
-| Tài liệu & Tri thức › BOD Bảo mật | `knowledge?folder=bod` | S | X | X | — |
-| Tài liệu & Tri thức › 05 Công văn đến / đi | `knowledge?folder=05` | X (IX) | S (IX) | X (IX) | — |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) | S (IX) | S (IX) |
-| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | X (IX) | X (IX) | X (IX) | X (IX) |
-| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | X (IX) | X (IX) | X (IX) |
-| Tài liệu & Tri thức › 60 › Chứng từ gốc | `knowledge?folder=60-ct` | X (IX) | X (IX) | X (IX) | S (IX) |
-| Tài liệu & Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | X (IX) | — | — | — |
+| Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |
+| Danh mục & tài liệu › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — |
+| Danh mục & tài liệu › 60 Kế toán | `knowledge?folder=60` | X | X | X | S |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X | S | X |
+| Danh mục & tài liệu › BOD Bảo mật | `knowledge?folder=bod` | S | X | X | — |
+| Danh mục & tài liệu › 05 Công văn đến / đi | `knowledge?folder=05` | X (IX) | S (IX) | X (IX) | — |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) | S (IX) | S (IX) |
+| Danh mục & tài liệu › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | X (IX) | X (IX) | X (IX) | X (IX) |
+| Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | X (IX) | X (IX) | X (IX) |
+| Danh mục & tài liệu › 60 › Chứng từ gốc | `knowledge?folder=60-ct` | X (IX) | X (IX) | X (IX) | S (IX) |
+| Danh mục & tài liệu › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | X (IX) | — | — | — |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày
@@ -263,5 +263,5 @@ Tab gồm 5 khối; màn 1440 thấy trọn 3 khối đầu không cần cuộn:
 - Ngưỡng ở `BusinessRules:Pl`: `UnclassifiedWarnPct` (15), `EstRevenueGapPct` (5).
 
 ## Chứng từ kho (KHO-4, D-185) – `scm-docs`
-- Quản lý Kho › **Chứng từ kho**: tra mọi phiếu kho theo 6 tab (Nhận hàng · Xuất kho · Chuyển kho · Kiểm kê · Trả NCC · Hủy hàng), lọc Kho / Trạng thái / Ngày, Xuất Excel.
+- Kho › **Chứng từ kho**: tra mọi phiếu kho theo 6 tab (Nhận hàng · Xuất kho · Chuyển kho · Kiểm kê · Trả NCC · Hủy hàng), lọc Kho / Trạng thái / Ngày, Xuất Excel.
 - **Duyệt hủy hàng:** tab **Hủy hàng** → bấm phiếu **Chờ duyệt** → **Duyệt** / **Từ chối** (lý do) ngay trên hộp chi tiết – cùng quyền với Phê duyệt › Đề xuất hủy hàng. Nhân viên kho đề xuất từ Tồn kho, xác nhận đã hủy ở Kho hôm nay › Việc khác.

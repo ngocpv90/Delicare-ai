@@ -8,7 +8,7 @@
   if (!window.APP || !window.Store) return;
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-today', TABLES = ['GoodsReceipt', 'PrepOrder', 'MaterialIssue', 'SupplierIssue', 'StockCount', 'StockCountLine', 'InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
-  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho trong ngày', id: ID, name: 'Kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Việc kho trong ngày', id: ID, name: 'Kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const st = { day: null, sel: new Set(), tabSet: false, closed: new Set() };
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
@@ -328,7 +328,7 @@
 
   // ================= KHO-3.3: Tình trạng kho (#/scm-wh-status) – Trưởng kho / COO, 5 câu hỏi (KHO-3.7 thêm câu 5) (WarehouseToday/GetStatus) =================
   const WS = 'scm-wh-status';
-  if (!FN[WS]) FN[WS] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Tình trạng kho', id: WS, name: 'Tình trạng kho', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[WS]) FN[WS] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Tình trạng kho', id: WS, name: 'Tình trạng kho', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   APP.register(WS, (el, f) => {
     f = f || FN[WS];
     el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div id="wsBody"><div class="card panel muted small">Đang tải…</div></div>';

@@ -74,7 +74,7 @@ namespace AppDelicare.Tests.Admin
             });
             using var admin = _factory.CreateAuthorizedClient();
             var cards = (await admin.GetResultAsync("/api/Common/GetCatalogSummary")).ListData.EnumerateArray().ToList();
-            cards.Select(c => c.GetProperty("screen").GetString()).Should().Equal("adm-orgunit", "adm-position", "hr-shift", "scm-uom", "scm-warehouse", "prod-line", "log-vehicle", "log-packaging-type", "log-packaging-norm", "acc-amis-code", "adm-reference", "adm-admin-unit", "kpi-definition"); // MENU-6 (D-201 b): + Loại hộp / khay, Định mức bao bì, Khớp mã AMIS
+            cards.Select(c => c.GetProperty("screen").GetString()).Should().Equal("adm-orgunit", "adm-position", "hr-shift", "scm-uom", "scm-warehouse", "prod-line", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition"); // MENU-6 (D-201 b): + Loại hộp / khay, Định mức bao bì; MENU-7 (D-212 h): bỏ Khớp mã AMIS (tab Chốt sổ tháng)
             int noMgr = await _factory.QueryAsync(db => db.OrganizationUnit.CountAsync(o => !o.IsDeleted && o.Status != "Inactive" && o.ManagerId == null));
             cards[0].GetProperty("listWarning").EnumerateArray().First(w => w.GetProperty("code").GetString() == "NO_MANAGER").GetProperty("count").GetInt32().Should().Be(noMgr);
             cards.First(c => c.GetProperty("screen").GetString() == "log-vehicle").GetProperty("listWarning").EnumerateArray().Should().Contain(w => w.GetProperty("code").GetString() == "NO_CAPACITY");
@@ -85,9 +85,9 @@ namespace AppDelicare.Tests.Admin
             using var one = _factory.CreateAuthorizedClient(await UserWithAsync("u640-veh", "#/log-vehicle"));
             var mine = (await one.GetResultAsync("/api/Common/GetCatalogSummary")).ListData.EnumerateArray().Select(c => c.GetProperty("screen").GetString()).ToList();
             mine.Should().Equal("log-vehicle");
-            // MENU-6: thẻ mới theo quyền Xem riêng – Khớp mã AMIS có cảnh báo mã chưa khớp khi có dữ liệu.
+            // MENU-7 (D-212 h): Khớp mã AMIS không còn là thẻ Danh mục (chỉ tab của Chốt sổ tháng) – người chỉ có quyền mã AMIS không thấy thẻ nào.
             using var amis = _factory.CreateAuthorizedClient(await UserWithAsync("u640-amis", "#/acc-amis-code"));
-            (await amis.GetResultAsync("/api/Common/GetCatalogSummary")).ListData.EnumerateArray().Select(c => c.GetProperty("screen").GetString()).Should().Equal("acc-amis-code");
+            (await amis.GetResultAsync("/api/Common/GetCatalogSummary")).ListData.EnumerateArray().Should().BeEmpty();
         }
     }
 }

@@ -6,7 +6,7 @@
   if (!window.APP || !window.Store) return;
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-label';
-  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'In tem lô theo đợt', id: ID, name: 'Chờ in tem', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'In tem lô theo đợt', id: ID, name: 'Chờ in tem', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const st = { tab: 'pending', source: 'all', q: '', sel: new Set(), copies: {} };
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
 

@@ -7,7 +7,7 @@
   if (!window.APP || !window.Store) return;
   const U = UTIL, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-transfer', TABLES = ['InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
-  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Chuyển kho', id: ID, name: 'Chuyển kho', types: ['LS', 'CR'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Chuyển kho', id: ID, name: 'Chuyển kho', types: ['LS', 'CR'], table: null, rel: [], st: 'MAPPED', note: '' };
   const ST_ORDER = ['InTransit', 'Draft', 'Received', 'Cancelled'], stVi = v => UI.statusVi('StockTransfer', 'Status', v) || v;
   const st = { id: null, rows: [], tbl: null };
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };

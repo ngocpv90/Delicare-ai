@@ -11,6 +11,8 @@ namespace AppDelicare.Model.Model
         public string? SearchText { get; set; }
         /// <summary>Lọc khách theo người phụ trách (Customer.UserAssignId); trống = mọi khách.</summary>
         public Guid? OwnerId { get; set; }
+        /// <summary>PERF-1: true + OwnerId trống = nếu người gọi có phụ trách khách thì lọc luôn theo chính họ (mặc định "Khách tôi phụ trách" trong 1 lần gọi; MeIsOwner cho biết đã áp).</summary>
+        public bool? Mine { get; set; }
         public Guid? BranchId { get; set; }
         public int Page { get; set; } = 1;
         /// <summary>Số tuần mỗi trang (≤ 500 – giao diện tải hết rồi phân trang tại chỗ).</summary>

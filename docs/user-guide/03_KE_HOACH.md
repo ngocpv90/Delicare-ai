@@ -20,23 +20,23 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
 | Trang chủ › Giao việc | `wf-task` | X |
-| Điều hành › Bảng điều hành | `dash-exec` | X |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
-| Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X |
-| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
-| Kinh doanh › Khách hàng | `crm-customer` | X |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | S |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
-| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
+| Ban điều hành › Bảng điều hành | `dash-exec` | X |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
+| Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |
+| Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X |
+| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | X |
+| Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | S |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | Q |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | Q |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
+| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | X |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X |
+| Kho › Tình trạng kho | `scm-inv-balance` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X |
@@ -47,18 +47,18 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
-| Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | S |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X |
-| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X |
+| Danh mục & tài liệu › Dây chuyền & trạm bếp | `prod-line` | Q |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | S |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |
+| Danh mục & tài liệu › 40 Kho & Truy xuất | `knowledge?folder=40` | X |
+| Danh mục & tài liệu › 50 Sản xuất | `knowledge?folder=50` | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 <!-- MENU5:END -->
 
 Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & áp dụng** công thức, **duyệt thực đơn**, **duyệt kế hoạch sản xuất** do COO / CEO (mục "Phê duyệt › …"). Bấm các nút này khi chưa được cấp → *"Bạn không có quyền …"*.

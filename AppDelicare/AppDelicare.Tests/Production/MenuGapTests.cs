@@ -49,7 +49,7 @@ namespace AppDelicare.Tests.Production
             await AddMenu(db, "NU-261214-002", MenuStatus.Draft, Day);
             var gap = await ProductionRules.MenuGapAsync(db, Day);
             gap!.Value.Reason.Should().Be("Thực đơn tuần 14/12 – 20/12 còn nháp – kế hoạch chỉ dùng thực đơn đã công bố");
-            gap.Value.Action.Should().Contain("Thực đơn & Món ăn › Thực đơn tuần (tuần 14/12 – 20/12) → Gửi duyệt → COO Duyệt và Công bố");
+            gap.Value.Action.Should().Contain("Kế hoạch kinh doanh › Thực đơn tuần (tuần 14/12 – 20/12) → Gửi duyệt → COO Duyệt và Công bố");
         }
 
         [Fact]

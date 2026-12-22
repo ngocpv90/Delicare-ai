@@ -108,9 +108,9 @@
   }
 
   // ---------- Tạo đơn: 3 loại ----------
-  function createDlg(re) {
+  function createDlg(re, opt = {}) {
     let kind = 'LEAVE';
-    const canOther = Store.perm('hr-leave').add !== false;
+    const canOther = !opt.self && Store.perm('hr-leave').add !== false; // MENU-7 (D-212 f): mở từ Trang chủ = đơn của chính mình (không ô Nhân viên)
     UI.modal({ title: 'Tạo đơn', size: 'lg', body: `<div class="seg mb" style="display:inline-flex">${[['LEAVE', 'Xin nghỉ'], ['SWAP', 'Đổi ca'], ['GIVE', 'Nhường ca']].map(([k, l]) => `<button class="seg-b ${k === kind ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="cdBody"></div>`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="cdGo">Gửi đơn</button>',
       onMount: (m, close) => {
@@ -163,6 +163,8 @@
         draw();
       } });
   }
+  // MENU-7 (D-212 f): Trang chủ › Công của tôi › Xin nghỉ / đổi ca dùng lại form này (opt.self = chỉ của chính mình).
+  APP.hrRequestDlg = (re, opt) => (Store.isLive ? createDlg(re || (() => {}), opt) : APP.go('hr-leave'));
   // Người nhận đồng ý / từ chối (tab Đơn và Việc của tôi).
   function consentRun(id, accept, note, done) { Store.act('ShiftSwapRequest/Consent', { json: { id, accept, note: note || '' }, tables: T }).then(r => { if (r.ok) { UI.toast(esc(r.res && r.res.responseMessage || 'Đã ghi'), 'ok'); done && done(); } }); }
   APP.hrConsent = (id, accept, done) => accept ? UI.confirm('Đồng ý nhận ca theo đơn này? Đơn sẽ chuyển người duyệt.', () => consentRun(id, true, '', done), { ok: 'Đồng ý' })

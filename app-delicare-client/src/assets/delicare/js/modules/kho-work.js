@@ -11,7 +11,7 @@
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-today';
   const TABLES = ['GoodsReceipt', 'PrepOrder', 'MaterialIssue', 'MaterialIssueLine', 'StockCount', 'StockCountLine', 'InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
-  FN[ID] = Object.assign(FN[ID] || {}, { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho trong ngày theo bước đi của hàng', id: ID, name: 'Việc kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' });
+  FN[ID] = Object.assign(FN[ID] || {}, { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Việc kho trong ngày theo bước đi của hàng', id: ID, name: 'Việc kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' });
   const st = { tab: null, day: null, shift: null, setup: null, counts: {}, pKey: '', outClosed: new Set() };
   const can = (s, a) => Store.perm(s)[a || 'access'] === true;
   const today = () => U.day(Store.ctx.date || new Date());

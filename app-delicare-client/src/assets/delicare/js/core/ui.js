@@ -148,6 +148,11 @@
    * cfg.select (DMTC-4.3, list2): chọn nhiều dòng – { set (Set id, tùy chọn), bar(ids) → html nút thao tác hàng loạt, wire(barEl, ids, clear) }
    *   → cột ô tích đầu bảng + ô "chọn cả trang"; thanh "Đã chọn n … · Chọn cả N đang lọc · Bỏ chọn" hiện trên bảng khi có dòng chọn; chọn giữ qua lọc / trang. */
   UI._nav = UI._nav || {};
+  /** PERF-1: khung "đang tải" của danh sách – hiện ngay khi mở màn (vòng quay + chữ + dòng xám mô phỏng bảng), thay dòng chữ nhỏ "Đang tải…". */
+  UI.listLoading = (text, rows = 6) => `<div class="dl-loading" role="status" aria-live="polite"><div class="dl-loading-h"><span class="dl-spin" aria-hidden="true"></span>${UTIL.esc(text || 'Đang tải dữ liệu…')}</div>`
+    + Array.from({ length: rows }, (_, i) => `<div class="dl-sk" aria-hidden="true"><i style="width:${[22, 14, 18, 12, 16, 10][i % 6]}%"></i><i style="width:${[30, 26, 34, 22, 28, 24][i % 6]}%"></i><i style="width:${[12, 16, 10, 14, 12, 18][i % 6]}%"></i></div>`).join('') + '</div>';
+  /** PERF-1: dòng báo đang tải tiếp phần còn lại / đang cập nhật ở nền (danh sách đã hiện, người dùng làm việc được ngay). */
+  UI.listMore = text => text ? `<div class="dl-more" role="status" aria-live="polite"><span class="dl-spin sm" aria-hidden="true"></span>${UTIL.esc(text)}</div>` : '';
   UI.table = (el, cfg) => {
     const L2 = cfg.list2 || null;
     const SEL = L2 && cfg.select ? cfg.select : null, selSet = SEL ? (SEL.set || new Set()) : null;
@@ -236,7 +241,7 @@
         if (L2.tabs && L2.tabsEl) {
           const tb = all.filter(r => pass(r, 'tab'));
           // DMTC-4.4: tab dạng liên kết { go(), count } – mở khung / trang khác (vd. Chờ IT xử lý ở Tài khoản), không lọc bảng
-          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${!t.go && st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : tb.filter(t.pred).length)}</span></button>`).join('');
+          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${!t.go && st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : (t.total && t.total() != null ? t.total() : tb.filter(t.pred).length))}</span></button>`).join('');
           L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { const t = L2.tabs.find(x => x.k === b.dataset.dltab); if (t && t.go) return t.go(); st.tab = b.dataset.dltab; st.page = 1; render(); });
         }
       } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;

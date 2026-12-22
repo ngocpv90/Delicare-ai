@@ -22,22 +22,22 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
 | Trang chủ › Giao việc | `wf-task` | X |
-| Kinh doanh › Khách hàng | `crm-customer` | X |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | S |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | S |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X |
-| Giao hàng › Sổ giao hàng | `log-execution` | S |
-| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
-| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | X |
+| Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | S |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
+| Giao vận › Sổ giao hàng | `log-execution` | S |
+| Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S |
+| Kế toán › Đối soát suất ăn | `crm-reconciliation` | S |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X |
+| Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | X |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày
