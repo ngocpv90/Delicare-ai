@@ -60,7 +60,7 @@ namespace AppDelicare.Tests.Common
             {
                 db.UserGroup.Add(new UserGroup { Id = group, Name = "Tab test", Code = "TABTEST" });
                 db.ObjectMenu.Add(new ObjectMenu { Id = root, Name = "Điều hành (tab test)", MetaLink = "#/group/tabtest", LevelShow = 1, OrderShow = 1, IsActive = true });
-                foreach (var (link, name) in new[] { ("#/ai-agents", "Trung tâm Agent"), ("#/ai-cost", "Sử dụng & chi phí"), ("#/ai-agent-log", "Nhật ký agent"), ("#/kb-tabtest", "Màn thường") })
+                foreach (var (link, name) in new[] { ("#/ai-agents", "Vận hành trợ lý"), ("#/ai-cost", "Chi phí & hạn mức"), ("#/ai-agent-log", "Nhật ký trợ lý"), ("#/kb-tabtest", "Màn thường") })
                 {
                     var m = await db.ObjectMenu.FirstOrDefaultAsync(x => x.MetaLink == link);
                     if (m == null)
@@ -73,13 +73,13 @@ namespace AppDelicare.Tests.Common
             });
             using var c = _factory.CreateAuthorizedClient();
             var pv = JsonDocument.Parse(await c.GetStringAsync($"/api/UserRole/GetPreview?userGroupId={group}")).RootElement.GetProperty("data");
-            pv.GetProperty("screenCount").GetInt32().Should().Be(2, "Trung tâm Agent + Màn thường; 2 tab không tính là màn");
+            pv.GetProperty("screenCount").GetInt32().Should().Be(2, "Vận hành trợ lý + Màn thường; 2 tab không tính là màn");
             static IEnumerable<JsonElement> All(JsonElement n) => new[] { n }.Concat(n.TryGetProperty("children", out var ch) && ch.ValueKind == JsonValueKind.Array ? ch.EnumerateArray().SelectMany(All) : []);
             var links = pv.GetProperty("listMenu").EnumerateArray().SelectMany(All).Select(x => x.GetProperty("metaLink").GetString()).ToList();
             links.Should().Contain(["#/ai-cost", "#/ai-agent-log"], "dòng quyền của tab vẫn còn (tab chi phí chỉ CEO / COO / FIN-IT)");
 
-            var s = JsonDocument.Parse(await c.GetStringAsync("/api/Common/GlobalSearch?q=" + Uri.EscapeDataString("Sử dụng & chi phí"))).RootElement.GetProperty("data");
-            s.GetProperty("screens").EnumerateArray().Select(x => x.GetProperty("title").GetString()).Should().Contain("Trung tâm Agent › Sử dụng & chi phí");
+            var s = JsonDocument.Parse(await c.GetStringAsync("/api/Common/GlobalSearch?q=" + Uri.EscapeDataString("Chi phí & hạn mức"))).RootElement.GetProperty("data");
+            s.GetProperty("screens").EnumerateArray().Select(x => x.GetProperty("title").GetString()).Should().Contain("Vận hành trợ lý › Chi phí & hạn mức") /* AI-28.9b (D-215 a, g) */;
         }
     }
 }

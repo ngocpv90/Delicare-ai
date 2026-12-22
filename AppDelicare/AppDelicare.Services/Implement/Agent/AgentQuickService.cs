@@ -62,6 +62,8 @@ namespace AppDelicare.Services.Implement.Agent
         Task<IResult<QuickResultModel>> RunQuickFor(Guid userId, string id, string channel);
         IReadOnlyList<QuickQuestion> All();
         IReadOnlyList<QuickBrief> Briefs();
+        /// <summary>AI-28.4: câu gõ tự do TRÙNG đúng 1 câu nhanh người hỏi chạy được (bỏ dấu, chuẩn hóa – <see cref="QuickMatch"/>) → câu đó; không thì null. Không đoán.</summary>
+        Task<QuickQuestion?> MatchAsync(string? message, string channel = "web");
     }
 
     public sealed class AgentQuickService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissions, IClock clock, IServiceProvider services,
@@ -72,6 +74,26 @@ namespace AppDelicare.Services.Implement.Agent
         public IReadOnlyList<QuickQuestion> All() => QuickCatalog.Load(QuickCatalog.Root()).Questions;
 
         public IReadOnlyList<QuickBrief> Briefs() => QuickCatalog.Load(QuickCatalog.Root()).Briefs;
+
+        public async Task<QuickQuestion?> MatchAsync(string? message, string channel = "web")
+        {
+            var actor = currentActor.RequireActor();
+            string key = QuickMatch.Normalize(message);
+            if (key.Length == 0)
+            {
+                return null;
+            }
+            var candidates = All().Where(q => QuickMatch.Normalize(q.Hoi) == key).ToList();
+            var runnable = new List<QuickQuestion>();
+            foreach (var q in candidates)
+            {
+                if (await CanAsync(actor.UserId, q))
+                {
+                    runnable.Add(q);
+                }
+            }
+            return QuickMatch.Find(runnable, message, channel);
+        }
 
         private async Task<bool> CanAsync(Guid userId, QuickQuestion q)
         {

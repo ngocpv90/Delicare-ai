@@ -347,12 +347,15 @@ try {
       nav = [{ id: null, t: 'Trang sau đăng nhập', href }];
     }
     nav.push({ id: '__assist', t: 'Trợ lý nổi (mở khung)' });
+    // AI-28.6 (D-215): màn Trợ lý toàn trang – quét khi tài khoản dùng được trợ lý (có nút nổi), kể cả trước khi màn lên menu (AI-28.9b).
+    if (!nav.some(n => n.id === 'ai-bot-tro-ly') && await js(`!!(window.APP && APP.FN && APP.FN['ai-bot-tro-ly'] && window.Store && Store.perm('ai-bot-tro-ly').access !== false)`)) nav.push({ id: 'ai-bot-tro-ly', t: 'Trợ lý' });
     console.log(`== ${u.user}: ${nav.length} mục`);
     for (const it of nav) {
       if (screens >= MAX) break;
       const id = it.id;
       if (id === '__assist') {
-        if (!(await js(`!!document.querySelector('#asFab')`)) || done.has('__assist')) continue;
+        let fab = false; for (let i = 0; i < 12 && !fab; i++) { fab = await js(`!!document.querySelector('#asFab')`); if (!fab) await sleep(500); } // AI-28.6: nút nổi hiện sau khi tải quyền trợ lý
+        if (!fab || done.has('__assist')) continue;
       }
       if (ONLY_SCREENS && !ONLY_SCREENS.includes(id)) continue;
       if (!flag('--all-users') && done.has(id || it.href)) continue;

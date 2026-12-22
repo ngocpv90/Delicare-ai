@@ -21,13 +21,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
 | Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X | X |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
-| Ban điều hành › Giao việc | `ai-tasks` | S | S |
 | Ban điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | X |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | — | X |
 | Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | — | S |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | X | — |
@@ -78,6 +77,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X |
 | Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) |
 | Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | S |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ca

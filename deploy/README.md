@@ -316,6 +316,14 @@ for i in 1 2; do REPO_ROOT=. DB_SERVER=localhost,14339 DB_NAME=AppDelicare_Check
 4. **Đơn giá + mô hình:** `Agent:Pricing:<mô hình>` (USD / 1 triệu token) ở `appsettings.json` – đổi khi nhà cung cấp đổi giá (nguồn: trang giá Anthropic); mô hình theo loại việc: `HERMES_MODEL_DEFAULT` (chat – Sonnet) / `HERMES_MODEL_SCHEDULED` (việc theo lịch – Haiku; `gen-cron.mjs` ghim `--model` từng việc, mục lịch có `"model"` riêng thì theo mục). Nạp lại lịch sau khi đổi: chạy lại bước 4 phần Cài lần đầu.
 5. **Kiểm:** tab Sử dụng & chi phí – tổng token khớp nhật ký (IntegrationLog `agent_cost`), số lượt "theo đơn giá mô hình" > 0 sau lượt chat đầu; so tổng tháng với báo cáo usage của Console (lệch nhỏ do tỷ giá `Agent:UsdToVnd`).
 
+**Chuyển sang lõi trợ lý mới (AI-28.11, D-214) – anh làm trên máy chủ, theo thứ tự:**
+1. `.env`: `ANTHROPIC_API_KEY` = khóa workspace của môi trường (toolgateway dùng – không còn chỉ Hermes); `HERMES_API_KEY` có giá trị (Bearer nội bộ api → toolgateway); `AGENT_CHAT_BACKEND=ToolGateway`; tùy chọn `TOOLGATEWAY_CPUS` / `TOOLGATEWAY_MEM` (mặc định 1 CPU, 768m).
+2. Mở mạng ra ngoài cho container `toolgateway` tới `api.anthropic.com:443` (tường lửa / proxy của máy chủ).
+3. `docker compose -f … up -d --build api toolgateway job` (Hermes chưa cần tắt – Zalo CSKH vẫn chạy qua `hermes-van-phong`).
+4. Kiểm: `docker compose exec toolgateway curl -fsS http://localhost:8080/health`; trên web mở **Trợ lý** bằng tài khoản có quyền → chấm trạng thái xanh, hỏi 1 câu tồn kho → số đúng màn web; Vận hành trợ lý › Nhật ký có dòng mới (model Haiku). Chưa có khóa / chặn mạng → giao diện báo "Trợ lý AI tạm thời không kết nối được – dùng Hỏi nhanh", Hỏi nhanh vẫn chạy.
+5. Nghiệm thu model thật (một lần): `EVAL_WEB_PASS=… node tools/agent-eval/run.mjs --chat --model haiku --out haiku.json` rồi `--model sonnet` (xem `app-delicare-agents/README.md`) → đặt `Agent:Assistant:StrongAreas` theo đề xuất in ra.
+6. Quay lại khi có sự cố: `AGENT_CHAT_BACKEND=Hermes` (cần 3 container Hermes đang chạy) hoặc `Off` (chỉ Hỏi nhanh) → `docker compose -f … up -d api`. Gỡ hẳn Hermes làm ở nhánh `feat/AI-28-go-hermes` sau khi anh xác nhận chạy thử đạt.
+
 **Sao lưu:** `bash deploy/docker/backup-volumes.sh <delicare-prod|delicare-staging> /backup/delicare 14` hằng đêm (cron trong đầu script) – volume `delicare-docs` + `knowledge` cùng giờ backup DB; volume Hermes giữ lịch sử chat / cấu hình (sao lưu tùy chọn). `db-init` / migration không đổi.
 
 **Máy dev (Windows, không Docker):** ToolGateway `dotnet run --project AppDelicare/AppDelicare.ToolGateway --launch-profile http` → `http://localhost:5130`; messaging chạy cổng **5140** (`--urls http://localhost:5140`) để không trùng; Hermes trên Windows trỏ MCP `http://localhost:5130/mcp`.

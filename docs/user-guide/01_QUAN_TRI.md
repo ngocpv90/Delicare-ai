@@ -21,11 +21,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Menu › Mục | screen-id | FIN-IT |
 |---|---|---|
 | Phê duyệt › Tài khoản | `wf-inbox?type=adm-user` | Duyệt |
-| Ban điều hành › Trung tâm Agent | `ai-agents` | S |
 | Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) |
-| Ban điều hành › Giao việc | `ai-tasks` | S |
-| Ban điều hành › Lịch chạy | `ai-schedule` | S |
-| Ban điều hành › Sử dụng & chi phí | `ai-cost` | S |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
 | Danh mục & tài liệu › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
@@ -37,6 +33,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Tài khoản | `adm-user` | Q (IX) |
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | Q (IX) |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | Q (IX) |
+| Quản trị hệ thống › Vận hành trợ lý | `ai-agents` | S |
 | Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | Q (IX) |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | Q (IX) |
 | Quản trị hệ thống › Job tự động | `adm-job` | Q (IX) |
@@ -50,6 +47,9 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Kênh nhắn tin (tab của Kênh tin nhắn, không lên menu) | `int-channel` | S (IX) |
 | Quản trị hệ thống › Bot (tab của Kênh tin nhắn, không lên menu) | `int-bot` | S (IX) |
 | Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | S (IX) |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S |
+| Quản trị hệ thống › Lịch chạy | `ai-schedule` | S |
+| Quản trị hệ thống › Chi phí & hạn mức | `ai-cost` | S |
 <!-- MENU5:END -->
 
 | `adm-reference` | Danh mục dùng chung | **Chỉ xem** các giá trị chọn sẵn (loại suất, loại kho, kênh phản ánh…) và màn / cột đang dùng. Thêm / sửa giá trị = sửa cấu hình máy chủ (liên hệ quản trị hệ thống) |

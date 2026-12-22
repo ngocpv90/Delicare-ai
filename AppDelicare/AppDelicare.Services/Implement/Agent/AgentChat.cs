@@ -8,6 +8,7 @@ using AppDelicare.Data.Repositories;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Option;
+using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
@@ -39,6 +40,11 @@ namespace AppDelicare.Services.Implement.Agent
         public string? Channel { get; set; }
         /// <summary>AI-27 (D-160 c): VOICE = câu hỏi nhập bằng giọng nói (trình duyệt chuyển thành chữ) – chỉ ghi nhật ký thống kê, không lưu âm thanh. Trống / khác = gõ chữ.</summary>
         public string? InputMode { get; set; }
+        /// <summary>AI-28.4: true = người dùng bấm "Hỏi AI" sau khi câu được trả bằng câu nhanh – bỏ qua bước khớp câu nhanh.</summary>
+        public bool? ForceAi { get; set; }
+        /// <summary>AI-28.5: deep = Phân tích kỹ (model bậc trên); top = model cao nhất (chỉ người có quyền Sửa mục Trợ lý – toolgateway kiểm lại).
+        /// AI-28.10: fast = chỉ model mặc định (không chuyển bậc) – bộ nghiệm thu chạy riêng Haiku.</summary>
+        public string? Tier { get; set; }
     }
 
     public sealed class AgentChatReplyModel
@@ -50,6 +56,10 @@ namespace AppDelicare.Services.Implement.Agent
         public string Result { get; set; } = "ok";
         public string? Conv { get; set; }
         public long Ms { get; set; }
+        /// <summary>AI-28.4: câu gõ trùng câu nhanh → kết quả câu nhanh (không dùng AI, 0 token); Result = "quick", Reply trống.</summary>
+        public QuickResultModel? Quick { get; set; }
+        /// <summary>AI-28.10: mã công cụ đã gọi trong lượt (bộ nghiệm thu hỏi bằng lời chấm "chọn đúng công cụ") – giao diện không hiện.</summary>
+        public List<string> ListTool { get; set; } = [];
     }
 
     /// <summary>
@@ -105,14 +115,37 @@ namespace AppDelicare.Services.Implement.Agent
         }
     }
 
-    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration, IAgentCostService cost) : IAgentChatService
+    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration, IAgentCostService cost,
+        IAgentQuickService quick, IPermissionService permissions) : IAgentChatService
     {
         private static readonly HttpClient Http = new();
 
         /// <summary>AI-15: URL API server Hermes của container chứa agent (Agent:HermesApiUrlByAgent:&lt;MÃ&gt;), không có → Agent:HermesApiUrl (hermes-vivi).</summary>
         /// AGENT-SUB-1: Agent:ModelAccess = Subscription (đã kiểm Development + localhost khi nạp cấu hình) → mọi agent đi cầu nối SDK trên máy (Agent:LocalSdkUrl).
-        public static string? ChatUrl(AgentOptions o, string agent)
+        public static string? HermesUrl(AgentOptions o, string agent)
             => AgentModelAccess.IsSubscription(o) ? o.LocalSdkUrl : o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+
+        /// <summary>AI-28.11: địa chỉ trả lời câu hỏi AI nội bộ (gồm /v1) theo <c>Agent:ChatBackend</c>: ToolGateway → <c>Agent:Assistant:Url</c>/v1 (trống = tắt) ·
+        /// Hermes → <see cref="HermesUrl"/> · Off → null (chỉ câu nhanh). Máy dev dùng cầu nối AGENT-SUB-1 (Subscription) như cũ.</summary>
+        public static string? ChatUrl(AgentOptions o, string agent)
+        {
+            if (AgentModelAccess.IsSubscription(o))
+            {
+                return o.LocalSdkUrl;
+            }
+            return AgentChatBackend.Of(o) switch
+            {
+                AgentChatBackend.Off => null,
+                AgentChatBackend.Hermes => HermesUrl(o, agent),
+                _ => string.IsNullOrWhiteSpace(o.Assistant.Url) ? null : o.Assistant.Url.Trim().TrimEnd('/') + "/v1",
+            };
+        }
+
+        /// <summary>AI-28.11: lõi trợ lý (toolgateway) đang là nơi trả lời – 503 nghĩa là "chưa sẵn sàng" (chưa có khóa model), không phải đang chạy.</summary>
+        public static bool IsCore(AgentOptions o) => !AgentModelAccess.IsSubscription(o) && AgentChatBackend.Of(o) == AgentChatBackend.ToolGateway;
+
+        /// <summary>Tên biến môi trường giữ Bearer gửi tới nơi trả lời: lõi trợ lý → Agent:Assistant:ChatKeyEnv; Hermes / cầu nối → Agent:HermesApiKeyEnv.</summary>
+        public static string KeyEnv(AgentOptions o) => IsCore(o) ? o.Assistant.ChatKeyEnv : o.HermesApiKeyEnv;
 
         public async Task<IResult<AgentHermesStatusModel>> GetHermesStatus()
         {
@@ -164,6 +197,24 @@ namespace AppDelicare.Services.Implement.Agent
             }
             string question = message;
             string channel = request.Channel is "PANEL" ? "PANEL" : "WEB";
+            if (request.ForceAi != true && await quick.MatchAsync(question, "web") is { } q)
+            {
+                // AI-28.4 (D-214): câu gõ trùng câu nhanh → chạy câu nhanh (công cụ dưới quyền người hỏi, 0 token) – chạy cả khi AI tắt / hết ngân sách.
+                var qr = await quick.RunQuick(new QuickRunRequest { Id = q.Id }, "web");
+                if (qr.ResponseCode == 200 && qr.Data != null)
+                {
+                    return Result<AgentChatReplyModel>.Success(new AgentChatReplyModel
+                    {
+                        Agent = q.Agent, Reply = string.Empty, Result = "quick", Quick = qr.Data, Ms = qr.Data.Ms,
+                        Conv = request.Conv is { Length: > 0 and <= 40 } c0 && c0.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_') ? c0 : null,
+                    }, "OK");
+                }
+            }
+            // AI-28.10: hỏi AI cần quyền "Dùng Trợ lý" (mục Trợ lý) – kiểm ngay ở api, không chuyển câu đi (0 lượt gọi). Câu nhanh ở trên chạy bằng quyền của chính người hỏi.
+            if (!permissions.IsAllowed(await permissions.GetAsync(actor.UserId), AgentCallResult.AssistantScreen, PermissionAction.View))
+            {
+                return Result<AgentChatReplyModel>.Fail("Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị");
+            }
             string? inputMode = string.Equals(request.InputMode?.Trim(), AgentQa.VoiceInput, StringComparison.OrdinalIgnoreCase) ? AgentQa.VoiceInput : null;
             string? conv = request.Conv is { Length: > 0 and <= 40 } cv && cv.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_') ? cv : null;
             string? route = request.Route is { Length: > 0 and <= 60 } rt ? rt.Trim() : null;
@@ -209,6 +260,7 @@ namespace AppDelicare.Services.Implement.Agent
             int status = 0;
             string? error = null;
             string reply = string.Empty;
+            string? shown = null; // AI-28.6: lõi trợ lý trả {"error":{"message"}} (4xx: hạn mức, quyền…) → hiện đúng câu đó cho người hỏi
             try
             {
                 // API server Hermes kiểu OpenAI: POST {url}/chat/completions, model = kỹ năng delicare-<mã>, user = khóa lịch sử theo người dùng.
@@ -221,11 +273,19 @@ namespace AppDelicare.Services.Implement.Agent
                 };
                 msg.Headers.Add("X-On-Behalf-Of", ticket);
                 msg.Headers.Add("X-Agent-Code", agent);
+                if (route != null && route.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '/' or '#' or '?' or '=' or '&'))
+                {
+                    msg.Headers.Add("X-Delicare-Screen", route); // AI-28.4: lõi trợ lý nạp chỉ dẫn mảng việc của màn đang mở (Hermes bỏ qua header lạ)
+                }
+                if (request.Tier is AssistantTiers.Deep or AssistantTiers.Top or AssistantTiers.Fast)
+                {
+                    msg.Headers.Add("X-Delicare-Tier", request.Tier);
+                }
                 if (!string.IsNullOrWhiteSpace(o.ChatModel))
                 {
                     msg.Headers.Add("X-Delicare-Model", o.ChatModel.Trim()); // AI-25.7 (D-151 d): mô hình chat – Hermes đặt model.default cùng giá trị (HERMES_MODEL_DEFAULT)
                 }
-                if (Environment.GetEnvironmentVariable(o.HermesApiKeyEnv) is { Length: > 0 } key)
+                if (!string.IsNullOrWhiteSpace(KeyEnv(o)) && Environment.GetEnvironmentVariable(KeyEnv(o)) is { Length: > 0 } key)
                 {
                     msg.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
                 }
@@ -237,6 +297,7 @@ namespace AppDelicare.Services.Implement.Agent
                 if (!res.IsSuccessStatusCode)
                 {
                     error = $"Hermes trả {status}";
+                    shown = status is >= 400 and < 500 and not 401 ? ErrorMessage(text) : null;
                 }
                 else
                 {
@@ -256,7 +317,7 @@ namespace AppDelicare.Services.Implement.Agent
             // KH-TEST-1.1 (T3): ghi lần kiểm gần nhất – có trả lời HTTP = Hermes đang chạy; lỗi kết nối = không kết nối được (quá hạn chờ không tính là tắt).
             if (status != 0 || error == "Không kết nối được Hermes")
             {
-                AgentHermesStatus.Record(baseUrl!, status != 0, clock.Now);
+                AgentHermesStatus.Record(baseUrl!, status != 0 && !(IsCore(o) && status == 503), clock.Now); // AI-28.11: lõi trợ lý 503 = chưa sẵn sàng
             }
             long ms = (long)(clock.Now - started).TotalMilliseconds;
             // AI-26: lời gọi công cụ của lượt (ToolGateway ghi cùng CorrelationId) → phân loại kết quả + danh sách chức năng đã gọi.
@@ -274,8 +335,31 @@ namespace AppDelicare.Services.Implement.Agent
             });
             await db.SaveChangesAsync();
             return error == null
-                ? Result<AgentChatReplyModel>.Success(new AgentChatReplyModel { Agent = agent, Reply = reply, CorrelationId = correlation, Result = result, Conv = conv, Ms = ms }, "OK")
-                : Result<AgentChatReplyModel>.Fail(error == "Không kết nối được Hermes" ? AgentHermesStatus.DownMessage : $"Trợ lý {agent} chưa trả lời được – thử lại sau ít phút");
+                ? Result<AgentChatReplyModel>.Success(new AgentChatReplyModel
+                {
+                    Agent = agent, Reply = reply, CorrelationId = correlation, Result = result, Conv = conv, Ms = ms,
+                    ListTool = [.. tools.Select(t => t.Tool).Where(t => t is not ("ping" or "bao_chi_phi" or "")).Distinct()],
+                }, "OK")
+                : Result<AgentChatReplyModel>.Fail(shown ?? (error == "Không kết nối được Hermes" ? AgentHermesStatus.DownMessage : $"Trợ lý {agent} chưa trả lời được – thử lại sau ít phút"));
+        }
+
+        /// <summary>AI-28.6: câu báo lỗi kiểu OpenAI <c>{"error":{"message":"…"}}</c> (≤ 300 ký tự); không đọc được → null.</summary>
+        public static string? ErrorMessage(string? body)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body ?? string.Empty);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.Object
+                    && e.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String && m.GetString() is { Length: > 0 } t)
+                {
+                    return t.Length > 300 ? t[..300] : t;
+                }
+            }
+            catch (JsonException)
+            {
+                // thân không phải JSON – dùng câu mặc định
+            }
+            return null;
         }
     }
 }

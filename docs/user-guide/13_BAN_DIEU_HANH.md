@@ -42,13 +42,9 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | — |
 | Ban điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X (IX) |
-| Ban điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) |
 | Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | Sửa (IX) |
-| Ban điều hành › Giao việc | `ai-tasks` | S | — | S | — |
-| Ban điều hành › Lịch chạy | `ai-schedule` | S | — | S | — |
-| Ban điều hành › Sử dụng & chi phí | `ai-cost` | S | — | X | — |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X | X | X | X (IX) |
 | Khách hàng & NCC › Hợp đồng | `crm-contract` | X | X | X | X (IX) |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X (IX) |
@@ -83,6 +79,8 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Danh mục & tài liệu › 60 › Chứng từ gốc | `knowledge?folder=60-ct` | X (IX) | X (IX) | X (IX) | S (IX) |
 | Danh mục & tài liệu › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | X (IX) | — | — | — |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | — | S | — |
+| Quản trị hệ thống › Chi phí & hạn mức | `ai-cost` | S | — | — | — |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày

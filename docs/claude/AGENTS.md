@@ -1,5 +1,7 @@
 # AGENTS – Hermes và các agent phòng ban
 
+> **AI-28 (D-214, 22/12/2026):** người dùng chỉ thấy **một Trợ lý**; 13 agent dưới đây nay là **13 mảng việc** của lõi trợ lý trong `AppDelicare.ToolGateway` (không còn Hermes cho chat). Quyền = quyền người hỏi (không còn ∩ quyền agent). Chi tiết: `AI_AGENT_ARCHITECTURE.md` mục 0.
+
 > **D-133 (anh chốt 2026-11-26):** kiến trúc, danh mục đầy đủ (mục tiêu, nhiệm vụ, công cụ từng agent), luồng và kho tri thức ở `docs/claude/AI_AGENT_ARCHITECTURE.md`; rà soát kỹ thuật ở `AI_AGENT_REVIEW.md`. File này là bảng tóm tắt. **13 agent** = VIVI + 11 agent phòng ban + **KNOW** (Thủ thư tri thức); thực đơn gộp vào **PLAN**. Lên dần 4 đợt (Đợt 1 chỉ đọc: VIVI, WH, KITCHEN, QA, KNOW).
 
 **Nguyên tắc:**

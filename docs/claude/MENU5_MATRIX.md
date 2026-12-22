@@ -9,6 +9,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | Trang chủ › Giao việc | `wf-task` | X + Thêm | X + Thêm | X + Thêm | X | X | X | X | X + Thêm | X | X + Thêm | X + Thêm | X | X | X | X | X | X + Thêm | X | X | X + Thêm | X | X + Thêm | X | X | X + Thêm | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | — | X | — | — | — | X | — | X | — | X | — | X | — | X | X | — | — |
 | Phê duyệt › Tất cả yêu cầu duyệt | `wf-inbox?type=wf-inbox` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Hợp đồng | `wf-inbox?type=crm-contract` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Chính sách giá | `wf-inbox?type=crm-price-policy` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -34,21 +35,14 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | — | — | — | — | Duyệt | — | Duyệt | Duyệt | — | — | — | — | — | Duyệt | — | — | Duyệt | — | Duyệt | — | Duyệt | — | — |
 | Ban điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X | — | X | — | — | — | X | X | — | — |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X | X + Thêm (IX) | X | X | X + Thêm (IX) | X | — | — | — | — | — | X + Thêm (IX) | — | X + Thêm (IX) | — | X (IX) | — | — | — | X | X | — | — |
-| Ban điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X | — | X (IX) | — | — | — | X | X | — | — |
 | Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) | — | — | — | — | — | — | — | — | — | — | X (IX) | — | X (IX) | — | X (IX) | — | — | — | X | — | — | — |
 | Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Sửa (IX) | — | — | — | X (IX) | — | — | — |
-| Ban điều hành › Nhật ký agent | `ai-agent-log` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | — | — |
-| Ban điều hành › Luồng liên phòng | `ai-flow` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | — | — |
-| Ban điều hành › Giao việc | `ai-tasks` | S | — | S | — | S | S | — | S | S | — | S | — | — | — | S | — | S | — | — | — | S | — | S | S | — | — |
-| Ban điều hành › Lịch chạy | `ai-schedule` | S | — | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
-| Ban điều hành › Sử dụng & chi phí | `ai-cost` | S | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
 | Ban điều hành › Bản tin sáng – Ban GĐ | `ai-ban-tin-sang` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Báo cáo cuối ngày – Ban GĐ | `ai-ban-tin-chieu` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | — | — | — | X | — | X | — | — | — | — | — | — | — | — | X | — | X | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | — | — | — | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | X | — | — | — | — | — | — | — | — | — |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | — | X | — | — | — | X | — | X | — | X | — | X | — | X | X | — | — |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
 | Khách hàng & NCC › Hợp đồng | `crm-contract` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | Q (IX) | Q (IX) | — | X (IX) | — | — | — | X | — | — | — |
 | Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | S | — | S | X | S | S | X | — | — | — | X | S (IX) | — | — |
@@ -145,6 +139,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản trị hệ thống › Tài khoản | `adm-user` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
+| Quản trị hệ thống › Vận hành trợ lý | `ai-agents` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
 | Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Job tự động | `adm-job` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
@@ -158,13 +153,19 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản trị hệ thống › Kênh nhắn tin (tab của Kênh tin nhắn, không lên menu) | `int-channel` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
 | Quản trị hệ thống › Bot (tab của Kênh tin nhắn, không lên menu) | `int-bot` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
 | Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | S (IX) | — | — | — |
+| Quản trị hệ thống › Nhật ký trợ lý | `ai-agent-log` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | — | — |
+| Quản trị hệ thống › Luồng liên phòng | `ai-flow` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | — | — |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | — | S | — | S | S | — | S | S | — | S | — | — | — | S | — | S | — | — | — | S | — | S | S | — | — |
+| Quản trị hệ thống › Lịch chạy | `ai-schedule` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
+| Quản trị hệ thống › Chi phí & hạn mức | `ai-cost` | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
+| Quản trị hệ thống › Báo cáo sử dụng trợ lý | `ai-bao-cao-ngay` | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 149 mục · ô quyền  213
+  CEO           vào 147 mục · ô quyền  207
   CEO-PMO       vào 133 mục · ô quyền  157
-  COO           vào 159 mục · ô quyền  228
+  COO           vào 155 mục · ô quyền  220
   OPS-PLAN      vào  58 mục · ô quyền  105
   OPS-SCM       vào  42 mục · ô quyền   84
   OPS-WH        vào  49 mục · ô quyền  128

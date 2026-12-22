@@ -67,6 +67,10 @@ x-agent-api-env: &agent-api-env
   Agent__ChatModel: ${HERMES_MODEL_DEFAULT:-claude-sonnet-5-5}
   Agent__ScheduleModel: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
   HERMES_API_KEY: ${HERMES_API_KEY:-}
+  # AI-28.11 (D-214): câu hỏi AI trên web / bản tin / cảnh báo → lõi trợ lý trong toolgateway (ToolGateway) | Hermes (cũ) | Off (chỉ câu nhanh).
+  # Zalo (CSKH) luôn qua Hermes. Bearer nội bộ api → toolgateway = HERMES_API_KEY (Agent:Assistant:ChatKeyEnv).
+  Agent__ChatBackend: ${AGENT_CHAT_BACKEND:-ToolGateway}
+  Agent__Assistant__Url: http://toolgateway:8080
   Agent__HermesApiUrl: http://hermes-vivi:8642/v1
   Agent__HermesApiUrlByAgent__KITCHEN: http://hermes-van-hanh:8643/v1
   Agent__HermesApiUrlByAgent__QA: http://hermes-van-hanh:8643/v1
@@ -173,6 +177,10 @@ services:
       DOTNET_ENVIRONMENT: Production
       Knowledge__VaultPath: /app/App_Data/Knowledge                  # AI-24: bản tin Ban GĐ ghi thư mục 10, gộp nhật ký
       Agent__SchedulesFile: /app/app-delicare-agents/schedules.json  # AI-25: bản tin (ban-tin.yaml) + cảnh báo theo mẫu (vivi-events)
+      # AI-28.7 (D-214 f1): 4 việc AI theo lịch – Job ký vé job:<việc> (cùng JWT_SIGNING_KEY với toolgateway) rồi gọi lõi trợ lý; HERMES_API_KEY = Bearer nội bộ.
+      Agent__Assistant__Url: http://toolgateway:8080
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY – Job ký vé việc nền AI (AI-28.7)}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
     volumes:
       - delicare-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge
@@ -219,12 +227,19 @@ services:
     build:
       context: ../../AppDelicare
       dockerfile: AppDelicare.ToolGateway/Dockerfile
+    # AI-28.11: lõi trợ lý chạy vòng model ↔ công cụ – giới hạn để không tranh tài nguyên với api / db (đổi qua .env khi cần).
+    cpus: ${TOOLGATEWAY_CPUS:-1.0}
+    mem_limit: ${TOOLGATEWAY_MEM:-768m}
     environment:
       <<: *app-env
       ASPNETCORE_ENVIRONMENT: Production
       Knowledge__VaultPath: /app/App_Data/Knowledge
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}            # AI-25.7: ToolGateway chặn chat AI khi hết ngân sách
       Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY – ToolGateway ký / kiểm vé người hỏi (AI-28.1, D-214 f1)}
+      # AI-28.2 (D-214 b): lõi trợ lý gọi thẳng Claude – khóa Claude CHỈ ở toolgateway; HERMES_API_KEY = Bearer nội bộ api → toolgateway (trống = không đòi, vé người hỏi vẫn bắt buộc).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}
       AGENT_KEY_KITCHEN: ${AGENT_KEY_KITCHEN:-}
@@ -241,6 +256,7 @@ services:
     volumes:
       - delicare-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge
+      - ../../app-delicare-agents:/app/app-delicare-agents:ro   # AI-28.4: chỉ dẫn trợ lý (TRO_LY/SOUL.md + SOUL từng mảng) – chỉ đọc
     expose:
       - "8080"
     healthcheck:

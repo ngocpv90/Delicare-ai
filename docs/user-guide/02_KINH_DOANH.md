@@ -20,6 +20,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X | X | X |
 | Trang chủ › Giao việc | `wf-task` | X | X | X + Thêm | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X | — | X | — |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt | — |
@@ -27,10 +28,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
 | Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | — | X (IX) | — |
-| Ban điều hành › Giao việc | `ai-tasks` | S | — | S | — |
 | Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
 | Ban điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — | X | — |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
 | Khách hàng & NCC › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
 | Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
@@ -89,6 +88,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục & tài liệu › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | S (IX) | S (IX) | S (IX) | — |
 | Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | — | X (IX) | — |
 | Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | — | S | — |
 <!-- MENU5:END -->
 
 Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơn sau giờ chốt, hợp đồng do Ban điều hành duyệt – xem `12_QUAN_LY_DUYET.md`).

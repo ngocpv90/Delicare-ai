@@ -13,6 +13,7 @@ using Serilog.Context;
 //   MCP  POST /mcp            (Streamable HTTP, không phiên – SDK ModelContextProtocol.AspNetCore 2.4.0)
 //   REST POST /tools/{name}   (cùng bộ công cụ – Trung tâm agent, test, tools/agent-eval)
 //   GET  /health              (Docker HEALTHCHECK)
+//   POST /v1/chat/completions, GET /v1/models – AI-28.2: lõi trợ lý gọi thẳng Claude (AssistantEndpoints), thay Hermes
 // Header: X-Agent-Code, X-Agent-Key (AI-2), X-On-Behalf-Of (mã định danh ngoài của người hỏi), X-Correlation-Id.
 // KHÔNG truy cập CSDL riêng (không ngữ cảnh EF, không kết nối SQL): mọi công cụ gọi method Service (IAgentGatewayService). Chỉ mở trong mạng nội bộ Docker.
 namespace AppDelicare.ToolGateway
@@ -39,10 +40,19 @@ namespace AppDelicare.ToolGateway
             builder.Configuration.AddEnvironmentVariables();
             builder.Configuration.AddCommandLine(args);
             builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory())
-                .ConfigureContainer<ContainerBuilder>(b => b.RegisterModule<DelicareServicesModule>())
+                .ConfigureContainer<ContainerBuilder>(b =>
+                {
+                    b.RegisterModule<DelicareServicesModule>();
+                    // AI-28.2: model thật (SDK Anthropic) – chỉ toolgateway; nơi khác dùng AssistantModelService (chưa cấu hình).
+                    b.RegisterType<AnthropicAssistantModel>().As<IAssistantModel>().SingleInstance();
+                })
                 .UseSerilog((context, logger) => SerilogSetup.Configure(logger, context.Configuration));
             builder.Services.AddDelicareCore(builder.Configuration, builder.Environment.ContentRootPath);
-            builder.Services.AddHealthChecks();
+            // AI-28.1 (D-214 f1): vé người hỏi (web:) và vé việc nền (job:) ký bằng Jwt:SigningKey – thiếu khóa thì mọi lời gọi bị từ chối; /health báo rõ.
+            var signingConfig = builder.Configuration;
+            builder.Services.AddHealthChecks().AddCheck("jwt-signing-key", () => string.IsNullOrWhiteSpace(signingConfig["Jwt:SigningKey"])
+                ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("Thiếu Jwt__SigningKey – không kiểm được vé người hỏi")
+                : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
             builder.Services.AddMcpServer(o => o.ServerInfo = new Implementation { Name = "delicare-toolgateway", Version = AgentToolRegistry.Version })
                 .WithHttpTransport(o => o.Stateless = true)
                 .WithListToolsHandler(async (ctx, ct) =>
@@ -88,6 +98,7 @@ namespace AppDelicare.ToolGateway
             });
             app.MapHealthChecks("/health");
             app.MapMcp("/mcp");
+            AssistantEndpoints.Map(app); // AI-28.2: /v1/chat/completions + /v1/models
             app.MapPost("/tools/{name}", async (string name, HttpContext http, IAgentGatewayService gateway) =>
             {
                 JsonElement args = default;

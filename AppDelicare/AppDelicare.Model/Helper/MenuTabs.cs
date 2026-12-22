@@ -10,18 +10,18 @@ namespace AppDelicare.Model.Helper
         public static readonly IReadOnlyDictionary<string, (string Parent, string ParentName)> ParentOf = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
         {
             // AI-21 (D-138 b): tab của Trung tâm Agent.
-            ["#/ai-tasks"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-flow"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-agent-log"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-schedule"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-cost"] = ("#/ai-agents", "Trung tâm Agent"),
+            ["#/ai-tasks"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-flow"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-agent-log"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-schedule"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-cost"] = ("#/ai-agents", "Vận hành trợ lý"),
             // AI-25.4 (D-143): mục quyền nhận bản tin – nằm dưới Trung tâm Agent ở màn phân quyền (không mở quyền vào Trung tâm Agent).
-            ["#/ai-bot-tro-ly"] = ("#/ai-agents", "Trung tâm Agent"), // AI-23.1: Dùng Trợ lý AI
-            ["#/ai-ban-tin-sang"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-ban-tin-chieu"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-ban-tin-kho"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-ban-tin-bep"] = ("#/ai-agents", "Trung tâm Agent"),
-            ["#/ai-ban-tin-kd"] = ("#/ai-agents", "Trung tâm Agent"),
+            ["#/ai-ban-tin-sang"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-ban-tin-chieu"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-ban-tin-kho"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-ban-tin-bep"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-ban-tin-kd"] = ("#/ai-agents", "Vận hành trợ lý"),
+            ["#/ai-bao-cao-ngay"] = ("#/ai-agents", "Vận hành trợ lý"), // AI-28.8
             // UI-6.52 (D-139 a) / RPT-1: tab của Bảng điều hành.
             ["#/kpi-daily"] = ("#/dash-exec", "Bảng điều hành"),
             ["#/kpi-monthly"] = ("#/dash-exec", "Bảng điều hành"),

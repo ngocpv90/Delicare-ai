@@ -23,6 +23,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
 | Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | — | X |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | Duyệt |
@@ -30,8 +31,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Ban điều hành › Bảng điều hành | `dash-exec` | — | X |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | X + Thêm (IX) |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
-| Ban điều hành › Giao việc | `ai-tasks` | S | S |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | X |
 | Khách hàng & NCC › Nhà cung cấp & báo giá | `scm-supplier` | Q | X |
 | Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | Q | Q |
 | Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | X |
@@ -73,6 +72,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | — | S (IX) |
 | Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | S (IX) |
 | Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | S |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày

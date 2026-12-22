@@ -2,6 +2,7 @@ using System.Text.Json;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
 using AppDelicare.Data.Share;
+using AppDelicare.Model.Entity;
 using AppDelicare.Services.Implement.Knowledge;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -89,6 +90,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string? OnBehalfOf { get; set; }
         public string? Error { get; set; }
         public string? CorrelationId { get; set; }
+        /// <summary>AI-28.9: tên nghiệp vụ của công cụ (Chức năng) – cột Nhật ký không in tên kỹ thuật.</summary>
+        public string? ToolName { get; set; }
     }
 
     public sealed class AgentActivityRequest
@@ -100,6 +103,9 @@ namespace AppDelicare.Services.Implement.Agent
         public string? Kenh { get; set; }
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
+        /// <summary>AI-28.9 (D-215 g): lọc theo phòng ban (OrganizationUnit.Id dạng N) / người hỏi (User.Id).</summary>
+        public string? Dept { get; set; }
+        public Guid? User { get; set; }
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 50;
     }
@@ -111,6 +117,8 @@ namespace AppDelicare.Services.Implement.Agent
         public int Denied { get; set; }
         public int Failed { get; set; }
         public List<AgentActivityModel> ListRow { get; set; } = [];
+        /// <summary>AI-28.9: ô lọc Phòng ban (mọi đơn vị đang dùng) – Key = Id dạng N.</summary>
+        public List<AgentCountModel> ListDeptOption { get; set; } = [];
     }
 
     public sealed class AgentScheduleModel
@@ -260,7 +268,21 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 q = q.Where(l => l.OperationCode == request.Tool);
             }
-            const string Ob = "\"onBehalfOf\":\""; // ErrorMessage JSON của AgentGateway.LogAsync
+            // AI-28.9 (D-215 g): người hỏi nằm trong JSON nhật ký ("user":"<guid>") – lọc theo người / theo phòng ban (người thuộc đúng 1 đơn vị).
+            List<Guid>? askers = request.User is { } one ? [one] : null;
+            if (Guid.TryParseExact(request.Dept ?? string.Empty, "N", out var dept) && dept != Guid.Empty)
+            {
+                var inUnit = await (from u in db.User.AsNoTracking() join e in db.Employee.AsNoTracking() on u.PersonId equals e.PersonId
+                                    where !u.IsDeleted && !e.IsDeleted && e.OrganizationUnitId == dept select u.Id).Distinct().ToListAsync();
+                var map = await AgentQuotaService.DeptOfAsync(db, inUnit);
+                var deptUsers = inUnit.Where(u => map[u] == dept).ToList();
+                askers = askers == null ? deptUsers : [.. askers.Intersect(deptUsers)];
+            }
+            if (askers != null)
+            {
+                q = q.Where(UserIn(askers));
+            }
+                        const string Ob = "\"onBehalfOf\":\""; // ErrorMessage JSON của AgentGateway.LogAsync
             switch ((request.Kenh ?? string.Empty).Trim().ToLowerInvariant())
             {
                 case "telegram":
@@ -294,6 +316,7 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     m.Error = l.ErrorMessage;
                 }
+                m.ToolName = l.OperationCode == null ? null : AgentQa.ToolLabel(l.OperationCode);
                 return m;
             }).ToList();
             var users = list.Where(x => x.AskingUserId != null).Select(x => x.AskingUserId!.Value).Distinct().ToList();
@@ -303,7 +326,31 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 Total = counts.Sum(c => c.N), Ok = counts.Where(c => c.Key == "Succeeded").Sum(c => c.N), Denied = counts.Where(c => c.Key == "Denied").Sum(c => c.N),
                 Failed = counts.Where(c => c.Key == "Failed").Sum(c => c.N), ListRow = list,
+                ListDeptOption = [.. (await db.OrganizationUnit.AsNoTracking().Where(u => !u.IsDeleted).Select(u => new { u.Id, u.Name }).ToListAsync())
+                    .OrderBy(u => u.Name).Select(u => new AgentCountModel { Key = u.Id.ToString("N"), Name = u.Name ?? "?" })],
             }, "OK");
+        }
+
+        private sealed class ParamBox
+        {
+            public string V = string.Empty;
+        }
+
+        /// <summary>ErrorMessage chứa "user":"&lt;một trong các id&gt;" – biểu thức OR (EF dịch thành LIKE, tham số hóa); danh sách rỗng → không dòng nào.</summary>
+        private static System.Linq.Expressions.Expression<Func<IntegrationLog, bool>> UserIn(IReadOnlyCollection<Guid> users)
+        {
+            var l = System.Linq.Expressions.Expression.Parameter(typeof(IntegrationLog), "l");
+            var msg = System.Linq.Expressions.Expression.Property(l, nameof(IntegrationLog.ErrorMessage));
+            var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+            System.Linq.Expressions.Expression body = System.Linq.Expressions.Expression.Constant(false);
+            foreach (var u in users.Take(300))
+            {
+                var box = new ParamBox { V = "\"user\":\"" + u.ToString("D") + "\"" }; // trường của đối tượng → EF tạo tham số SQL
+                body = System.Linq.Expressions.Expression.OrElse(body, System.Linq.Expressions.Expression.AndAlso(
+                    System.Linq.Expressions.Expression.NotEqual(msg, System.Linq.Expressions.Expression.Constant(null, typeof(string))),
+                    System.Linq.Expressions.Expression.Call(msg, contains, System.Linq.Expressions.Expression.Field(System.Linq.Expressions.Expression.Constant(box), nameof(ParamBox.V)))));
+            }
+            return System.Linq.Expressions.Expression.Lambda<Func<IntegrationLog, bool>>(body, l);
         }
 
         public async Task<IResults<AgentScheduleModel>> GetSchedules()
@@ -367,9 +414,12 @@ namespace AppDelicare.Services.Implement.Agent
         }
 
         /// <summary>Đọc <c>Agent:SchedulesFile</c> (mặc định app-delicare-agents/schedules.json – tìm từ ContentRoot lên tới 5 cấp; Docker: gắn thư mục app-delicare-agents).</summary>
-        private List<AgentScheduleModel> ReadSchedules()
+        private List<AgentScheduleModel> ReadSchedules() => ReadSchedules(configuration, env.ContentRootPath);
+
+        /// <summary>AI-28.7: đọc lịch dùng chung (màn Lịch chạy, Job chạy việc AI, lõi trợ lý tra danh sách công cụ cố định của việc nền).</summary>
+        public static List<AgentScheduleModel> ReadSchedules(IConfiguration configuration, string contentRoot)
         {
-            string? file = SchedulesPath(configuration, env.ContentRootPath);
+            string? file = SchedulesPath(configuration, contentRoot);
             if (file == null || !File.Exists(file))
             {
                 return [];

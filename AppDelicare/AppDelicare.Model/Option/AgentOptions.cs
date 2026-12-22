@@ -88,6 +88,11 @@ namespace AppDelicare.Model.Option
         /// Subscription chỉ có hiệu lực khi môi trường Development và <see cref="LocalSdkUrl"/> là localhost – còn lại tự về ApiKey + ghi log cảnh báo.</summary>
         public string ModelAccess { get; set; } = AgentModelAccess.ApiKey;
 
+        /// <summary>AI-28.11 (D-214): nơi trả lời câu hỏi AI trên web / bản tin / cảnh báo: <c>ToolGateway</c> (lõi trợ lý mới – <c>Agent:Assistant:Url</c>/v1) ·
+        /// <c>Hermes</c> (cũ – HermesApiUrl / HermesApiUrlByAgent) · <c>Off</c> (chỉ câu nhanh, 0 token). Giá trị lạ → ToolGateway.
+        /// Zalo (CSKH) KHÔNG theo công tắc này – luôn dùng Hermes (D-214 e). Máy dev dùng cầu nối AGENT-SUB-1 khi ModelAccess = Subscription.</summary>
+        public string ChatBackend { get; set; } = AgentChatBackend.ToolGateway;
+
         /// <summary>AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription.</summary>
         public string LocalSdkUrl { get; set; } = "http://127.0.0.1:8650/v1";
 
@@ -111,6 +116,107 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-26: địa chỉ web (vd https://erp.delicare.vn) – cảnh báo bot kèm nút mở khung chi tiết agent; trống = không có nút.</summary>
         public string? WebBaseUrl { get; set; }
+
+        /// <summary>AI-28.2 (D-214 b): lõi trợ lý gọi thẳng Claude trong toolgateway (thay Hermes).</summary>
+        public AssistantOptions Assistant { get; set; } = new();
+
+        /// <summary>AI-28.8 (D-214 i): hạn mức trợ lý theo phòng ban / người dùng (tính bằng tiền, đặt ở tab Chi phí &amp; hạn mức).</summary>
+        public AgentQuotaOptions Quota { get; set; } = new();
+    }
+
+    /// <summary>AI-28.8 (D-214 i): Agent:Quota:* – mức báo, chặn hẳn (tùy chọn, mặc định tắt), tháng đầu chỉ cảnh báo.</summary>
+    public sealed class AgentQuotaOptions
+    {
+        /// <summary>Đã dùng ≥ % này của hạn mức (người hoặc phòng ban) → báo người hỏi 1 lần / tháng.</summary>
+        public decimal WarnPct { get; set; } = 80m;
+
+        /// <summary>true = ≥ 100 % hạn mức thì chặn hẳn câu hỏi AI (câu hỏi nhanh vẫn dùng được). Mặc định false: ≥ 100 % chỉ còn model mặc định (Haiku) + câu hỏi nhanh.</summary>
+        public bool HardBlock { get; set; }
+
+        /// <summary>Tháng đầu tiên có hạn mức chỉ cảnh báo (không hạ model, không chặn) – để quen số liệu.</summary>
+        public bool FirstMonthWarnOnly { get; set; } = true;
+    }
+
+    /// <summary>
+    /// AI-28.2 (D-214): cấu hình lõi trợ lý trong toolgateway – Agent:Assistant:*. Tên model / giới hạn không ghi cứng trong logic.
+    /// Khóa Claude CHỈ ở toolgateway (biến môi trường tên <see cref="ApiKeyEnv"/>), không ghi ở đây.
+    /// </summary>
+    public sealed class AssistantOptions
+    {
+        /// <summary>Model mặc định cho tra cứu (D-214 g: Haiku trước).</summary>
+        public string DefaultModel { get; set; } = "claude-haiku-5-5";
+
+        /// <summary>Model bậc trên (phân tích, nhiều nguồn, lệnh ghi; Haiku xin chuyển) – AI-28.5.</summary>
+        public string StrongModel { get; set; } = "claude-sonnet-5-5";
+
+        /// <summary>AI-28.5 (D-214 g): model cao nhất – CHỈ khi người có quyền Sửa mục Trợ lý chọn "Phân tích sâu nhất".</summary>
+        public string TopModel { get; set; } = "claude-opus-5-5";
+
+        /// <summary>AI-28.5: model mặc định đã gọi công cụ đủ số vòng này mà chưa xong → chuyển model bậc trên (giữ kết quả công cụ đã có).</summary>
+        public int EscalateAfterToolRounds { get; set; } = 3;
+
+        /// <summary>AI-28.5: mảng việc dùng thẳng model bậc trên (Haiku chưa đạt nghiệm thu AI-28.10) – mã agent, vd ["PLAN","ACC"].</summary>
+        public List<string> StrongAreas { get; set; } = [];
+
+        /// <summary>AI-28.5: cụm từ (viết không dấu, chữ thường) trong câu hỏi → vào thẳng model bậc trên (phân tích, so sánh nhiều nguồn). Không thêm lượt AI để phân loại.</summary>
+        public List<string> StrongKeywords { get; set; } = ["phan tich", "so sanh", "danh gia", "nguyen nhan", "xu huong", "vi sao", "tai sao", "giai thich"];
+
+        /// <summary>AI-28.5: mức suy nghĩ của model bậc trên / cao nhất (low · medium · high); trống = mặc định của model.</summary>
+        public string StrongEffort { get; set; } = "medium";
+
+        /// <summary>Trần số vòng gọi model trong 1 câu hỏi (mỗi vòng có thể gọi nhiều công cụ). Hết vòng → buộc trả lời bằng dữ liệu đã có.</summary>
+        public int MaxRounds { get; set; } = 6;
+
+        /// <summary>Trần token ra mỗi lần gọi model.</summary>
+        public int MaxOutputTokens { get; set; } = 1500;
+
+        /// <summary>Tổng thời gian chờ 1 câu hỏi (giây, 5–300).</summary>
+        public int TimeoutSeconds { get; set; } = 60;
+
+        /// <summary>Số câu hỏi chạy cùng lúc – toàn hệ thống / mỗi người.</summary>
+        public int MaxConcurrent { get; set; } = 8;
+
+        public int MaxConcurrentPerUser { get; set; } = 2;
+
+        /// <summary>Trần ký tự 1 kết quả công cụ gửi model – quá thì bớt dòng của danh sách (giữ JSON hợp lệ) kèm "còn N dòng".</summary>
+        public int ToolResultMaxChars { get; set; } = 12000;
+
+        /// <summary>Số lượt lịch sử tối đa nhận từ api (mỗi lượt user / assistant).</summary>
+        public int HistoryTurns { get; set; } = 20;
+
+        /// <summary>Số lần SDK tự thử lại khi Claude quá tải / lỗi mạng.</summary>
+        public int MaxRetries { get; set; } = 2;
+
+        /// <summary>TÊN biến môi trường giữ khóa Claude (chỉ toolgateway).</summary>
+        public string ApiKeyEnv { get; set; } = "ANTHROPIC_API_KEY";
+
+        /// <summary>TÊN biến môi trường giữ Bearer nội bộ api → toolgateway; trống / không đặt = không đòi Bearer (vé người hỏi vẫn bắt buộc).</summary>
+        public string ChatKeyEnv { get; set; } = "HERMES_API_KEY";
+
+        /// <summary>AI-28.4: chỉ dẫn mảng việc nạp giữa cuộc bằng tin hệ thống (Haiku 5.5 / Sonnet 5.5 hỗ trợ). false = gắn chữ sau kết quả công cụ (model cũ không nhận tin hệ thống giữa cuộc).</summary>
+        public bool MidSystemMessages { get; set; } = true;
+
+        /// <summary>AI-28.4: số mảng việc tối đa nạp sẵn theo màn đang mở.</summary>
+        public int MaxScreenAreas { get; set; } = 2;
+
+        /// <summary>AI-28.7: địa chỉ toolgateway cho việc nền AI của <c>AppDelicare.Job</c> (vd <c>http://toolgateway:8080</c>); trống = 4 việc AI theo lịch bỏ qua, ghi nhật ký.</summary>
+        public string Url { get; set; } = string.Empty;
+
+        /// <summary>AI-28.7: thời gian chờ 1 việc nền AI (giây, 30–900) – dài hơn câu hỏi trên web vì việc nền đọc nhiều tài liệu.</summary>
+        public int JobTimeoutSeconds { get; set; } = 300;
+    }
+
+    /// <summary>AI-28.11: giá trị Agent:ChatBackend.</summary>
+    public static class AgentChatBackend
+    {
+        public const string ToolGateway = "ToolGateway";
+        public const string Hermes = "Hermes";
+        public const string Off = "Off";
+
+        public static string Of(AgentOptions o) =>
+            string.Equals(o.ChatBackend?.Trim(), Hermes, StringComparison.OrdinalIgnoreCase) ? Hermes
+            : string.Equals(o.ChatBackend?.Trim(), Off, StringComparison.OrdinalIgnoreCase) ? Off
+            : ToolGateway;
     }
 
     /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>
@@ -145,5 +251,12 @@ namespace AppDelicare.Model.Option
     {
         public decimal InputPerMTok { get; set; }
         public decimal OutputPerMTok { get; set; }
+        /// <summary>AI-28.5 (D-214 h): ghi đệm (5 phút) – trống = 1,25 × giá vào (tỉ lệ công bố của Anthropic).</summary>
+        public decimal? CacheWritePerMTok { get; set; }
+        /// <summary>AI-28.5: đọc đệm – trống = 0,1 × giá vào (tỉ lệ chung; Sonnet / Opus 5.5 có giá riêng – ghi trong cấu hình).</summary>
+        public decimal? CacheReadPerMTok { get; set; }
+
+        public decimal CacheWrite => CacheWritePerMTok ?? InputPerMTok * 1.25m;
+        public decimal CacheRead => CacheReadPerMTok ?? InputPerMTok * 0.1m;
     }
 }

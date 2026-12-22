@@ -35,7 +35,7 @@ namespace AppDelicare.Tests.Agent
         [Fact]
         public void ChatUrl_routes_every_agent_to_local_sdk_bridge_in_subscription_mode()
         {
-            var o = new AgentOptions { HermesApiUrl = "http://hermes-van-hanh:8642/v1" };
+            var o = new AgentOptions { ChatBackend = AgentChatBackend.Hermes, HermesApiUrl = "http://hermes-van-hanh:8642/v1" };
             o.HermesApiUrlByAgent["VIVI"] = "http://hermes-vivi:8642/v1";
             AgentChatService.ChatUrl(o, "VIVI").Should().Be("http://hermes-vivi:8642/v1", "mặc định ApiKey – giữ Hermes");
             o.ModelAccess = AgentModelAccess.Subscription;
@@ -56,7 +56,7 @@ namespace AppDelicare.Tests.Agent
             var gw = scope.ServiceProvider.GetRequiredService<IAgentGatewayService>();
             Task<AgentCallResult> Cost(string model, string turn) => gw.CallAsync(new AgentCallRequest
             {
-                AgentCode = "WH", AgentKey = AgentToolsAi3Tests.Key, Tool = "bao_chi_phi", CorrelationId = "sub1-" + turn,
+                AgentCode = "WH", AgentKey = AgentToolsAi3Tests.Key, Tool = "bao_chi_phi", OnBehalfOf = AgentTestTicket.Job(), CorrelationId = "sub1-" + turn,
                 Arguments = JsonSerializer.SerializeToElement(new { mo_hinh = model, token_vao = 20_000, token_ra = 3_000, chi_phi = 0, luot = turn }),
             });
             var r = await Cost("subscription:claude-sonnet-5-5", "s1");

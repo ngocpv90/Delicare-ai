@@ -164,7 +164,7 @@ namespace AppDelicare.Tests.Agent
         [Fact]
         public void Chat_url_picks_the_agent_container_and_reply_reads_openai_shape()
         {
-            var o = new AgentOptions { HermesApiUrl = "http://hermes-vivi:8642/v1" };
+            var o = new AgentOptions { ChatBackend = AgentChatBackend.Hermes, HermesApiUrl = "http://hermes-vivi:8642/v1" };
             o.HermesApiUrlByAgent["KITCHEN"] = "http://hermes-van-hanh:8642/v1";
             AgentChatService.ChatUrl(o, "KITCHEN").Should().Be("http://hermes-van-hanh:8642/v1");
             AgentChatService.ChatUrl(o, "kitchen").Should().Be("http://hermes-van-hanh:8642/v1", "mã không phân biệt hoa thường");

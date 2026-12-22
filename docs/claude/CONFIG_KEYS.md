@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **417 khóa** trong 16 section.
+Tổng: **443 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -55,6 +55,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Agent:ChatModel` | string | "claude-sonnet-5-5" | AI-25.7 (D-151 d): mô hình cho chat (web + bot Trợ lý) – gửi Hermes header X-Delicare-Model; Hermes đặt model.default theo HERMES_MODEL_DEFAULT. | D-151 |
 | `Agent:ScheduleModel` | string | "claude-haiku-5-5" | AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục). | D-151 |
 | `Agent:ModelAccess` | string | AgentModelAccess.ApiKey | AGENT-SUB-1: cách gọi mô hình – ApiKey (mặc định – Hermes + API key Claude Console, mọi máy chủ test / production) hoặc Subscription (CHỈ máy dev của người dùng: cầu nối Claude Agent SDK trên máy, đăng nhập gói subscr… | – |
+| `Agent:ChatBackend` | string | AgentChatBackend.ToolGateway | AI-28.11 (D-214): nơi trả lời câu hỏi AI trên web / bản tin / cảnh báo: ToolGateway (lõi trợ lý mới – Agent:Assistant:Url/v1) · Hermes (cũ – HermesApiUrl / HermesApiUrlByAgent) · Off (chỉ câu nhanh, 0 token). Giá trị … | D-214 |
 | `Agent:LocalSdkUrl` | string | "http://127.0.0.1:8650/v1" | AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription. | – |
 | `Agent:RouteAgents` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | AI-26 (D-153 e): tiền tố mã màn → agent khung trợ lý nổi chọn sẵn (khớp tiền tố dài nhất; không khớp → VIVI – Trợ lý điều hành). | D-153 |
 | `Agent:MonitorSlowSeconds` | double | 8 | AI-26 (D-153 c): phản hồi trung bình (giây) quá ngưỡng này → bảng giám sát báo agent "Chậm". | D-153 |
@@ -64,6 +65,30 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Agent:AlertSlowWindowMinutes` | int | 30 | – | – |
 | `Agent:AlertSlowMinTurns` | int | 3 | – | – |
 | `Agent:WebBaseUrl` | string? | – | AI-26: địa chỉ web (vd https://erp.delicare.vn) – cảnh báo bot kèm nút mở khung chi tiết agent; trống = không có nút. | – |
+| `Agent:Assistant:DefaultModel` | string | "claude-haiku-5-5" | Model mặc định cho tra cứu (D-214 g: Haiku trước). | D-214 |
+| `Agent:Assistant:StrongModel` | string | "claude-sonnet-5-5" | Model bậc trên (phân tích, nhiều nguồn, lệnh ghi; Haiku xin chuyển) – AI-28.5. | – |
+| `Agent:Assistant:TopModel` | string | "claude-opus-5-5" | AI-28.5 (D-214 g): model cao nhất – CHỈ khi người có quyền Sửa mục Trợ lý chọn "Phân tích sâu nhất". | D-214 |
+| `Agent:Assistant:EscalateAfterToolRounds` | int | 3 | AI-28.5: model mặc định đã gọi công cụ đủ số vòng này mà chưa xong → chuyển model bậc trên (giữ kết quả công cụ đã có). | – |
+| `Agent:Assistant:StrongAreas` | List<string> | [] | AI-28.5: mảng việc dùng thẳng model bậc trên (Haiku chưa đạt nghiệm thu AI-28.10) – mã agent, vd ["PLAN","ACC"]. | – |
+| `Agent:Assistant:StrongKeywords` | List<string> | ["phan tich", "so sanh", "danh gia", "nguyen nhan", "xu h… | AI-28.5: cụm từ (viết không dấu, chữ thường) trong câu hỏi → vào thẳng model bậc trên (phân tích, so sánh nhiều nguồn). Không thêm lượt AI để phân loại. | – |
+| `Agent:Assistant:StrongEffort` | string | "medium" | AI-28.5: mức suy nghĩ của model bậc trên / cao nhất (low · medium · high); trống = mặc định của model. | – |
+| `Agent:Assistant:MaxRounds` | int | 6 | Trần số vòng gọi model trong 1 câu hỏi (mỗi vòng có thể gọi nhiều công cụ). Hết vòng → buộc trả lời bằng dữ liệu đã có. | – |
+| `Agent:Assistant:MaxOutputTokens` | int | 1500 | Trần token ra mỗi lần gọi model. | – |
+| `Agent:Assistant:TimeoutSeconds` | int | 60 | Tổng thời gian chờ 1 câu hỏi (giây, 5–300). | – |
+| `Agent:Assistant:MaxConcurrent` | int | 8 | Số câu hỏi chạy cùng lúc – toàn hệ thống / mỗi người. | – |
+| `Agent:Assistant:MaxConcurrentPerUser` | int | 2 | – | – |
+| `Agent:Assistant:ToolResultMaxChars` | int | 12000 | Trần ký tự 1 kết quả công cụ gửi model – quá thì bớt dòng của danh sách (giữ JSON hợp lệ) kèm "còn N dòng". | – |
+| `Agent:Assistant:HistoryTurns` | int | 20 | Số lượt lịch sử tối đa nhận từ api (mỗi lượt user / assistant). | – |
+| `Agent:Assistant:MaxRetries` | int | 2 | Số lần SDK tự thử lại khi Claude quá tải / lỗi mạng. | – |
+| `Agent:Assistant:ApiKeyEnv` | string | "ANTHROPIC_API_KEY" | TÊN biến môi trường giữ khóa Claude (chỉ toolgateway). | – |
+| `Agent:Assistant:ChatKeyEnv` | string | "HERMES_API_KEY" | TÊN biến môi trường giữ Bearer nội bộ api → toolgateway; trống / không đặt = không đòi Bearer (vé người hỏi vẫn bắt buộc). | – |
+| `Agent:Assistant:MidSystemMessages` | bool | true | AI-28.4: chỉ dẫn mảng việc nạp giữa cuộc bằng tin hệ thống (Haiku 5.5 / Sonnet 5.5 hỗ trợ). false = gắn chữ sau kết quả công cụ (model cũ không nhận tin hệ thống giữa cuộc). | – |
+| `Agent:Assistant:MaxScreenAreas` | int | 2 | AI-28.4: số mảng việc tối đa nạp sẵn theo màn đang mở. | – |
+| `Agent:Assistant:Url` | string | string.Empty | AI-28.7: địa chỉ toolgateway cho việc nền AI của AppDelicare.Job (vd http://toolgateway:8080); trống = 4 việc AI theo lịch bỏ qua, ghi nhật ký. | – |
+| `Agent:Assistant:JobTimeoutSeconds` | int | 300 | AI-28.7: thời gian chờ 1 việc nền AI (giây, 30–900) – dài hơn câu hỏi trên web vì việc nền đọc nhiều tài liệu. | – |
+| `Agent:Quota:WarnPct` | decimal | 80m | Đã dùng ≥ % này của hạn mức (người hoặc phòng ban) → báo người hỏi 1 lần / tháng. | – |
+| `Agent:Quota:HardBlock` | bool | – | true = ≥ 100 % hạn mức thì chặn hẳn câu hỏi AI (câu hỏi nhanh vẫn dùng được). Mặc định false: ≥ 100 % chỉ còn model mặc định (Haiku) + câu hỏi nhanh. | – |
+| `Agent:Quota:FirstMonthWarnOnly` | bool | true | Tháng đầu tiên có hạn mức chỉ cảnh báo (không hạ model, không chặn) – để quen số liệu. | – |
 
 ## BusinessRules
 
@@ -278,6 +303,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:SystemChecklistCodes` | string[] | ["QA_FG"] | UI-6.33 (D-114): mã bộ kiểm tra hệ thống thêm (ngoài mã có giờ hạn, VS-KHAY, công đoạn, lưu mẫu) – không đổi mã / ngừng / xóa. | UI-6.33 |
 | `BusinessRules:PackingManualCreate` | bool | – | UI-6.34 (D-115): cho lập tay lệnh đóng gói (mặc định tắt – hệ thống tự sinh theo mẻ). | UI-6.34 |
 | `BusinessRules:DeliveryAutoPlanAfterLock` | bool | true | UI-6.34: tự lập chuyến theo khu vực cho ngày giao sau khi chốt đơn. | UI-6.34 |
+| `BusinessRules:DeliveryKgPerMeal` | decimal | – | GV-3 (GAP-GV-03 – anh chốt 22/12): Vehicle.Capacity là tải trọng KG → số kg trung bình của 1 suất (kể cả khay / hộp) để quy ra số suất chở được. 0 = coi Capacity là số suất như trước (chưa có số thật). PROPOSED – BA/P… | – |
 | `BusinessRules:DispatchShortWarnMinutes` | int | 30 | UI-6.34: còn N phút tới giờ xuất bến mà chuyến chưa đủ thực đơn → cảnh báo điều phối. | UI-6.34 |
 | `BusinessRules:DeliveryLateWarnMinutes` | int | 15 | UI-6.35 (D-116): còn N phút tới cuối khung nhận mà chưa giao → bot "sắp trễ". | UI-6.35 |
 | `BusinessRules:ContainerReturnDueDays` | int | 3 | UI-6.35: phiếu Chờ thu hồi quá N ngày → "quá hạn thu" + tin gộp / ngày. | UI-6.35 |

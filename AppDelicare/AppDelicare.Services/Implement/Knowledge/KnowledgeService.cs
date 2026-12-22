@@ -222,7 +222,7 @@ namespace AppDelicare.Services.Implement.Knowledge
                 {
                     if (folder == KnowledgeVault.Bod)
                     {
-                        return _o.AgentCanReadBod && AskExplicit(folder);
+                        return code != AppDelicare.Services.Implement.Agent.AgentCallResult.AssistantBot && _o.AgentCanReadBod && AskExplicit(folder); // D-214 f5: trợ lý chung không đọc BOD
                     }
                     if (folder == KnowledgeVault.Personal)
                     {

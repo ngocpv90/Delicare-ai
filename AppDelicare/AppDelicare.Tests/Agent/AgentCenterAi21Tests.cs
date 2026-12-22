@@ -87,11 +87,11 @@ namespace AppDelicare.Tests.Agent
             string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
             string matrix = await File.ReadAllTextAsync(Path.Combine(root, "DB", "scripts", "D79_permission_matrix.sql"));
             var granted = Regex.Matches(matrix, @"\(N'([A-Z\-]+)', N'#/ai-cost', 1,").Select(m => m.Groups[1].Value).ToList();
-            granted.Should().BeEquivalentTo(["CEO", "COO", "FIN-IT"]);
+            granted.Should().BeEquivalentTo(["CEO", "FIN-IT"], "AI-28.9b (D-215 h): COO thôi Chi phí & hạn mức");
             string agents = await File.ReadAllTextAsync(Path.Combine(root, "DB", "seed", "Agent_seed.sql"));
             Regex.IsMatch(agents, @"\(N'AGENT_[A-Z]+', N'#/ai-cost'\)").Should().BeFalse("agent không bao giờ có mục chi phí AI");
             string sync = await File.ReadAllTextAsync(Path.Combine(root, "DB", "seed", "Z_Menu_sync.sql"));
-            sync.Should().Contain("(N'#/ai-agents', 2, N'#/group/01',").And.Contain("(N'#/ai-cost', 2, N'#/group/01',").And.Contain("(N'#/group/14', 1, NULL, 1060, N'Trợ lý AI', N'ai', 0)");
+            sync.Should().Contain("(N'#/ai-agents', 2, N'#/group/10',").And.Contain("(N'#/ai-cost', 2, N'#/group/10',") /* AI-28.9b (D-215 a): Quản trị hệ thống */.And.Contain("(N'#/group/14', 1, NULL, 1060, N'Trợ lý AI', N'ai', 0)");
         }
 
         [Fact]

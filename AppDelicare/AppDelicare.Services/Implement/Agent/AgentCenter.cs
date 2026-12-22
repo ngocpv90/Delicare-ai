@@ -679,7 +679,7 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return Result<AgentTaskModel>.Success(task, task.Status == "AUTO" ? ConstantHelper.Message.WorkTaskAutoClosedAlready : ConstantHelper.Message.WorkTaskDoneAlready);
             }
-            var r = await workTasks.DoneByKey(task.TaskId is { } id ? "WT:" + id : key, note ?? "đã xử lý (Trung tâm Agent)");
+            var r = await workTasks.DoneByKey(task.TaskId is { } id ? "WT:" + id : key, note ?? "đã xử lý (Vận hành trợ lý)");
             if (r.ResponseCode != 200)
             {
                 return Status<AgentTaskModel>(r.ResponseCode, r.ResponseMessage ?? "Không lưu được");

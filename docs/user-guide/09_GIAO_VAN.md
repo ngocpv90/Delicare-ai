@@ -20,11 +20,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
 | Trang chủ › Giao việc | `wf-task` | X + Thêm | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X | — |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
-| Ban điều hành › Giao việc | `ai-tasks` | S | — |
-| Ban điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X | — |
 | Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | S | — |
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | — |
@@ -56,6 +55,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X |
 | Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — |
 | Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | — |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày

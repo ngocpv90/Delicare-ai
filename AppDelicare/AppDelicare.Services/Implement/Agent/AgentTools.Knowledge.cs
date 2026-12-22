@@ -12,7 +12,8 @@ namespace AppDelicare.Services.Implement.Agent
         private static string[] AllAgents => ["VIVI", "SALES", "PLAN", "PROC", "WH", "KITCHEN", "QA", "LOG", "PKG", "HR", "ACC", "CSKH", "KNOW"];
 
         // AI-19: người hỏi là KHÁCH (Zalo) → không xét quyền thư mục của khách (khách không có màn nào); phạm vi CSKH tự giới hạn ở ghi chú công khai (KnowledgeVault.AgentScope).
-        private static KnowledgeCaller Caller(AgentToolContext ctx) => new(ctx.AgentUserId, ctx.AgentCode, ctx.CustomerId != null ? null : ctx.AskingUserId);
+        // AI-28.3 (D-214 f5): trợ lý chung → phạm vi "TRO_LY" (mọi thư mục người hỏi được xem, KHÔNG BAO GIỜ BOD / 70-HS).
+        private static KnowledgeCaller Caller(AgentToolContext ctx) => new(ctx.AgentUserId, ctx.Assistant && ctx.AskingUserId != null ? AgentCallResult.AssistantBot : ctx.AgentCode, ctx.CustomerId != null ? null : ctx.AskingUserId);
 
         private static IEnumerable<AgentToolDef> KnowledgeTools() =>
         [

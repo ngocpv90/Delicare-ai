@@ -28,7 +28,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = onBehalfOf, CorrelationId = "a13",
+                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = onBehalfOf ?? AgentTestTicket.Job(), CorrelationId = "a13",
             });
         }
 
@@ -44,10 +44,10 @@ namespace AppDelicare.Tests.Agent
                 db.User.Add(new User { Id = ceo, UserName = "ceo-a13", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = g, Name = "CEO-A13", Code = "CEO-A13" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = ceo, UserGroupId = g });
-                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/ai-agents");
+                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/ai-cost"); // AI-28.9b: cảnh báo chi phí gửi người có quyền Chi phí & hạn mức
                 if (menu == null)
                 {
-                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Trung tâm agent", MetaLink = "#/ai-agents", LevelShow = 2, IsActive = true };
+                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Chi phí & hạn mức", MetaLink = "#/ai-cost", LevelShow = 2, IsActive = true };
                     db.ObjectMenu.Add(menu);
                 }
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = g, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
@@ -132,6 +132,7 @@ namespace AppDelicare.Tests.Agent
             f.CreateAuthorizedClient().Dispose();
             Guid plain = Guid.NewGuid();
             await f.SeedAsync(db => { db.User.Add(new User { Id = plain, UserName = "nv-khong-quyen-a14", PassWord = "!NO-LOGIN!", IsActive = true, AccountType = "INTERNAL" }); return Task.CompletedTask; });
+            await AssistantEvalAi2810Tests.GrantAssistantAsync(f, plain); // AI-28.10: chỉ cần quyền mục Trợ lý (không cần màn nào khác)
             using (var scope = f.Services.CreateScope())
             using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(plain)))
             {
@@ -154,7 +155,10 @@ namespace AppDelicare.Tests.Agent
             // Hermes dùng vé gọi công cụ: người hỏi không có quyền màn → từ chối theo người hỏi (không theo quyền agent).
             var denied = await CallAsync(f, "VIVI", "bao_cao_dieu_hanh", new { }, ticket);
             denied.Status.Should().Be(403);
-            denied.Code.Should().Be(AgentCallResult.NoAssistantRight, "AI-23.1: người hỏi qua web cũng phải có quyền \"Dùng bot Trợ lý\" (kiểm trước quyền màn)");
+            // AI-28.10: người hỏi có quyền mục Trợ lý (api kiểm trước khi chuyển câu) nhưng không có quyền màn Bảng điều hành → 403 theo màn, 0 dữ liệu.
+            // Không quyền Trợ lý → KHONG_CO_QUYEN_TRO_LY: AssistantPermissionAi283Tests + AssistantEvalAi2810Tests.
+            denied.Code.Should().NotBe(AgentCallResult.NoAssistantRight);
+            denied.Data.Should().BeNull();
             var tampered = await CallAsync(f, "VIVI", "bao_cao_dieu_hanh", new { }, ticket[..^2] + (ticket.EndsWith("00") ? "11" : "00"));
             tampered.Status.Should().Be(403);
             tampered.Message.Should().Contain("Phiên chat trên web");

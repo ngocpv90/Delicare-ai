@@ -105,6 +105,7 @@ namespace AppDelicare.Tests.Agent
             using var f = await AgentToolsAi3Tests.FactoryAsync(("Agent:HermesApiUrl", $"http://127.0.0.1:{port}"));
             f.CreateAuthorizedClient().Dispose();
             Guid u = await UserAsync(f, "nv-a26-chat", ("#/ai-agents", false));
+            await AssistantEvalAi2810Tests.GrantAssistantAsync(f, u); // AI-28.10: hỏi AI cần quyền mục Trợ lý
             using (var scope = f.Services.CreateScope())
             using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(u)))
             {
