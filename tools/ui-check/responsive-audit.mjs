@@ -8,6 +8,7 @@
 //   tùy chọn: --sizes 390,820,1180,1440 · --fe http://localhost:4200 · --out docs/claude/RESP_AUDIT.md
 //             --shots docs/frontend-handoff/assets/resp-1 · --json <tệp> · --all-users (mỗi màn quét với MỌI vai trò có màn đó;
 //             mặc định chỉ vai trò đầu tiên) · --no-tabs · --no-detail · --no-dialog · --max <số màn>
+//             --head-acts (UI-HEAD-1: báo hàng nút thao tác nằm trong thân trang thay vì đầu trang – cỡ ≥ 1200)
 //             --routes "<màn>?<tham số>,…" (PM-1: quét thêm trang con của màn trong menu, vd scm-purchase?view=new, wf-inbox?type=scm-pm)
 //
 // Mỗi màn quét các biến thể: màn gốc · từng tab (≤ 8) · trang / ngăn chi tiết của dòng đầu tiên · hộp thoại Thêm chính
@@ -127,6 +128,7 @@ async function retailLogin() {
 }
 
 // ---------------- Kiểm trong trang ----------------
+const HEAD_ACTS = flag('--head-acts');
 const CHECK = touch => `(()=>{
   const W = document.documentElement.clientWidth, H = innerHeight, TOUCH = ${touch};
   const vis = e => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
@@ -248,13 +250,31 @@ const CHECK = touch => `(()=>{
     if (n === 1 && vis(k)) { if (!k.closest('[data-kpi-single]')) out.kpi.push('1 thẻ vẫn hiện'); }
     else if (cols && cols !== want) out.kpi.push(n + ' thẻ → ' + cols + ' cột (cần ' + want + ')');
   }
+  // UI-HEAD-1 (CLAUDE.md §4.5 điểm 13, anh 22/12): nút thao tác của TRANG phải ở đầu trang, bên phải ngang tiêu đề – không thành hàng nút riêng trong thân
+  // (dưới tiêu đề / dưới tab). Chỉ khi --head-acts, cỡ ≥ 1200: hàng chỉ gồm ≥ 2 nút, ngoài đầu trang / bảng / bộ lọc / hộp thoại / chân form / thông báo.
+  out.headacts = [];
+  if (${HEAD_ACTS} && W >= 1200) {
+    const SKIP = '.page-heading, .heading-actions, .c360-head, .c360-actions, .d360-top, .ow4-dh, .page-head, table, .toolbar, [class*="-tool"], .tabs, [class*="-tabs"], .modal, .modal-content, .drawer, .drawer-wrap, .acts-menu, .dp-nav, [class*="foot"], .notice, .empty, .table-pager, .pager, .kpis, .f-sheet, [class*="-pop"], .breadcrumb, .header, #dcAssist, .toasts, form, .dl-bulk, [class*="bulk"], .seg, [role=tablist], [role=group], .chips, .card-head, .panel-head';
+    const seenH = new Set();
+    for (const box of document.querySelectorAll('#content *')) {
+      if (out.headacts.length >= 6) break;
+      if (!vis(box) || box.closest(SKIP) || box.matches('button, a')) continue;
+      const kids = [...box.children].filter(vis);
+      const btns = kids.filter(k => k.matches('button.btn, a.btn'));
+      if (btns.length < 2 || kids.some(k => !k.matches('button.btn, a.btn, .grow, .acts-more, .acts-menu'))) continue;
+      if (btns.some(b => b.matches('.on, .active, [aria-pressed], [aria-selected]'))) continue; // nút bật / tắt (chọn chế độ) – không phải thao tác
+      const ct = document.querySelector('#content .page-heading, #content .ow4-dh, #content .c360-head'); const y = Math.round(box.getBoundingClientRect().top - (ct ? ct.getBoundingClientRect().bottom : 0));
+      const k = btns.map(b => (b.innerText || '').trim()).join(' | ').slice(0, 90); if (seenH.has(k)) continue; seenH.add(k);
+      out.headacts.push(k + ' (cách đầu trang ' + y + ' px)');
+    }
+  }
   return out;
 })()`;
 
 const CHECKS = [
   ['js', 'Lỗi JS'], ['api', 'API 4xx/5xx'], ['overflow', 'Tràn ngang trang'], ['offscreen', 'Ra ngoài màn'], ['clipped', 'Chữ bị cắt'], ['overlap', 'Chồng nhau'],
   ['small', 'Vùng chạm < 44'], ['font', 'Ô nhập < 16 px'], ['hover', 'Chỉ khi rê chuột'], ['dialog', 'Hộp thoại vượt màn'], ['covered', 'Lớp nổi che nút'], ['tabwrap', 'Tab xuống dòng'],
-  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'], ['bsclass', 'Lớp trùng giao diện nền (D-189)'],
+  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'], ['bsclass', 'Lớp trùng giao diện nền (D-189)'], ['headacts', 'Hàng nút trong thân trang (UI-HEAD-1)'],
 ];
 
 // ---------------- Biến thể của 1 màn ----------------
