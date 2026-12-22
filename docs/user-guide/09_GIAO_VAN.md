@@ -36,6 +36,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | — |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — |
+| Giao vận › Kế hoạch giao vận | `log-plan` | S | — |
 | Giao vận › Giao hàng hôm nay | `log-route` | S | — |
 | Giao vận › Chuyến của tôi | `log-my-trip` | Sửa | S |
 | Giao vận › Sổ giao hàng | `log-execution` | S | — |
@@ -75,6 +76,25 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 ## 4. Thao tác từng bước
 
+### 4.0 Kế hoạch giao vận – `log-plan` (lập xe cả tuần – GV-2 / GV-3, D-213)
+Quản lý giao vận (OPS-LOG) lập; COO duyệt; Kinh doanh / Ban điều hành chỉ xem. **Mọi cảnh báo chỉ để lưu ý – không chặn** gửi duyệt hay công bố.
+1. **Các tuần** – từ 2 tuần trước tới 8 tuần sau: số điểm / khách / suất đăng ký, trạng thái kế hoạch (Nháp · Chờ duyệt · Trả lại · Đã duyệt · Đã công bố), số chuyến, xe nhà / thuê, cảnh báo. Tuần chưa lập → **Lập**.
+2. **Lập kế hoạch tuần** – chọn tuần, các ngày, cách xếp điểm mới: *Theo tuyến cố định – điểm mới để tôi tự xếp* hoặc *Xếp điểm mới vào xe gần nhất* (cần tọa độ). Số suất lấy từ đăng ký suất / đơn của tuần.
+3. Trang kế hoạch có 5 tab:
+   - **Cả tuần** – mỗi ngày × ca: số chuyến, suất đã xếp / cần giao, thanh tải (đỏ = quá sức chở), chấm cảnh báo. Bấm ô để mở **Theo ngày**.
+   - **Theo ngày** – ‹ › đổi ngày, nút ca. **Thêm chuyến** (xe nhà hoặc **Xe thuê ngoài mới…**: tên nhà xe + số suất chở được; tài xế trong danh sách hoặc tên tài xế xe thuê), **Chép sang ngày khác…** (chép xe, tài xế, nhóm điểm, thứ tự; số suất theo ngày được chép tới), **San tải tự động…** (đề xuất chuyển ít điểm nhất để không xe nào quá tải – xem trước rồi **Áp dụng đề xuất**). Ca chưa có kế hoạch → **Lập ca này theo tuyến cố định** / **Xếp xe gần nhất**.
+     - Điểm **chưa có xe**: nút **Xếp vào <xe gợi ý>** (xe có điểm gần nhất, đường chim bay), ô chọn xe khác, **Gần nhất cả tuần** (xếp điểm vào xe gần nhất ở mọi ngày × ca còn thiếu).
+     - Mỗi chuyến: ▲▼ đổi thứ tự, **Chuyển xe…** / **Bỏ khỏi xe**, **Xe / tài xế…** (xe, tài xế, giờ xuất bến, vòng), **Sắp theo đường đi** (gần nhất trước, cần tọa độ), **Chạy thêm vòng** (cùng xe, vòng sau), **Xóa chuyến** (điểm về "chưa có xe"), **Xem trên bản đồ** (Google Maps theo thứ tự điểm). Điểm có đơn đổi số hiện "đơn hiện n".
+   - **Xe & tài xế** – bảng xe × ngày: ca, vòng, tài xế, số suất; xe đang bảo trì / ngừng ghi đỏ.
+   - **Cảnh báo** – thiếu xe, quá tải, chưa có tài xế, tài xế nghỉ phép, xe bảo trì, trùng chuyến, điểm chưa có xe → **Mở ca này**.
+   - **Nhật ký** – ai lập / sửa / gửi / duyệt / công bố, lúc nào.
+4. **Gửi duyệt…** (ghi chú tùy chọn) → **Chờ duyệt** (khóa sửa; **Rút lại** để sửa tiếp). COO duyệt ở **Phê duyệt › Kế hoạch giao vận** hoặc ngay trên trang (**Duyệt** / **Trả lại** – lý do bắt buộc, hiện ở đầu trang cho người lập).
+5. **Công bố…** – tài xế thấy lịch ở **Chuyến của tôi › Lịch tuần**; hệ thống lập chuyến giao (`log-route`) cho các ngày đã chốt đơn theo đúng xe / tài xế / thứ tự kế hoạch (ngày chưa chốt đơn lập sau khi chốt). Được công bố cả khi chưa duyệt (**Công bố ngay (chưa duyệt)** – nhật ký ghi rõ "chưa được duyệt").
+6. Sửa kế hoạch đã công bố → nhãn **Có thay đổi chưa áp dụng**: **Gửi duyệt lại** hoặc **Áp dụng luôn**.
+7. **Đơn đổi số** sau khi lập: khung "n điểm có đơn đổi số" → **Cập nhật theo đơn** (lấy số mới) hoặc **Giữ số kế hoạch** (ẩn khung trên máy này).
+8. Tab **Tuyến cố định** (ở danh sách): nhóm điểm thường đi cùng xe theo ca – tên, ca, xe / tài xế mặc định, điểm theo thứ tự đi (▲▼ ✕). Tab **Tọa độ gợi ý**: vị trí trung bình từ GPS các lần giao → chọn điểm → **Dùng tọa độ đã chọn** (giúp gợi ý xe gần nhất / sắp đường đi).
+- Sức chở xe lưu theo kg; quy ra suất bằng `BusinessRules:DeliveryKgPerMeal` (trống = sức chở ghi theo suất).
+
 ### 4.1 Giao hàng hôm nay – `log-route` (GH-1, gộp Điều phối giao hàng + phần điều phối của Theo dõi giao hàng)
 1. Chọn **ngày** (‹ ›) và **ca** (Sáng / Trưa / Tối / Đêm; dữ liệu cũ chưa tách ca hiện "Chuyến cũ (cả ngày)"). Đầu trang: "x / y điểm đủ thực đơn" và "x / y chuyến đã xuất bến" **của ca đang chọn**.
 2. 5 tab: **Xếp xe** · **Đang giao** · **Cần giao lại** · **Đã xong** (số trên tab là của ca đang chọn) · **Khay chờ thu** (mọi điểm còn khay sau khi chuyến kết thúc – không theo ca).
@@ -97,14 +117,17 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 - **Giờ giao của điểm theo ca:** khung nhận của điểm nếu nằm trong [giờ bắt đầu ca − 30′, giờ kết thúc ca]; không thì **giờ bắt đầu ca − `Delivery:ArriveBeforeShiftMinutes`** (mặc định 30 phút).
 - **Tự lập chuyến:** chốt đơn xong hệ thống lập chuyến theo khu vực **cho từng ca** (mọi xe sẵn sàng); thiếu xe → điểm vào "Chưa gán chuyến" của ca + thông báo. Đơn chốt muộn / bổ sung nằm ở "Chưa gán chuyến" của ca, chỉ gán được vào chuyến cùng ca.
 - **Thông báo:** "🚚 Chuyến … đủ hàng"; sắp trễ / đã trễ theo giờ của ca.
+- **Đơn đổi số sau khi lập chuyến** (GV-1.7): điểm gắn nhãn cam "Đơn tăng / giảm n suất" ở Xếp xe, màn Xếp hàng của bếp và thẻ điểm của tài xế. Nút **n điểm đơn đổi…** → **Giữ số** (giao như đã xếp) hoặc **Cập nhật theo đơn** – xử lý một lần cho nhiều điểm. Bấm **Xếp lên xe** khi còn điểm đổi số → hệ thống hỏi lại một lần (không chặn).
 
 ### 4.2 Chuyến của tôi – `log-my-trip` (tài xế, điện thoại – GV-1, D-213)
-Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế**; điều phối OPS-LOG lái xe cũng dùng). Hai tab: **Hôm nay** · **Khay cần lấy**. Chọn ngày, **nút ca** (cao ≥ 44 px).
+Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế**; điều phối OPS-LOG lái xe cũng dùng). Ba tab: **Hôm nay** · **Khay cần lấy** · **Lịch tuần** (chuyến cả tuần từ kế hoạch đã công bố – ngày, ca, giờ xuất bến, xe, vòng, các điểm; ‹ › đổi tuần). Chọn ngày, **nút ca** (cao ≥ 44 px).
 - Ô **Việc bây giờ** luôn nói việc kế tiếp và vì sao chờ: *Chờ xếp xe* → *Đếm và nhận suất* → *Đo nhiệt độ và xuất bến* → *Còn n điểm chưa giao, m điểm chờ khay* → *Chuyến đã xong*. Dưới là thanh 4 bước: Nhận suất · Xuất bến · Giao và thu khay · Xong chuyến.
 - **Đếm và nhận suất** – ghi tổng số suất đếm được; khác số đã xếp → ghi số từng điểm + lý do lệch.
 - Khối **Suất nhận lên xe / Khách đã nhận / Còn trên xe**; lọc điểm **Tất cả · Chưa giao · Còn khay · Đã xong**. Mọi điểm chưa giao có nút như nhau – **không bắt giao theo thứ tự**; "Gợi ý: đang gần nhất" chỉ hiện khi điểm có tọa độ.
 - **Giao suất** – Khách nhận **Đủ n** hoặc **Số khác** (giao không quá số đã nhận lên xe của điểm); khác **kế hoạch** → chọn lý do (sinh phản ánh `PA-…`). **Người nhận** chọn từ danh bạ điểm (hoặc Người khác…), nhiệt độ (dưới 60 °C ghi khắc phục), số khay để lại, **ảnh biên bản bắt buộc** (mở máy ảnh). Tích **Thu khay luôn tại đây** nếu thu cùng lúc (không điền sẵn – ghi số thực thu).
 - **Thu khay** – lúc nào cũng được sau xuất bến: trước, cùng lúc hoặc sau khi giao; một phần, nhiều lần. Không điền sẵn; nút **Thu đủ n** chỉ điền khi bấm. Còn lại → *Để ngỏ* hoặc *Để lượt sau: lý do*. Ảnh biên bản bắt buộc. Không thu quá số khay đang ở **điểm giao** đó (khách nhiều điểm không lẫn khay).
+- **Đếm trên xe khác số n?** (GV-1.6, trong hộp Giao suất): ghi số đếm được trên xe + lý do khi khác số đã nhận – lưu cùng lần giao, Sổ giao hàng hiện "đếm trên xe ±n".
+- **Mất sóng** (GAP-GV-04): Giao suất / Thu khay vẫn bấm được – thao tác **lưu tạm trên máy** (khung "n thao tác đang lưu tạm"), có sóng tự gửi hoặc bấm **Gửi ngay**; gửi lại nhiều lần không bị trùng. Vị trí GPS gửi kèm khi lấy được (không lấy được vẫn gửi).
 - **Cập nhật lại số** (điểm đã giao) – sửa số khách nhận / khay đã thu: lý do + ảnh mới, có lịch sử. Khóa số suất khi Kinh doanh đã xác nhận đối soát; khóa khay khi bếp đã kiểm.
 - **Không giao được** – lý do + ghi chú → điểm vào **Cần giao lại**; điều phối nhận tin ngay.
 - **Kết thúc chuyến…** – được bấm khi còn điểm / còn khay: điểm chưa giao → Cần giao lại (lý do bắt buộc); khay còn ở điểm → **Khay cần lấy** của mọi tài xế.

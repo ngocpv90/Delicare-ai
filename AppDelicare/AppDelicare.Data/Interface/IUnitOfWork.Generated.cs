@@ -35,8 +35,13 @@ namespace AppDelicare.Data.Interface
         public IDeliveryExecutionRepository DeliveryExecutionRepository { get; }
         public IDeliveryLoadingRepository DeliveryLoadingRepository { get; }
         public IDeliveryOrderRepository DeliveryOrderRepository { get; }
+        public IDeliveryPlanRepository DeliveryPlanRepository { get; }
+        public IDeliveryPlanStopRepository DeliveryPlanStopRepository { get; }
+        public IDeliveryPlanTripRepository DeliveryPlanTripRepository { get; }
         public IDeliveryRouteRepository DeliveryRouteRepository { get; }
         public IDeliveryStopRepository DeliveryStopRepository { get; }
+        public IDeliveryTemplateRepository DeliveryTemplateRepository { get; }
+        public IDeliveryTemplateStopRepository DeliveryTemplateStopRepository { get; }
         public IDishCategoryRepository DishCategoryRepository { get; }
         public IDishRepository DishRepository { get; }
         public IDocumentFileRepository DocumentFileRepository { get; }

@@ -68,6 +68,8 @@ namespace AppDelicare.Model.Model
         /// <summary>GH-1.1: ca của chuyến / điểm (DeliveryOrder.ShiftId; trống = chuyến cũ cả ngày).</summary>
         public Guid? ShiftId { get; set; }
         public string? ShiftName { get; set; }
+        /// <summary>GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở (null = không đổi).</summary>
+        public string? OrderChange { get; set; }
     }
 
     /// <summary>UI-6.34: chuyển điểm giao sang chuyến khác.</summary>

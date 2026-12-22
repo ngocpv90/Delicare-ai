@@ -22,7 +22,12 @@ namespace AppDelicare.Services.Mapping
             CreateMap<ComplaintHistoryRequest, ComplaintHistory>();
             CreateMap<CustomerComplaintRequest, CustomerComplaint>();
             CreateMap<DeliveryEventRequest, DeliveryEvent>();
+            CreateMap<DeliveryPlanRequest, DeliveryPlan>();
+            CreateMap<DeliveryPlanStopRequest, DeliveryPlanStop>();
+            CreateMap<DeliveryPlanTripRequest, DeliveryPlanTrip>();
             CreateMap<DeliveryStopRequest, DeliveryStop>();
+            CreateMap<DeliveryTemplateRequest, DeliveryTemplate>();
+            CreateMap<DeliveryTemplateStopRequest, DeliveryTemplateStop>();
             CreateMap<DocumentFileRequest, DocumentFile>();
             CreateMap<FoodSafetyChecklistRequest, FoodSafetyChecklist>();
             CreateMap<FoodSafetyChecklistItemRequest, FoodSafetyChecklistItem>();

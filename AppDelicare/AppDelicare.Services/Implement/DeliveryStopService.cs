@@ -344,7 +344,10 @@ namespace AppDelicare.Services.Implement
         /// âm = thừa); đơn giao → Đã giao (ActualDeliveryTime); sự kiện DELIVERED. Mọi đơn giao còn hiệu lực của đơn hàng Đã giao → đơn hàng Đã giao.
         /// Có suất bị từ chối → tự tạo phản ánh PA- (POD / SHORTAGE, <c>DeliveryAutoComplaintOnRejected</c>, PROPOSED).
         /// </summary>
-        public Task<IResult<DeliveryRouteDetailModel>> Deliver(DeliveryStopDeliverRequest request)
+        public async Task<IResult<DeliveryRouteDetailModel>> Deliver(DeliveryStopDeliverRequest request)
+            => await ReplayAsync(request.ClientEventId) ?? await DeliverCore(request);
+
+        private Task<IResult<DeliveryRouteDetailModel>> DeliverCore(DeliveryStopDeliverRequest request)
             => RunAsync(request.Id, "bàn giao", [DeliveryStopStatus.Planned, DeliveryStopStatus.Arrived], async (stop, route, deliveryOrder, actor, ctx) =>
             {
                 decimal delivered = request.DeliveredQuantity;
@@ -374,9 +377,24 @@ namespace AppDelicare.Services.Implement
                 var loadedQty = await _unitOfWork.DbContext.DeliveryLoading.AsNoTracking()
                     .Where(l => !l.IsDeleted && l.DeliveryOrderId == deliveryOrder.Id && l.DeliveryRouteId == route.Id && l.Status == DeliveryLoadingStatus.Loaded)
                     .OrderByDescending(l => l.LoadingTime).Select(l => l.LoadedQty).FirstOrDefaultAsync();
-                if (loadedQty is { } took && delivered > took)
+                // GV-1.6 (D-213 h): "Đếm trên xe khác số này?" – đếm thật khác số đã nhận → lý do bắt buộc, ghi RECOUNT (số chênh); đếm ra nhiều hơn thì giao được tới số đếm
+                // (không thêm chặn – D-213 p3), đếm ra ít hơn vẫn giới hạn theo số đã nhận.
+                decimal? recount = null;
+                if (request.CountedQuantity is { } counted && loadedQty is { } basis && counted != basis)
                 {
-                    return string.Format(ConstantHelper.Message.DeliverOverPicked, DeliveryRules.Num(took));
+                    if (counted < 0)
+                    {
+                        return ConstantHelper.Message.CountInvalid;
+                    }
+                    if (DeliveryRules.Clean(request.CountReason) == null)
+                    {
+                        return string.Format(ConstantHelper.Message.CountReasonRequired, DeliveryRules.Num(basis));
+                    }
+                    recount = counted - basis;
+                }
+                if (loadedQty is { } took && delivered > Math.Max(took, took + (recount ?? 0m)))
+                {
+                    return string.Format(ConstantHelper.Message.DeliverOverPicked, DeliveryRules.Num(Math.Max(took, took + (recount ?? 0m))));
                 }
                 // FIX-E2E-1.3 (#31): lý do khách từ chối = mã danh mục Phân loại phản ánh (Thiếu suất / Chất lượng món / Giao trễ …) – phản ánh tự sinh lấy đúng phân loại; trống (bot / agent) = Thiếu suất.
                 var (rejectReason, reasonError) = ReferenceCatalogs.CheckColumn(_referenceLists, "CustomerComplaint.CategoryCode", request.RejectReasonCode);
@@ -437,9 +455,15 @@ namespace AppDelicare.Services.Implement
                 deliveryOrder.ActualDeliveryTime = now;
                 _unitOfWork.DeliveryOrderRepository.Update(deliveryOrder);
                 DeliveryRules.SyncExecution(_unitOfWork, deliveryOrder, route.Id, DeliveryExecutionStatus.Delivered, now);
+                if (recount is { } diff)
+                {
+                    DeliveryRules.AddEvent(_unitOfWork, actor, now, route.Id, stop.Id, deliveryOrder.Id, DeliveryCode.EventRecount,
+                        $"Đếm trên xe {DeliveryRules.Num(loadedQty!.Value + diff)} suất (đã nhận {DeliveryRules.Num(loadedQty.Value)}) – {DeliveryRules.Clean(request.CountReason)}", null, null, null, diff);
+                }
                 DeliveryRules.AddEvent(_unitOfWork, actor, now, route.Id, stop.Id, deliveryOrder.Id, DeliveryCode.EventDelivered,
                     $"Bàn giao {DeliveryRules.Num(delivered)} suất, nhận {DeliveryRules.Num(accepted)}" + (rejected > 0 ? $", từ chối {DeliveryRules.Num(rejected)}" : string.Empty)
-                    + " – người nhận " + pod.ReceiverName, null, null, request.PhotoUrl);
+                    + " – người nhận " + pod.ReceiverName, DeliveryRules.Gps(request.Latitude, request.Longitude).Lat, DeliveryRules.Gps(request.Latitude, request.Longitude).Lng,
+                    request.PhotoUrl, null, DeliveryCode.ClientRef(request.ClientEventId));
                 if (stop.ShortageQty is > 0)
                 {
                     ctx.Warnings.Add($"Điểm {stopName} giao thiếu {DeliveryRules.Num(stop.ShortageQty.Value)} suất so với kế hoạch");

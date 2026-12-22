@@ -38,8 +38,13 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<DeliveryExecution> DeliveryExecution { get; set; }
         public virtual DbSet<DeliveryLoading> DeliveryLoading { get; set; }
         public virtual DbSet<DeliveryOrder> DeliveryOrder { get; set; }
+        public virtual DbSet<DeliveryPlan> DeliveryPlan { get; set; }
+        public virtual DbSet<DeliveryPlanStop> DeliveryPlanStop { get; set; }
+        public virtual DbSet<DeliveryPlanTrip> DeliveryPlanTrip { get; set; }
         public virtual DbSet<DeliveryRoute> DeliveryRoute { get; set; }
         public virtual DbSet<DeliveryStop> DeliveryStop { get; set; }
+        public virtual DbSet<DeliveryTemplate> DeliveryTemplate { get; set; }
+        public virtual DbSet<DeliveryTemplateStop> DeliveryTemplateStop { get; set; }
         public virtual DbSet<DishCategory> DishCategory { get; set; }
         public virtual DbSet<Dish> Dish { get; set; }
         public virtual DbSet<DocumentFile> DocumentFile { get; set; }
@@ -178,8 +183,13 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<DeliveryExecution>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<DeliveryLoading>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<DeliveryOrder>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
+            modelBuilder.Entity<DeliveryPlan>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<DeliveryPlanStop>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<DeliveryPlanTrip>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<DeliveryRoute>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<DeliveryStop>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<DeliveryTemplate>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<DeliveryTemplateStop>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<DishCategory>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<Dish>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<DocumentFile>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });

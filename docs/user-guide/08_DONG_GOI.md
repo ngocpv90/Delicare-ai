@@ -51,6 +51,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | S |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
+| Giao vận › Kế hoạch giao vận | `log-plan` | — | S |
 | Giao vận › Giao hàng hôm nay | `log-route` | — | S |
 | Giao vận › Chuyến của tôi | `log-my-trip` | — | Sửa |
 | Giao vận › Sổ giao hàng | `log-execution` | — | S |

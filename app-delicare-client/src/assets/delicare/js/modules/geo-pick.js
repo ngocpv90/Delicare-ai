@@ -67,6 +67,7 @@
         <label class="gp-l" for="gpPaste">Cách 2 – Dán tọa độ hoặc link Google Maps</label>
         <input class="input" id="gpPaste" inputmode="url" autocomplete="off" placeholder="vd 20.97154, 105.77702 hoặc https://maps.google.com/…@20.97,105.77…">
         <div class="small" data-gp-pmsg></div>
+        ${pick && opt.locationId ? '<div data-gp-gps></div>' : ''}
         ${pick ? '' : `<label class="gp-l">Bán kính cho phép</label>
         <div class="chips gp-rad">${RADII.map(r => `<button type="button" class="chip ${!custom && st.radius === r ? 'active' : ''}" data-gp-r="${r}">${r} m</button>`).join('')}<button type="button" class="chip ${custom ? 'active' : ''}" data-gp-r="x">Khác…</button>
           <input class="input gp-rx" type="number" min="${RMIN}" max="${RMAX}" step="10" inputmode="numeric" data-gp-rx value="${custom ? st.radius : ''}" placeholder="20 – 1.000" style="${custom ? '' : 'display:none'}"></div>
@@ -74,6 +75,13 @@
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" data-gp-save disabled>${pick ? 'Dùng vị trí này' : 'Lưu vị trí'}</button>`,
       onMount: (m, close) => {
         const ov = m.closest('.modal'); if (ov) ov.classList.add('gp-modal');
+        // GV-1.7 / GAP-GV-03 (D-213 p2): Cách 3 – tọa độ từ GPS các lần giao trước ở điểm này (người dùng bấm dùng mới ghi).
+        const gpsBox = m.querySelector('[data-gp-gps]');
+        if (gpsBox) Store.query('CustomerDeliveryLocation/GetGpsSuggest', { id: opt.locationId }).then(x => {
+          const g = x.ok && x.data; if (!gpsBox.isConnected || !g || g.latitude == null) return;
+          gpsBox.innerHTML = `<div class="gp-or">hoặc</div><label class="gp-l">Cách 3 – Theo GPS các lần giao trước</label><div class="gp-box"><div class="small">${GEO.fmt(g.latitude)}, ${GEO.fmt(g.longitude)} · ${g.count} lần giao${g.lastAt ? ', gần nhất ' + esc(UTIL.date(g.lastAt)) : ''}${g.distanceMeters != null ? ` · cách vị trí đang lưu ${Math.round(g.distanceMeters)} m` : ''}</div><button type="button" class="btn sm mt" data-gp-use>Dùng vị trí này</button></div>`;
+          gpsBox.querySelector('[data-gp-use]').onclick = () => { opt.onPick({ lat: Number(g.latitude), lng: Number(g.longitude) }); close(); };
+        });
         const $ = s => m.querySelector(s), accBox = $('[data-gp-acc]'), save = m.querySelector('[data-gp-save]') || ov.querySelector('[data-gp-save]');
         const time = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         const weak = () => st.src === 'DEVICE' && (st.acc === null || st.acc > MAX_ACC);
@@ -140,6 +148,6 @@
     const set = (a, o) => { la.value = a ?? ''; lo.value = o ?? ''; v.textContent = a != null && a !== '' ? GEO.fmt(a) + ', ' + GEO.fmt(o) : 'chưa đặt'; clr.classList.toggle('hide', a == null || a === ''); };
     if (b.dataset.geoClr !== undefined) { set(null, null); return; }
     const nm = (b.closest('.modal-content') || document).querySelector('#f_Name');
-    APP.geoPickDialog({ name: (nm && nm.value) || 'Điểm giao', latitude: la.value === '' ? null : la.value, longitude: lo.value === '' ? null : lo.value }, null, { onPick: p => set(p.lat, p.lng) });
+    APP.geoPickDialog({ name: (nm && nm.value) || 'Điểm giao', latitude: la.value === '' ? null : la.value, longitude: lo.value === '' ? null : lo.value }, null, { onPick: p => set(p.lat, p.lng), locationId: box.dataset.geoId || null });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

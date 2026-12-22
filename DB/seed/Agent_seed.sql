@@ -133,6 +133,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/log-packaging-type'),
     (N'AGENT_VIVI', N'#/log-packing-order'),
     (N'AGENT_VIVI', N'#/log-packing-result'),
+    (N'AGENT_VIVI', N'#/log-plan'),
     (N'AGENT_VIVI', N'#/log-pod'),
     (N'AGENT_VIVI', N'#/log-return-inspection'),
     (N'AGENT_VIVI', N'#/log-route'),
@@ -228,6 +229,7 @@ INSERT INTO @R VALUES
     (N'AGENT_SALES', N'#/log-execution'),
     (N'AGENT_SALES', N'#/log-packaging-ledger'),
     (N'AGENT_SALES', N'#/log-packaging-type'),
+    (N'AGENT_SALES', N'#/log-plan'),
     (N'AGENT_SALES', N'#/log-pod'),
     (N'AGENT_SALES', N'#/log-route'),
     (N'AGENT_SALES', N'#/menu-assignment'),
@@ -463,10 +465,10 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/prod-plan'),
     (N'AGENT_QA', N'#/qc-book'),
     (N'AGENT_QA', N'#/qc-checklist'),
-    (N'AGENT_QA', N'#/qc-checklist-result'),
-    (N'AGENT_QA', N'#/qc-cleaning'),
-    (N'AGENT_QA', N'#/qc-cleaning-result');
+    (N'AGENT_QA', N'#/qc-checklist-result');
 INSERT INTO @R VALUES
+    (N'AGENT_QA', N'#/qc-cleaning'),
+    (N'AGENT_QA', N'#/qc-cleaning-result'),
     (N'AGENT_QA', N'#/qc-inspection'),
     (N'AGENT_QA', N'#/qc-record'),
     (N'AGENT_QA', N'#/qc-review'),
@@ -508,6 +510,7 @@ INSERT INTO @R VALUES
     (N'AGENT_LOG', N'#/log-packaging-type'),
     (N'AGENT_LOG', N'#/log-packing-order'),
     (N'AGENT_LOG', N'#/log-packing-result'),
+    (N'AGENT_LOG', N'#/log-plan'),
     (N'AGENT_LOG', N'#/log-pod'),
     (N'AGENT_LOG', N'#/log-route'),
     (N'AGENT_LOG', N'#/log-vehicle'),

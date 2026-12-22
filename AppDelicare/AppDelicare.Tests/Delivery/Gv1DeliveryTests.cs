@@ -387,5 +387,90 @@ namespace AppDelicare.Tests.Delivery
             await f.SeedAsync(async db => (await db.DeliveryRoute.SingleAsync(r => r.Id == s.LoadingRoute)).Description = "Xếp có điều kiện 09:00: thiếu canh (DH-GV-C: thiếu Canh GV)");
             (await Blockers()).Should().NotContain(b => b.Contains("ME-GV-B"), "xếp có điều kiện: chỉ xét món có trên xe (D-213 o)");
         }
+
+        // ------------------------------------------------------------------ GV-1.6 đếm lại · GV-1.7 đơn đổi · mất sóng · tọa độ (D-213 p2, p3 – tùy chọn, không chặn)
+
+        private static Task<LegacyResult> DeliverEx(HttpClient c, Guid stop, decimal delivered, decimal? counted = null, string? countReason = null, string? clientId = null,
+            string? reason = null)
+            => c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stop), ("TemperatureC", 65m), ("DeliveredQuantity", delivered), ("AcceptedQuantity", delivered),
+                ("ReceiverName", "Chị Lan"), ("PackagingQuantity", delivered), ("RejectReasonCode", reason), ("PhotoUrl", Photo), ("CountedQuantity", counted),
+                ("CountReason", countReason), ("ClientEventId", clientId), ("Latitude", 10.7760001m), ("Longitude", 106.7000002m));
+
+        [Fact]
+        public async Task P3_recount_on_the_truck_is_optional_and_a_different_count_only_needs_a_reason()
+        {
+            using var f = new InMemoryApiFactory();
+            var s = await SeedAsync(f);
+            using var c = f.CreateAuthorizedClient(s.DriverUser);
+            (await DeliverEx(c, s.StopA, 30)).Ok(); // không đếm lại → giao như cũ
+            (await DeliverEx(c, s.StopB, 22, counted: 22, reason: "OTHER")).Fail("Số đếm trên xe khác 20");
+            var ok = (await DeliverEx(c, s.StopB, 22, counted: 22, countReason: "Bếp cho thêm 2 suất", reason: "OTHER")).Ok();
+            StopOf(ok, s.StopB).GetProperty("stopStatus").GetString().Should().Be(DeliveryStopStatus.Delivered, "đếm được 22 → giao tới 22 không bị chặn");
+            var recount = await f.QueryAsync(db => db.DeliveryEvent.AsNoTracking().SingleAsync(e => e.DeliveryRouteId == s.Route && e.EventType == DeliveryCode.EventRecount));
+            recount.Quantity.Should().Be(2m, "lưu số chênh (GAP-GV-02 – DeliveryEvent.Quantity)");
+            var delivered = await f.QueryAsync(db => db.DeliveryEvent.AsNoTracking().Where(e => e.DeliveryRouteId == s.Route && e.EventType == DeliveryCode.EventDelivered).ToListAsync());
+            delivered.Should().OnlyContain(e => e.Latitude == 10.7760001m && e.Longitude == 106.7000002m, "GPS lúc giao lưu kèm sự kiện");
+        }
+
+        [Fact]
+        public async Task P3_resending_an_offline_action_with_the_same_client_id_records_it_once()
+        {
+            using var f = new InMemoryApiFactory();
+            var s = await SeedAsync(f);
+            using var c = f.CreateAuthorizedClient(s.DriverUser);
+            (await DeliverEx(c, s.StopA, 30, clientId: "q-a1")).Ok();
+            var again = await DeliverEx(c, s.StopA, 30, clientId: "q-a1");
+            again.Ok();
+            again.Message.Should().Be(ConstantHelper.Message.OfflineReplayed);
+            (await f.QueryAsync(db => db.DeliveryEvent.AsNoTracking().CountAsync(e => e.DeliveryStopId == s.StopA && e.EventType == DeliveryCode.EventDelivered))).Should().Be(1);
+            var tray = new { id = s.StopB, listReturn = new[] { new { packagingType = Tray, returnedQty = 2, damagedQty = 0 } }, photoUrl = Photo, clientEventId = "q-b1" };
+            (await c.PostJsonAsync("/api/DeliveryStop/CollectTrays", tray)).Ok();
+            (await c.PostJsonAsync("/api/DeliveryStop/CollectTrays", tray)).Ok();
+            (await AtAsync(f, s.Customer, s.LocB)).Should().Be(4m, "6 khay − 2, lần gửi lại không trừ thêm");
+        }
+
+        [Fact]
+        public async Task P3_order_change_keep_plan_reverts_only_unpicked_routes_and_closes_the_label()
+        {
+            using var f = new InMemoryApiFactory();
+            var s = await SeedAsync(f);
+            Guid lDo = await f.QueryAsync(db => db.DeliveryStop.AsNoTracking().Where(x => x.Id == s.LoadingStop).Select(x => x.DeliveryOrderId!.Value).SingleAsync());
+            await f.SeedAsync(async db =>
+            {
+                // Đơn đã tự cập nhật theo đơn mới (mặc định D-213 p3): chuyến chưa nhận 40 → 45; chuyến đã nhận (A 30 → 35) chỉ có nhãn.
+                var d = await db.DeliveryOrder.SingleAsync(x => x.Id == lDo);
+                d.MealQuantity = 45;
+                (await db.DeliveryStop.SingleAsync(x => x.Id == s.LoadingStop)).PlannedMealQty = 45;
+                db.DeliveryEvent.AddRange(
+                    new DeliveryEvent { Id = Guid.NewGuid(), DeliveryRouteId = s.LoadingRoute, DeliveryOrderId = lDo, EventType = DeliveryCode.EventOrderChanged, EventAt = Today.AddHours(9.5),
+                        CreatedDate = Today.AddHours(9.5), Quantity = 40, Description = "Đơn đổi 40 → 45" },
+                    new DeliveryEvent { Id = Guid.NewGuid(), DeliveryRouteId = s.Route, DeliveryOrderId = s.DoA, EventType = DeliveryCode.EventOrderChanged, EventAt = Today.AddHours(9.5),
+                        CreatedDate = Today.AddHours(9.5), Quantity = 30, Description = "Đơn đổi 30 → 35 – xe đã nhận suất, cần xử lý riêng" });
+            });
+            (await f.QueryAsync(db => DeliveryRules.OrderChangeLabelsAsync(db, [lDo, s.DoA]))).Should().HaveCount(2, "bếp và tài xế thấy nhãn ngay");
+            using var admin = f.CreateAuthorizedClient();
+            (await admin.PostJsonAsync("/api/DeliveryStop/ResolveOrderChange", new { listDeliveryOrderId = new[] { lDo, s.DoA }, mode = "KEEP" })).Ok();
+            (await f.QueryAsync(db => db.DeliveryOrder.AsNoTracking().SingleAsync(x => x.Id == lDo))).MealQuantity.Should().Be(40m, "chuyến chưa nhận suất → về số kế hoạch");
+            (await f.QueryAsync(db => db.DeliveryStop.AsNoTracking().SingleAsync(x => x.Id == s.LoadingStop))).PlannedMealQty.Should().Be(40m);
+            (await f.QueryAsync(db => db.DeliveryOrder.AsNoTracking().SingleAsync(x => x.Id == s.DoA))).MealQuantity.Should().Be(30m, "xe đã nhận suất → không tự sửa");
+            (await f.QueryAsync(db => DeliveryRules.OrderChangeLabelsAsync(db, [lDo, s.DoA]))).Should().BeEmpty("đã xử lý → hết nhãn");
+            (await admin.PostJsonAsync("/api/DeliveryStop/ResolveOrderChange", new { listDeliveryOrderId = new[] { lDo }, mode = "ACK" })).Fail(ConstantHelper.Message.OrderChangeNone);
+        }
+
+        [Fact]
+        public async Task P3_gps_of_past_deliveries_suggests_coordinates_and_only_applies_after_confirmation()
+        {
+            using var f = new InMemoryApiFactory();
+            var s = await SeedAsync(f);
+            using var c = f.CreateAuthorizedClient(s.DriverUser);
+            (await DeliverEx(c, s.StopA, 30)).Ok();
+            using var admin = f.CreateAuthorizedClient();
+            var sug = (await admin.GetResultAsync($"/api/CustomerDeliveryLocation/GetGpsSuggest?id={s.LocA}")).Ok();
+            sug.GetProperty("latitude").GetDecimal().Should().Be(10.7760001m);
+            (await f.QueryAsync(db => db.CustomerDeliveryLocation.AsNoTracking().SingleAsync(x => x.Id == s.LocA))).Latitude.Should().BeNull("gợi ý chưa tự ghi");
+            (await admin.PostJsonAsync("/api/CustomerDeliveryLocation/ApplyGpsSuggestions", new[] { s.LocA })).Ok();
+            var loc = await f.QueryAsync(db => db.CustomerDeliveryLocation.AsNoTracking().SingleAsync(x => x.Id == s.LocA));
+            (loc.Latitude, loc.Longitude).Should().Be((10.7760001m, 106.7000002m));
+        }
     }
 }

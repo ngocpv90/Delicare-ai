@@ -4,6 +4,8 @@
  *   "Gợi ý: đang gần nhất" chỉ khi có tọa độ; khối suất (nhận đi / khách nhận / còn trên xe) và khay (ở điểm / đã thu / còn).
  * - APP.gvTrip: hộp Nhận suất · Giao suất · Thu khay · Kết thúc chuyến · Cập nhật lại số · Xem ảnh biên bản – dùng chung cho Giao hàng hôm nay / trang chuyến.
  * Ảnh: chụp từ máy ảnh (input capture) → DocumentFile/Upload → PhotoUrl; máy chủ chặn khi thiếu ảnh (D-213 n).
+ * GV-1.6 / 1.7 / GV-2.5 / GAP-GV-04: đếm lại trên xe (CountedQuantity + lý do), nhãn đơn đổi số, tab Lịch tuần (DeliveryPlan/GetMyWeek),
+ *   mất sóng → lưu tạm localStorage dc.gvQueue + ClientEventId (máy chủ bỏ trùng), có sóng tự gửi; GPS gửi kèm (không chặn khi không lấy được).
  * API: DeliveryRoute/GetMyTrack · Pick · Dispatch · Finish · GetMyTrayPending; DeliveryStop/GetHandover · Deliver · CollectTrays · Correct · Fail. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
@@ -64,6 +66,69 @@
   const needPhoto = m => !(((m.querySelector('[data-gvph]') || {}).files || [])[0]);
   const ok = (r, msg, re, close) => { if (!r.ok) return false; if (close) close(); UI.toast(esc(msg || (r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); if (re) re(); return true; };
 
+  // ---------------------------------------------------------------- GV-1.7 / GAP-GV-04 (D-213 p2, p3): GPS + lưu tạm khi mất sóng
+  /** Mã thao tác phía máy (chống ghi trùng khi gửi lại – DeliveryEvent.ExternalEventId): chữ, số, gạch nối ≤ 64. */
+  const clientId = () => 'gv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  /** Vị trí lúc giao / thu khay – chờ tối đa 3 giây, không có thì bỏ qua (không chặn). */
+  const gps = () => Promise.race([(APP.logTrack && APP.logTrack.geo ? APP.logTrack.geo() : Promise.resolve({})), new Promise(r => setTimeout(() => r({}), 3000))]);
+  const QKEY = 'dc.gvQueue';
+  const qGet = () => { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } };
+  const qSet = l => { try { localStorage.setItem(QKEY, JSON.stringify(l)); return true; } catch (e) { return false; } };
+  /** Ảnh → JPEG ≤ 1280 px (dataURL) để giữ trong máy khi mất sóng. */
+  const shrink = file => new Promise(res => { const img = new Image(); img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.7)); }; img.onerror = () => res(null); img.src = URL.createObjectURL(file); });
+  const offline = () => navigator.onLine === false;
+  /** Lưu tạm 1 thao tác (giao suất / thu khay) kèm ảnh; trả true khi đã lưu. */
+  function enqueue(m, item) {
+    const file = ((m.querySelector('[data-gvph]') || {}).files || [])[0];
+    return (file ? shrink(file) : Promise.resolve(null)).then(photo => {
+      const l = qGet(); l.push(Object.assign({ at: new Date().toISOString(), photo }, item));
+      if (!qSet(l)) { UI.toast('Máy hết chỗ lưu tạm – chờ có sóng rồi bấm lại', 'err'); return false; }
+      UI.toast('Mất sóng – đã lưu tạm trên máy, tự gửi khi có sóng', 'warn'); return true;
+    });
+  }
+  /** Gửi lại các thao tác lưu tạm (máy chủ bỏ qua thao tác đã ghi – cùng mã thao tác). Dừng khi còn mất sóng. */
+  let flushing = false;
+  function flush(re) {
+    if (flushing || offline() || !qGet().length) return Promise.resolve();
+    flushing = true;
+    const next = () => {
+      const l = qGet(); if (!l.length) return Promise.resolve();
+      const it = l[0];
+      const up = it.photo ? fetch(it.photo).then(b => b.blob()).then(b => { const fd = new FormData(); fd.append('File', b, 'bien-ban.jpg'); fd.append('Category', 'photo'); fd.append('Resource', 'DeliveryOrder'); fd.append('RecordId', it.deliveryOrderId || '');
+        return Store.act('DocumentFile/Upload', { json: fd, quiet: true }); }) : Promise.resolve({ ok: true, data: null });
+      return up.then(u => {
+        if (!u.ok) return offline() ? 'stop' : (UI.toast('Không gửi được ảnh lưu tạm: ' + esc(u.message || ''), 'err'), 'stop');
+        const url = u.data && u.data.id ? 'api/DocumentFile/Download?id=' + u.data.id : null;
+        const opt = { quiet: true, tables: TABLES };
+        if (it.form) { opt.form = Object.assign({}, it.form, url ? { PhotoUrl: url } : {}); } else { opt.json = Object.assign({}, it.json, url ? { photoUrl: url } : {}); }
+        return Store.act(it.path, opt).then(r => {
+          if (!r.ok && offline()) return 'stop';
+          if (!r.ok) UI.toast(`Thao tác lưu tạm lúc ${esc(String(it.at).slice(11, 16))} không ghi được: ${esc(r.message || '')}`, 'err');
+          qSet(qGet().slice(1));
+          return 'next';
+        });
+      }).then(x => (x === 'next' ? next() : null));
+    };
+    return next().finally(() => { flushing = false; if (re) re(); });
+  }
+  let lastRe = null;
+  window.addEventListener('online', () => { if (qGet().length) flush(() => { if (lastRe && document.getElementById('gvMine')) lastRe(); }); });
+  /** Gửi 1 thao tác có ảnh: mất sóng (trước / trong khi gửi) → lưu tạm, không chặn thao tác tiếp. */
+  function send(m, go, item, done) {
+    if (offline()) return enqueue(m, item).then(saved => { go.disabled = false; if (saved) done(null); });
+    return upload(m, item.deliveryOrderId).then(url => {
+      if (!url) { if (offline()) return send(m, go, item, done); go.disabled = false; return; }
+      const opt = { tables: TABLES, quiet: true };
+      if (item.form) opt.form = Object.assign({}, item.form, { PhotoUrl: url }); else opt.json = Object.assign({}, item.json, { photoUrl: url });
+      return Store.act(item.path, opt).then(r => {
+        if (!r.ok && offline()) return enqueue(m, item).then(saved => { go.disabled = false; if (saved) done(null); });
+        go.disabled = false;
+        if (!r.ok) return UI.toast(esc(r.message || 'Không ghi được'), 'err');
+        done(r);
+      });
+    });
+  }
+
   /** Nhận suất (D-213 f): tổng đếm được; khác số đã xếp → số từng điểm (tổng phải khớp) + lý do. */
   function pick(route, re) {
     const stops = (route.listStop || []).filter(s => ['PLANNED', 'ARRIVED'].includes(s.status));
@@ -101,7 +166,8 @@
       const people = [...new Set([h.contactName, ...(h.listReceiver || [])].filter(Boolean))];
       UI.modal({ title: 'Giao suất – ' + esc(h.customerName || ''), sub: esc(h.locationName || ''), size: 'md', cls: 'gv-modal',
         body: `<div id="gvF"></div>
-          <div class="field"><label>Khách nhận *</label><div class="gv-two" style="margin-top:4px"><label class="btn"><input type="radio" name="gvR" value="full"> Đủ ${n(took)}</label><label class="btn"><input type="radio" name="gvR" value="diff"> Số khác</label></div></div>
+          <div class="field"><label>Khách nhận *</label><div class="gv-two" style="margin-top:4px"><label class="btn"><input type="radio" name="gvR" value="full"> Đủ ${n(took)}</label><label class="btn"><input type="radio" name="gvR" value="diff"> Số khác</label></div>${h.orderChange ? `<div class="small mt">${UI.tag(esc(h.orderChange), 'orange')}</div>` : ''}<a href="#" class="lk small" id="gvRc">Đếm trên xe khác số ${n(took)}?</a></div>
+          <div id="gvRb" class="gv-box" hidden><div class="form-grid"><div class="field"><label>Đếm trên xe được (suất) *</label><input class="input" type="number" min="0" step="1" inputmode="numeric" id="gvRn"></div><div class="field"><label>Lý do *</label><input class="input" id="gvRw" maxlength="500" placeholder="Bếp cho thêm, rơi vỡ, đếm nhầm lúc nhận…"></div></div><div class="small muted">Không bắt buộc – chỉ ghi khi số thật trên xe khác số máy đã nhận.</div></div>
           <div id="gvDb" hidden><div class="form-grid"><div class="field"><label>Đã giao *</label><input class="input" type="number" min="0" step="1" inputmode="numeric" id="gvQ" value="${took}"><div class="small muted">Không quá ${n(took)} suất đã nhận lên xe</div></div><div class="field"><label>Khách nhận *</label><input class="input" type="number" min="0" step="1" inputmode="numeric" id="gvA"></div></div></div>
           <div class="field" id="gvWb" hidden><label>Lý do khác kế hoạch (${n(plan)} suất) *</label><select class="select" id="gvW"><option value="">— Chọn lý do —</option>${ref('ComplaintCategory').map(z => `<option value="${esc(z.code)}">${esc(z.name || z.code)}</option>`).join('')}</select></div>
           <div class="form-grid"><div class="field"><label>Người nhận *</label><select class="select" id="gvN"><option value="">— Chọn —</option>${people.map(p => `<option>${esc(p)}</option>`).join('')}<option value="*">Người khác…</option></select></div>
@@ -116,9 +182,11 @@
         onMount: (m, close) => {
           wirePhoto(m);
           const $ = s => m.querySelector(s), mode = () => (m.querySelector('[name=gvR]:checked') || {}).value;
-          const nums = () => { const d = mode() === 'diff'; return { q: d ? Number($('#gvQ').value) : took, a: d ? ($('#gvA').value === '' ? null : Number($('#gvA').value)) : took }; };
-          const f = () => { $('#gvDb').hidden = mode() !== 'diff'; const v = nums(); $('#gvWb').hidden = !(mode() && v.a != null && v.a !== plan); $('#gvF').innerHTML = flow(n(took), v.a == null || !mode() ? '?' : n(v.a), v.a == null || !mode() ? '?' : n(took - v.a), SUAT); };
-          f(); m.querySelectorAll('[name=gvR]').forEach(e => e.onchange = f); $('#gvA').oninput = $('#gvQ').oninput = f;
+          const cid = clientId(), cnt = () => ($('#gvRb').hidden || $('#gvRn').value === '' ? null : Number($('#gvRn').value)), has = () => (cnt() != null && cnt() !== took ? cnt() : took);
+          const nums = () => { const d = mode() === 'diff', t = has(); return { q: d ? Number($('#gvQ').value) : t, a: d ? ($('#gvA').value === '' ? null : Number($('#gvA').value)) : t }; };
+          const f = () => { $('#gvDb').hidden = mode() !== 'diff'; const v = nums(), t = has(); m.querySelector('[name=gvR][value=full]').parentElement.lastChild.textContent = ' Đủ ' + n(t); $('#gvWb').hidden = !(mode() && v.a != null && v.a !== plan); $('#gvF').innerHTML = flow(n(t), v.a == null || !mode() ? '?' : n(v.a), v.a == null || !mode() ? '?' : n(t - v.a), SUAT); };
+          f(); m.querySelectorAll('[name=gvR]').forEach(e => e.onchange = f); $('#gvA').oninput = $('#gvQ').oninput = $('#gvRn').oninput = f;
+          $('#gvRc').onclick = e => { e.preventDefault(); $('#gvRb').hidden = !$('#gvRb').hidden; f(); };
           $('#gvN').onchange = () => { $('#gvNb').hidden = $('#gvN').value !== '*'; };
           const low = () => $('#gvTp').value !== '' && Number($('#gvTp').value) < (h.tempMinC || 60); $('#gvTp').oninput = () => { $('#gvCw').hidden = !low(); };
           if ($('#gvTc')) $('#gvTc').onchange = e => { $('#gvTb').hidden = !e.target.checked; };
@@ -126,20 +194,23 @@
             if (!mode()) return UI.toast('Chọn khách nhận đủ hay số khác', 'err');
             const v = nums();
             if (mode() === 'diff' && (!(v.q > 0) || v.a == null || v.a < 0 || v.a > v.q)) return UI.toast('Khách nhận phải từ 0 đến số đã giao', 'err');
-            if (v.q > took) return UI.toast(`Không giao quá ${n(took)} suất đã nhận lên xe`, 'err');
+            const c = cnt(); if (c != null && (c < 0 || !Number.isFinite(c))) return UI.toast('Số đếm trên xe không hợp lệ', 'err');
+            if (c != null && c !== took && $('#gvRw').value.trim().length < 3) return UI.toast(`Số đếm khác ${n(took)} suất đã nhận – ghi lý do`, 'err');
+            if (v.q > has()) return UI.toast(`Không giao quá ${n(has())} suất ${c != null && c !== took ? 'đếm được' : 'đã nhận lên xe'}`, 'err');
             if (v.a !== plan && !$('#gvW').value) return UI.toast('Số nhận khác kế hoạch – chọn lý do', 'err');
             const who = $('#gvN').value === '*' ? $('#gvNx').value.trim() : $('#gvN').value; if (!who) return UI.toast('Chọn hoặc ghi tên người nhận', 'err');
             if ($('#gvTp').value === '') return UI.toast('Nhập nhiệt độ lúc giao', 'err');
             if (low() && !$('#gvC').value.trim()) return UI.toast('Nhiệt độ dưới ngưỡng – ghi hành động khắc phục', 'err');
             if (needPhoto(m)) return UI.toast('Chụp ảnh biên bản giao nhận để xác nhận', 'err');
             const form = { Id: stopId, DeliveredQuantity: v.q, AcceptedQuantity: v.a, ReceiverName: who, TemperatureC: Number($('#gvTp').value), RejectReasonCode: v.a !== plan ? $('#gvW').value : '',
-              CorrectiveAction: low() ? $('#gvC').value.trim() : '', PackagingQuantity: $('#gvK').value === '' ? '' : Number($('#gvK').value) };
+              CorrectiveAction: low() ? $('#gvC').value.trim() : '', PackagingQuantity: $('#gvK').value === '' ? '' : Number($('#gvK').value), ClientEventId: cid };
+            if (c != null && c !== took) Object.assign(form, { CountedQuantity: c, CountReason: $('#gvRw').value.trim() });
             let bad = '', k = 0;
             if ($('#gvTc') && $('#gvTc').checked) trays.forEach((t, i) => { const rq = Number(m.querySelector(`[data-gvr="${i}"]`).value) || 0, dm = Number(m.querySelector(`[data-gvb="${i}"]`).value) || 0; if (rq < 0 || rq > t.atCustomer || dm < 0 || dm > rq) bad = `Số khay thu từ 0 đến ${n(t.atCustomer)}, số hỏng không quá số thu`; if (rq > 0) { form[`ListReturn[${k}].PackagingType`] = t.packagingType; form[`ListReturn[${k}].ReturnedQty`] = rq; form[`ListReturn[${k}].DamagedQty`] = dm; k++; } });
             if (bad) return UI.toast(bad, 'err');
             const go = $('#gvGo'); go.disabled = true;
-            upload(m, h.deliveryOrderId).then(url => { if (!url) { go.disabled = false; return; } form.PhotoUrl = url;
-              Store.act('DeliveryStop/Deliver', { form, tables: TABLES }).then(r => { go.disabled = false; ok(r, 'Đã giao suất' + (k ? ' và thu khay' : ''), re, close); }); });
+            gps().then(g => send(m, go, { path: 'DeliveryStop/Deliver', form: Object.assign(form, g), deliveryOrderId: h.deliveryOrderId, label: 'Giao suất – ' + (h.customerName || '') },
+              r => { if (!r) { close(); if (re) re(); return; } ok(r, r.res && r.res.responseMessage && /gửi lại/.test(r.res.responseMessage) ? r.res.responseMessage : 'Đã giao suất' + (k ? ' và thu khay' : ''), re, close); }));
           };
         } });
     });
@@ -161,7 +232,7 @@
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="gvGo">Xác nhận khay</button>',
         onMount: (m, close) => {
           wirePhoto(m);
-          const rows = () => trays.map((t, i) => ({ t, q: m.querySelector(`[data-gvr="${i}"]`).value, b: Number(m.querySelector(`[data-gvb="${i}"]`).value) || 0 }));
+          const cid = clientId(), rows = () => trays.map((t, i) => ({ t, q: m.querySelector(`[data-gvr="${i}"]`).value, b: Number(m.querySelector(`[data-gvb="${i}"]`).value) || 0 }));
           const f = () => { const r = rows(), got = r.some(z => z.q !== '') ? r.reduce((a, z) => a + (Number(z.q) || 0), 0) : null; m.querySelector('#gvKf').innerHTML = flow(n(at), got == null ? '?' : n(got), got == null ? '?' : n(at - got), KHAY); m.querySelector('#gvKr').hidden = !!opt.early || got == null || got >= at; m.querySelector('#gvKl').textContent = got == null ? '' : n(at - got); };
           f(); m.querySelectorAll('[data-gvr]').forEach(e => e.oninput = f);
           m.querySelector('#gvKa').onclick = () => { trays.forEach((t, i) => { m.querySelector(`[data-gvr="${i}"]`).value = t.atCustomer; }); f(); };
@@ -176,9 +247,9 @@
             if (!list.length && !leave) return UI.toast('Nhập số khay thu được, hoặc chọn để lượt sau', 'err');
             if (needPhoto(m)) return UI.toast('Chụp ảnh biên bản thu khay để xác nhận', 'err');
             const go = m.querySelector('#gvGo'); go.disabled = true;
-            upload(m, h.deliveryOrderId).then(url => { if (!url) { go.disabled = false; return; }
-              Store.act('DeliveryStop/CollectTrays', { json: { id: stopId, listReturn: list, photoUrl: url, leaveReason: leave || null, collectorRouteId: opt.collectorRouteId || null }, tables: TABLES })
-                .then(x2 => { go.disabled = false; ok(x2, list.length ? 'Đã ghi khay thu về' : 'Đã ghi khay để lượt sau', re, close); }); });
+            gps().then(g => send(m, go, { path: 'DeliveryStop/CollectTrays', deliveryOrderId: h.deliveryOrderId, label: 'Thu khay – ' + (h.customerName || ''),
+              json: { id: stopId, listReturn: list, leaveReason: leave || null, collectorRouteId: opt.collectorRouteId || null, clientEventId: cid, latitude: g.Latitude || null, longitude: g.Longitude || null } },
+              x2 => { if (!x2) { close(); if (re) re(); return; } ok(x2, list.length ? 'Đã ghi khay thu về' : 'Đã ghi khay để lượt sau', re, close); }));
           };
         } });
     });
@@ -255,16 +326,21 @@
     f = f || FN['log-my-trip']; css();
     if (!st.date) st.date = today();
     if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) st.date = p.date;
-    if (p && p.tab) st.tab = p.tab === 'back' ? 'back' : 'now';
+    if (p && p.tab) st.tab = ['back', 'week'].includes(p.tab) ? p.tab : 'now';
     el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div id="gvMine" class="gv-wrap"><div class="card panel small muted">Đang tải…</div></div>';
     const re = () => APP.SCREENS['log-my-trip'](el, f, {});
+    lastRe = re;
     const box = el.querySelector('#gvMine');
+    flush(); // GAP-GV-04: còn thao tác lưu tạm mà đã có sóng → gửi lại
     const canGo = Store.perm('log-route').edit === true || Store.perm('log-my-trip').edit === true;
     Promise.all([Store.query('DeliveryRoute/GetMyTrack', { date: st.date }), Store.query('DeliveryRoute/GetMyTrayPending', {})]).then(([x, y]) => {
       if (!box.isConnected) return;
       const back = (y.ok && y.data) || [];
-      const tabs = `<div class="gv-tabs" role="tablist"><button type="button" class="${st.tab === 'now' ? 'on' : ''}" data-gvt="now">Hôm nay</button><button type="button" class="${st.tab === 'back' ? 'on' : ''}" data-gvt="back">Khay cần lấy${back.length ? ` <i class="w">${n(back.length)}</i>` : ''}</button></div>`;
-      const wireTabs = () => box.querySelectorAll('[data-gvt]').forEach(b => b.onclick = () => { st.tab = b.dataset.gvt; re(); });
+      const q = qGet();
+      const queued = q.length ? `<div class="notice warn mb">${I('alert')}<div><b>${n(q.length)} thao tác đang lưu tạm trên máy</b> (${q.map(z => esc(z.label || '')).join(', ')}) – tự gửi khi có sóng.${offline() ? '' : ' <a href="#" class="lk" id="gvQf">Gửi ngay</a>'}</div></div>` : '';
+      const tabs = queued + `<div class="gv-tabs" role="tablist"><button type="button" class="${st.tab === 'now' ? 'on' : ''}" data-gvt="now">Hôm nay</button><button type="button" class="${st.tab === 'back' ? 'on' : ''}" data-gvt="back">Khay cần lấy${back.length ? ` <i class="w">${n(back.length)}</i>` : ''}</button><button type="button" class="${st.tab === 'week' ? 'on' : ''}" data-gvt="week">Lịch tuần</button></div>`;
+      const wireTabs = () => { box.querySelectorAll('[data-gvt]').forEach(b => b.onclick = () => { st.tab = b.dataset.gvt; re(); }); const qf = box.querySelector('#gvQf'); if (qf) qf.onclick = e => { e.preventDefault(); flush(re); }; };
+      if (st.tab === 'week') { box.innerHTML = tabs + '<div id="gvWk"><div class="card panel small muted">Đang tải…</div></div>'; wireTabs(); weekTab(box.querySelector('#gvWk')); return; }
       if (st.tab === 'back') {
         const routesNow = ((x.ok && x.data && x.data.listRoute) || []).filter(r => r.status === 'InTransit');
         box.innerHTML = tabs + (back.map(z => `<div class="gv-stop tr"><div class="hd"><div><b>${esc(z.customerName || '')}${z.locationName ? ' – ' + esc(z.locationName) : ''}</b><div class="small muted">Còn ${n(z.trays)} khay${z.fromRouteNo ? ' · từ chuyến ' + esc(z.fromRouteNo) : ''}${z.reason ? ' · ' + esc(z.reason) : ''}</div>${z.address ? `<div class="small muted">${esc(z.address)}</div>` : ''}</div>${z.driverId ? UI.tag('Giao cho tôi', 'blue') : ''}${z.overdue ? ' ' + UI.tag('Quá hạn thu', 'orange') : ''}</div>
@@ -332,7 +408,7 @@
       const c = s.status === 'FAILED' ? 'fl' : s.status === 'DELIVERED' ? (s.trayDone ? 'ok' : 'tr') : '';
       const tg = s.status === 'FAILED' ? UI.tag('Không giao được', 'red') : s.status === 'DELIVERED' ? (s.trayDone ? UI.tag('Xong điểm', 'green') : UI.tag('Chờ khay', 'orange')) : ph === 'GO' ? UI.tag(s.late ? 'Chưa giao · trễ' : 'Chưa giao', s.late ? 'orange' : '') : '';
       const meals = s.loadedMeals != null ? s.loadedMeals : s.plannedMeals;
-      let h = `<div class="gv-stop ${c}"><div class="hd"><div><b>${esc(s.customerName || '')}${s.locationName ? ' – ' + esc(s.locationName) : ''}</b><div class="small muted">${n(meals)} suất${at ? ' · khay ở điểm: ' + n(at) : ''}${s.windowEnd ? ' · nhận đến ' + esc(hm(s.windowEnd)) : ''}</div>${s.address ? `<div class="small muted">${esc(s.address)}</div>` : ''}</div>${tg}</div>`;
+      let h = `<div class="gv-stop ${c}"><div class="hd"><div><b>${esc(s.customerName || '')}${s.locationName ? ' – ' + esc(s.locationName) : ''}</b><div class="small muted">${n(meals)} suất${at ? ' · khay ở điểm: ' + n(at) : ''}${s.windowEnd ? ' · nhận đến ' + esc(hm(s.windowEnd)) : ''}</div>${s.address ? `<div class="small muted">${esc(s.address)}</div>` : ''}${s.orderChange ? `<div class="mt">${UI.tag(esc(s.orderChange), 'orange')}</div>` : ''}${s.recountDiff ? `<div class="small muted">Đếm trên xe ${s.recountDiff > 0 ? '+' : ''}${n(s.recountDiff)} suất${s.recountReason ? ' – ' + esc(s.recountReason) : ''}</div>` : ''}</div>${tg}</div>`;
       if (s === near && flt !== 'tray') h += '<div class="small muted mt">Gợi ý: đang gần nhất</div>';
       if (s.status === 'DELIVERED') {
         h += `<div class="lbl">Suất ăn</div>${flow(n(meals), n(s.accepted), n((meals || 0) - (s.accepted || 0)), SUAT)}`
@@ -353,6 +429,23 @@
         ${r.picked || ['InTransit', 'Completed'].includes(r.status) ? flow(n(took), n(acc), n(Math.max(0, took - acc)), ['Suất nhận đi', 'Khách đã nhận', 'Còn trên xe']) : ''}</div>`
       + (go ? `<div class="gv-flt" role="group" aria-label="Lọc điểm giao">${[['all', 'Tất cả'], ['wait', 'Chưa giao'], ['tray', 'Còn khay'], ['done', 'Đã xong']].map(z => `<button type="button" class="${flt === z[0] ? 'on' : ''}" data-gvf="${z[0]}">${z[1]} <small>${n(stops.filter(FL[z[0]]).length)}</small></button>`).join('')}</div>` : '')
       + (shown.length ? shown.map(card).join('') : '<div class="card panel empty">Không có điểm nào trong mục này.</div>');
+  }
+
+  /** GV-2.5: Lịch tuần – chuyến của tôi theo kế hoạch giao vận đã công bố (◀ ▶ tuần). */
+  function weekTab(box) {
+    const monday = d => { const x = new Date(d + 'T00:00:00'); const k = (x.getDay() + 6) % 7; return U.addDays(d, -k); };
+    if (!st.week) st.week = monday(st.date || today());
+    Store.query('DeliveryPlan/GetMyWeek', { weekStart: st.week }).then(x => {
+      if (!box.isConnected) return;
+      const w = (x.ok && x.data) || {}, trips = w.listTrip || [];
+      const nav = `<div class="row-flex mb" style="gap:4px"><button type="button" class="btn sm" data-gvw="-7" aria-label="Tuần trước">‹</button><span class="small" style="min-width:150px;text-align:center"><b>Tuần ${esc(U.date(st.week).slice(0, 5))} – ${esc(U.date(U.addDays(st.week, 6)).slice(0, 5))}</b></span><button type="button" class="btn sm" data-gvw="7" aria-label="Tuần sau">›</button></div>`;
+      const body = !x.ok ? `<div class="card panel muted">${esc(x.message || 'Không tải được lịch tuần')}</div>`
+        : !w.published ? '<div class="card panel empty">Kế hoạch giao vận tuần này chưa công bố – lịch hiện ở đây khi Quản lý giao vận công bố.</div>'
+        : !trips.length ? '<div class="card panel empty">Tuần này anh / chị không có chuyến nào trong kế hoạch.</div>'
+        : trips.map(t => `<div class="gv-stop"><div class="hd"><div><b>${esc(U.date(t.date).slice(0, 5))} · ${esc(t.shiftName || 'Cả ngày')}${t.loopNo > 1 ? ' · vòng ' + n(t.loopNo) : ''}</b><div class="small muted">${esc(t.vehicleName || '')}${t.departTime ? ' · xuất bến ' + esc(String(t.departTime).slice(0, 5)) : ''} · ${n(t.points)} điểm · ${n(t.meals)} suất</div><div class="small">${(t.listPoint || []).map(esc).join(' → ')}</div></div></div></div>`).join('');
+      box.innerHTML = nav + body + '<p class="small muted mt">Lịch theo kế hoạch tuần – chuyến thật trong ngày có thể đổi, xem tab Hôm nay.</p>';
+      box.querySelectorAll('[data-gvw]').forEach(b => b.onclick = () => { st.week = U.addDays(st.week, +b.dataset.gvw); weekTab(box); });
+    });
   }
 
   function failDlg(stopId, re) {
