@@ -53,6 +53,12 @@
         { act: 'complaint', icon: 'msg', label: 'Ghi phản ánh', ok: can('log-complaint', 'add') }],
       more: [can('crm-contract', 'add') && '<button data-h="contract">Tạo hợp đồng</button>', '<button data-h="print">In hồ sơ</button>', p.edit !== false && c.Status !== 'Inactive' && '<button data-h="inactive">Ngừng hoạt động</button>'] });
   }
+  // CT-FROM-360 (anh 21/12/2026): Tạo hợp đồng / Gia hạn ngay tại chi tiết khách – mở popup tạo hợp đồng, khách điền sẵn (không chuyển sang danh sách hợp đồng).
+  function newContractHere(id, row) {
+    const name = row ? (row.DisplayName || row.Name || row.Code) : '';
+    if (APP.crmContract && APP.crmContract.create) return APP.crmContract.create({ customerId: id, customerName: name, after: () => APP.refresh() });
+    APP.go('crm-contract?customer=' + encodeURIComponent(id));
+  }
   function bindHead(el, d, id) {
     const box = el.querySelector('[data-c360head]');
     const more = box.querySelector('[data-hmore]');
@@ -64,7 +70,7 @@
       if (act === 'edit') UI.form('Customer', row, { title: 'Khách hàng', onSave: () => APP.refresh() });
       else if (act === 'order') APP.go('crm-order?customer=' + encodeURIComponent(id));
       else if (act === 'complaint') APP.go('log-complaint?customer=' + encodeURIComponent(id));
-      else if (act === 'contract') APP.go('crm-contract?customer=' + encodeURIComponent(id));
+      else if (act === 'contract') newContractHere(id, row);
       else if (act === 'print') window.print();
       else if (act === 'inactive') UI.confirm(`Ngừng hoạt động khách <b>${esc(row.DisplayName || row.Name || '')}</b>? Khách ngừng hoạt động không tạo đơn / hợp đồng mới được.`, () => {
         Store.save('Customer', 'Update', Object.assign({}, row, { Status: 'Inactive' })).then(r => { if (!r.ok) { UI.toast(esc(r.message || 'Không lưu được'), 'err'); return; } UI.toast('Đã ngừng hoạt động khách hàng', 'ok'); APP.refresh(); });
@@ -162,7 +168,7 @@
     box.querySelectorAll('[data-cimp]').forEach(b => b.onclick = () => custImportDlg(id, d));
     box.querySelectorAll('[data-loc-edit]').forEach(b => b.onclick = () => UI.form('CustomerDeliveryLocation', b.dataset.locEdit, { title: 'Điểm giao', onSave: () => APP.refresh() }));
     box.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => APP.openDetail('Contract', b.dataset.ct, APP.FN['crm-contract']));
-    box.querySelectorAll('[data-renew]').forEach(b => b.onclick = () => APP.go('crm-contract?customer=' + encodeURIComponent(id)));
+    box.querySelectorAll('[data-renew]').forEach(b => b.onclick = () => newContractHere(id, Store.get('Customer', id)));
     // Biểu đồ 30 ngày (Customer/GetTrend) + chênh đặt – nhận trung bình.
     const trendBox = box.querySelector('[data-trend]'), legend = box.querySelector('[data-legend]');
     (Store.isLive ? Store.query('Customer/GetTrend', { id }) : Promise.resolve({ ok: false, message: 'Chế độ DEMO không có số liệu xu hướng' })).then(x => {

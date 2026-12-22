@@ -14,12 +14,12 @@ namespace AppDelicare.Tests.Menu
     /// </summary>
     public class MenuWeekSetTests
     {
-        private static readonly DateTime Week = new(2034, 10, 9);   // thứ Hai
+        internal static readonly DateTime Week = new(2034, 10, 9);   // thứ Hai
 
-        private sealed record Seed(InMemoryApiFactory F, List<Guid> Sets, Guid LunchOnly, Guid UnlockedDish);
+        internal sealed record Seed(InMemoryApiFactory F, List<Guid> Sets, Guid LunchOnly, Guid UnlockedDish);
 
         /// <summary>8 menu gắn cả 4 bữa (mỗi menu 2 món khác nhau, có công thức khóa) + 1 menu chỉ Trưa.</summary>
-        private static async Task<Seed> SeedAsync()
+        internal static async Task<Seed> SeedAsync()
         {
             var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Week.AddDays(-7).AddHours(9);
@@ -50,9 +50,9 @@ namespace AppDelicare.Tests.Menu
             return new Seed(f, sets, lunch, unlocked);
         }
 
-        private static List<JsonElement> Cells(JsonElement w) => [.. w.GetProperty("listSetCell").EnumerateArray()];
+        internal static List<JsonElement> Cells(JsonElement w) => [.. w.GetProperty("listSetCell").EnumerateArray()];
 
-        private static Guid? SetOf(JsonElement w, string meal, int day)
+        internal static Guid? SetOf(JsonElement w, string meal, int day)
             => Cells(w).Single(x => x.GetProperty("mealType").GetString() == meal && x.GetProperty("day").GetInt32() == day).GetProperty("setId") is { ValueKind: JsonValueKind.String } v ? v.GetGuid() : null;
 
         [Fact]
@@ -153,7 +153,7 @@ namespace AppDelicare.Tests.Menu
                 string lunchCode = await s.F.QueryAsync(db => db.Menu.Where(m => m.Id == s.LunchOnly).Select(m => m.Code!).FirstAsync());
                 using var input = new MemoryStream(bytes);
                 using var wb = new ClosedXML.Excel.XLWorkbook(input);
-                wb.Worksheet("2. Danh sách menu").Column(1).CellsUsed().Select(x => x.GetString()).Should().Contain(code0);
+                wb.Worksheet("2. Menu món ăn").Column(1).CellsUsed().Select(x => x.GetString()).Should().Contain(code0);
                 var ws = wb.Worksheet("1. Menu");
                 ws.Cell(2, 2).GetString().Should().Be("SANG");
                 ws.Cell(3, 3).Value = code0 + " · tên cũ không cần đúng";   // Trưa T2

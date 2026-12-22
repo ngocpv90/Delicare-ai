@@ -120,8 +120,9 @@ namespace AppDelicare.Tests.Sales
 
             Guid user = await CustomerUserAsync(s);
             string? edit = await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "Sửa T3 350"));
-            edit.Should().Contain("T3 350");
-            (await OrdersAsync(s.LocA)).Should().Equal((Monday, "Submitted", 400m), (Monday.AddDays(1), "Submitted", 350m));
+            // DKT-3.1b (D-211 m): điểm giao có 2 bữa (sáng + trưa) → không tự chia số khách nhắn; ghi "Khách sửa số" để KD nhập theo bữa.
+            edit.Should().Contain("T3 350").And.Contain("nhiều bữa");
+            (await OrdersAsync(s.LocA)).Should().Equal((Monday, "Submitted", 400m), (Monday.AddDays(1), "Submitted", 300m));
             (await _factory.QueryAsync(async db => (await OrderWeekLog.StateAsync(db, [s.LocA], Monday, null, Monday))[s.LocA].Kind)).Should().Be(OrderWeekLog.Edit);
 
             string? agree = await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "đồng ý"));
@@ -139,7 +140,9 @@ namespace AppDelicare.Tests.Sales
             await SeedForecastAsync(s, s.LocA, Monday, "TRUA", 150);
             using var c = _factory.CreateAuthorizedClient();
             (await PointAsync(c, s.LocA)).GetProperty("confirmState").GetString().Should().Be("UNSENT");
-            (await PostJson(c, "/api/Order/SaveWeekTotals", new { customerId = s.Customer, deliveryLocationId = s.LocA, weekStart = Monday, listDay = new[] { new { mealDate = Monday.AddDays(2), quantity = 90m } } })).Ok();
+            // DKT-3.1b (D-211 l): sửa tại ô theo bữa (trưa T4 = 90); số tổng ngày cho điểm nhiều bữa không chia.
+            (await PostJson(c, "/api/Order/SaveWeekTotals", new { customerId = s.Customer, deliveryLocationId = s.LocA, weekStart = Monday, listDay = new[] { new { mealDate = Monday.AddDays(2), quantity = 90m } } })).Fail("nhiều bữa");
+            (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocA, weekStart = Monday, listMealTotal = new[] { new { mealDate = Monday.AddDays(2), contractMealId = s.MealTrua, quantity = 90m } } })).Ok();
             (await OrdersAsync(s.LocA)).Should().ContainSingle(o => o.Day == Monday.AddDays(2) && o.Qty == 90m);
             (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer, listDeliveryLocationId = new[] { s.LocA } })).Ok();
             (await OrdersAsync(s.LocA)).Select(o => (o.Day, o.Qty)).Should().Equal((Monday, 150m), (Monday.AddDays(2), 90m));
@@ -163,13 +166,13 @@ namespace AppDelicare.Tests.Sales
             try
             {
                 string? r = await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "SỬA T2 10, T3 220"));
-                r.Should().Contain("T3 220").And.Contain("Đã quá thời gian thay đổi").And.Contain("T2");
+                r.Should().Contain("T3 220").And.Contain("nhiều bữa").And.Contain("Đã quá thời gian thay đổi").And.Contain("T2");
             }
             finally
             {
                 _factory.Clock.FixedNow = before;
             }
-            (await OrdersAsync(s.LocA)).Select(o => o.Qty).Should().Equal(200m, 220m);
+            (await OrdersAsync(s.LocA)).Select(o => o.Qty).Should().Equal(new[] { 200m, 210m }, "T2 quá giờ chốt; T3 điểm nhiều bữa – KD nhập theo bữa");
         }
 
         [Fact]
@@ -183,12 +186,12 @@ namespace AppDelicare.Tests.Sales
             using var c = _factory.CreateAuthorizedClient();
             (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer })).Ok().GetProperty("points").GetInt32().Should().Be(2);
             Guid user = await CustomerUserAsync(s);
-            (await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "SỬA " + "OWS3-B T2 120"))).Should().Contain("T2 120");
+            (await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "SỬA " + "OWS3-B T2 120"))).Should().Contain("T2 120").And.Contain("nhiều bữa");
             var auto = await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().AutoConfirmWeek(Monday), Guid.NewGuid());
             auto.Points.Should().BeGreaterThanOrEqualTo(1);
             auto.ByOwner.Values.SelectMany(x => x).Should().Contain(x => x.Contains("Nhà máy A")).And.NotContain(x => x.Contains("OWS3") && x.Contains("Nhà máy B"), "điểm B khách sửa số chờ KD → không tự xác nhận");
             (await OrdersAsync(s.LocA)).Single().Status.Should().Be("Confirmed");
-            (await OrdersAsync(s.LocB)).Single().Should().Be((Monday, "Submitted", 120m));
+            (await OrdersAsync(s.LocB)).Single().Should().Be((Monday, "Submitted", 100m), "điểm nhiều bữa: chờ KD nhập theo bữa, không tự chia");
             (await _factory.QueryAsync(async db => (await OrderWeekLog.StateAsync(db, [s.LocA], Monday, null, Monday))[s.LocA].Kind)).Should().Be(OrderWeekLog.Auto);
         }
 

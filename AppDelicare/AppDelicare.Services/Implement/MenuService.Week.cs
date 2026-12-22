@@ -32,12 +32,20 @@ namespace AppDelicare.Services.Implement
 
         private static bool IsMainCategory(string? name) => name != null && name.Contains("chính", StringComparison.OrdinalIgnoreCase);
 
-        private async Task<Menu?> WeekMenuAsync(DateTime monday)
+        /// <summary>Tuần đã qua = Chủ nhật của tuần trước hôm nay (MENU-SET-6, D-209 b).</summary>
+        private bool IsPastWeek(DateTime monday) => monday.Date.AddDays(6) < _clock.Today;
+
+        /// <summary>
+        /// Thực đơn chung của tuần. Mặc định bỏ thực đơn Hết hiệu lực (tuần đang lập / đang áp dụng, AutoDraft).
+        /// MENU-SET-6 (D-209 d ②): <paramref name="includeExpired"/> = tuần đã qua – đọc cả Hết hiệu lực để tra soát, ưu tiên Đã công bố → Hết hiệu lực → khác.
+        /// Quy tắc "tránh menu tuần trước" của Gợi ý cả tuần không đi qua hàm này (RecentSetsAsync) – không đổi.
+        /// </summary>
+        private async Task<Menu?> WeekMenuAsync(DateTime monday, bool includeExpired = false)
             => await _unitOfWork.DbContext.Menu.AsNoTracking()
-                .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status != MenuStatus.Expired
+                .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && (includeExpired || m.Status != MenuStatus.Expired)
                     && (m.EffectiveFrom == null || m.EffectiveFrom <= monday.AddDays(6)) && (m.EffectiveTo == null || m.EffectiveTo >= monday))
                 .OrderByDescending(m => m.EffectiveFrom == monday).ThenByDescending(m => m.EffectiveFrom == null || m.EffectiveFrom <= monday)
-                .ThenByDescending(m => m.Status == MenuStatus.Published).ThenByDescending(m => m.EffectiveFrom).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
+                .ThenBy(m => m.Status == MenuStatus.Published ? 0 : m.Status == MenuStatus.Expired ? 1 : 2).ThenByDescending(m => m.EffectiveFrom).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
 
         private async Task<Dictionary<string, decimal>> MealPricesAsync(DateTime monday)
         {
@@ -90,13 +98,16 @@ namespace AppDelicare.Services.Implement
             DateTime end = monday.AddDays(7);
             model.CustomerCount = await db.Contract.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && c.EffectiveFrom < end && (c.EffectiveTo == null || c.EffectiveTo >= monday))
                 .Select(c => c.CustomerId).Distinct().CountAsync();
-            var menu = await WeekMenuAsync(monday);
+            // MENU-SET-6 (D-209 b, d ②): tuần đã qua đọc cả thực đơn Hết hiệu lực (chỉ xem).
+            bool past = IsPastWeek(monday);
+            model.IsPast = past;
+            var menu = await WeekMenuAsync(monday, past);
             var prices = await MealPricesAsync(monday);
             var categories = await db.DishCategory.AsNoTracking().Where(c => !c.IsDeleted).Select(c => new { c.Id, c.Name }).ToListAsync();
             string? CatName(Guid? id) => id is { } g ? categories.FirstOrDefault(c => c.Id == g)?.Name : null;
             var lines = menu == null ? [] : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7).ToListAsync();
             // Tuần trước (để đánh dấu món chính trùng qua cuối tuần).
-            var prevMenu = await WeekMenuAsync(monday.AddDays(-7));
+            var prevMenu = await WeekMenuAsync(monday.AddDays(-7), IsPastWeek(monday.AddDays(-7)));
             var prevLines = prevMenu == null || prevMenu.Id == menu?.Id ? [] : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == prevMenu.Id && !l.IsDeleted && l.DayOfWeek >= 5).ToListAsync();
             var dishes = await DishInfoAsync(lines.Select(l => l.DishId).Concat(prevLines.Select(l => l.DishId)));
             if (menu != null)
@@ -105,7 +116,7 @@ namespace AppDelicare.Services.Implement
                 model.MenuCode = menu.Code;
                 model.Status = menu.Status;
                 model.StatusName = menu.Status switch { MenuStatus.Draft => "Nháp", MenuStatus.Approved => "Đã duyệt", MenuStatus.Published => "Đã công bố", MenuStatus.Expired => "Hết hiệu lực", _ => menu.Status };
-                model.Editable = menu.Status == MenuStatus.Draft;
+                model.Editable = menu.Status == MenuStatus.Draft && !past;
                 // SCB-3.3b (D-162 h): quá giờ khóa thực đơn tuần → không sửa ô nữa (vẫn gửi duyệt được); nhãn khóa cho giao diện.
                 if (model.Editable && WeekLockError(menu) is { } lockText)
                 {
@@ -347,6 +358,8 @@ namespace AppDelicare.Services.Implement
             var menu = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId && !m.IsDeleted);
             return menu == null ? (null, ConstantHelper.Message.RecordNotFoundMessage)
                 : menu.Status != MenuStatus.Draft ? (null, ConstantHelper.Message.MenuWeekNotDraft)
+                // MENU-SET-6 (D-209 b): tuần đã qua chỉ xem để tra soát – không sửa / gửi duyệt.
+                : menu.EffectiveFrom is { } ef && IsPastWeek(OrderService.MondayOf(ef)) ? (null, ConstantHelper.Message.MenuWeekPast)
                 : edit && WeekStateOf(menu) == StateSubmitted ? (null, ConstantHelper.Message.MenuWeekSubmittedLocked)
                 : edit && WeekLockError(menu) is { } locked ? (null, locked)
                 : (menu, null);

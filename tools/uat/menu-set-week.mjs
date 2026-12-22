@@ -89,7 +89,7 @@ const sv = await S.json('Order/SaveWeek', { ...base, weekStart: WEEK, confirm: f
 step('NV KD', `Nhập ${QTY} suất mặc định (Nháp)`, okRes(sv), sv.responseMessage);
 const opts = await S.get('Order/GetWeekSetOptions', { ...base, mealDate: day, contractMealId: def.contractMealId, ...(def.shiftId ? { shiftId: def.shiftId } : {}) });
 const pick = (opts.listData || []).find(o => !o.current && !o.over) || (opts.listData || []).find(o => !o.current);
-step('NV KD', 'Danh sách menu thêm được', !!pick, `${(opts.listData || []).length} menu · chọn “${pick?.name}” FC ${pick?.fcPct ?? '–'}%`);
+step('NV KD', 'Menu món ăn thêm được', !!pick, `${(opts.listData || []).length} menu · chọn “${pick?.name}” FC ${pick?.fcPct ?? '–'}%`);
 const add = await S.json('Order/SaveWeekSet', { ...base, mealDate: day, contractMealId: def.contractMealId, shiftId: def.shiftId || null, setId: pick.setId, quantity: EXTRA });
 step('NV KD', `+ Thêm menu ${EXTRA} suất`, okRes(add), add.responseMessage);
 const wk2 = add.data?.week;

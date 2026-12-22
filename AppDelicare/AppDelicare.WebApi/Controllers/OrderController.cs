@@ -546,6 +546,21 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>DKT-3.1 (D-211): danh sách tuần đăng ký suất – trạng thái tuần, tiến độ điểm giao, tổng suất, Lập / Cập nhật / Chốt (đếm bằng GetWeekOverview). Chỉ đọc.</summary>
+        [HttpGet("GetWeeks")]
+        public async Task<IActionResult> GetWeeks([FromQuery] AppDelicare.Model.Model.OrderWeekListRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetWeeks(request ?? new()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeeks: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>DKT-1.2 (D-169 d): gửi khách bảng tuần có sẵn số (Zalo nếu khách đã liên kết, không thì ghi gửi + tải phiếu). JSON body (danh sách điểm). Quyền Sửa.</summary>
         [HttpPost("SendWeek")]
         public async Task<IActionResult> SendWeek([FromBody] AppDelicare.Model.Model.OrderWeekSendRequest request)

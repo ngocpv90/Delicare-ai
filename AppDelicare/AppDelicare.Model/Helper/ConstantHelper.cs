@@ -451,6 +451,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
             public static readonly string OrderWeekNothingToConfirm = "Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận (còn trước giờ chốt) trong tuần";
             public static readonly string OrderWeekPointsConfirmed = "Đã xác nhận {0} đơn của {1} điểm giao (lỗi {2})";
+            /// <summary>DKT-3.1b (D-211 l, m): số theo bữa – không chia tổng ngày cho nhiều bữa.</summary>
+            public static readonly string OrderWeekTotalsMultiMeal = "Điểm giao có nhiều bữa – nhập số theo từng bữa ở Đăng ký suất tuần (mở chi tiết điểm giao): {0}";
+            public static readonly string OrderWeekReplyMultiMeal = "DELI-CARE đã nhận số quý khách sửa ({0}). Điểm giao có nhiều bữa nên nhân viên kinh doanh sẽ cập nhật theo từng bữa và xác nhận lại.";
             public static readonly string OrderWeekTotalsLocked = "Không sửa được (đã quá giờ chốt / ngày khóa / không có buổi): {0}";
             public static readonly string OrderWeekSendNoPoint = "Khách không có điểm giao đang hoạt động trong hợp đồng hiệu lực của tuần";
             public static readonly string OrderWeekSendEmpty = "{0}: chưa có số gợi ý / số đăng ký để gửi – nhập số trước";
@@ -1333,6 +1336,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string SupplierQuoteMonthUnlocked = "Đã mở chốt bảng giá {0} – sửa giá xong nhớ chốt lại";
             public static readonly string SupplierQuoteMonthBlocks = "Bảng giá {0} đã chốt – mở chốt kỳ {1} trên Bảng giá NCC trước khi thêm / đổi giá";
             // SCB-3.3b (D-162 h): khóa thực đơn tuần sau.
+            /// <summary>MENU-SET-6 (D-209 b): thực đơn của tuần đã qua – chỉ xem.</summary>
+            public static readonly string MenuWeekPast = "Tuần đã qua – thực đơn chỉ xem để tra soát, không sửa được";
+            /// <summary>DKT-3.1 (D-211): đăng ký suất của tuần đã qua – chỉ xem.</summary>
+            public static readonly string OrderWeekPast = "Tuần đã qua – đăng ký suất chỉ xem để tra soát, không sửa được";
             public static readonly string MenuWeekLockedEdit = "Thực đơn tuần {0} đã khóa lúc {1} – gửi duyệt thực đơn, đổi món sau khóa qua Đề xuất đổi món (có duyệt)";
             // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần.
             public static readonly string ForecastAdjustReasonRequired = "Nhập lý do điều chỉnh dự kiến";

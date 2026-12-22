@@ -1,5 +1,5 @@
 /* MENU-SET-2 (D-207 c, d – mockup "thuc-don-theo-menu" bản 2, anh duyệt 20/12/2026): Thực đơn tuần theo menu (#/menu-menu, chế độ dữ liệu thật).
- * Lưới 7 ngày × 4 bữa = 28 ô, mỗi ô = một menu mặc định của Danh sách menu (tên · 3 món đầu · giá · FC · nhãn lặp · "+n menu thêm theo khách").
+ * Lưới 7 ngày × 4 bữa = 28 ô, mỗi ô = một menu mặc định của Menu món ăn (tên · 3 món đầu · giá · FC · nhãn lặp · "+n menu thêm theo khách").
  * NV kinh doanh: Gợi ý cả tuần · bấm ô chọn menu (xếp lâu chưa dùng; vượt trần / đã dùng bữa khác trong ngày khóa) · Gửi duyệt (khóa sửa) · Rút lại để sửa.
  * COO: Duyệt & công bố (một lần bấm) · Trả lại (lý do bắt buộc). Tab: Lịch tuần · Menu thêm theo khách · Đổi món (sau công bố, chỉ ngày đó) · Lịch sử.
  * ≤ 760 px: thẻ theo ngày. Excel tuần theo mã menu. API: Menu/GetWeek · GetCellSets · SetCell · SuggestWeek · ClearWeek · SubmitWeek · RecallWeek ·
@@ -25,10 +25,110 @@
     return Store.query('Menu/GetWeek', { WeekStart: st.week }).then(x => { if (st.key !== key) return null; st.data = x.ok ? x.data : null; if (!x.ok) UI.toast(esc(x.message || 'Không tải được thực đơn tuần'), 'err'); return st.data; });
   }
 
+  // ================================================================ MENU-SET-6 (D-209 a, c): #/menu-menu = danh sách các tuần; ?week= mở thẳng chi tiết
+  // Tải mọi tuần một lần (Menu/GetWeeks – mọi trạng thái, kể cả Hết hiệu lực; số của dòng cùng hàm với chi tiết) rồi lọc / tìm tại chỗ bằng bảng chung (list2):
+  // tab Tất cả · Đang lập · Đang áp dụng · Đã qua, tìm theo tên menu / món / ngày (cột Khớp tìm khi tìm), lọc Năm · Trạng thái, nhớ trang khi quay lại.
+  const lw = { data: null, busy: false, q: '' };
+  const WK_ST = { DRAFT: ['Nháp', 'orange'], SUBMITTED: ['Chờ duyệt', 'blue'], RETURNED: ['Bị trả lại', 'red'], APPROVED: ['Đã duyệt', 'blue'], PUBLISHED: ['Đã công bố', 'green'], EXPIRED: ['Hết hiệu lực', ''], PAST: ['Đã qua', ''] };
+  const WK_ORDER = ['DRAFT', 'SUBMITTED', 'RETURNED', 'APPROVED', 'PUBLISHED', 'PAST', 'EXPIRED'];
+  const MAKING = ['DRAFT', 'SUBMITTED', 'RETURNED'];
+  const wkTag = r => UI.tag((WK_ST[r.weekState] || [r.weekStateName || ''])[0], (WK_ST[r.weekState] || [])[1]) + (r.isCurrent ? ' ' + UI.tag('Tuần này', 'blue') : r.isNext ? ' ' + UI.tag('Tuần sau', 'green') : '');
+  const wkName = r => `Tuần ${r.weekNo} · ${dm(r.Id)} – ${U.date(U.addDays(r.Id, 6))}`;
+  const cellNames = c => (c.listDish || []).concat([c.setName]).filter(Boolean); // món trước, tên menu sau (giống máy chủ)
+  const matchOf = (r, q) => {
+    const toks = U.foldToks(q || ''); if (!toks.length) return '';
+    for (const c of r.listCell || []) { const nm = cellNames(c).find(n => toks.every(t => U.fold(n).includes(t))); if (nm) return `${c.label}: ${nm}`; }
+    return '';
+  };
+  const MATCH_COL = { k: 'match', label: 'Khớp tìm', nosort: true, text: () => '', render: r => { const m = matchOf(r, lw.q); return m ? `<span class="small">${esc(m)}</span>` : '<span class="muted small">–</span>'; } };
+
+  function loadWeeks(force) {
+    if (lw.data && !force) return Promise.resolve(lw.data);
+    return Store.query('Menu/GetWeeks', { PageSize: 500 }).then(x => {
+      if (!x.ok || !x.data) { UI.toast(esc(x.message || 'Không tải được danh sách tuần'), 'err'); return null; }
+      lw.data = x.data;
+      (lw.data.listData || []).concat(lw.data.listChip || []).forEach(r => { r.Id = U.day(r.weekStart); });
+      return lw.data;
+    });
+  }
+  const openWeek = (id, tab) => { if (APP.D360 && APP.D360.rememberList) APP.D360.rememberList(id); location.hash = APP.href('menu-menu?week=' + id + (tab ? '&tab=' + tab : '')); };
+
+  function weekList(el, f) {
+    const perm = Store.perm(f.id), canAdd = perm.add !== false;
+    const d = lw.data, next = d ? U.day(d.nextNewWeek) : '';
+    const chips = d ? (d.listChip || []).map(r => `<button type="button" class="chip ${r.weekState === 'SUBMITTED' ? 'orange' : ''}" data-wkopen="${r.Id}">${r.isNext ? 'Tuần sau' : 'Tuần'} ${dm(r.Id)}: ${esc((WK_ST[r.weekState] || [r.weekStateName])[0].toLowerCase())}${r.filledCells < r.totalCells ? ` · còn ${r.totalCells - r.filledCells} ô` : ''}</button>`).join('') : '';
+    el.innerHTML = APP.header(f, canAdd && d ? `<button class="btn primary" id="mwlNew">${I('plus')} Lập tuần ${dm(next)}</button>` : '', { noNote: true, noSub: true })
+      + (chips ? `<div class="mwl-chips">${chips}</div>` : '')
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="mwlBody"><div class="small muted">Đang tải…</div></div></div>';
+    el.querySelectorAll('[data-wkopen]').forEach(b => b.onclick = () => openWeek(b.dataset.wkopen));
+    const nb = el.querySelector('#mwlNew');
+    if (nb) nb.onclick = () => {
+      if (nb.disabled) return; nb.disabled = true;
+      Store.act('Menu/CreateWeek', { form: { weekStart: next }, tables: ['Menu', 'MenuLine'] }).then(x => {
+        nb.disabled = false; if (!x.ok) return;
+        UI.toast(esc((x.data && x.data.message) || 'Đã lập tuần'), 'ok'); lw.data = null; openWeek(next);
+      });
+    };
+    if (!d) { if (!lw.busy) { lw.busy = true; loadWeeks().then(x => { lw.busy = false; if (x && el.isConnected && APP.current === 'menu-menu' && !st.inDetail) weekList(el, f); }); } return; }
+    const body = el.querySelector('#mwlBody');
+    const years = [...new Set((d.listData || []).flatMap(r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)]))].sort().reverse();
+    const cols = [
+      { k: 'wk', label: 'Tuần', text: r => wkName(r) + ' ' + (r.menuCode || ''), sortv: r => r.Id, render: r => `<span class="dl-nm">${esc(wkName(r))}</span><div class="muted small">${esc(r.menuCode || '')}</div>` },
+      { k: 'st', label: 'Trạng thái', text: r => (WK_ST[r.weekState] || [r.weekStateName])[0], sortv: r => WK_ORDER.indexOf(r.weekState), render: wkTag },
+      { k: 'cells', label: 'Ô đã chọn', num: true, text: () => '', sortv: r => r.filledCells, render: r => `<b class="${r.filledCells < r.totalCells ? 'warn' : ''}">${U.num(r.filledCells)}/${U.num(r.totalCells)}</b>${r.repeatCells ? `<div class="small muted">lặp ${U.num(r.repeatCells)} ô</div>` : ''}` },
+      { k: 'fc', label: 'FC TB', num: true, text: () => '', sortv: r => r.avgFcPct == null ? -1 : r.avgFcPct, render: r => (r.avgFcPct == null ? '<span class="muted">–</span>' : pct(r.avgFcPct)) },
+      { k: 'extra', label: 'Menu thêm theo khách', num: true, text: () => '', sortv: r => r.extraLocationCount, render: r => (r.extraLocationCount ? `${U.num(r.extraLocationCount)} điểm giao` : '<span class="muted">–</span>') },
+      { k: 'chg', label: 'Đổi món', num: true, text: () => '', sortv: r => r.changeCount, render: r => (r.changeCount ? U.num(r.changeCount) : '<span class="muted">–</span>') },
+      { k: 'qty', label: 'Suất đã đặt', num: true, text: () => '', sortv: r => r.orderedMeals, render: r => (r.orderedMeals ? U.num(r.orderedMeals) : '<span class="muted">–</span>') },
+      { k: 'appr', label: 'Duyệt', text: r => r.approvedBy || '', sortv: r => r.approvedAt || '', render: r => (r.approvedBy ? `${esc(r.approvedBy)}<div class="small muted">${r.approvedAt ? U.date(U.day(r.approvedAt)) : ''}</div>` : '<span class="muted">–</span>') },
+      // Anh 21/12: mặc định ngày tạo sớm nhất lên trước, cùng ngày tạo → ngày cập nhật (sửa thực đơn / ô) sớm nhất.
+      { k: 'cu', label: 'Tạo / cập nhật', text: () => '', sortv: r => String(r.createdDate || '') + '|' + String(r.updatedDate || '') + '|' + r.Id, render: r => `<span class="small">${U.dt(r.createdDate)}</span>${r.updatedDate && r.updatedDate !== r.createdDate ? `<div class="small muted">sửa ${U.dt(r.updatedDate)}</div>` : ''}` },
+    ];
+    if (lw.q.trim()) cols.push(MATCH_COL);
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
+      { k: 'making', label: 'Đang lập', pred: r => !r.isPast && MAKING.includes(r.weekState), warn: true },
+      { k: 'active', label: 'Đang áp dụng', pred: r => !r.isPast && ['PUBLISHED', 'APPROVED'].includes(r.weekState) },
+      { k: 'past', label: 'Đã qua', pred: r => r.isPast }];
+    const canRecon = Store.perm('crm-reconciliation').access !== false;
+    UI.table(body, {
+      rows: () => d.listData || [], navKey: 'menu-menu', sort: 'cu', dir: 1,
+      list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm tuần có menu / món (vd Cá kho tộ) hoặc ngày', tabsEl: el.querySelector('[data-dltabs]'), tabs,
+        filters: [{ k: 'yr', label: 'Năm', get: r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)], order: years },
+          { k: 'wst', label: 'Trạng thái', get: r => r.weekState, order: WK_ORDER, fmt: v => (WK_ST[v] || [v])[0] }],
+        searchText: r => [dm(r.Id), U.date(r.Id), 'tuần ' + r.weekNo].concat((r.listCell || []).flatMap(cellNames)).join(' ') },
+      cols,
+      actions: r => `<button type="button" class="btn sm icon" data-wka="open|${r.Id}" title="Mở tuần" aria-label="Mở tuần ${esc(dm(r.Id))}">${I('eye')}</button>`
+        + `<button type="button" class="btn sm icon" data-wka="xls|${r.Id}" title="Xuất Excel tuần (mã menu)" aria-label="Xuất Excel tuần ${esc(dm(r.Id))}">${I('down')}</button>`
+        + (['APPROVED', 'PUBLISHED', 'PAST', 'EXPIRED'].includes(r.weekState) ? `<button type="button" class="btn sm icon" data-wka="print|${r.Id}" title="In thực đơn gửi khách" aria-label="In thực đơn gửi khách tuần ${esc(dm(r.Id))}">${I('print')}</button>` : '')
+        + (canRecon && (r.isPast || r.isCurrent) ? `<button type="button" class="btn sm icon" data-wka="recon|${r.Id}" title="Đối chiếu với suất đã phục vụ" aria-label="Đối chiếu suất đã phục vụ tuần ${esc(dm(r.Id))}">${I('check')}</button>` : ''),
+      onRow: id => openWeek(id),
+      after: tb => tb.querySelectorAll('[data-wka]').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const [a, id] = b.dataset.wka.split('|'), r = (d.listData || []).find(x => x.Id === id); if (!r) return;
+        if (a === 'open') return openWeek(id);
+        if (a === 'xls') return Store.download('Menu/GetWeekTemplate', { WeekStart: id });
+        if (a === 'print') return Store.download('Menu/ExportForCustomer', { id: r.menuId });
+        if (a === 'recon') return APP.go('crm-reconciliation?end=' + U.addDays(id, 6));
+      }),
+    });
+    // Cột Khớp tìm chỉ hiện khi đang tìm: bắt ô tìm ở pha capture (trước khi bảng vẽ lại) để cột đi cùng lần vẽ.
+    if (!body._mwlQ) {
+      body._mwlQ = true;
+      body.addEventListener('input', e => {
+        if (!e.target.matches('[data-q]')) return;
+        const had = !!lw.q.trim(); lw.q = e.target.value; const has = !!lw.q.trim();
+        if (had !== has) { const cfgCols = cols; if (has) cfgCols.push(MATCH_COL); else cfgCols.splice(cfgCols.indexOf(MATCH_COL), 1); }
+      }, true);
+      body.addEventListener('click', e => { if (e.target.closest('[data-qx], [data-clrall]')) { lw.q = ''; const i = cols.indexOf(MATCH_COL); if (i >= 0) cols.splice(i, 1); } }, true);
+    }
+  }
+
   APP.menuWeekSet = (el, f, keep) => {
     if (!keep) {
       const hp = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
-      if (/^\d{4}-\d{2}-\d{2}$/.test(hp.week || '')) { const w = mondayOf(hp.week); if (w !== st.week) { st.week = w; st.data = null; } }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(hp.week || '')) { const w = mondayOf(hp.week); if (w !== st.week) { st.week = w; st.data = null; } st.inDetail = true; }
+      // MENU-SET-6 (D-209 c): không có ?week → danh sách các tuần (tải mới mỗi lần vào – số đã đổi ở chi tiết).
+      else { st.inDetail = false; lw.data = null; return weekList(el, f); }
       if (TABS.some(t => t[0] === hp.tab)) st.tab = hp.tab;
     }
     if (!st.week) st.week = U.addDays(mondayOf(Store.ctx.date), 7);
@@ -59,7 +159,7 @@
     if (d.menuId) b.push(`<button class="btn" data-mw="xls">${I('down')} Xuất thực đơn tuần (Excel)</button>`);
     if (d.menuId && d.editable && canEdit) { b.push(`<button class="btn" data-mw="import">${I('file')} Nhập từ Excel (theo mã menu)</button>`); b.push(`<button class="btn" data-mw="clear">Xóa trắng tuần</button>`); }
     if (d.menuId && (s === 'APPROVED' || s === 'PUBLISHED')) b.push(`<button class="btn" data-mw="print">${I('print')} In thực đơn gửi khách</button>`);
-    if (Store.perm('menu-set').access !== false) b.push(`<button class="btn" data-mw="sets">Mở Danh sách menu</button>`);
+    if (Store.perm('menu-set').access !== false) b.push(`<button class="btn" data-mw="sets">Mở Menu món ăn</button>`);
     return b.join('');
   }
 
@@ -80,29 +180,43 @@
     const s = d.weekState, approver = Store.canApprove(f.id), canEdit = Store.perm(f.id).edit !== false, out = [];
     if (s === 'SUBMITTED') out.push(`<div class="notice info">${I('help')}<div>${approver ? `Gửi lúc ${hm(d.submittedAt)} ${dm(d.submittedAt)}${d.submittedBy ? ' – ' + esc(d.submittedBy) : ''}${d.submitNote ? ` · ghi chú: “${esc(d.submitNote)}”` : ''}. Xem lưới rồi <strong>Duyệt &amp; công bố</strong> hoặc <strong>Trả lại</strong> kèm lý do.` : `Đã gửi COO lúc ${hm(d.submittedAt)} ${dm(d.submittedAt)} – <strong>khóa sửa</strong>.${canEdit ? ' Muốn sửa: <strong>Rút lại để sửa</strong>.' : ''}`}${d.fcOverSummary ? `<div class="small mt">FC vượt: ${esc(d.fcOverSummary)} – chỉ cảnh báo.</div>` : ''}</div></div>`);
     if (s === 'RETURNED') out.push(`<div class="notice warn">${I('alert')}<div><b>COO trả lại ${hm(d.returnedAt)} ${d.returnedAt ? dm(d.returnedAt) : ''}${d.returnedBy ? ' – ' + esc(d.returnedBy) : ''}:</b> “${esc(d.returnReason || '')}”.${canEdit ? ' Sửa rồi gửi duyệt lại.' : ''}</div></div>`);
-    if (s === 'PUBLISHED') out.push(`<div class="notice info">${I('help')}<div>Đã công bố${d.publishedAt ? ` ${hm(d.publishedAt)} ${dm(d.publishedAt)}` : ''}. Khách đăng ký suất theo menu mặc định; NV kinh doanh thêm menu theo khách ở Đăng ký suất tuần. Đổi món trong ngày: bấm ô → <strong>Đổi món</strong> (chỉ ngày đó).</div></div>`);
-    if (d.editable && d.repeatCells) out.push(`<div class="notice warn">${I('alert')}<div>Có ${U.num(d.repeatCells)} ô lặp menu trong tuần (tô vàng) – Danh sách menu chưa đủ menu cho 1 tuần không lặp. Tạo thêm menu ở <a href="${APP.href('menu-set')}">Danh sách menu</a> hoặc chọn tay.</div></div>`);
+    // MENU-SET-6 (D-209 b): tuần đã qua – chỉ xem; tuần đang áp dụng – đổi món qua tab Đổi món.
+    if (d.isPast) out.push(`<div class="notice info">${I('lock')}<div><b>Tuần đã qua – chỉ xem để tra soát.</b> Ô có nhãn “đã đổi món” là món thực tế đã thay so với bản công bố; xem chi tiết ở tab Đổi món.</div></div>`);
+    else if ((s === 'PUBLISHED' || s === 'APPROVED') && st.week <= Store.ctx.date) out.push(`<div class="notice info">${I('help')}<div><b>Đang áp dụng</b> – đổi món qua tab <b>Đổi món</b> (có duyệt).</div></div>`);
+    if (s === 'PUBLISHED' && !d.isPast) out.push(`<div class="notice info">${I('help')}<div>Đã công bố${d.publishedAt ? ` ${hm(d.publishedAt)} ${dm(d.publishedAt)}` : ''}. Khách đăng ký suất theo menu mặc định; NV kinh doanh thêm menu theo khách ở Đăng ký suất tuần. Đổi món trong ngày: bấm ô → <strong>Đổi món</strong> (chỉ ngày đó).</div></div>`);
+    if (d.editable && d.repeatCells) out.push(`<div class="notice warn">${I('alert')}<div>Có ${U.num(d.repeatCells)} ô lặp menu trong tuần (tô vàng) – Menu món ăn chưa đủ menu cho 1 tuần không lặp. Tạo thêm menu ở <a href="${APP.href('menu-set')}">Menu món ăn</a> hoặc chọn tay.</div></div>`);
     // MENU-SET-3 (D-207 f): bữa có > MaxSetsPerMeal menu (mặc định + menu thêm của các khách) – bếp nấu nhiều loại, chỉ cảnh báo.
     if ((d.listOverSets || []).length) out.push(`<div class="notice warn">${I('alert')}<div>Bữa có nhiều hơn ${U.num(d.maxSetsPerMeal || 3)} menu (gồm menu thêm theo khách): ${esc(d.listOverSets.join(' · '))} – bếp nấu nhiều loại, xem tab <strong>Menu thêm theo khách</strong>.</div></div>`);
     if (d.lockNote) out.push(`<div class="notice warn">${I('lock')}<div>${esc(d.lockNote)}</div></div>`);
     return out.join('');
   }
 
+  // MENU-SET-6 (D-209 b): ‹ Danh sách + ‹ n / N › theo thứ tự danh sách tuần đang lọc (UI._nav['menu-menu'] do bảng ghi) – mở thẳng từ đường dẫn thì chỉ có ‹ Danh sách.
+  function navHtml() {
+    const nv = APP.D360 && APP.D360.navOf ? APP.D360.navOf('menu-menu', st.week) : null;
+    return `<span class="mws-nav"><button type="button" class="btn sm" data-mwback aria-label="Về danh sách tuần">‹ Danh sách</button>${nv ? `<span class="mws-nn"><button type="button" class="btn sm icon" data-mwnav="${nv.prev || ''}" ${nv.prev ? '' : 'disabled'} title="Tuần trước trong danh sách" aria-label="Tuần trước trong danh sách">‹</button><span class="small">${nv.i + 1} / ${nv.n}</span><button type="button" class="btn sm icon" data-mwnav="${nv.next || ''}" ${nv.next ? '' : 'disabled'} title="Tuần sau trong danh sách" aria-label="Tuần sau trong danh sách">›</button></span>` : ''}</span>`;
+  }
+  function bindNav(el) {
+    el.querySelectorAll('[data-mwback]').forEach(b => b.onclick = () => (APP.D360 && APP.D360.goBack ? APP.D360.goBack('menu-menu') : APP.go('menu-menu')));
+    el.querySelectorAll('[data-mwnav]').forEach(b => b.onclick = () => { if (b.dataset.mwnav) location.hash = APP.href('menu-menu?week=' + b.dataset.mwnav); });
+  }
+
   function draw(el, f) {
     const d = st.data;
     el.innerHTML = APP.header(f, buttons(f), { noNote: true, noSub: true }) + `
-      <div class="card panel mws-card"><div class="mws-top"><span class="mws-wk"><button class="btn sm icon" data-wk="-7" title="Tuần trước" aria-label="Tuần trước">‹</button><b>Tuần ${dm(st.week)} – ${dm(U.addDays(st.week, 6))}</b><button class="btn sm icon" data-wk="7" title="Tuần sau" aria-label="Tuần sau">›</button>${st.week === U.addDays(mondayOf(Store.ctx.date), 7) ? '<span class="small muted">tuần sau</span>' : `<button class="btn sm" data-wk="now">Về tuần sau</button>`}</span>
+      <div class="card panel mws-card"><div class="mws-top">${navHtml()}<span class="mws-wk"><button class="btn sm icon" data-wk="-7" title="Tuần trước" aria-label="Tuần trước">‹</button><b>Tuần ${dm(st.week)} – ${dm(U.addDays(st.week, 6))}</b><button class="btn sm icon" data-wk="7" title="Tuần sau" aria-label="Tuần sau">›</button>${st.week === U.addDays(mondayOf(Store.ctx.date), 7) ? '<span class="small muted">tuần sau</span>' : `<button class="btn sm" data-wk="now">Về tuần sau</button>`}</span>
       ${d && d.menuId ? `<span class="badge ${{ DRAFT: 'orange', RETURNED: 'red', SUBMITTED: 'blue', APPROVED: 'blue', PUBLISHED: 'green' }[d.weekState] || 'gray'}">${esc(d.weekStateName || '')}</span> <span class="small muted">${esc(d.menuCode || '')}</span>` : ''}</div>
       ${d && d.menuId ? band(d) : ''}<div id="mwsNote">${d && d.menuId ? notices(d, f) : ''}</div>
       <div class="tabs dl-tabs" role="tablist">${d && d.menuId ? TABS.map(([k, l]) => { const c = k === 'extra' ? d.extraCount : 0; return `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-tab="${k}" role="tab" aria-selected="${st.tab === k}">${l}${c ? `<span class="dl-c">${U.num(c)}</span>` : ''}</button>`; }).join('') : ''}</div>
       <div id="mwsBody">${d ? '' : '<div class="muted small mws-pad">Đang tải…</div>'}</div><input type="file" id="mwsFile" accept=".xlsx" hidden></div>`;
+    bindNav(el);
     el.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => go(el, f, b.dataset.wk === 'now' ? U.addDays(mondayOf(Store.ctx.date), 7) : U.addDays(st.week, +b.dataset.wk)));
     el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { st.tab = b.dataset.tab; try { history.replaceState(history.state, '', APP.href('menu-menu?week=' + st.week + (st.tab !== 'grid' ? '&tab=' + st.tab : ''))); } catch (_) { } draw(el, f); });
     el.querySelectorAll('[data-mw]').forEach(b => b.onclick = () => action(el, f, b.dataset.mw));
     const file = el.querySelector('#mwsFile'); file.onchange = () => { const fl = file.files[0]; file.value = ''; if (fl) importXls(el, f, fl); };
     if (!d) return;
     const box = el.querySelector('#mwsBody');
-    if (!d.menuId) { box.innerHTML = `<div class="empty">Tuần này chưa có thực đơn. ${Store.perm(f.id).add !== false ? 'Bấm <b>Tạo thực đơn tuần</b> – hệ thống gợi ý cả tuần từ Danh sách menu.' : ''}</div>`; return; }
+    if (!d.menuId) { box.innerHTML = `<div class="empty">Tuần này chưa có thực đơn. ${Store.perm(f.id).add !== false ? 'Bấm <b>Tạo thực đơn tuần</b> – hệ thống gợi ý cả tuần từ Menu món ăn.' : ''}</div>`; return; }
     if (st.tab === 'extra') return extraTab(box, d);
     if (st.tab === 'margin') return marginTab(box, d);
     if (st.tab === 'chg') return chgTab(box, d);
@@ -129,7 +243,8 @@
   }
   function gridTab(el, f, box, d) {
     const perm = Store.perm(f.id), edit = d.editable && perm.edit !== false;
-    const view = d.weekState === 'PUBLISHED' || d.weekState === 'APPROVED';
+    // MENU-SET-6 (D-209 b): tuần đã qua chỉ xem – bấm ô xem món / công thức, không đổi món.
+    const view = !d.isPast && (d.weekState === 'PUBLISHED' || d.weekState === 'APPROVED');
     const clickable = c => edit || c.listDish.length > 0;
     const capOf = m => (d.listCap || []).find(x => x.mealType === m) || {};
     let h = `<div class="mws-desk table-wrap"><table class="mws-grid"><colgroup><col class="ml">${DOW.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${DOW.map((x, i) => `<th>${x} ${dm(d.listDate[i])}</th>`).join('')}</tr></thead><tbody>`;
@@ -158,7 +273,7 @@
             <span class="l"><b>${esc(s.name || '')}</b> <span class="small muted">${esc(s.code || '')}</span><span class="small muted ds">${esc((s.listDish || []).join(' · '))}</span>
             <span>${s.current ? UI.tag('đang chọn', 'blue') : ''}${s.over ? UI.tag('vượt trần', 'red') : ''}${s.usedSameDay ? UI.tag('đã dùng bữa khác trong ngày', 'red') : ''}${s.usedElsewhere && !s.usedSameDay ? UI.tag('đã dùng ' + s.usedElsewhere, 'orange') : ''}${s.usedRecently ? UI.tag('dùng tuần trước', 'orange') : ''}</span></span>
             <span class="r small"><b>${s.cost != null ? vnd(s.cost) : '–'}</b><br>${pct(s.fcPct)}<br><span class="muted">${s.daysSinceUsed != null ? U.num(s.daysSinceUsed) + ' ngày' : 'chưa dùng'}</span></span></button>`; }).join('')
-            : `<div class="empty small">Không có menu gắn bữa ${esc(mealName)} đang dùng. Tạo thêm ở <a href="${APP.href('menu-set')}">Danh sách menu</a>.</div>`;
+            : `<div class="empty small">Không có menu gắn bữa ${esc(mealName)} đang dùng. Tạo thêm ở <a href="${APP.href('menu-set')}">Menu món ăn</a>.</div>`;
           m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (!b.dataset.p) return; save(b.dataset.p); });
         };
         const save = setId => Store.act('Menu/SetCell', { json: { menuId: d.menuId, mealType: c.mealType, day: c.day, setId: setId || null }, tables: ['MenuLine'] })
@@ -275,7 +390,7 @@
   function createWeek(el, f) {
     const menus = (Store.rows('Menu') || []).filter(m => String(m.MenuType || '').toUpperCase() === 'COMMON' && m.Status !== 'Draft').sort((a, b) => String(b.EffectiveFrom || '').localeCompare(String(a.EffectiveFrom || ''))).slice(0, 20);
     UI.modal({ title: 'Tạo thực đơn tuần ' + dm(st.week), size: 'sm',
-      body: `<label class="mw-radio"><input type="radio" name="mwsm" value="auto" checked> <b>Gợi ý cả tuần từ Danh sách menu</b><div class="small muted">Như hệ thống tự lập thứ Hai 06:00 – sửa ô nào cần.</div></label>
+      body: `<label class="mw-radio"><input type="radio" name="mwsm" value="auto" checked> <b>Gợi ý cả tuần từ Menu món ăn</b><div class="small muted">Như hệ thống tự lập thứ Hai 06:00 – sửa ô nào cần.</div></label>
         <label class="mw-radio"><input type="radio" name="mwsm" value="blank"> <b>Khung trống</b><div class="small muted">Tự chọn menu cho từng ô / nhập Excel theo mã menu.</div></label>
         ${menus.length ? `<label class="mw-radio"><input type="radio" name="mwsm" value="pick"> <b>Nhân bản tuần chọn</b><select class="select mt" id="mwsSrc">${menus.map(m => `<option value="${m.Id}">${esc(m.Code || '')} · ${U.date(U.day(m.EffectiveFrom))}</option>`).join('')}</select></label>` : ''}`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="mwsCOk">Tạo</button>',

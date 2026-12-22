@@ -52,6 +52,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipModel>> ImportWeekSlip(Guid customerId, Guid locationId, DateTime weekStart, System.IO.Stream file);
         /// <summary>UI-6.6 (D-85): tổng quan tuần mọi khách / điểm giao, xác nhận nhiều điểm, lấy số dự báo, tải nhiều phiếu.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekOverviewModel>> GetWeekOverview(AppDelicare.Model.Model.OrderWeekOverviewRequest request);
+        /// <summary>DKT-3.1 (D-211): danh sách tuần đăng ký suất (chỉ đọc).</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekListModel>> GetWeeks(AppDelicare.Model.Model.OrderWeekListRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekConfirmResultModel>> ConfirmWeekPoints(AppDelicare.Model.Model.OrderWeekConfirmRequest request);
         /// <summary>DKT-1.2: gửi khách bảng tuần (Zalo / phiếu), ghi đã gửi.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSendResultModel>> SendWeek(AppDelicare.Model.Model.OrderWeekSendRequest request);
