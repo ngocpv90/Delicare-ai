@@ -92,6 +92,26 @@ namespace AppDelicare.Model.Model
         public int PickSeed { get; set; }
         /// <summary>MH-1.4: đơn vị đếm (Cái, Gói… – DecimalPrecision = 0): ô nhập làm tròn lên số nguyên.</summary>
         public List<Guid> ListCountUnitId { get; set; } = [];
+        /// <summary>MH-1.5 (D-217 g): đơn đã gửi NCC còn gộp được (chưa nhận, chưa đóng) trong kỳ – phiếu có phần tăng cùng NCC × ngày phải chọn Gộp / Tách.</summary>
+        public List<PurchaseSlipSentOrderModel> ListSentOrder { get; set; } = [];
+    }
+
+    public class PurchaseSlipSentOrderModel
+    {
+        public Guid PurchaseOrderId { get; set; }
+        public string? Number { get; set; }
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime Date { get; set; }
+        /// <summary>Số đã đặt từng nguyên liệu (để hiện "40 + 10 = 50").</summary>
+        public List<PurchaseSlipSentLineModel> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSlipSentLineModel
+    {
+        public Guid IngredientId { get; set; }
+        public decimal Quantity { get; set; }
+        public Guid UnitId { get; set; }
     }
 
     /// <summary>MH-1.4 (D-217 e): thêm dòng trên trang Lập phiếu – danh sách nguyên liệu (khi chưa chọn) hoặc dòng NCC / giá từng ngày của nguyên liệu đã chọn.</summary>
@@ -331,9 +351,19 @@ namespace AppDelicare.Model.Request.Custom
         public string? Source { get; set; }
         /// <summary>MH-1.4 (D-217 d): lý do lập tay – CEO đọc ở trang duyệt.</summary>
         public string? Reason { get; set; }
+        /// <summary>MH-1.5 (D-217 g): lựa chọn Gộp / Tách cho từng NCC × ngày giao đã có đơn gửi NCC (bắt buộc, không chọn sẵn).</summary>
+        public List<PurchaseSlipMergeChoiceInput> ListMerge { get; set; } = [];
         /// <summary>MH-1.3: hạt giống của lần mở phiếu (GetSlipDraft trả) – máy chủ tính lại căn cứ NCC đúng như lúc điền sẵn.</summary>
         public int? PickSeed { get; set; }
         public List<PurchaseSlipLineInput> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSlipMergeChoiceInput
+    {
+        public Guid SupplierId { get; set; }
+        public DateTime Day { get; set; }
+        /// <summary>MERGE (gộp vào đơn đã gửi) / SPLIT (tách đơn mới, giao chuyến khác).</summary>
+        public string? Choice { get; set; }
     }
 
     public class PurchaseSlipLineInput

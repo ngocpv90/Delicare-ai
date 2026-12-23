@@ -76,11 +76,14 @@ namespace AppDelicare.Tests.Integration
         public static async Task<JsonElement> CreateSlipAsync(this HttpClient c, params SlipLine[] lines) => (await c.CreateSlipAsyncRaw(lines)).Ok();
 
         /// <summary>Lập phiếu, trả kết quả chưa kiểm (test câu lỗi: quá giờ chốt, chưa có giá…).</summary>
+        /// <remarks>MH-1.5 (D-217 g): NCC × ngày đã có đơn gửi NCC bắt buộc chọn Gộp / Tách – test cũ (D-152 "đơn bổ sung gửi riêng") gửi sẵn TÁCH cho mọi NCC × ngày
+        /// (máy chủ bỏ qua khi không có đơn đã gửi); test gộp / tách gọi API trực tiếp.</remarks>
         public static async Task<LegacyResult> CreateSlipAsyncRaw(this HttpClient c, params SlipLine[] lines)
             => await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseRequest/CreateSlip", new
             {
                 note = "[DEMO] phiếu mua test",
                 listLine = lines.Select(l => new { ingredientId = l.IngredientId, requiredDate = l.Day.ToString("yyyy-MM-dd"), quantity = l.Quantity, unitId = l.UnitId, supplierId = l.SupplierId }),
+                listMerge = lines.Select(l => (l.SupplierId, l.Day.Date)).Distinct().Select(x => new { supplierId = x.SupplierId, day = x.Date.ToString("yyyy-MM-dd"), choice = "SPLIT" }),
             }));
 
         /// <summary>Quyết định phiếu (PurchaseRequest/DecideSlip): keys rỗng = mọi phần còn chờ.</summary>

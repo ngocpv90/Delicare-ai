@@ -4,7 +4,9 @@
  * cột Tổng, Thành tiền; dòng cuối "+ Thêm nguyên liệu"; hai cách xem: Theo nguyên liệu · Theo NCC (đầu nhóm: số đơn, tiền từng ngày).
  * Bốn nguồn dùng chung: src=week (từ Đăng ký suất tuần) · day (Đơn hàng theo ngày, có cột Đang thiếu, thêm được ngày giao) · hand (lập tay, bắt buộc lý do) · req (đề nghị kho).
  * API: PurchasePlan/GetSlipDraft, GetSlipRows · PurchaseRequest/CreateSlip. Giữ cảnh báo giá / tiền bất thường, mức đặt tối thiểu (máy chủ điền sẵn),
- * đơn vị đếm là số nguyên, ngày đã quá giờ gửi NCC không nhập được. */
+ * đơn vị đếm là số nguyên, ngày đã quá giờ gửi NCC không nhập được.
+ * MH-1.5 (D-217 g): NCC × ngày đã có đơn GỬI NCC → khối "NCC đã nhận đơn cho ngày này": người lập chọn Gộp vào đơn đã gửi / Tách đơn mới cho từng đơn
+ * (không chọn sẵn; Gộp tất cả / Tách tất cả); chưa chọn đủ thì không gửi được – máy chủ cũng bắt buộc (listMerge). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, SCREEN = 'scm-purchase';
   const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -69,7 +71,7 @@
     style();
     const src = SRC[hp.src] ? hp.src : 'week';
     const cells = (hp.cells || '').split(',').filter(Boolean);
-    E = { el, f, src, ref: hp.ref || '', why: '', note: '', vw: 'ing', q: '', rows: [], cols: [], all: [], seed: 0, rule: null, count: new Set(), ings: null, busy: false };
+    E = { el, f, src, ref: hp.ref || '', why: '', note: '', vw: 'ing', q: '', rows: [], cols: [], all: [], seed: 0, rule: null, count: new Set(), ings: null, busy: false, sent: [], mg: {} };
     el.innerHTML = `<div class="pm-head"><button class="btn sm" id="seBack">‹ Quay lại</button><h1>Lập phiếu mua</h1><span class="badge gray">${esc(SRC[src][0])}</span>${E.ref ? `<span class="small muted">${esc(E.ref)}</span>` : ''}</div>
       <div class="card panel dl-card" id="seBox"><div class="muted small pm-pad">Đang tải…</div></div>`;
     el.querySelector('#seBack').onclick = () => history.length > 1 ? history.back() : APP.go(SCREEN);
@@ -79,7 +81,7 @@
       const box = el.querySelector('#seBox');
       if (!x.ok) { box.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được phần thiếu')}</div>`; return; }
       const d = x.data;
-      E.seed = d.pickSeed; E.rule = d.checkRule; E.count = new Set(d.listCountUnitId || []);
+      E.seed = d.pickSeed; E.rule = d.checkRule; E.count = new Set(d.listCountUnitId || []); E.sent = d.listSentOrder || [];
       E.all = (d.listDay || []).filter(z => !z.isLate).map(z => ymd(z.date));
       addLines(d.listLine || [], true);
       const has = [...new Set((d.listLine || []).map(l => ymd(l.date)))].sort();
@@ -122,7 +124,7 @@
         <tr class="se-addl"><td colspan="${span}"><select class="input" id="seIng" aria-label="Thêm nguyên liệu"><option value="">+ Thêm nguyên liệu…</option>${(E.ings || []).filter(o => !E.rows.some(r => r.ing === o.id)).map(o => `<option value="${esc(o.id)}">${esc(o.name || '')} (${esc(o.unitName || '')})</option>`).join('')}</select>${E.ings ? '' : ' <span class="small muted">Đang tải danh sách nguyên liệu…</span>'}</td></tr></tbody>
         ${E.rows.length ? `<tfoot><tr><td class="se-nm">Tiền theo ngày giao</td><td class="se-sp"></td>${showNeed ? '<td></td>' : ''}${E.cols.map(d => `<td class="c num" data-fday="${d}">${short(dayAmt(d))}</td>`).join('')}${one ? '' : '<td></td>'}<td class="r num" data-ftot>${money(grand())}</td><td></td></tr></tfoot>` : ''}</table></div>`
         : '<div class="empty pm-pad">Hết giờ nhận phiếu cho các ngày giao trong kỳ (đã quá giờ gửi NCC).</div>'}
-      <div class="pm-bar" id="seBar"></div>`;
+      <div id="seMg"></div><div class="pm-bar" id="seBar"></div>`;
     bar();
     bind();
     if (!E.ings) loadIngs();
@@ -145,15 +147,42 @@
     return `<select class="input se-sup ${b && /tự đề xuất/.test(b.text) ? 'au' : ''}" data-sup="${i}" aria-label="Nhà cung cấp ${esc(r.name || '')}">${r.sup ? '' : '<option value="">Chọn NCC…</option>'}${S.map(o => `<option value="${esc(o.supplierId)}" ${o.supplierId === r.sup ? 'selected' : ''}>${esc(o.supplierName || '')}${o.supplierId === r.sup ? '' : ` · ${money(o.unitPrice)} đ${o.unitPrice === low ? ' · rẻ nhất' : ''}`}</option>`).join('')}</select>
       <span class="se-sy">${p ? `${money(p)} đ/${esc(r.unitName || '')}` : ''}${b ? ` · <b class="${/tự đề xuất/.test(b.text) ? 'se-aut' : ''}">${esc(b.text)}</b>${b.over > 0 ? ` · đắt hơn NCC rẻ nhất ${U.num(b.over, 1)}%` : ''}` : r.sup && r.sup !== r.autoSup ? ' · người lập chọn' : ''}</span>${b && b.warn ? `<span class="pm-reason">⚠ ${esc(b.warn)}</span>` : ''}`;
   }
+  /** NCC × ngày giao có số tăng và đã có đơn gửi NCC (còn gộp được) → cần chọn Gộp / Tách. */
+  function mergeNeeds() {
+    const out = new Map();
+    E.rows.forEach(r => E.cols.forEach(d => {
+      const q = Number(r.qty[d]) || 0; if (q <= 0 || !r.sup) return;
+      const po = E.sent.find(o => o.supplierId === r.sup && ymd(o.date) === d); if (!po) return;
+      const k = r.sup + '|' + d;
+      if (!out.has(k)) out.set(k, { k, sup: r.sup, d, po, L: [] });
+      const had = (po.listLine || []).filter(l => l.ingredientId === r.ing).reduce((a, l) => a + (l.quantity || 0), 0);
+      out.get(k).L.push({ name: r.name || '', unit: r.unitName || '', had, q });
+    }));
+    return [...out.values()];
+  }
+  function mergeBox(N) {
+    const box = E.el.querySelector('#seMg'); if (!box) return;
+    if (!N.length) { box.innerHTML = ''; return; }
+    const left = N.filter(x => !E.mg[x.k]).length;
+    box.innerHTML = `<div class="se-mg"><div class="se-mgh"><b>${U.num(N.length)} NCC đã nhận đơn cho ngày giao này</b>${left ? `<span class="badge red">Còn ${U.num(left)} chưa chọn</span>` : '<span class="badge green">Đã chọn đủ</span>'}
+      <span class="small muted se-mgn">Gộp: NCC giao chung, kho nhận 1 lần. Tách: giao chuyến khác, kho nhận riêng.</span>${N.length > 1 ? '<button type="button" class="btn sm" data-mga="MERGE">Gộp tất cả</button><button type="button" class="btn sm" data-mga="SPLIT">Tách tất cả</button>' : ''}</div>
+      ${N.map(x => { const m = E.mg[x.k], nm = (E.rows.find(r => r.sup === x.sup) && supName(E.rows.find(r => r.sup === x.sup))) || x.po.supplierName || '';
+        return `<div class="se-mgl"><span class="se-mg1"><b>${esc(nm)}</b> · ${dl(x.d)} · đơn ${esc(x.po.number || '')}<br><span class="small muted">${x.L.map(l => `${esc(l.name)} ${l.had ? `${U.num(l.had)} + ${U.num(l.q)} = ${U.num(l.had + l.q)}` : `+ ${U.num(l.q)}`} ${esc(l.unit)}`).join(', ')}</span></span>
+        <span class="se-seg" role="radiogroup" aria-label="Gộp hay tách ${esc(nm)} ${dl(x.d)}"><button type="button" role="radio" aria-checked="${m === 'MERGE'}" class="${m === 'MERGE' ? 'on' : ''}" data-mg="${esc(x.k)}|MERGE">Gộp vào ${esc(x.po.number || 'đơn đã gửi')}</button><button type="button" role="radio" aria-checked="${m === 'SPLIT'}" class="${m === 'SPLIT' ? 'on' : ''}" data-mg="${esc(x.k)}|SPLIT">Tách đơn mới</button></span></div>`; }).join('')}</div>`;
+    box.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { const v = b.dataset.mg, i = v.lastIndexOf('|'); E.mg[v.slice(0, i)] = v.slice(i + 1); bar(); });
+    box.querySelectorAll('[data-mga]').forEach(b => b.onclick = () => { N.forEach(x => { E.mg[x.k] = b.dataset.mga; }); bar(); });
+  }
   function bar() {
     const b = E.el.querySelector('#seBar'); if (!b) return;
+    const N = mergeNeeds(), nc = N.filter(x => !E.mg[x.k]).length;
+    mergeBox(N);
     const lines = [], sups = new Set(), orders = new Set();
     let noPrice = 0;
     E.rows.forEach(r => E.cols.forEach(d => { const q = Number(r.qty[d]) || 0; if (!q) return; if (!(r.price[d] > 0) || !r.sup) { noPrice++; return; } lines.push(1); sups.add(r.sup); orders.add(r.sup + '|' + d); }));
     const why = E.src !== 'hand' || (E.why || '').trim();
     b.innerHTML = `<span><b class="num se-big">${money(grand())} đ</b><br><span class="small muted">${U.num(E.rows.filter(r => total(r)).length)} nguyên liệu · ${U.num(sups.size)} NCC · ${U.num(orders.size)} đơn mua</span></span><span class="grow"></span>
-      ${noPrice ? `<span class="pm-reason">${U.num(noPrice)} ô chưa có NCC / giá – đổi NCC hoặc bỏ số</span>` : !why ? '<span class="pm-reason">Nhập lý do lập tay</span>' : ''}
-      <button class="btn" id="seCancel">Hủy</button><button class="btn primary" id="seOk" ${lines.length && !noPrice && why && !E.busy ? '' : 'disabled'}>Gửi CEO duyệt</button>`;
+      ${noPrice ? `<span class="pm-reason">${U.num(noPrice)} ô chưa có NCC / giá – đổi NCC hoặc bỏ số</span>` : !why ? '<span class="pm-reason">Nhập lý do lập tay</span>' : nc ? `<span class="pm-reason">Chọn gộp hay tách cho ${U.num(nc)} NCC</span>` : ''}
+      <button class="btn" id="seCancel">Hủy</button><button class="btn primary" id="seOk" ${lines.length && !noPrice && why && !nc && !E.busy ? '' : 'disabled'}>Gửi CEO duyệt</button>`;
     b.querySelector('#seCancel').onclick = () => history.length > 1 ? history.back() : APP.go(SCREEN);
     b.querySelector('#seOk').onclick = save;
   }
@@ -261,8 +290,10 @@
     const listLine = [];
     E.rows.forEach(r => E.cols.forEach(d => { const q = Number(r.qty[d]) || 0; if (q && r.sup) listLine.push({ ingredientId: r.ing, requiredDate: d, quantity: q, unitId: r.unitId, supplierId: r.sup }); }));
     if (!listLine.length) return;
+    const N = mergeNeeds(); if (N.some(x => !E.mg[x.k])) return;
+    const listMerge = N.map(x => ({ supplierId: x.sup, day: x.d, choice: E.mg[x.k] }));
     E.busy = true; bar();
-    Store.act('PurchaseRequest/CreateSlip', { json: { note: E.note, pickSeed: E.seed || null, source: E.src.toUpperCase(), reason: E.src === 'hand' ? E.why.trim() : null, listLine } }).then(r => {
+    Store.act('PurchaseRequest/CreateSlip', { json: { note: E.note, pickSeed: E.seed || null, source: E.src.toUpperCase(), reason: E.src === 'hand' ? E.why.trim() : null, listLine, listMerge } }).then(r => {
       E.busy = false;
       if (!r.ok) { bar(); return; }
       UI.toast(esc(r.res.responseMessage || 'Đã lập phiếu mua'), 'ok');
@@ -286,7 +317,12 @@
 .se-gt tr.se-grp td{background:#F5F8EF;font-weight:600;color:#3A5115}.se-gt tr.se-grp td i{font-style:normal;font-weight:400;color:#6B7563;margin-left:6px;font-size:12px}
 .se-gt tr.se-addl td{background:#FCFDFB}.se-gt tr.se-addl select{max-width:360px}
 .se-gt tfoot td{background:#FAFBF7;font-weight:600}.se-big{font-size:16px}
-@media(max-width:640px){.se-gt .se-nm{min-width:150px}.se-gt .se-sp{min-width:180px}.se-sup{max-width:none;width:100%}.se-gi{width:72px}.se-why{max-width:none}}`;
+.se-mg{margin:12px 16px 0;border:1px solid #F0C9A4;background:#FFF8F1;border-radius:12px;padding:10px 14px}.se-mgh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.se-mgn{flex:1 1 280px}
+.se-mgl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #F3DCC6}.se-mg1{flex:1 1 280px;min-width:0}
+@media(max-width:767.98px){.se-gt.dt-card td.se-nm,.se-gt.dt-card td.se-sp{position:static;box-shadow:none;max-width:none;min-width:0;flex-wrap:wrap}
+.se-gt.dt-card td.se-nm>b{flex:1 1 auto;min-width:0}.se-gt.dt-card td.se-nm>.se-warn,.se-gt.dt-card td.se-nm>.pm-t{flex:1 1 100%}.se-gt.dt-card td.se-nm::before,.se-gt.dt-card td.se-sp::before{flex:1 1 100%;max-width:none}
+.se-gt.dt-card td.se-sp>.se-sup,.se-gt.dt-card td.se-sp>.se-sy,.se-gt.dt-card td.se-sp>.pm-reason{flex:1 1 100%;max-width:none;width:100%}}
+@media(max-width:640px){.se-mg{margin:12px 8px 0}.se-mgl .se-seg{width:100%}.se-mgl .se-seg button{flex:1}.se-gt .se-nm{min-width:150px}.se-gt .se-sp{min-width:180px}.se-sup{max-width:none;width:100%}.se-gi{width:72px}.se-why{max-width:none}}`;
     document.head.appendChild(s);
   }
 

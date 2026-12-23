@@ -95,6 +95,30 @@ namespace AppDelicare.Services.Implement
                 }
                 priced.Add((l.IngredientId, l.Day, l.SupplierId, l.Unit, l.Qty, Math.Round(card.PricePerLineUnit!.Value, 4), card.PriceId, l.Qty > 0 ? SupplierPick.BasisNote(picks.GetValueOrDefault(key), l.SupplierId) : null));
             }
+            // MH-1.5 (D-217 g): NCC × ngày giao đã có đơn gửi NCC (chưa nhận, chưa đóng) → bắt buộc lựa chọn Gộp / Tách cho từng đơn, không chọn sẵn.
+            var incGroups = priced.Where(p => p.Qty > 0).Select(p => (p.SupplierId, p.Day)).Distinct().ToList();
+            var sentList = incGroups.Count == 0 ? [] : await PurchaseOrderMerge.SentMergeableAsync(db, [.. incGroups.Select(g => g.SupplierId).Distinct()], incGroups.Min(g => g.Day), incGroups.Max(g => g.Day));
+            var choices = new Dictionary<(Guid, DateTime), (bool Merge, PurchaseOrder Sent)>();
+            var missing = new List<string>();
+            foreach (var g in incGroups)
+            {
+                var sent = sentList.FirstOrDefault(o => o.SupplierId == g.SupplierId && PurchaseOrderMerge.DeliveryDay(o) == g.Day);
+                if (sent == null)
+                {
+                    continue;
+                }
+                string? c = (request.ListMerge ?? []).FirstOrDefault(x => x.SupplierId == g.SupplierId && x.Day.Date == g.Day)?.Choice?.Trim().ToUpperInvariant();
+                if (c is not (PurchaseOrderMerge.MergeChoice or PurchaseOrderMerge.SplitChoice))
+                {
+                    missing.Add($"{sent.PurchaseOrderNumber ?? sent.PONo} ({sups[g.SupplierId]} · giao {g.Day:dd/MM})");
+                    continue;
+                }
+                choices[g] = (c == PurchaseOrderMerge.MergeChoice, sent);
+            }
+            if (missing.Count > 0)
+            {
+                return Result<PurchaseSlipDetailModel>.Fail(string.Format(ConstantHelper.Message.PurchaseSlipMergeChoiceRequired, string.Join(", ", missing)));
+            }
             // UI-6.51 (D-137 b) → PM-1 (D-180 h): job không còn lập đề nghị → lưu quyết định thay thế nguyên liệu của ngày giao khi Mua hàng LẬP PHIẾU có nguyên liệu
             // thuộc cặp thay thế (sản xuất / phiếu xuất áp đúng tỷ lệ đã mua). Tính trước transaction (chỉ đọc).
             var slipDays = priced.Where(p => p.Qty > 0).Select(p => (p.Day, p.IngredientId)).ToHashSet();
@@ -151,7 +175,8 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = Guid.NewGuid(), PurchaseOrderNumber = poNo, PONo = poNo, SupplierId = g.Key.SupplierId, PurchaseRequestId = pr.Id, OrderDate = today,
                         ExpectedDeliveryDate = g.Key.Day, ExpectedDate = g.Key.Day, Status = PurchaseOrderStatus.Draft,
-                        Note = $"Nháp theo phiếu mua {number} – chờ duyệt",
+                        Note = $"Nháp theo phiếu mua {number} – chờ duyệt"
+                            + (choices.TryGetValue(g.Key, out var ch) ? $" – {(ch.Merge ? "gộp vào" : "tách khỏi")} đơn {ch.Sent.PurchaseOrderNumber ?? ch.Sent.PONo} đã gửi NCC {PurchaseOrderMerge.ChoiceTag(ch.Merge, ch.Sent.Id)}" : string.Empty),
                     };
                     db.PurchaseOrder.Add(po);
                     decimal total = 0m;
@@ -425,52 +450,93 @@ namespace AppDelicare.Services.Implement
                 {
                     var draftLines = await db.PurchaseOrderLine.Where(l => l.PurchaseOrderId == draft.Id && !l.IsDeleted).ToListAsync();
                     draftLines = [.. draftLines.Union(db.ChangeTracker.Entries<PurchaseOrderLine>().Where(e => e.Entity.PurchaseOrderId == draft.Id && !e.Entity.IsDeleted).Select(e => e.Entity))];
-                    if (open != null)
+                    // MH-1.5 (D-217 g): lựa chọn của người lập giữ tới lúc duyệt. Gộp → đơn đã gửi còn nhận được thì cộng vào (cần báo bổ sung);
+                    // kho đã nhận / đơn đã đóng lúc duyệt → tự thành đơn mới + ghi chú. Đơn Đã duyệt chưa gửi cùng NCC × ngày luôn tự cộng.
+                    var choice = PurchaseOrderMerge.ChoiceOf(draft.Note);
+                    PurchaseOrder? mergeSent = null, chosen = null;
+                    string? fallback = null;
+                    if (choice is { } c0)
                     {
-                        // Gộp vào đơn Đã duyệt chưa gửi cùng NCC × ngày (NCC nhận 1 đơn) – dòng cùng nguyên liệu cộng vào, giữ thẻ nguồn [PR:].
-                        var targetLines = await db.PurchaseOrderLine.Where(l => l.PurchaseOrderId == open.Id && !l.IsDeleted).ToListAsync();
-                        decimal before = open.TotalAmount ?? 0m;
+                        chosen = await db.PurchaseOrder.FirstOrDefaultAsync(o => o.Id == c0.SentId);
+                    }
+                    if (open == null && choice is { Merge: true })
+                    {
+                        if (chosen != null && await PurchaseOrderMerge.CanMergeIntoAsync(db, chosen))
+                        {
+                            mergeSent = chosen;
+                        }
+                        else
+                        {
+                            fallback = $"Đơn {chosen?.PurchaseOrderNumber ?? chosen?.PONo} đã được kho nhận / đã đóng lúc duyệt – thành đơn mới, giao riêng";
+                        }
+                    }
+                    var target = open ?? mergeSent;
+                    if (target != null)
+                    {
+                        // Gộp vào đơn cùng NCC × ngày (NCC nhận 1 đơn) – dòng cùng nguyên liệu cộng vào, giữ thẻ nguồn [PR:].
+                        var targetLines = await db.PurchaseOrderLine.Where(l => l.PurchaseOrderId == target.Id && !l.IsDeleted).ToListAsync();
+                        decimal before = target.TotalAmount ?? 0m;
                         foreach (var dl in draftLines)
                         {
                             var same = targetLines.FirstOrDefault(t => t.IngredientId == dl.IngredientId);
                             decimal? q = same == null ? null : same.UnitId == dl.UnitId ? dl.Quantity : await _uomConversionService.ConvertAsync(dl.Quantity, dl.UnitId, same.UnitId, day);
+                            decimal had = same?.Quantity ?? 0m, add;
+                            Guid unitOf;
                             if (same != null && q is > 0)
                             {
                                 same.Quantity += q.Value;
                                 same.LineAmount = Math.Round(same.Quantity * same.UnitPrice, 0, MidpointRounding.AwayFromZero);
                                 same.Amount = same.LineAmount;
                                 PurchaseOrderMerge.AddSource(same, pr.Id);
+                                add = q.Value; unitOf = same.UnitId;
                             }
                             else
                             {
                                 var nl = new PurchaseOrderLine
                                 {
-                                    Id = Guid.NewGuid(), PurchaseOrderId = open.Id, IngredientId = dl.IngredientId, Quantity = dl.Quantity, UnitId = dl.UnitId, UomId = dl.UnitId,
+                                    Id = Guid.NewGuid(), PurchaseOrderId = target.Id, IngredientId = dl.IngredientId, Quantity = dl.Quantity, UnitId = dl.UnitId, UomId = dl.UnitId,
                                     UnitPrice = dl.UnitPrice, LineAmount = dl.LineAmount, Amount = dl.LineAmount, Note = dl.Note, PurchaseRequestId = dl.PurchaseRequestId ?? pr.Id,
                                 };
                                 db.PurchaseOrderLine.Add(nl);
                                 targetLines.Add(nl);
+                                add = dl.Quantity; unitOf = dl.UnitId; had = 0m;
+                            }
+                            if (mergeSent != null)
+                            {
+                                // Dấu vết từng phiếu góp bao nhiêu + phần chờ báo NCC (tin / Excel / PDF: "thêm x, tổng y").
+                                string u = await db.UnitMeasure.AsNoTracking().Where(x => x.Id == unitOf).Select(x => x.Symbol ?? x.Name).FirstOrDefaultAsync() ?? string.Empty;
+                                mergeSent.Note = PurchasingRules.AppendNote(mergeSent.Note, $"Thêm {names.GetValueOrDefault(dl.IngredientId)} {PurchasingRules.Qty(had)} + {PurchasingRules.Qty(add)} = {PurchasingRules.Qty(had + add)} {u} theo phiếu mua {number} {PurchaseOrderMerge.AddedTag(dl.IngredientId, add)}");
                             }
                             dl.IsDeleted = true;
                             dl.DeletedDate = now;
                             dl.DeletedBy = _currentActor.Actor?.UserId;
                         }
-                        open.TotalAmount = targetLines.Sum(t => t.LineAmount);
-                        open.Note = PurchasingRules.AppendNote(open.Note, PurchaseOrderMerge.MergedNote($"phiếu mua {number}", before, open.TotalAmount ?? 0m));
+                        target.TotalAmount = targetLines.Sum(t => t.LineAmount);
+                        target.Note = PurchasingRules.AppendNote(target.Note, PurchaseOrderMerge.MergedNote($"phiếu mua {number}", before, target.TotalAmount ?? 0m));
+                        if (mergeSent != null)
+                        {
+                            mergeSent.DecreasePending = true; // "Cần báo bổ sung": cờ báo NCC thay đổi có sẵn (không thêm cột) – tab gửi NCC đọc thẻ [BAO_THEM:]
+                        }
                         draft.IsDeleted = true;
                         draft.DeletedDate = now;
                         draft.DeletedBy = _currentActor.Actor?.UserId;
-                        draft.Note = PurchasingRules.AppendNote(draft.Note, $"Đã gộp vào {open.PurchaseOrderNumber ?? open.PONo} khi duyệt");
+                        draft.Note = PurchasingRules.AppendNote(draft.Note, $"Đã gộp vào {target.PurchaseOrderNumber ?? target.PONo} khi duyệt");
                     }
                     else
                     {
                         draft.Status = PurchaseOrderStatus.Approved;
                         draft.Note = PurchasingRules.AppendNote(draft.Note, $"Duyệt theo phiếu mua {number}");
-                        if (sent != null)
+                        var orig = chosen ?? sent;
+                        if (orig != null)
                         {
-                            string orig = sent.PurchaseOrderNumber ?? sent.PONo ?? string.Empty;
-                            draft.SupplementOfId = sent.Id;
-                            draft.Note = PurchasingRules.AppendNote($"Đơn bổ sung cho {orig} (đơn gốc đã gửi NCC) – gửi riêng", draft.Note);
+                            string origNo = orig.PurchaseOrderNumber ?? orig.PONo ?? string.Empty;
+                            draft.SupplementOfId = orig.Id;
+                            draft.Note = PurchasingRules.AppendNote(choice is { Merge: false } ? $"Đơn tách khỏi {origNo} – giao chuyến khác, kho nhận riêng" : $"Đơn bổ sung cho {origNo} (đơn gốc đã gửi NCC) – gửi riêng", draft.Note);
+                        }
+                        if (fallback != null)
+                        {
+                            draft.Note = PurchasingRules.AppendNote(draft.Note, fallback);
+                            warnings.Add(fallback);
                         }
                         await ClassifyWeeklyAsync(draft, day, now);
                     }
@@ -655,7 +721,28 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>
+        /// MH-1.5: đọc chi tiết phiếu (chỉ đọc, ngoài transaction). Hai người duyệt cùng lúc gộp vào cùng đơn đã gửi → lượt đọc sau commit có thể bị SQL Server
+        /// chọn làm nạn nhân deadlock (1205) với transaction ghi của người kia – việc ghi đã xong, nên đọc lại (tối đa 3 lần) thay vì báo lỗi 500.
+        /// </summary>
         private async Task<PurchaseSlipDetailModel?> SlipDetailAsync(Guid id)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await SlipDetailOnceAsync(id);
+                }
+                catch (Exception ex) when (attempt < 3 && ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+                {
+                    Log.Warning("[PurchaseRequestService] SlipDetail: deadlock khi đọc lại phiếu {Id}, thử lại lần {Attempt}", id, attempt + 1);
+                    _unitOfWork.DbContext.ChangeTracker.Clear();
+                    await Task.Delay(50 * attempt);
+                }
+            }
+        }
+
+        private async Task<PurchaseSlipDetailModel?> SlipDetailOnceAsync(Guid id)
         {
             var db = _unitOfWork.DbContext;
             var pr = await db.PurchaseRequest.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted);

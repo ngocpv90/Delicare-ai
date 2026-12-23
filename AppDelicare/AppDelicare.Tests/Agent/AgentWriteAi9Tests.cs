@@ -103,6 +103,35 @@ namespace AppDelicare.Tests.Agent
         }
 
         [Fact]
+        public async Task Purchase_slip_for_supplier_day_already_sent_asks_user_to_merge_or_split()
+        {
+            // MH-1.5 (D-217 g): NCC đã nhận đơn cho ngày giao → agent không tự chọn, phải hỏi gop_tach; GOP → phiếu ghi lựa chọn gộp.
+            using var f = await AgentToolsAi3Tests.FactoryAsync();
+            f.Clock.FixedNow = new DateTime(2026, 12, 10, 9, 0, 0);
+            await SeedBusinessAsync(f);
+            await f.SeedAsync(db =>
+            {
+                db.SupplierMaterial.Add(new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = Sup, IngredientId = Ing, IsPreferred = true, UnitPrice = 120000, PurchaseUomId = Uom, Status = "Active" });
+                return Task.CompletedTask;
+            });
+            using (var admin = f.CreateAuthorizedClient())
+            {
+                await admin.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(Ing, new DateTime(2026, 12, 12), 40m, Uom, Sup));
+                Guid poId = await f.QueryAsync(db => db.PurchaseOrder.Select(p => p.Id).SingleAsync());
+                (await LegacyResult.ReadAsync(await System.Net.Http.Json.HttpClientJsonExtensions.PostAsJsonAsync(admin, "/api/PurchaseOrder/MarkSentGroup", new { listPurchaseOrderId = new[] { poId }, channel = "ZALO", note = "[DEMO]" }))).Ok();
+            }
+            object Args(string? gt) => new { ma_ncc = "NCC-A9", ngay_giao = "2026-12-12", ly_do = "[DEMO] thêm thịt", gop_tach = gt, dong = new[] { new { ma_nl = "NL-A9", so_luong = 10m } } };
+            var ask = await AgentToolsAi3Tests.Call(f, "PROC", "propose_purchase_order", Args(null));
+            ask.Status.Should().NotBe(200);
+            ask.Message.Should().Contain("gop_tach = GOP").And.Contain("TACH");
+            var r = await AgentToolsAi3Tests.Call(f, "PROC", "propose_purchase_order", Args("GOP"));
+            r.Status.Should().Be(200, r.Message);
+            (await DecideAsync(f, RequestIdOf(r), InMemoryApiFactory.UserId)).ResponseCode.Should().Be(200);
+            var draft = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync(p => p.Status == "Draft"));
+            draft.Note.Should().Contain("gộp vào");
+        }
+
+        [Fact]
         public async Task Large_purchase_order_still_needs_director_and_read_only_blocks_propose()
         {
             // PM-1 (D-180 d, h): lệnh agent "Lập đơn mua" nay lập PHIẾU MUA (giá Bảng giá NCC) → chờ duyệt 1 cấp ở Phê duyệt › Phiếu mua, không theo ngưỡng tiền.

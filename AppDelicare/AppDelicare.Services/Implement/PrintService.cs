@@ -303,7 +303,9 @@ namespace AppDelicare.Services.Implement
                 .Select(m => new { m.IngredientId, m.SupplierMaterialCode }).ToListAsync()).GroupBy(m => m.IngredientId).ToDictionary(g => g.Key, g => g.First().SupplierMaterialCode);
             string no = po.PurchaseOrderNumber ?? po.PONo ?? id.ToString("N")[..8];
             string? supplementOf = await PurchaseOrderMerge.SupplementNumberAsync(db, po); // PUR-MERGE-1 (D-152 a): đơn bổ sung gửi riêng, có nhãn
-            var doc = await NewDocAsync(PurchaseOrder, id, supplementOf == null ? "ĐƠN ĐẶT HÀNG" : "ĐƠN ĐẶT HÀNG BỔ SUNG", supplementOf == null ? "Bản gửi nhà cung cấp" : $"Bổ sung cho đơn {supplementOf} – bản gửi nhà cung cấp", no, po.OrderDate);
+            bool added = po.DecreasePending && PurchaseOrderMerge.HasPendingAdd(po.Note); // MH-1.5 (D-217 g): đơn đã gửi được gộp thêm – báo NCC "thêm x, tổng y"
+            var doc = await NewDocAsync(PurchaseOrder, id, supplementOf == null ? added ? "ĐƠN ĐẶT HÀNG – BÁO BỔ SUNG" : "ĐƠN ĐẶT HÀNG" : "ĐƠN ĐẶT HÀNG BỔ SUNG",
+                supplementOf == null ? added ? "Số lượng đã cộng phần bổ sung – bản gửi nhà cung cấp" : "Bản gửi nhà cung cấp" : $"Bổ sung cho đơn {supplementOf} – bản gửi nhà cung cấp", no, po.OrderDate);
             doc.IsDraft = !PurchaseOrderStatus.Receivable.Contains(po.Status ?? string.Empty) && po.Status != PurchaseOrderStatus.Received && po.Status != PurchaseOrderStatus.Closed;
             doc.ListInfo.AddRange([
                 I("Nhà cung cấp", Join(sup?.Code, sup?.Name)),
@@ -322,8 +324,10 @@ namespace AppDelicare.Services.Implement
             {
                 var g = ings.GetValueOrDefault(l.IngredientId);
                 decimal amount = l.LineAmount != 0 ? l.LineAmount : l.Amount ?? l.Quantity * l.UnitPrice;
-                doc.ListRow.Add([(++i).ToString(CultureInfo.InvariantCulture), codes.GetValueOrDefault(l.IngredientId) ?? string.Empty, g?.Code ?? string.Empty, g?.Name ?? string.Empty,
-                    units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId) ?? string.Empty, N(l.Quantity), N(l.UnitPrice), N(amount)]);
+                string unitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId) ?? string.Empty;
+                string? add = added ? PurchaseOrderMerge.AddedText(po.Note, l.IngredientId, l.Quantity, unitName) : null;
+                doc.ListRow.Add([(++i).ToString(CultureInfo.InvariantCulture), codes.GetValueOrDefault(l.IngredientId) ?? string.Empty, g?.Code ?? string.Empty, (g?.Name ?? string.Empty) + (add == null ? string.Empty : $" ({add})"),
+                    unitName, N(l.Quantity), N(l.UnitPrice), N(amount)]);
             }
             doc.ListFooter.Add(["", "", "", "Cộng (chưa VAT)", "", "", "", N(lines.Sum(l => l.LineAmount != 0 ? l.LineAmount : l.Amount ?? l.Quantity * l.UnitPrice))]);
             doc.ListNote.Add("Đề nghị nhà cung cấp in kèm đơn này khi giao hàng – nhân viên kho quét mã QR để nhận hàng nhanh (gom mọi đơn còn mở của NCC).");

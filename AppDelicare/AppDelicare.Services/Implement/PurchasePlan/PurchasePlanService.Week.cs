@@ -392,6 +392,21 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     l.Warning = PurchaseLineCheck.Warning(l.IngredientName, l.Date, l.Quantity, l.UnitPrice, l.UnitName, r, _rules);
                 }
                 draft.ListLine = [.. draft.ListLine.OrderBy(l => l.Date).ThenBy(l => l.SupplierName).ThenBy(l => l.IngredientName)];
+                // MH-1.5 (D-217 g): đơn đã gửi NCC còn gộp được trong kỳ – trang Lập phiếu hỏi Gộp / Tách cho NCC × ngày có phần tăng.
+                if (m.ListDay.Count > 0)
+                {
+                    var dbc = unitOfWork.DbContext;
+                    var sentPos = await PurchaseOrderMerge.SentMergeableAsync(dbc, null, m.ListDay.Min(x => x.Date), m.ListDay.Max(x => x.Date));
+                    var sentIds = sentPos.Select(o => o.Id).ToList();
+                    var sentLines = await dbc.PurchaseOrderLine.AsNoTracking().Where(l => sentIds.Contains(l.PurchaseOrderId) && !l.IsDeleted).ToListAsync();
+                    var supIds = sentPos.Select(o => o.SupplierId).Distinct().ToList();
+                    var supNames = await dbc.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
+                    draft.ListSentOrder = [.. sentPos.GroupBy(o => (o.SupplierId, Day: PurchaseOrderMerge.DeliveryDay(o)!.Value)).Select(g => g.First()).Select(o => new PurchaseSlipSentOrderModel
+                    {
+                        PurchaseOrderId = o.Id, Number = o.PurchaseOrderNumber ?? o.PONo, SupplierId = o.SupplierId, SupplierName = supNames.GetValueOrDefault(o.SupplierId), Date = PurchaseOrderMerge.DeliveryDay(o)!.Value,
+                        ListLine = [.. sentLines.Where(l => l.PurchaseOrderId == o.Id).Select(l => new PurchaseSlipSentLineModel { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId })],
+                    })];
+                }
                 return Result<PurchaseSlipDraftModel>.Success(draft, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
