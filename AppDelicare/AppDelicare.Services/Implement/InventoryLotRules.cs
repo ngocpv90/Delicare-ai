@@ -413,6 +413,26 @@ namespace AppDelicare.Services.Implement
             return (onHand, prep.Sum(x => x.InputQuantity), [.. prep.Select(x => x.PrepOrderNumber ?? string.Empty).Distinct()]);
         }
 
+        /// <summary>KHO-FIX-1.2 (D-220): lô thô quá hạn còn nằm trong phiếu sơ chế Nháp (FULL) = "chờ QA kết luận" (tính, không lưu cột trạng thái).</summary>
+        public sealed record ExpiredInPrepItem(Guid LotId, string LotNo, Guid IngredientId, string? IngredientName, DateTime ExpiryDate, decimal Quantity, string? UnitName, List<string> Orders);
+
+        public static async Task<List<ExpiredInPrepItem>> ExpiredInPrepAsync(DatabaseContext db, DateTime today, IReadOnlyCollection<Guid>? lotIds = null)
+        {
+            var rows = await (from l in db.PrepOrderLine.AsNoTracking()
+                              join p in db.PrepOrder.AsNoTracking() on l.PrepOrderId equals p.Id
+                              join m in db.MaterialLot.AsNoTracking() on l.LotId equals m.Id
+                              join i in db.Ingredient.AsNoTracking() on m.IngredientId equals i.Id into ij
+                              from i in ij.DefaultIfEmpty()
+                              join u in db.UnitMeasure.AsNoTracking() on i.BaseUnitId equals u.Id into uj
+                              from u in uj.DefaultIfEmpty()
+                              where !l.IsDeleted && !p.IsDeleted && p.Status == PrepOrderStatus.Draft && (p.Mode == null || p.Mode == "FULL")
+                                  && !m.IsDeleted && m.ExpiryDate != null && m.ExpiryDate < today && (lotIds == null || lotIds.Contains(m.Id))
+                              select new { m.Id, No = m.LotNumber ?? m.LotNo, m.IngredientId, Ing = i != null ? i.Name : null, Unit = u != null ? u.Name : null, Exp = m.ExpiryDate!.Value, l.InputQuantity, p.PrepOrderNumber })
+                              .ToListAsync();
+            return [.. rows.GroupBy(r => r.Id).Select(g => new ExpiredInPrepItem(g.Key, g.First().No ?? string.Empty, g.First().IngredientId, g.First().Ing, g.First().Exp,
+                g.Sum(r => r.InputQuantity), g.First().Unit, [.. g.Select(r => r.PrepOrderNumber ?? string.Empty).Distinct()])).OrderBy(x => x.ExpiryDate)];
+        }
+
         /// <summary>Lô xuất được của 1 (kho, nguyên liệu) theo thứ tự xuất, cộng khả dụng các vị trí.</summary>
         public static List<(InventoryLotBalanceModel Row, decimal Available)> LotsInPickOrder(IEnumerable<InventoryLotBalanceModel> rows, bool useFefo)
             => [.. OrderForPick(rows.Where(r => r.BlockReason == null), useFefo)

@@ -242,6 +242,16 @@ namespace AppDelicare.Services.Implement
                     var prepped = await db.Ingredient.AsNoTracking().FirstAsync(i => i.Id == order.PreppedIngredientId);
                     var grUnits = await db.GoodsReceiptLine.AsNoTracking().Where(g => lines.Select(l => l.GoodsReceiptLineId).Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.UnitId);
                     Guid rawUnit = ing.BaseUnitId ?? grUnits.Values.FirstOrDefault();
+                    // KHO-FIX-1.2 (D-220): lô thô quá hạn khi đang sơ chế → chặn nhập kho, chờ QA kết luận (Dùng được = hạn mới; Không dùng = hủy).
+                    var lotIdsInOrder = lines.Where(l => l.LotId != null).Select(l => l.LotId!.Value).Distinct().ToList();
+                    var expiredLot = await db.MaterialLot.AsNoTracking()
+                        .Where(m => lotIdsInOrder.Contains(m.Id) && m.ExpiryDate != null && m.ExpiryDate < _clock.Today)
+                        .OrderBy(m => m.ExpiryDate).Select(m => new { No = m.LotNumber ?? m.LotNo, m.ExpiryDate }).FirstOrDefaultAsync();
+                    if (expiredLot != null)
+                    {
+                        string m = string.Format(ConstantHelper.Message.PrepLotExpiredWaitQa, expiredLot.No, expiredLot.ExpiryDate!.Value.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture), order.PrepOrderNumber);
+                        return (m, m);
+                    }
                     // PREP-2.1 (WH-E13-2, D-88 c): kiểm tồn từng lô TRƯỚC khi ghi sổ – thiếu thì báo rõ lô / số / phiếu khác đang giữ dòng + cách gỡ (không ném lỗi sổ kho thô).
                     foreach (var g in lines.Where(l => l.LotId != null).GroupBy(l => l.LotId!.Value))
                     {
@@ -493,7 +503,7 @@ namespace AppDelicare.Services.Implement
 
         public static decimal WastePct(decimal input, decimal output) => input <= 0 ? 0m : Math.Round((input - output) / input * 100m, 6);
 
-        private static void ResetOutput(PrepOrder order, List<PrepOrderLine> lines)
+        internal static void ResetOutput(PrepOrder order, List<PrepOrderLine> lines)
         {
             order.OutputQuantity = null;
             order.WastePercent = null;

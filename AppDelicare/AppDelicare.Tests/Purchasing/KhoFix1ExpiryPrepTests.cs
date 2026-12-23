@@ -177,5 +177,138 @@ namespace AppDelicare.Tests.Purchasing
             (await OnHandAsync(x, lot)).Should().Be(60m, "phần đang sơ chế giữ lại, phần còn lại (40) hủy như lô quá hạn");
             (await WasteCountAsync(x, lot)).Should().Be(1, "chạy lại không hủy thêm");
         }
+
+        // ------------------------------------------------------------------ KHO-FIX-1.2: chặn nhập kho, báo 1 lần, QA kết luận
+        internal static async Task<Guid> UserAsync(InMemoryApiFactory f, string name, params string[] rights)
+        {
+            Guid user = Guid.NewGuid(), group = Guid.NewGuid();
+            await f.SeedAsync(async db =>
+            {
+                db.User.Add(new User { Id = user, UserName = name, IsActive = true });
+                db.UserGroup.Add(new UserGroup { Id = group, Name = "G-" + name, Code = "G-" + name });
+                db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = user, UserGroupId = group });
+                foreach (var screen in rights)
+                {
+                    string link = "#/" + screen;
+                    var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == link);
+                    if (menu == null)
+                    {
+                        menu = new ObjectMenu { Id = Guid.NewGuid(), Name = screen, MetaLink = link, IsActive = true };
+                        db.ObjectMenu.Add(menu);
+                    }
+                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true, AllowPrint = true });
+                }
+            });
+            return user;
+        }
+
+        private static Task<List<string>> ExpiryAlertKeysAsync(InMemoryApiFactory f) =>
+            f.QueryAsync(db => db.OutboundMessage.AsNoTracking().Where(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("LOT_EXP_PREP:")).Select(m => m.IdempotencyKey!).ToListAsync());
+
+        /// <summary>Lô 100 kg giao sơ chế (FULL), Kho đã cân sau 80; sang ngày quá hạn (hạn 07/11, hôm nay 09/11).</summary>
+        private static async Task<(Ctx X, HttpClient Admin, Guid Lot, Guid Order)> ExpiredInPrepAsync()
+        {
+            var x = await ArrangeAsync();
+            var c = x.F.CreateAuthorizedClient();
+            Guid lot = await ReceiveAsync(x, c, 100m, Today.AddDays(1));
+            Guid order = await x.F.QueryAsync(db => db.PrepOrder.AsNoTracking().Select(o => o.Id).SingleAsync());
+            (await PostJson(c, "/api/PrepOrder/SetOutput", new { id = order, outputQuantity = 80m })).Ok();
+            x.F.Clock.FixedNow = Today.AddDays(3).AddMinutes(15);
+            return (x, c, lot, order);
+        }
+
+        [Fact]
+        public async Task Expired_lot_in_prep_alerts_warehouse_and_qa_once_and_server_blocks_post()
+        {
+            var (x, admin, lot, order) = await ExpiredInPrepAsync();
+            using var f = x.F;
+            using var _ = admin;
+            Guid qa = await UserAsync(f, "kf1.qa", "qc-review");
+            Guid mgr = await UserAsync(f, "kf1.mgr", "scm-today", "scm-wh-status");
+            for (int run = 0; run < 2; run++)
+            {
+                (await admin.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+            }
+            var keys = await ExpiryAlertKeysAsync(f);
+            keys.Should().HaveCount(2, "Quản lý kho + QA mỗi người đúng 1 tin, chạy lại không báo lại");
+            keys.Should().Contain(k => k.Contains(qa.ToString("N"))).And.Contain(k => k.Contains(mgr.ToString("N")));
+
+            using var qaClient = f.CreateAuthorizedClient(qa);
+            var issue = (await qaClient.GetResultAsync($"/api/QcReview/GetBoard?date={f.Clock.FixedNow:yyyy-MM-dd}")).Ok().GetProperty("listIssue").EnumerateArray()
+                .Single(i => i.GetProperty("kind").GetString() == "EXP");
+            issue.GetProperty("id").GetGuid().Should().Be(lot, "QA thấy lô chờ kết luận ở Hậu kiểm › Sự cố");
+            issue.GetProperty("status").GetString().Should().Be("Chờ QA kết luận");
+
+            using var kho = f.CreateAuthorizedClient(mgr);
+            var res = await PostJson(kho, "/api/PrepOrder/Post", new { id = order });
+            res.Fail("chờ QA kết luận");
+            res.Message.Should().Contain("quá hạn 07/11");
+            (await OnHandAsync(x, lot)).Should().Be(100m);
+        }
+
+        [Fact]
+        public async Task Qa_usable_records_new_expiry_then_post_works_and_new_lot_is_available()
+        {
+            var (x, admin, lot, order) = await ExpiredInPrepAsync();
+            using var f = x.F;
+            using var _ = admin;
+            (await admin.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+            Guid qa = await UserAsync(f, "kf1.qa", "qc-review");
+            Guid mgr = await UserAsync(f, "kf1.mgr", "scm-today", "scm-wh-status");
+            using var qaClient = f.CreateAuthorizedClient(qa);
+            using var kho = f.CreateAuthorizedClient(mgr);
+            string later = Today.AddDays(4).ToString("yyyy-MM-dd");
+
+            (await kho.PostAsync("/api/MaterialLot/DecideExpiry", LegacyHttp.Form(("Id", lot), ("Decision", "USE"), ("NewExpiryDate", later), ("Note", "Cảm quan đạt"))))
+                .StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden, "chỉ QA kết luận");
+            (await qaClient.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "USE"), ("NewExpiryDate", Today.AddDays(2).ToString("yyyy-MM-dd")), ("Note", "Cảm quan đạt"))).Fail("sau hôm nay");
+            (await qaClient.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "USE"), ("NewExpiryDate", later))).Fail("lý do");
+            (await qaClient.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "USE"), ("NewExpiryDate", later), ("Note", "Cảm quan đạt"))).Ok();
+            var raw = await f.QueryAsync(db => db.MaterialLot.AsNoTracking().SingleAsync(l => l.Id == lot));
+            raw.ExpiryDate.Should().Be(Today.AddDays(4));
+            raw.Note.Should().Contain("Cảm quan đạt").And.Contain("07/11");
+
+            (await PostJson(kho, "/api/PrepOrder/Post", new { id = order })).Ok();
+            var prepped = await f.QueryAsync(db => db.MaterialLot.AsNoTracking().SingleAsync(l => l.IngredientId == x.Prepped));
+            prepped.Status.Should().Be(MaterialLotStatus.Available);
+            prepped.ExpiryDate.Should().BeAfter(f.Clock.FixedNow!.Value, "lô sau sơ chế xuất được");
+            (await f.QueryAsync(db => db.InventoryBalance.AsNoTracking().Where(b => b.MaterialLotId == prepped.Id).SumAsync(b => b.OnHandQuantity))).Should().Be(80m);
+            (await admin.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+            (await WasteCountAsync(x, lot)).Should().Be(0);
+        }
+
+        [Fact]
+        public async Task Qa_not_usable_cancels_prep_and_wastes_exactly_once()
+        {
+            var (x, admin, lot, order) = await ExpiredInPrepAsync();
+            using var f = x.F;
+            using var _ = admin;
+            (await admin.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+            Guid qa = await UserAsync(f, "kf1.qa", "qc-review");
+            using var qaClient = f.CreateAuthorizedClient(qa);
+
+            (await qaClient.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "DISCARD"), ("Note", "Có mùi lạ"))).Ok();
+            (await qaClient.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "DISCARD"), ("Note", "Bấm lại"))).Fail("không ở trạng thái chờ QA");
+            (await admin.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+
+            (await f.QueryAsync(db => db.PrepOrder.AsNoTracking().Where(o => o.Id == order).Select(o => o.Status).SingleAsync())).Should().Be(PrepOrderStatus.Cancelled);
+            (await WasteCountAsync(x, lot)).Should().Be(1, "hủy đúng một lần");
+            (await OnHandAsync(x, lot)).Should().Be(0m);
+            (await f.QueryAsync(db => db.MaterialLot.AsNoTracking().Where(l => l.Id == lot).Select(l => l.Status).SingleAsync())).Should().Be(MaterialLotStatus.Expired);
+        }
+
+        [Fact]
+        public async Task Measure_mode_is_unchanged_expired_lot_is_wasted_without_qa_alert()
+        {
+            var x = await ArrangeAsync("MEASURE");
+            using var f = x.F;
+            using var c = f.CreateAuthorizedClient();
+            Guid lot = await ReceiveAsync(x, c, 100m, Today.AddDays(1));
+            await UserAsync(f, "kf1.qa", "qc-review");
+            f.Clock.FixedNow = Today.AddDays(3).AddMinutes(15);
+            (await c.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+            (await WasteCountAsync(x, lot)).Should().Be(1, "MEASURE: phiếu sơ chế không giữ tồn – lô quá hạn hủy như cũ");
+            (await ExpiryAlertKeysAsync(f)).Should().BeEmpty();
+        }
     }
 }

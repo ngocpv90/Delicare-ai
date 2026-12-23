@@ -14,13 +14,14 @@ using System.Net;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Request.Custom;
 using Microsoft.EntityFrameworkCore;
+using AppDelicare.Services.Implement.Messaging;
 
 namespace AppDelicare.Services.Implement
 {
     public partial class MaterialLotService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService, IClock clock
         , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules, IInventoryLedgerService inventoryLedgerService
-        , ICurrentActor currentActor) : IMaterialLotService
+        , ICurrentActor currentActor, INotificationService notifications) : IMaterialLotService
     {
         private readonly AppDelicare.Model.Option.BusinessRulesOptions _rules = rules.Value;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -489,6 +490,7 @@ namespace AppDelicare.Services.Implement
                 var ingredientIds = lots.Select(l => l.IngredientId).Distinct().ToList();
                 var ingredientNames = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name);
                 string? number = null;
+                var alerts = new List<(Guid LotId, string Text)>(); // KHO-FIX-1.2: báo Quản lý kho + QA sau khi commit (khóa chống trùng theo lô)
                 foreach (var lot in lots.OrderBy(l => l.ExpiryDate).ThenBy(l => l.LotNumber ?? l.LotNo))
                 {
                     var mine = expiredRows.Where(r => r.MaterialLotId == lot.Id).ToList();
@@ -535,6 +537,8 @@ namespace AppDelicare.Services.Implement
                     if (kept > 0m)
                     {
                         string orders = string.Join(", ", prepOrders);
+                        alerts.Add((lot.Id, string.Format(ConstantHelper.Message.LotExpiryQaAlert, lotNo, item.IngredientName, lot.ExpiryDate?.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture),
+                            $"{kept:0.###} {item.UnitName}".Trim(), orders)));
                         if (waste.Count == 0)
                         {
                             item.SkippedReason = string.Format(ConstantHelper.Message.LotExpiryInPrepSkipped, orders);
@@ -607,6 +611,12 @@ namespace AppDelicare.Services.Implement
                 {
                     await _unitOfWork.MaterialLotRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
+                    // KHO-FIX-1.2 (D-220): báo một lần mỗi lô (IdempotencyKey theo lô – job chạy lại không báo lại). Quản lý kho = quyền màn Tình trạng kho; QA = Hậu kiểm.
+                    foreach (var (alertLot, text) in alerts)
+                    {
+                        await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.ManualText, ExpiryAlertMenus, new { text },
+                            $"LOT_EXP_PREP:{alertLot:N}", botCode: MessagingCode.BotVanHanh);
+                    }
                 }
                 return Result<LotExpiryResultModel>.Success(result, request.Preview ? ConstantHelper.Message.GetAllSuccessfully : ConstantHelper.Message.SaveSuccess);
             }

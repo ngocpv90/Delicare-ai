@@ -863,6 +863,17 @@ namespace AppDelicare.Model.Helper
             public static readonly string LotExpiryInPrepSkipped = "Đang sơ chế (phiếu {0}) – giữ tồn, chờ QA kết luận (không tự hủy)";
             /// <summary>KHO-FIX-1 (D-220): lô có một phần đang sơ chế – phần ngoài sơ chế vẫn hủy như lô hết hạn.</summary>
             public static readonly string LotExpiryInPrepPartial = "Giữ {0} đang sơ chế (phiếu {1}) – chờ QA kết luận; phần còn lại hủy như lô hết hạn";
+            /// <summary>KHO-FIX-1.2 (D-220): lô thô quá hạn khi đang sơ chế → chặn nhập kho tới khi QA kết luận.</summary>
+            public static readonly string PrepLotExpiredWaitQa = "Lô {0} quá hạn {1} – chờ QA kết luận. Phiếu {2} chưa nhập kho được (QA: Dùng được → ghi hạn mới; Không dùng → hủy).";
+            public static readonly string LotExpiryQaAlert = "⚠ Lô {0} ({1}) quá hạn {2} khi đang sơ chế: {3} trong phiếu {4}. Hàng giữ nguyên tồn, chưa nhập kho được – QA vào Hậu kiểm › Sự cố để kết luận Dùng được (ghi hạn mới) hoặc Không dùng (hủy).";
+            public static readonly string LotExpiryDecisionInvalid = "Kết luận không hợp lệ – chọn Dùng được hoặc Không dùng.";
+            public static readonly string LotExpiryNotWaiting = "Lô {0} không ở trạng thái chờ QA kết luận (chưa quá hạn hoặc không còn trong phiếu sơ chế Nháp).";
+            public static readonly string LotExpiryNoteRequired = "Nhập lý do kết luận của QA.";
+            public static readonly string LotExpiryNewDateRequired = "Dùng được: chọn hạn dùng mới sau hôm nay.";
+            public static readonly string LotExpiryUsed = "Đã ghi hạn mới {1} cho lô {0} – Kho nhập kho bình thường.";
+            public static readonly string LotExpiryDiscarded = "Đã kết luận không dùng lô {0}: bỏ khỏi phiếu sơ chế {1}, hủy tồn {2}.";
+            public static readonly string LotExpiryUsedNote = "QA kết luận dùng được (hạn cũ {0} → hạn mới {1}): {2}";
+            public static readonly string LotExpiryDiscardNote = "QA kết luận không dùng (quá hạn {0} khi đang sơ chế): {1}";
             public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
