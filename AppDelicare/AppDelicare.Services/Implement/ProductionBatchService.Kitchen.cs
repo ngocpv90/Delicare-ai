@@ -49,6 +49,7 @@ namespace AppDelicare.Services.Implement
                 var entities = await db.ProductionBatch.AsNoTracking().Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id);
                 var startedShort = (await db.AuditChange.AsNoTracking().Where(a => a.EntityName == "ProductionBatche" && a.Action == "StartNotIssued" && a.IdChange != null && ids.Contains(a.IdChange.Value))
                     .Select(a => a.IdChange!.Value).ToListAsync()).ToHashSet();
+                HashSet<Guid> frozenIds = [], checkedIds = [];
                 foreach (var id in ids)
                 {
                     var step = new KitchenTodayStepModel { ProductionBatchId = id, StartedShort = startedShort.Contains(id) };
@@ -64,6 +65,19 @@ namespace AppDelicare.Services.Implement
                         step.IssueLines = lines.Count;
                         step.LinesReceived = lines.Count(l => KitchenReceiveTags.Received(l) != null);
                         step.LinesDeviation = lines.Count(l => IsDeviation(l.Quantity, KitchenReceiveTags.Received(l)));
+                        // XNK-1.3 (D-218 g): bếp nhận cả ca – phần rã đông (hàng đông lạnh) còn làm theo mẻ ở bước Nấu.
+                        var unknown = lines.Select(l => l.IngredientId).Distinct().Where(i => !checkedIds.Contains(i)).ToList();
+                        if (unknown.Count != 0)
+                        {
+                            foreach (var ing in await db.Ingredient.AsNoTracking().Where(i => unknown.Contains(i.Id)).Select(i => new { i.Id, i.StorageType }).ToListAsync())
+                            {
+                                if (KitchenReceiveTags.IsFrozen(ing.StorageType)) frozenIds.Add(ing.Id);
+                            }
+                            checkedIds.UnionWith(unknown);
+                        }
+                        var frozen = lines.Where(l => frozenIds.Contains(l.IngredientId)).ToList();
+                        step.FrozenLines = frozen.Count;
+                        step.FrozenThawed = frozen.Count(l => KitchenReceiveTags.Thawed(l) != null);
                     }
                     if (done.Contains(id))
                     {
@@ -422,6 +436,9 @@ namespace AppDelicare.Services.Implement
             var issueIds = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).Select(i => i.Id).ToListAsync();
             return await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted && l.Quantity > 0).ToListAsync();
         }
+
+        /// <summary>XNK-1.3 (D-218 i): người thao tác hiện tại cho MaterialIssueService (ghi người bếp nhận / người xử lý lệch – không gõ tay tên người).</summary>
+        public Guid RequireActorUserId() => _currentActor.RequireActor().UserId;
 
         private bool IsDeviation(decimal issued, decimal? received)
             => received is { } r && issued > 0 && Math.Abs(r - issued) / issued * 100m > Math.Max(0m, _rules.Prep.KitchenReceiveTolerancePercent);

@@ -48,6 +48,8 @@ namespace AppDelicare.Model.Model
         public string? IssueKind { get; set; }
         public string? IssueKindName { get; set; }
         public string? WarehouseName { get; set; }
+        /// <summary>XNK-1.3: phiếu xuất thêm / phiếu riêng của mẻ – số mẻ (phiếu theo ca: trống).</summary>
+        public string? BatchNumber { get; set; }
         public XnkActorModel? IssuedBy { get; set; }
         public XnkActorModel? KitchenReceivedBy { get; set; }
         public List<KitchenShiftLineModel> ListLine { get; set; } = [];
@@ -94,6 +96,8 @@ namespace AppDelicare.Model.Model
         public int LineCount { get; set; }
         /// <summary>Dòng lệch &gt; ngưỡng – đã báo kho xử lý.</summary>
         public List<KitchenIssueDiffModel> ListDiff { get; set; } = [];
+        /// <summary>Dòng lệch trong ngưỡng – chỉ ghi nhận (D-218 h).</summary>
+        public int SmallDiffCount { get; set; }
     }
 
     /// <summary>Dòng bếp nhận lệch (khối "Bếp nhận lệch" ở màn kho – GET MaterialIssue/GetKitchenDiffs).</summary>
@@ -103,7 +107,9 @@ namespace AppDelicare.Model.Model
         public Guid MaterialIssueId { get; set; }
         public string? IssueNumber { get; set; }
         public DateTime? Date { get; set; }
+        public string? ShiftCode { get; set; }
         public string? ShiftName { get; set; }
+        public string? WarehouseName { get; set; }
         public string? IngredientName { get; set; }
         public string? UnitName { get; set; }
         public decimal IssuedQuantity { get; set; }
