@@ -130,9 +130,10 @@
       { label: st('GoodsReceipt', 'Posted'), state: s === 'Posted' ? 'cur' : '' }];
   };
   // XNK-1.7 (D-218 i): người làm (tên · vai trò · giờ) – GoodsReceipt/GetOverview → detail.listActorStep + từng dòng; không có dữ liệu → "–".
-  const who = a => (a ? esc(a.fullName || '–') + (a.roleName || a.date ? `<span class="sub">${esc([a.roleName, a.date ? U.dt(a.date) : ''].filter(Boolean).join(' · '))}</span>` : '') : '–');
+  // XNK-1.9: khối "Người làm" là dòng nhãn – giá trị (D.kv), không phải ô bảng – vai trò · giờ và ghi chú xuống dòng riêng (span.sub chỉ xuống dòng trong bảng → dính chữ "GiangNhân viên kho").
+  const who = a => (a ? esc(a.fullName || '–') + (a.roleName || a.date ? `<div class="small muted">${esc([a.roleName, a.date ? U.dt(a.date) : ''].filter(Boolean).join(' · '))}</div>` : '') : '–');
   const whoShort = a => (a ? esc(a.fullName || '–') + (a.date ? ' ' + esc(U.dt(a.date)) : '') : '–');
-  const grActors = steps => D.kv((steps || []).map(s => [s.stepName, who(s.actor) + (s.note && s.actor ? `<span class="sub">${esc(s.note)}</span>` : '')]));
+  const grActors = steps => D.kv((steps || []).map(s => [s.stepName, who(s.actor) + (s.note && s.actor ? `<div class="small muted">${esc(s.note)}</div>` : '')]));
   const tempCell = l => (has(l.temperature) ? `<span class="${l.temperatureZone === 'REJECT' ? 'bad' : l.temperatureZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(l.temperature, 1)} °C</span>${l.temperatureZoneName ? `<span class="sub">${esc(l.temperatureZoneName)}</span>` : ''}` : (l.temperatureZone === 'MISSING' ? '<span class="muted">Chưa đo</span>' : '–'));
   const grLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },

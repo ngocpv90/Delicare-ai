@@ -509,11 +509,8 @@ if (FE) {
       }
     }
     if (ctx.gr[0]) { await b.login(U.wh, PASS); await b.size(1366, 900); await b.go('scm-gr-detail?id=' + ctx.gr[0].id); await sleep(1500); await b.shot(path.join(OUT, 'phieu-nhan-nguoi-lam-1366.png')); }
-    if (ctx.issue[0]) { // chi tiết phiếu xuất = hộp thoại trong Chứng từ kho › Xuất kho
-      await b.go('scm-docs?tab=issue'); await sleep(1800);
-      await b.js(`(()=>{const r=[...document.querySelectorAll('#content tr, #content .card')].find(x=>x.innerText.includes(${JSON.stringify(ctx.issue[0].no)}));if(r){(r.querySelector('a,[data-open],td')||r).click();return true}return false})()`);
-      await sleep(1800); await b.shot(path.join(OUT, 'phieu-xuat-nguoi-lam-1366.png'));
-    }
+    // Phiếu xuất: bằng chứng "người làm" = ảnh danh sách scm-docs?tab=issue (cột Người làm) + API MaterialIssue/GetDetail ở bước 18
+    // (bấm dòng trong headless không mở được hộp thoại chi tiết ổn định – không chụp riêng).
   } catch (e) { step('?', 'Chụp ảnh', e.message, '', false); } finally { b.close(); }
 }
 
