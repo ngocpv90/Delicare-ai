@@ -116,7 +116,9 @@
     const q = l.quantity != null ? l.quantity : l.Quantity != null ? l.Quantity : l.IssuedQuantity;
     const name = live ? l.ingredientName : Store.label('Ingredient', l.IngredientId), lot = live ? l.lotNumber : l.MaterialLotId ? Store.label('MaterialLot', l.MaterialLotId) : '';
     const rq = live ? l.kitchenReceivedQuantity : null, diff = rq != null && Number(rq) !== Number(q);
-    return `<tr><td>${esc(name || '')}</td><td>${esc(lot || '–')}</td><td class="num">${U.num(q, 2)} ${esc(live ? l.unitName || '' : '')}</td>${live ? `<td class="num">${rq == null ? '–' : `<span class="${diff ? 'warn' : ''}">${U.num(rq, 2)}</span>`}</td>` : ''}</tr>`;
+    // XNK-1.8 (yêu cầu chéo làn A): dòng vết "Phiếu tự thêm … (vừa nhập kho)" nằm ở ghi chú dòng – hiện chữ nhỏ dưới tên mặt hàng.
+    const nt = live && l.note ? `<div class="small muted">${esc(l.note)}</div>` : '';
+    return `<tr><td>${esc(name || '')}${nt}</td><td>${esc(lot || '–')}</td><td class="num">${U.num(q, 2)} ${esc(live ? l.unitName || '' : '')}</td>${live ? `<td class="num">${rq == null ? '–' : `<span class="${diff ? 'warn' : ''}">${U.num(rq, 2)}</span>`}</td>` : ''}</tr>`;
   }).join('')}</tbody></table></div>` : '<div class="muted">Phiếu chưa có dòng.</div>');
   const actorBlock = steps => (steps && steps.length ? `<div class="form-grid mt">${steps.map(s => `<div><div class="small muted">${esc(s.stepName)}</div><b>${esc(actorName(s.actor))}</b>${s.actor && (s.actor.roleName || s.actor.date) ? `<div class="small muted">${esc([s.actor.roleName, s.actor.date ? dhm(s.actor.date) : ''].filter(Boolean).join(' · '))}</div>` : ''}${s.note && s.actor ? `<div class="small muted">${esc(s.note)}</div>` : ''}</div>`).join('')}</div>` : '');
   function issueDlg(r) {

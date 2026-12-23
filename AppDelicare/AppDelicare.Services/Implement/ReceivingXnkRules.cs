@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>Khóa nguồn việc (WorkTask) giao người quản danh mục – một việc mỗi mặt hàng, tự đóng khi danh mục khai đúng.</summary>
         public const string TaskKeyPrefix = "CATALOG:PREP:";
         public const string IngredientScreen = "scm-ingredient";
-        /// <summary>D-218 l: hạn dùng còn dưới số ngày này → cảnh báo (không chặn). PROPOSED – yêu cầu chéo: khóa cấu hình <c>BusinessRules:Receiving:NearExpiryWarnDays</c>.</summary>
+        /// <summary>D-218 l: hạn dùng còn dưới số ngày này → cảnh báo (không chặn). Mặc định – giá trị dùng thật đọc từ <c>BusinessRules:Receiving:NearExpiryWarnDays</c> (XNK-1.8).</summary>
         public const int NearExpiryDays = 30;
 
         public sealed record Problem(Guid IngredientId, string Code, string Text, string? CategoryName);

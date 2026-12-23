@@ -61,8 +61,8 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>XNK-1.3 (làn B – yêu cầu chéo): dòng bếp nhận lệch kho đã xử lý (Hao hụt / Kho xuất sai) ghi 1 dòng AuditChange
         /// (EntityName "MaterialIssueLine", IdChange = dòng phiếu, Action "KitchenDiffResolved" – MaterialIssueService.DiffEntity / DiffResolvedAction ở nhánh làn B) → không còn đếm là lệch.</summary>
-        private const string KitchenDiffEntity = "MaterialIssueLine";
-        private const string KitchenDiffResolvedAction = "KitchenDiffResolved";
+        private const string KitchenDiffEntity = MaterialIssueService.DiffEntity; // XNK-1.8: dùng hằng của làn B sau khi gộp
+        private const string KitchenDiffResolvedAction = MaterialIssueService.DiffResolvedAction;
 
         private static async Task<HashSet<Guid>> KitchenDiffResolvedAsync(AppDelicare.Data.Connection.DatabaseContext db, List<Guid> lineIds)
             => lineIds.Count == 0 ? [] : [.. await db.AuditChange.AsNoTracking()

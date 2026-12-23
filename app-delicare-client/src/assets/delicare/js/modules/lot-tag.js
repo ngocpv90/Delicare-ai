@@ -78,6 +78,8 @@
         };
         const send = print => {
           const r = read(); if (!r) return;
+          // XNK-1.8 (yêu cầu chéo làn C – D-218 n): chỉ ghi "Đã in" khi người dùng xác nhận tem ra đủ (APP.labelPrintAndConfirm – kho-today.js).
+          if (APP.labelPrintAndConfirm) return APP.labelPrintAndConfirm(r.items, null, print);
           Store.download('MaterialLot/PrintLabels', {}, { listItem: r.items, baseUrl: location.origin }, { print }).then(x => { if (x.ok) UI.toast(x.printed ? `Đã gửi ${U.num(r.total)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(r.total)} tem – mở PDF và in bằng máy in tem`, 'ok'); });
         };
         m.querySelector('#ltGo').onclick = () => send(true);

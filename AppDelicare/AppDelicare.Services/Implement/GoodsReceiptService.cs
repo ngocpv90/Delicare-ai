@@ -358,8 +358,8 @@ namespace AppDelicare.Services.Implement
                             error = string.Format(ConstantHelper.Message.XnkReceiveExpired, name, exp.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), receiptDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
                             break;
                         }
-                        if (!validateOnly && input.ExpiryDate is { } near && (near.Date - receiptDate.Date).TotalDays < ReceivingCatalogRules.NearExpiryDays
-                            && ingredients.GetValueOrDefault(poLine.IngredientId)?.ShelfLifeDays is not (> 0 and < ReceivingCatalogRules.NearExpiryDays))
+                        if (!validateOnly && input.ExpiryDate is { } near && (near.Date - receiptDate.Date).TotalDays < _rules.Receiving.NearExpiryWarnDays
+                            && !(ingredients.GetValueOrDefault(poLine.IngredientId)?.ShelfLifeDays is int shelf && shelf > 0 && shelf < _rules.Receiving.NearExpiryWarnDays))
                         {
                             warnings.Add(string.Format(ConstantHelper.Message.XnkReceiveNearExpiry, name, near.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), (int)(near.Date - receiptDate.Date).TotalDays));
                         }

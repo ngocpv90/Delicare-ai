@@ -588,6 +588,8 @@ namespace AppDelicare.Model.Option
     /// <summary>KHO-3.7 (D-186 a – d): nhận hàng theo ngoại lệ.</summary>
     public sealed class ReceivingRulesOptions
     {
+        /// <summary>XNK-1.5 (D-218 l): hạn dùng còn dưới số ngày này khi nhận → cảnh báo, không chặn (đã quá hạn → chặn cứng). Mặt hàng có hạn dùng ngắn hơn số này không cảnh báo. Mặc định 30.</summary>
+        public int NearExpiryWarnDays { get; set; } = 30;
         /// <summary>D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt.</summary>
         public int SpotCheckCount { get; set; } = 2;
         /// <summary>D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân.</summary>

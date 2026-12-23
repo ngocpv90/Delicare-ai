@@ -493,16 +493,26 @@ namespace AppDelicare.Services.Implement
                 }
                 // 5) BE2.4 (spec 8.1 bước 4, Catalog 126): giữ chỗ nguyên liệu cho các lệnh SX vừa phát hành – thiếu vẫn phát hành, trả cảnh báo (D-53 a).
                 HashSet<Guid> reservedIngredients = [];
-                if (_rules.ProductionReserveOnRelease)
+                // XNK-1.8 (yêu cầu chéo làn A): giữ chỗ lúc phát hành cùng khóa với "phiếu ca tự cập nhật" (ShiftIssueSyncService) – không chạy chen, không giữ quá tồn.
+                await ReservationRules.TopUpGate.WaitAsync();
+                try
                 {
-                    var (touched, reserveWarnings) = await ReservationRules.ReserveAsync(db, _uomConversionService, newOrders, date, _clock.Today, _rules,
-                        r => _unitOfWork.MaterialReservationRepository.Add(r));
-                    reservedIngredients = touched;
-                    warnings.AddRange(reserveWarnings);
+                    await DbLocks.AcquireAsync(db, ReservationRules.TopUpLock);
+                    if (_rules.ProductionReserveOnRelease)
+                    {
+                        var (touched, reserveWarnings) = await ReservationRules.ReserveAsync(db, _uomConversionService, newOrders, date, _clock.Today, _rules,
+                            r => _unitOfWork.MaterialReservationRepository.Add(r));
+                        reservedIngredients = touched;
+                        warnings.AddRange(reserveWarnings);
+                    }
+                    await _unitOfWork.ProductionPlanRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    await ReservationRules.ReallocateAsync(db, reservedIngredients, _clock.Today);
+                    _unitOfWork.CommitTransaction();
                 }
-                await _unitOfWork.ProductionPlanRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                await ReservationRules.ReallocateAsync(db, reservedIngredients, _clock.Today);
-                _unitOfWork.CommitTransaction();
+                finally
+                {
+                    ReservationRules.TopUpGate.Release();
+                }
                 // BIZ-2.5: phiếu xuất Nháp theo ca (sau khi phát hành đã ghi – lỗi chỉ cảnh báo).
                 var shiftCodes = toRelease.ToDictionary(p => p.Shift.Id, p => p.Shift.Code);
                 warnings.AddRange(await CreateShiftIssueDraftsAsync(planNo, [.. newOrders.Select(o => (o.Id, o.ShiftId ?? Guid.Empty, shiftCodes.GetValueOrDefault(o.ShiftId ?? Guid.Empty), o.ProductionOrderNumber ?? o.ProductionOrderNo))]));
