@@ -68,6 +68,10 @@ namespace AppDelicare.Services.Implement
                     DateTime newExpiry = request.NewExpiryDate!.Value.Date;
                     string text = newExpiry.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
                     lot.ExpiryDate = newExpiry;
+                    if (string.Equals(lot.Status, MaterialLotStatus.Expired, StringComparison.OrdinalIgnoreCase))
+                    {
+                        lot.Status = MaterialLotStatus.Available; // KHO-FIX-1.4: lô bị job cũ chuyển Hết hạn (đã đảo bút toán hủy) – QA cho dùng lại
+                    }
                     lot.Note = PurchasingRules.AppendNote(lot.Note, string.Format(ConstantHelper.Message.LotExpiryUsedNote, oldExpiry, text, note));
                     message = string.Format(ConstantHelper.Message.LotExpiryUsed, lotNo, text);
                 }
@@ -116,8 +120,10 @@ namespace AppDelicare.Services.Implement
                     lot.Note = PurchasingRules.AppendNote(lot.Note, reason);
                     string unit = balances.Count == 0 ? string.Empty
                         : await db.UnitMeasure.AsNoTracking().Where(u => u.Id == balances[0].UnitId).Select(u => u.Name).FirstOrDefaultAsync() ?? string.Empty;
+                    // KHO-FIX-1.4: lô đã bị job cũ hủy hết tồn → chỉ bỏ khỏi phiếu sơ chế, không hủy lần 2.
                     message = string.Format(ConstantHelper.Message.LotExpiryDiscarded, lotNo, string.Join(", ", orders.Select(o => o.PrepOrderNumber)),
-                        $"{balances.Sum(b => b.OnHandQuantity).ToString("0.###", CultureInfo.GetCultureInfo("vi-VN"))} {unit}".Trim());
+                        balances.Count == 0 ? ConstantHelper.Message.LotExpiryDiscardNoStock
+                            : $"hủy tồn {balances.Sum(b => b.OnHandQuantity).ToString("0.###", CultureInfo.GetCultureInfo("vi-VN"))} {unit}".Trim());
                 }
                 _unitOfWork.MaterialLotRepository.Update(lot);
                 await _unitOfWork.MaterialLotRepository.CommitAsync(ConstantHelper.TypeSave.Update);

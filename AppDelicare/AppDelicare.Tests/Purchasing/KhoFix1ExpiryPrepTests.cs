@@ -352,6 +352,62 @@ namespace AppDelicare.Tests.Purchasing
             (await IntakeRowAsync(f, admin, lot)).GetProperty("blockReason").GetString().Should().Be("Quá hạn 07/11 – chờ QA");
         }
 
+        // ------------------------------------------------------------------ KHO-FIX-1.4: gỡ phiếu kẹt do job cũ (dữ liệu như product)
+        /// <summary>Lô quá hạn đang sơ chế đã bị job cũ hủy hết tồn (GD WASTE, lô Hết hạn) – đúng tình trạng SC-261218-0006 trên product.</summary>
+        private static async Task<(Ctx X, HttpClient Admin, Guid Lot, Guid Order, Guid WasteTx)> StuckByOldJobAsync()
+        {
+            var (x, admin, lot, order) = await ExpiredInPrepAsync();
+            await x.F.SeedAsync(async db =>
+            {
+                var unit = await db.InventoryBalance.Where(b => b.MaterialLotId == lot).Select(b => b.UnitId).FirstAsync();
+                await new AppDelicare.Services.Implement.InventoryLedgerService(db).PostAsync(new AppDelicare.Services.Interface.InventoryPostRequest
+                {
+                    TransactionType = "WASTE", TransactionNumber = "GD-KF1-OLD", WarehouseId = x.Wh, IngredientId = x.Chicken, MaterialLotId = lot, UnitId = unit, QuantityOut = 100m,
+                    UnitCost = 70_000m, ReferenceType = InventoryReferenceType.LotExpiry, ReferenceId = lot, TransactionDate = Today.AddDays(2).AddMinutes(15), AllowInPrep = true,
+                });
+                (await db.MaterialLot.SingleAsync(l => l.Id == lot)).Status = MaterialLotStatus.Expired;
+            });
+            Guid tx = await x.F.QueryAsync(db => db.InventoryTransaction.AsNoTracking().Where(t => t.TransactionNumber == "GD-KF1-OLD").Select(t => t.Id).SingleAsync());
+            return (x, admin, lot, order, tx);
+        }
+
+        [Fact]
+        public async Task Stuck_order_qa_not_usable_cancels_without_second_waste()
+        {
+            var (x, admin, lot, order, _) = await StuckByOldJobAsync();
+            using var f = x.F;
+            using var _a = admin;
+            using var qa = f.CreateAuthorizedClient(await UserAsync(f, "kf1.qa", "qc-review"));
+            var r = await qa.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "DISCARD"), ("Note", "Quá hạn – không dùng"));
+            r.Ok();
+            r.Message.Should().Contain("không hủy thêm");
+            (await WasteCountAsync(x, lot)).Should().Be(1, "không hủy lần 2");
+            (await f.QueryAsync(db => db.PrepOrder.AsNoTracking().Where(o => o.Id == order).Select(o => o.Status).SingleAsync())).Should().Be(PrepOrderStatus.Cancelled);
+        }
+
+        [Fact]
+        public async Task Stuck_order_qa_usable_after_reverse_posts_and_job_midway_does_not_waste_again()
+        {
+            var (x, admin, lot, order, wasteTx) = await StuckByOldJobAsync();
+            using var f = x.F;
+            using var _a = admin;
+            (await admin.PostFormAsync("/api/InventoryTransaction/Reverse", ("Id", wasteTx), ("Reason", "Job hủy nhầm hàng đang sơ chế"))).Ok();
+            (await OnHandAsync(x, lot)).Should().Be(100m);
+            // Job 00:15 chạy giữa lúc chờ QA: phần đang sơ chế giữ nguyên.
+            (await admin.PostFormAsync("/api/MaterialLot/ProcessExpired", ("Preview", false))).Ok();
+            (await OnHandAsync(x, lot)).Should().Be(100m);
+            (await WasteCountAsync(x, lot)).Should().Be(1);
+
+            using var qa = f.CreateAuthorizedClient(await UserAsync(f, "kf1.qa", "qc-review"));
+            (await qa.PostFormAsync("/api/MaterialLot/DecideExpiry", ("Id", lot), ("Decision", "USE"), ("NewExpiryDate", Today.AddDays(4).ToString("yyyy-MM-dd")), ("Note", "Cảm quan đạt"))).Ok();
+            (await f.QueryAsync(db => db.MaterialLot.AsNoTracking().Where(l => l.Id == lot).Select(l => l.Status).SingleAsync())).Should().Be(MaterialLotStatus.Available);
+            using var kho = f.CreateAuthorizedClient(await UserAsync(f, "kf1.mgr", "scm-today"));
+            (await PostJson(kho, "/api/PrepOrder/Post", new { id = order })).Ok();
+            (await OnHandAsync(x, lot)).Should().Be(0m);
+            var prepped = await f.QueryAsync(db => db.MaterialLot.AsNoTracking().SingleAsync(l => l.IngredientId == x.Prepped));
+            prepped.UnitCost.Should().Be(Math.Round(100m * 70_000m / 80m, 2), "giá vốn lô sau sơ chế giữ tổng tiền mua");
+        }
+
         [Fact]
         public async Task Measure_mode_is_unchanged_expired_lot_is_wasted_without_qa_alert()
         {

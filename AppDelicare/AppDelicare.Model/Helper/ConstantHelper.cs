@@ -871,7 +871,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string LotExpiryNoteRequired = "Nhập lý do kết luận của QA.";
             public static readonly string LotExpiryNewDateRequired = "Dùng được: chọn hạn dùng mới sau hôm nay.";
             public static readonly string LotExpiryUsed = "Đã ghi hạn mới {1} cho lô {0} – Kho nhập kho bình thường.";
-            public static readonly string LotExpiryDiscarded = "Đã kết luận không dùng lô {0}: bỏ khỏi phiếu sơ chế {1}, hủy tồn {2}.";
+            public static readonly string LotExpiryDiscarded = "Đã kết luận không dùng lô {0}: bỏ khỏi phiếu sơ chế {1}, {2}.";
+            public static readonly string LotExpiryDiscardNoStock = "lô đã hết tồn – không hủy thêm";
             public static readonly string LotExpiryUsedNote = "QA kết luận dùng được (hạn cũ {0} → hạn mới {1}): {2}";
             public static readonly string LotExpiryDiscardNote = "QA kết luận không dùng (quá hạn {0} khi đang sơ chế): {1}";
             /// <summary>KHO-FIX-1.3: lý do thiếu tồn tra từ sổ kho – {0} loại, {1} số chứng từ, {2} lúc, {3} số lượng.</summary>
