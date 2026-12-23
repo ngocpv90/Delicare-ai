@@ -354,6 +354,7 @@
       const wire = () => { wireTabs(); box.querySelectorAll('[data-gvd]').forEach(b => b.onclick = () => { st.date = U.addDays(st.date, +b.dataset.gvd); st.shift = ''; re(); }); };
       if (!x.ok) { box.innerHTML = tabs + nav + `<div class="card panel muted">${esc(x.message || 'Không tải được chuyến của bạn')}</div>`; wire(); return; }
       const routes = (x.data && x.data.listRoute) || [];
+      if (APP.logTrack && APP.logTrack.track) APP.logTrack.track(routes, st.date === U.day(new Date())); // DRV-TRACK-1: điện thoại tài xế tự gửi vị trí khi chuyến Đang giao
       if (!routes.length) {
         box.innerHTML = tabs + nav + `<div class="gv-now"><small>Việc bây giờ</small><b>Chưa có chuyến, anh / chị chưa phải làm gì</b><p>Chuyến hiện ở đây sau khi Quản lý giao vận lập chuyến và gán tài xế. Tài khoản chưa gắn với nhân viên tài xế thì báo quản trị.</p></div>` + steps(-1);
         wire(); return;
@@ -363,7 +364,7 @@
       if (!cas.some(c => c.k === st.shift)) st.shift = (cas.find(c => routes.some(r => sk(r) === c.k && r.status !== 'Completed')) || cas[cas.length - 1]).k;
       const mine = routes.filter(r => sk(r) === st.shift);
       const casBar = cas.length > 1 ? `<div class="gv-cas" role="group" aria-label="Ca giao">${cas.map(c => `<button type="button" class="${c.k === st.shift ? 'on' : ''}" data-gvc="${esc(c.k)}">${esc(c.n)}</button>`).join('')}</div>` : '';
-      box.innerHTML = tabs + nav + casBar + mine.map(r => tripHtml(r, canGo)).join('');
+      box.innerHTML = tabs + nav + casBar + mine.map(r => (r.status === 'InTransit' ? `<div class="notice mt" data-trk="${esc(r.id)}" hidden></div>` : '') + tripHtml(r, canGo)).join(''); // DRV-TRACK-1: dòng "Đang gửi vị trí" + tạm dừng
       wire();
       box.querySelectorAll('[data-gvc]').forEach(b => b.onclick = () => { st.shift = b.dataset.gvc; st.flt = 'all'; re(); });
       box.querySelectorAll('[data-gvf]').forEach(b => b.onclick = () => { st.flt = b.dataset.gvf; re(); });

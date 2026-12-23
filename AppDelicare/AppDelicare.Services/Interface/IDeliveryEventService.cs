@@ -18,5 +18,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.VehiclePositionModel>> GetVehiclePositions(AppDelicare.Model.Request.Custom.VehiclePositionRequest request);
         /// <summary>BE3.1 (Catalog 193): tài xế ghi vị trí hiện tại của chuyến (DeliveryEvent POSITION).</summary>
         public Task<IResult<AppDelicare.Model.Model.DeliveryEventItemModel>> RecordPosition(AppDelicare.Model.Request.Custom.DeliveryPositionRequest request);
+        /// <summary>DRV-TRACK-1: máy tài xế tự gửi vị trí định kỳ khi chuyến Đang giao (chỉ tài xế của chuyến / điều phối; có giãn cách tối thiểu).</summary>
+        public Task<IResult<AppDelicare.Model.Model.TrackPositionResultModel>> TrackPosition(AppDelicare.Model.Request.Custom.DeliveryPositionRequest request);
     }
 }

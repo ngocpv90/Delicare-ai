@@ -123,5 +123,34 @@ namespace AppDelicare.Model.Model
         public DateTime DeliveryDate { get; set; }
         public List<DeliveryEventItemModel> ListPosition { get; set; } = [];
         public List<DeliveryEventItemModel> ListLatest { get; set; } = [];
+        /// <summary>DRV-TRACK-1: mỗi chuyến một dòng – quãng đường đã đi (cộng từ các vị trí đã ghi), vị trí và lúc ghi gần nhất.</summary>
+        public List<RouteTravelModel> ListTravel { get; set; } = [];
+    }
+
+    /// <summary>DRV-TRACK-1: quãng đường của một chuyến tính từ các DeliveryEvent có tọa độ (không phải số công-tơ-mét).</summary>
+    public class RouteTravelModel
+    {
+        public Guid DeliveryRouteId { get; set; }
+        public string? RouteNumber { get; set; }
+        public string? VehiclePlate { get; set; }
+        public string? DriverName { get; set; }
+        public decimal DistanceKm { get; set; }
+        public int PositionCount { get; set; }
+        public DateTime? FirstAt { get; set; }
+        public DateTime? LastAt { get; set; }
+        public decimal? LastLatitude { get; set; }
+        public decimal? LastLongitude { get; set; }
+        /// <summary>Số đoạn bị đứt (hai lần ghi liền nhau cách quá Delivery:TrackGapMinutes) – quãng đường các đoạn này vẫn cộng theo đường thẳng.</summary>
+        public int GapCount { get; set; }
+    }
+
+    /// <summary>DRV-TRACK-1: kết quả một lần máy tài xế tự gửi vị trí (DeliveryEvent/TrackPosition).</summary>
+    public class TrackPositionResultModel
+    {
+        /// <summary>false = bỏ qua vì vừa ghi cách đây chưa đủ Delivery:TrackMinSeconds (không phải lỗi).</summary>
+        public bool Recorded { get; set; }
+        public DateTime? LastAt { get; set; }
+        public decimal DistanceKm { get; set; }
+        public int PositionCount { get; set; }
     }
 }

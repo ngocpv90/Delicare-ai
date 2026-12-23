@@ -117,6 +117,32 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>PWA-1: điểm chấm công gần vị trí hiện tại nhất (tên, khoảng cách, trong / ngoài bán kính) – báo trước khi bấm Vào / Ra ca. Tự phục vụ như CheckIn.</summary>
+        [Security.SkipPermission]
+        [HttpGet("GetNearest")]
+        public Task<IActionResult> GetNearest(decimal? latitude, decimal? longitude) => Run(nameof(GetNearest), () => _service.GetNearest(latitude, longitude));
+
+        /// <summary>ATT-PHOTO-1: ảnh chụp tại chỗ của một lần chấm công. Tự phục vụ – service kiểm: chính nhân viên đó hoặc quyền Xem màn Chấm công.</summary>
+        [Security.SkipPermission]
+        [HttpGet("GetPhoto")]
+        public async Task<IActionResult> GetPhoto(Guid? id, Guid? assignmentId, bool checkOut = false)
+        {
+            try
+            {
+                var result = await _service.GetPhoto(id, assignmentId, checkOut);
+                if (result.ResponseCode != 200 || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetPhoto: ", ex.ToString()));
+                return StatusCode(500, ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>BE2.6 (Catalog 205): ra ca.</summary>
         [Security.SkipPermission] // BE2.6: tự phục vụ – service kiểm (chính nhân viên của tài khoản, hoặc quyền Thêm của màn khi làm cho người khác)
         [HttpPost("CheckOut")]

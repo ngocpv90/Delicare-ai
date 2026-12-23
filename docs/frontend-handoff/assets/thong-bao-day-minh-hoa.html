@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thông báo đẩy DELI-CARE – minh họa</title>
+<style>
+  :root { --green:#91AF42; --green-d:#6F9131; --green-s:#EFF5E5; --orange:#F07825; --bg:#F6F8F4; --ink:#263238; --mute:#66736A; --line:#E8ECE5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .lead { color:var(--mute); margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; align-items:start; }
+  .step { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .step h2 { font-size:15px; margin:0 0 2px; display:flex; gap:8px; align-items:center; }
+  .num { width:24px; height:24px; border-radius:50%; background:var(--green); color:#fff; font-size:13px; display:grid; place-items:center; flex:none; }
+  .step p { margin:0 0 12px; color:var(--mute); font-size:13px; }
+  .phone { border:8px solid #1F2A24; border-radius:26px; background:#DDE3D8; overflow:hidden; position:relative; min-height:420px; }
+  .bar { background:#1F2A24; color:#fff; font-size:11px; padding:4px 12px; display:flex; justify-content:space-between; }
+  .logo { width:34px; height:34px; border-radius:9px; background:var(--green); color:#fff; font-weight:700; display:grid; place-items:center; flex:none; }
+  /* bước 1: khung mời trong hộp Thông báo */
+  .sheet { background:#fff; margin:10px; border-radius:12px; padding:12px; }
+  .sheet h3 { margin:0 0 8px; font-size:15px; }
+  .tabs { display:flex; gap:16px; border-bottom:1px solid var(--line); margin-bottom:10px; font-size:13px; }
+  .tabs b { color:var(--green-d); border-bottom:2px solid var(--green); padding-bottom:6px; }
+  .tabs span { color:var(--mute); padding-bottom:6px; }
+  .notice { background:var(--green-s); border:1px solid #D5E3B8; border-radius:10px; padding:10px; font-size:12.5px; }
+  .notice b { display:block; margin-bottom:2px; }
+  .btn { display:block; width:100%; margin-top:8px; min-height:38px; border:0; border-radius:8px; background:var(--green); color:#fff; font:600 13px inherit; }
+  .item { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:12.5px; }
+  .item:first-of-type { border-top:0; }
+  .ico { width:30px; height:30px; border-radius:8px; background:var(--green-s); display:grid; place-items:center; flex:none; }
+  .item small { display:block; color:var(--mute); }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--orange); margin-left:auto; align-self:center; flex:none; }
+  /* bước 2: hộp hỏi quyền của trình duyệt */
+  .dim { position:absolute; inset:22px 0 0; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:16px; }
+  .ask { background:#fff; border-radius:14px; padding:16px; width:100%; font-size:13px; text-align:center; }
+  .ask .q { font-weight:600; margin:8px 0 14px; }
+  .ask .row { display:flex; gap:8px; }
+  .ask .row span { flex:1; padding:9px 0; border-radius:8px; border:1px solid var(--line); font-weight:600; }
+  .ask .row .ok { background:#1A73E8; border-color:#1A73E8; color:#fff; }
+  /* bước 3: thông báo hệ thống */
+  .lock { background:linear-gradient(160deg,#2F4A2A,#1F2A24); min-height:398px; padding:28px 10px 10px; color:#fff; }
+  .clock { text-align:center; font-size:44px; font-weight:300; line-height:1; }
+  .date { text-align:center; font-size:12px; opacity:.8; margin-bottom:22px; }
+  .push { background:rgba(255,255,255,.96); color:var(--ink); border-radius:14px; padding:10px 12px; display:flex; gap:10px; margin-bottom:8px; font-size:12.5px; }
+  .push .t { display:flex; justify-content:space-between; color:var(--mute); font-size:11px; }
+  .push b { display:block; }
+  .urgent { border-left:4px solid #D93025; }
+  .note { margin-top:20px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:13px; }
+  .note ul { margin:6px 0 0; padding-left:18px; }
+  .tag { display:inline-block; font-size:11px; background:#FFF3E8; color:#B45309; border-radius:6px; padding:1px 6px; margin-left:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nhận thông báo trên điện thoại <span class="tag">Hình minh họa</span></h1>
+  <p class="lead">Bốn màn người dùng sẽ thấy. Hình vẽ lại cho dễ hình dung, không phải ảnh chụp máy thật; hộp hỏi quyền và khung thông báo do điện thoại vẽ nên mỗi hãng trông hơi khác.</p>
+
+  <div class="grid">
+    <section class="step">
+      <h2><span class="num">1</span>Popup tự hiện khi mở ứng dụng</h2>
+      <p>Hiện vài giây sau khi đăng nhập, nếu máy này chưa được hỏi quyền. Bấm "Để sau" thì 7 ngày sau mới mời lại.</p>
+      <div class="phone">
+        <div class="bar"><span>21:39</span><span>DELI-CARE</span></div>
+        <div class="sheet" style="opacity:.45"><h3>Trang chủ</h3><div class="item"><div class="ico">📋</div><div><b>Việc của tôi hôm nay</b><small>3 việc</small></div></div></div>
+        <div class="dim"><div class="ask" style="text-align:left">
+          <div style="font-weight:700;font-size:15px;margin-bottom:10px">Bật thông báo trên máy này</div>
+          <div style="width:48px;height:48px;border-radius:13px;background:var(--green-s);display:grid;place-items:center;margin:0 auto 8px;font-size:22px">🔔</div>
+          <b>Nhận việc và cảnh báo ngay cả khi không mở ứng dụng.</b>
+          <ul style="margin:6px 0 8px;padding-left:18px">
+            <li>Việc được giao cho bạn, nhắc việc sắp tới hạn</li>
+            <li>Cảnh báo khẩn: nhiệt độ, an toàn thực phẩm, xe chưa xuất bến</li>
+            <li>Đổi ca sát giờ</li>
+          </ul>
+          <div style="color:var(--mute);font-size:12px;margin-bottom:12px">Bấm "Bật thông báo", rồi chọn <b>Cho phép</b> khi điện thoại hỏi. Tắt lại bất cứ lúc nào trong cài đặt của máy.</div>
+          <div class="row"><span style="text-align:center">Để sau</span><span class="ok" style="text-align:center;background:var(--green);border-color:var(--green)">Bật thông báo</span></div>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">2</span>Hoặc bấm chuông, bấm nút bật</h2>
+      <p>Ai bấm "Để sau" ở popup vẫn bật được ở đây: tab Thông báo luôn có khung mời.</p>
+      <div class="phone">
+        <div class="bar"><span>21:40</span><span>DELI-CARE</span></div>
+        <div class="sheet">
+          <h3>Thông báo</h3>
+          <div class="tabs"><b>Thông báo (2)</b><span>Cảnh báo (8)</span></div>
+          <div class="notice"><b>Nhận thông báo ngay cả khi không mở ứng dụng</b>Việc được giao, cảnh báo khẩn sẽ báo thẳng lên máy này.
+            <button class="btn" type="button">Bật thông báo trên máy này</button></div>
+          <div class="item"><div class="ico">🔔</div><div><b>Việc mới: Kiểm lại khay sạch</b><small>Hạn 15:00 hôm nay</small><small>5 phút trước</small></div><span class="dot"></span></div>
+          <div class="item"><div class="ico">🔔</div><div><b>Đã duyệt: XN-261219-001</b><small>Cấp tài khoản</small><small>7 phút trước</small></div><span class="dot"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">3</span>Điện thoại hỏi quyền</h2>
+      <p>Hộp này do trình duyệt hiện. Chọn Cho phép. Nếu lỡ chọn Chặn thì phải vào cài đặt trang để mở lại.</p>
+      <div class="phone">
+        <div class="bar"><span>21:40</span><span>DELI-CARE</span></div>
+        <div class="sheet" style="opacity:.5"><h3>Thông báo</h3><div class="tabs"><b>Thông báo (2)</b><span>Cảnh báo (8)</span></div><div class="notice"><b>Nhận thông báo ngay cả khi không mở ứng dụng</b>…</div></div>
+        <div class="dim"><div class="ask">
+          <div style="font-size:22px">🔔</div>
+          <div class="q">admin.delicare.vn muốn gửi thông báo cho bạn</div>
+          <div class="row"><span>Chặn</span><span class="ok">Cho phép</span></div>
+        </div></div>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">4</span>Thông báo hiện lên</h2>
+      <p>Hiện cả khi đã tắt màn hình hoặc đóng ứng dụng. Bấm vào thì mở DELI-CARE và hộp Thông báo.</p>
+      <div class="phone">
+        <div class="lock">
+          <div class="clock">21:42</div><div class="date">Thứ Hai, 21 tháng 12</div>
+          <div class="push"><div class="logo">D</div><div style="flex:1"><div class="t"><span>DELI-CARE</span><span>bây giờ</span></div><b>Việc mới: Kiểm lại khay sạch</b>Chị Hoa giao · Hạn 15:00 hôm nay</div></div>
+          <div class="push urgent"><div class="logo">D</div><div style="flex:1"><div class="t"><span>DELI-CARE</span><span>2 phút</span></div><b>Nhiệt độ lõi dưới 70 °C</b>Mẻ Cá kho tộ · Bếp nóng 2 · đo 64 °C</div></div>
+          <div class="push"><div class="logo">D</div><div style="flex:1"><div class="t"><span>DELI-CARE</span><span>10 phút</span></div><b>Tin thử</b>Máy này đã nhận được thông báo của DELI-CARE</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="note">
+    <b>Cần nhớ</b>
+    <ul>
+      <li>iPhone: phải mở bằng Safari, bấm Chia sẻ rồi "Thêm vào MH chính", sau đó mở từ biểu tượng đó mới bật được.</li>
+      <li>Chỉ việc được giao, nhắc việc, cảnh báo khẩn và đổi ca sát giờ mới báo lên máy. Tin khác nằm trong hộp Thông báo.</li>
+      <li>Ngoài giờ 07:00–21:00 hoặc ngoài ca, tin thường được giữ tới sáng hôm sau.</li>
+      <li>Sau khi bật, nút "Gửi thử thông báo" trong hộp cho phép tự kiểm ngay.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

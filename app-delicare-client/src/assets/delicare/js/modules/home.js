@@ -243,6 +243,7 @@
 
   // ------------------------------------------------------------------ Trang chủ
   APP.register('home', (el, f, p) => {
+    if (APP.homeMobile && window.matchMedia && window.matchMedia('(max-width: 820px)').matches) return APP.homeMobile(el, f, p); // RELEASE 2026-12-23: điện thoại = HOME-M1 / PWA (home-mobile.js), máy tính = HOME-2
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Trang chủ cần dữ liệu API</h2></div>'; return; }
     // Danh sách đủ "Việc tôi cần làm" (4 tab + phần Kinh doanh – D-194 / D-165) = màn hr-my cũ, mở từ "Xem tất cả" / chuông / tin.
     if (p && p.tab && p.tab !== 'assigned' && APP.screen('hr-my')) {

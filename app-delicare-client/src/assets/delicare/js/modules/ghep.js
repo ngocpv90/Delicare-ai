@@ -441,6 +441,8 @@
       /* KD-1.5 (D-165 c): phần việc theo vai trò (modules/my-tasks.js) – phần cá nhân thu gọn dưới */ '<div data-mytasks></div><details class="mt-me" data-me><summary>CỦA RIÊNG TÔI</summary><div data-mylink></div>' + box('myAtt', 'Chấm công hôm nay', 'Vào ca / ra ca bằng vị trí hiện tại của thiết bị') + box('myShift', 'Ca của tôi', '14 ngày tới') + /* UI-6.39 (D-120): gộp 2 khung → Nghỉ & đổi ca của tôi (+ đơn cần tôi đồng ý nhận ca) */ `<div class="card panel mb"><div class="panel-head"><div><div class="panel-title">Nghỉ & đổi ca của tôi</div><div class="panel-desc">Đổi / nhường ca: bấm Đổi ca ở dòng ca của tôi; người nhận đồng ý rồi đơn mới chuyển người duyệt</div></div><div class="row-flex"><button class="btn sm primary" id="myLeaveNew">${I('plus')} Tạo đơn nghỉ</button></div></div><div id="myConsent"></div><div class="grid g2"><div><div class="small muted mb">Đơn nghỉ</div><div id="myLeave">${LOADING}</div></div><div><div class="small muted mb">Đơn đổi / nhường ca</div><div id="mySwap">${LOADING}</div></div></div></div>` +
       box('myRoute', 'Chuyến giao của tôi', 'Hôm nay – dành cho tài xế') + '</details>';
     if (APP.myTasks) APP.myTasks(el.querySelector('[data-mytasks]'), el.querySelector('[data-me]'), p || {}); else el.querySelector('[data-me]').open = true;
+    // PWA-13: "Đơn của tôi" (Trang chủ) mở thẳng phần cá nhân.
+    if (p && p.me) { const me = el.querySelector('[data-me]'); me.open = true; setTimeout(() => { if (me.isConnected) { me.open = true; me.scrollIntoView({ block: 'start' }); } }, 600); }
     const shifts = () => {
       const o = el.querySelector('#myShift'); let list = [];
       o._bind = () => o.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => swapShift(list[+b.dataset.sw], shiftsAndSwaps));

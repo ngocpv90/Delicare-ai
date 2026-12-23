@@ -165,16 +165,121 @@
     if (d.earlyLeaveMinutes) parts.push(`Về sớm ${d.earlyLeaveMinutes} phút`);
     UI.toast(parts.join(' · ') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), bad ? 'warn' : 'ok'); APP.refresh();
   }
-  function selfCheck(isIn, btn) {
-    if (!navigator.geolocation) return UI.toast('Thiết bị không hỗ trợ định vị nên không tự chấm công được', 'err');
-    UI.confirm(`Ghi nhận <b>${isIn ? 'vào ca' : 'ra ca'}</b> ngay lúc này?<div class="small muted mt">Hệ thống dùng vị trí hiện tại của thiết bị. Lần chấm đã ghi không sửa, không xóa được.</div>`, () => {
-      btn.disabled = true;
-      navigator.geolocation.getCurrentPosition(pos => {
-        const form = { Latitude: pos.coords.latitude.toFixed(6), Longitude: pos.coords.longitude.toFixed(6), SourceChannel: 'GPS' };
-        (isIn ? Store.act('AttendanceEvent/CheckIn', { form, tables: AT }) : Store.act('AttendanceEvent/CheckOut', { form, tables: AT })).then(r => { btn.disabled = false; if (r.ok) checkDone(r.data, isIn); });
-      }, () => { btn.disabled = false; UI.toast('Không lấy được vị trí – hãy cho phép trình duyệt dùng định vị rồi thử lại', 'err'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-    }, { ok: isIn ? 'Vào ca' : 'Ra ca' });
+  // PWA-1: chấm công một chạm – lấy vị trí TRƯỚC, hỏi máy chủ điểm chấm công gần nhất (AttendanceEvent/GetNearest), rồi mới hiện MỘT hộp
+  // "Bạn đang ở … – cách … m" kèm nút Vào ca / Ra ca. Ngoài phạm vi: nói rõ còn cách bao xa; máy chủ đặt chặn (Hr:RejectOutsideRadius) thì không cho ghi.
+  const GEO_OPT = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
+  const geoFail = e => UI.toast(e && e.code === 1 ? 'Chưa cho phép dùng vị trí – mở cài đặt trình duyệt, cho phép Vị trí cho trang này rồi thử lại' : 'Không lấy được vị trí – ra chỗ thoáng hơn hoặc bật định vị (GPS) rồi thử lại', 'err');
+  /** Dòng mô tả vị trí so với điểm chấm công gần nhất: [chữ, màu, được ghi không]. */
+  function nearText(n, acc) {
+    const m = v => U.num(Math.round(v || 0)) + ' m';
+    if (!n) return ['Không kiểm tra được điểm chấm công – lượt chấm vẫn được ghi kèm vị trí.', 'orange', true];
+    if (!n.hasPoint) return ['Chưa khai báo điểm chấm công có vị trí – lượt chấm sẽ chờ quản lý xác nhận.', 'orange', true];
+    const where = `<b>${esc(n.stationName || n.stationCode || '')}</b>${n.areaName ? ' · ' + esc(n.areaName) : ''}`;
+    if (n.inside) return [`Bạn đang ở ${where} – cách ${m(n.distanceMeters)} (trong phạm vi ${m(n.radiusMeters)}).`, 'green', true];
+    const far = `Bạn đang cách ${where} ${m(n.distanceMeters)} – ngoài phạm vi ${m(n.radiusMeters)}.`;
+    if (n.rejectOutside) return [far + ' Hãy lại gần điểm chấm công, hoặc quét mã QR dán tại đó.' + (acc > 100 ? ' Định vị đang kém chính xác (±' + m(acc) + ') – ra chỗ thoáng rồi thử lại.' : ''), 'red', false];
+    return [far + ' Lượt chấm vẫn được ghi và chờ quản lý xác nhận.', 'orange', true];
   }
+  // PWA-14 (anh chốt 21/12/2026): xin nghỉ nằm trong phần Chấm công – nút "Xin nghỉ" trong hộp chấm công và ở khối Công của tôi dùng chung form này.
+  // LeaveRequest/Create không gửi EmployeeId (máy chủ lấy nhân viên của tài khoản), không cần quyền màn Nghỉ & đổi ca.
+  APP.leaveNew = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
+    validate: o => (o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null),
+    submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(r => { if (!r.ok) return; close(); UI.toast('Đã gửi đơn nghỉ – chờ quản lý duyệt', 'ok'); }) });
+  // ATT-PHOTO-1 (anh chốt 21/12/2026): chụp ảnh khuôn mặt tại chỗ khi tự chấm công, gửi kèm lần chấm.
+  // ATT-PHOTO-2 (anh chốt 21/12/2026): CHỈ chụp trực tiếp bằng camera trong ứng dụng – không có ô chọn tệp nên không lấy được ảnh từ thư viện.
+  // Máy không có camera / chưa cho phép camera → không chấm được (báo rõ), không có đường vòng.
+  const shot = () => new Promise(res => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { UI.toast('Thiết bị không mở được camera nên không chấm công được. Nhờ quản lý chấm hộ.', 'err'); return; }
+    let stream = null;
+    const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    UI.modal({ title: 'Chụp ảnh chấm công', size: 'sm', locked: true,
+      body: '<div class="ck-cam"><video autoplay playsinline muted></video><div class="small muted mt" data-cam-msg>Đang mở camera…</div></div>',
+      foot: '<button class="btn" id="camX">Hủy</button><button class="btn primary" id="camOk" disabled>Chụp và chấm công</button>',
+      onMount: (m, close) => {
+        const v = m.querySelector('video'), msg = m.querySelector('[data-cam-msg]'), ok = m.querySelector('#camOk');
+        m.querySelector('#camX').onclick = () => { stop(); close(); };
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }).then(st => {
+          if (!m.isConnected) { st.getTracks().forEach(t => t.stop()); return; }
+          stream = st; v.srcObject = st; msg.textContent = 'Đưa khuôn mặt vào khung rồi bấm chụp.'; ok.disabled = false;
+        }).catch(e => { msg.innerHTML = '<span class="bad">' + (e && e.name === 'NotAllowedError' ? 'Chưa cho phép dùng camera – mở cài đặt trình duyệt, cho phép Camera cho trang này rồi thử lại.' : 'Không mở được camera của máy.') + '</span>'; });
+        ok.onclick = () => {
+          if (!v.videoWidth) return;
+          const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+          c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          ok.disabled = true;
+          c.toBlob(blob => { stop(); close(); if (blob) res(blob); else UI.toast('Không chụp được ảnh, thử lại', 'err'); }, 'image/jpeg', 0.82);
+        };
+      } });
+  });
+  /** Gửi lần chấm: cần ảnh → chụp rồi gửi dạng tệp đính kèm; không cần → gửi form thường. */
+  const sendCheck = (isIn, lat, lon, needPhoto) => {
+    const path = 'AttendanceEvent/' + (isIn ? 'CheckIn' : 'CheckOut');
+    if (!needPhoto) return Store.act(path, { form: { Latitude: lat, Longitude: lon, SourceChannel: 'GPS' }, tables: AT });
+    return shot().then(blob => { const fd = new FormData(); fd.append('Latitude', lat); fd.append('Longitude', lon); fd.append('SourceChannel', 'GPS'); fd.append('Photo', blob, 'cham-cong.jpg'); UI.toast('Đang gửi ảnh và ghi chấm công…', 'ok'); return Store.act(path, { json: fd, tables: AT }); });
+  };
+  /** Nhân sự / chính nhân viên xem ảnh của một lần chấm: { id } hoặc { assignmentId, checkOut }. */
+  APP.attPhoto = (q, title) => UI.modal({ title: title || 'Ảnh chấm công', size: 'md', body: '<div data-ap><div class="muted small">Đang tải ảnh…</div></div>', foot: '<button class="btn" data-close>Đóng</button>',
+    onMount: m => Store.blob('AttendanceEvent/GetPhoto', q).then(b => { const box = m.querySelector('[data-ap]'); if (!box) return;
+      if (!b || !/^image\//.test(b.type || '')) { box.innerHTML = '<div class="muted">Lần chấm này không có ảnh.</div>'; return; }
+      const img = document.createElement('img'); img.alt = 'Ảnh chụp lúc chấm công'; img.style.cssText = 'max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px'; img.src = URL.createObjectURL(b); box.replaceChildren(img); }) });
+  function selfCheck(isIn, btn) {
+    if (!navigator.geolocation || !window.isSecureContext) return UI.toast('Thiết bị không hỗ trợ định vị nên không tự chấm công được', 'err');
+    const label = isIn ? 'Vào ca' : 'Ra ca';
+    const locate = () => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, GEO_OPT));
+    const busy = on => { if (btn) btn.disabled = on; };
+    busy(true); UI.toast('Đang lấy vị trí…', 'ok');
+    locate().then(pos => {
+      const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6), acc = pos.coords.accuracy || 0;
+      return Store.query('AttendanceEvent/GetNearest', { latitude: lat, longitude: lon }).then(x => {
+        busy(false);
+        const t = nearText(x.ok ? x.data : null, acc);
+        UI.modal({ title: label, size: 'sm',
+          body: `<div class="ck-near ck-${t[1]}">${I('pin')}<div>${t[0]}</div></div><div class="small muted mt">Giờ ghi nhận là lúc bấm nút. Lần chấm đã ghi không sửa, không xóa được.</div>`,
+          foot: `<button class="btn" id="ckLv">Xin nghỉ</button><button class="btn" data-close>Hủy</button>${t[2] ? `<button class="btn primary ck-go" id="ckOk">${I('ok')} ${label}</button>` : `<button class="btn primary" id="ckRe">Thử lại</button>`}`,
+          onMount: (md, close) => {
+            md.querySelector('#ckLv').onclick = () => { close(); APP.leaveNew(); };
+            const re = md.querySelector('#ckRe'); if (re) re.onclick = () => { close(); selfCheck(isIn, btn); };
+            const ok = md.querySelector('#ckOk'); if (ok) ok.onclick = () => {
+              ok.disabled = true;
+              sendCheck(isIn, lat, lon, !!(x.ok && x.data && x.data.requirePhoto)).then(r => { ok.disabled = false; if (!r.ok) return; close(); checkDone(r.data, isIn); });
+            };
+          } });
+      });
+    }).catch(e => { busy(false); geoFail(e); });
+  }
+  /** PWA-1: Trang chủ điện thoại – đã được cấp quyền vị trí từ trước thì báo sẵn đang ở đâu (không tự bật hộp xin quyền). */
+  /** PWA-15: chấm công ngay trên trang Chấm công – lấy vị trí, báo đang ở điểm nào vào box, bật nút; bấm nút = ghi luôn (không hộp xác nhận thứ hai). */
+  APP.ckInline = (box, isIn, btn, done) => {
+    const say = (html, tone) => { if (box && box.isConnected) box.innerHTML = `<div class="ck-near ck-${tone}">${I('pin')}<div>${html}</div></div>`; };
+    const retry = () => { btn.disabled = false; btn.textContent = 'Thử lại'; btn.onclick = () => { btn.textContent = isIn ? 'Chấm công vào ca' : 'Chấm công ra ca'; btn.disabled = true; say('Đang lấy vị trí…', 'orange'); APP.ckInline(box, isIn, btn, done); }; };
+    if (!navigator.geolocation || !window.isSecureContext) { say('Thiết bị không hỗ trợ định vị nên không tự chấm công được.', 'red'); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6);
+      Store.query('AttendanceEvent/GetNearest', { latitude: lat, longitude: lon }).then(x => {
+        if (!btn.isConnected) return;
+        const t = nearText(x.ok ? x.data : null, pos.coords.accuracy || 0);
+        say(t[0], t[1]);
+        if (!t[2]) return retry();
+        btn.disabled = false;
+        const needPhoto = !!(x.ok && x.data && x.data.requirePhoto);
+        if (needPhoto && box && box.isConnected) box.insertAdjacentHTML('beforeend', '<div class="small muted mt">Bấm nút sẽ mở camera để chụp khuôn mặt bạn tại chỗ, rồi mới ghi chấm công. Không dùng được ảnh có sẵn.</div>');
+        btn.onclick = () => { btn.disabled = true; setTimeout(() => { if (btn.isConnected) btn.disabled = false; }, 4000); // hủy ở camera → bấm lại được
+          sendCheck(isIn, lat, lon, needPhoto).then(r => { if (!r.ok) { btn.disabled = false; return; } checkDone(r.data, isIn); done && done(); }); };
+      });
+    }, e => { say(e && e.code === 1 ? 'Chưa cho phép dùng vị trí – mở cài đặt trình duyệt, cho phép Vị trí cho trang này rồi bấm Thử lại.' : 'Chưa lấy được vị trí – bật định vị, ra chỗ thoáng rồi bấm Thử lại.', 'red'); retry(); }, GEO_OPT);
+  };
+  APP.nearHint = box => {
+    if (!box || !navigator.geolocation || !window.isSecureContext || !navigator.permissions) return;
+    navigator.permissions.query({ name: 'geolocation' }).then(p => {
+      if (p.state !== 'granted' || !box.isConnected) return;
+      navigator.geolocation.getCurrentPosition(pos => Store.query('AttendanceEvent/GetNearest', { latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) }).then(x => {
+        if (!box.isConnected || !x.ok || !x.data || !x.data.hasPoint) return;
+        const t = nearText(x.data, pos.coords.accuracy || 0);
+        box.innerHTML = `<div class="ck-near ck-${t[1]}">${I('pin')}<div>${t[0]}</div></div>`;
+      }), () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    }).catch(() => {});
+  };
   // UI-4: eid → chọn sẵn nhân viên (màn chi tiết nhân viên).
   function proxyCheck(eid) {
     UI.modal({ title: 'Chấm công hộ', sub: 'Ghi thêm một lần chấm cho nhân viên – không sửa, không xóa được', size: 'sm',
