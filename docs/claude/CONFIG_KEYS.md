@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **452 khóa** trong 16 section.
+Tổng: **471 khóa** trong 17 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -109,6 +109,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Hr:LateGraceMinutes` | int | 5 | Đi muộn quá N phút mới ghi "Đi muộn". | – |
 | `BusinessRules:Hr:EarlyLeaveGraceMinutes` | int | 5 | Về sớm hơn giờ kết thúc ca quá N phút mới ghi "Về sớm". | – |
 | `BusinessRules:Hr:RejectOutsideRadius` | bool | – | true = chấm GPS ngoài bán kính bếp bị chặn (không ghi); false = vẫn ghi với IsValid = false + cảnh báo (HR xem lại trên bảng công). | – |
+| `BusinessRules:Hr:RequireCheckPhoto` | bool | – | ATT-PHOTO-1 (anh chốt 21/12/2026): true = tự chấm công bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (chống giả vị trí, chấm hộ). Áp cả kênh bot (ATT-PHOTO-2 – bot không gửi được ảnh nên không tự chấm được… | – |
 | `BusinessRules:Hr:DefaultRadiusMeters` | decimal | 150m | Bán kính mặc định (m) khi trạm bếp có tọa độ nhưng chưa nhập RadiusMeters. | – |
 | `BusinessRules:Hr:AttendanceQrKey` | string? | – | ATT-QR-1 (D-158 b): khóa ký mã QR chấm công (HMAC) – CHỈ đặt bằng biến môi trường BusinessRules__Hr__AttendanceQrKey / user-secrets, không ghi vào appsettings; trống → suy ra từ Jwt:SigningKey. Đổi khóa = mọi tờ QR đa… | D-158 |
 | `BusinessRules:Hr:AttendanceQrBaseUrl` | string? | – | ATT-QR-1: địa chỉ web in trong QR (&lt;địa chỉ&gt;/cc/&lt;mã&gt;); trống → địa chỉ trang người in đang mở. | – |
@@ -246,6 +247,10 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Menu:MaxSetsPerMeal` | int | 3 | MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm). | D-207 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
 | `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM. | – |
+| `BusinessRules:Delivery:TrackMinSeconds` | int | 60 | DRV-TRACK-1 (PROPOSED – BA/PO CONFIRM): máy tài xế tự gửi vị trí – hai lần ghi liền nhau của một chuyến cách nhau tối thiểu bấy nhiêu giây (gửi dày hơn thì bỏ qua). | – |
+| `BusinessRules:Delivery:TrackMinMoveMeters` | decimal | 30m | DRV-TRACK-1: hai vị trí cách nhau dưới số mét này coi là xe đứng yên – không cộng vào quãng đường. | – |
+| `BusinessRules:Delivery:TrackMaxSpeedKmh` | double | 120 | DRV-TRACK-1: đoạn có tốc độ suy ra vượt ngưỡng này (km/h) là định vị lệch – không cộng vào quãng đường. | – |
+| `BusinessRules:Delivery:TrackGapMinutes` | int | 10 | DRV-TRACK-1: hai lần ghi liền nhau cách quá số phút này = đứt quãng (tài xế tắt màn hình / mất mạng). | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |
 | `BusinessRules:Issue:FefoToleranceDaysDry` | int | 30 | LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30). | D-197 |
 | `BusinessRules:Issue:FefoToleranceDaysFresh` | int | 1 | LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1). | D-197 |
@@ -429,6 +434,25 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `DocumentStorage:MaxFileSizeMb` | int | 20 | Dung lượng tối đa 1 tệp (MB) – spec 2.4: 20 MB. | – |
 | `DocumentStorage:AllowedExtensions` | List<string> | [".pdf", ".jpg", ".jpeg", ".png", ".xlsx", ".docx"] | Đuôi tệp được nhận (spec 2.4: pdf, jpg, png, xlsx, docx). Không bao giờ nhận tệp chạy được (.exe, .js, .html…) dù cấu hình. | – |
 | `DocumentStorage:Categories` | List<string> | ["signature", "photo", "evidence", "contract", "health", … | Loại tài liệu (spec 2.4: signature, photo, evidence, contract, other). | – |
+
+## Firebase
+
+| Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
+|---|---|---|---|---|
+| `Firebase:ApiKey` | string? | – | – | – |
+| `Firebase:AuthDomain` | string? | – | – | – |
+| `Firebase:ProjectId` | string? | – | – | – |
+| `Firebase:StorageBucket` | string? | – | – | – |
+| `Firebase:MessagingSenderId` | string? | – | – | – |
+| `Firebase:AppId` | string? | – | – | – |
+| `Firebase:VapidKey` | string? | – | Khóa công khai Web Push (Cloud Messaging › Web Push certificates › Key pair). | – |
+| `Firebase:ServiceAccountJson` | string? | – | BÍ MẬT: nội dung tệp khóa tài khoản dịch vụ (JSON) – để nguyên hoặc mã hóa base64 một dòng. Trống = không đẩy (hộp Thông báo vẫn chạy). | – |
+| `Firebase:PushIntervalSeconds` | int | 20 | Vòng đẩy của container job chạy mỗi N giây. | – |
+| `Firebase:PushWindowMinutes` | int | 4320 | PUSH-6: chỉ đẩy tin có THỜI ĐIỂM HIỆU LỰC (hết giờ yên lặng, hoặc lúc xếp hàng) trong N phút gần nhất – mặc định 3 ngày, đủ cho tin xếp tối thứ Sáu hẹn sáng thứ Hai và cho lúc container job ngừng lâu. Tin cũ hơn chỉ n… | – |
+| `Firebase:PushBatch` | int | 200 | Tối đa N tin ĐẾN HẠN mỗi vòng (tin đang chờ giờ yên lặng không tính vào số này). | – |
+| `Firebase:PushMaxRetry` | int | 6 | PUSH-6: đẩy lỗi tạm thời thì thử lại giãn dần 1 · 5 · 15 · 30 · 60 phút; quá N lần → tin chuyển Lỗi (vẫn hiện trong hộp). | – |
+| `Firebase:PushSkipTemplates` | string[] | [] | PUSH-6: mặc định MỌI mẫu tin kênh WEB đều được đẩy ra điện thoại. Mẫu ghi ở đây chỉ vào hộp Thông báo (không đẩy). | – |
+| `Firebase:MaxDevicesPerUser` | int | 5 | Mỗi tài khoản giữ tối đa N máy nhận thông báo (máy cũ nhất bị thu hồi). | – |
 
 ## Iot
 

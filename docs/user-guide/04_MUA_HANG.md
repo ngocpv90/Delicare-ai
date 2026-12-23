@@ -1,11 +1,21 @@
 ---
 screens: [hr-my, dash-exec, kpi-daily, ai-tasks, menu-menu, menu-recipe, scm-purchase, scm-po, scm-supplier, scm-supplier-material, scm-ingredient, scm-gr, scm-supplier-return, scm-issue, scm-inv-balance, scm-stockcount, prod-plan, qc-inspection, qc-supplier-issue, log-packaging-norm, scm-uom, scm-warehouse, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=60, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=40-hd, knowledge?folder=80-hdsd, scm-uom-conversion]
 roles: [OPS-SCM, OPS-SCM-HEAD]
-updated: 2026-12-10
+updated: 2026-12-23
 ---
-# 04 – Mua hàng (kế hoạch mua tuần, phiếu mua, gửi NCC, nhà cung cấp)
+# 04 – Mua hàng (phiếu mua, gửi NCC, nhà cung cấp – MH-1 D-217)
 
 ## 1. Bạn là ai
+
+> **MH-1 (D-217, 23/12/2026) – Mua hàng đi theo chuỗi kinh doanh** (thay phần "kế hoạch mua tuần / Gửi NCC / Đơn mua hàng" của PM-1 bên dưới):
+> - **Thiếu nguyên liệu tính ngay ở số suất:** tab **Nguyên liệu** của **Đăng ký suất tuần** và **Đơn hàng theo ngày** – Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư** (phần theo suất khách chưa xác nhận ghi riêng). Dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua**. Đơn quá ngày hẹn chưa giao **không** tính là hàng đang về.
+> - **Màn Mua hàng** (`scm-purchase`, tên cũ "Kế hoạch & phiếu mua") = **danh sách phiếu mua**: tab Tất cả · Chờ duyệt · Cần gửi NCC · **NCC trễ hẹn** · **Đề nghị từ kho**. Bấm phiếu → chi tiết theo NCC × ngày giao: gửi NCC (tin, sao chép), NCC xác nhận, **hẹn lại** (bắt buộc lý do), báo giảm / báo thiếu, đóng đơn – làm ngay tại đây. Mục menu **Đơn mua hàng** không còn trên thanh bên của người có Mua hàng (Kho / Kế toán chỉ xem đơn mua vẫn thấy).
+> - **Trang Lập phiếu mua = một bảng:** hàng = nguyên liệu, cột = ngày giao; gõ số trong ô (Enter / mũi tên chuyển ô), chọn NCC trên dòng, ô khác đề xuất tô cam; xem **Theo nguyên liệu** hoặc **Theo NCC**. 4 nguồn: Theo tuần · Theo ngày · **Lập tay (bắt buộc lý do – CEO đọc)** · Từ đề nghị kho.
+> - **Điền NCC 5 bước:** chỉ 1 NCC → điền · ngày đó đã có đơn cùng mặt hàng → theo NCC đang giao · có tỷ lệ chia → chia · có NCC chính → điền · còn lại hệ thống chọn ngẫu nhiên 1 NCC, ghi "Hệ thống tự đề xuất" + chênh giá so NCC rẻ nhất (chọn một lần khi mở phiếu).
+> - **Đơn đã gửi NCC cho ngày đó:** phải chọn **Gộp** (giữ 1 đơn, tab Cần gửi NCC hiện "Báo bổ sung: thêm x, tổng y"; kho nhận 1 lần) hoặc **Tách** (đơn mới, giao riêng) – không chọn sẵn, chưa chọn thì không lập được.
+> - **Đề nghị từ kho:** chọn dòng → **Đưa vào phiếu mua** hoặc **Từ chối (bắt buộc lý do)** – kho nhận tin trả lời. Đây là tiếp nhận, không phải một cấp duyệt.
+> - **Duyệt:** **chỉ CEO** (Phê duyệt › Phiếu mua), duyệt / từ chối **từng nhóm NCC × ngày** (từ chối bắt buộc lý do → phiếu "Duyệt một phần", đơn của nhóm bị từ chối hủy). Người lập không tự duyệt.
+
 > **PM-1 (D-180, 10/12/2026) – luồng mua mới:** Mua hàng **tự lập phiếu mua** ở màn **Mua hàng** (`scm-purchase`) → **người có quyền Duyệt phiếu mua** (mặc định chỉ CEO – MH-1.9, D-217 k) duyệt cả phiếu hoặc từng NCC × ngày giao → Mua hàng **gửi NCC gộp** theo NCC × ngày giao (tin nhắn / Excel / PDF) → Kho nhận hàng như cũ. Hệ thống **không còn tự lập / tự duyệt** đề nghị, đơn mua; không còn duyệt 2 tầng, không còn ngưỡng 50 triệu, không còn tự chốt đơn tuần Thứ 7. Không lập đơn mua tay (mọi đơn mua sinh từ phiếu mua đã duyệt).
 > **BIZ-2.6 – QC xong tự nhập kho:** kết luận QC **Đạt / Đạt một phần** → hệ thống **tự Ghi sổ** phần đạt (lô, tồn, PO) ngay trong thao tác kết luận. **Không đạt** cả phiếu → không nhập, Ghi sổ tay để tạo sự cố NCC. Nút **Ghi sổ** chỉ còn dùng khi tự ghi sổ lỗi.
 

@@ -1,7 +1,7 @@
 ---
 screens: [wf-inbox]
 roles: []
-updated: 2026-11-29
+updated: 2026-12-23
 ---
 # 12 – Quản lý duyệt (màn Phê duyệt tổng – D-81, bố cục APR-UI-2 / D-145)
 
@@ -34,7 +34,7 @@ updated: 2026-11-29
 | Hợp đồng (CONTRACT) | KD **Gửi duyệt** hợp đồng | `crm-contract` | CEO |
 | Đơn lệch > 30% (ORDER_DEVIATION) | **Không còn phát sinh** (BIZ-2.1: trước giờ chốt sửa số không đi duyệt, lệch > 30 % so TB 4 tuần chỉ cảnh báo). Yêu cầu loại này tạo trước đó vẫn duyệt / từ chối được | `crm-order` (Phê duyệt › Đơn đặt suất (sửa sau chốt)) | SAL-HEAD / COO |
 | Đổi đơn sau giờ chốt (ORDER_CHANGE_AFTER_CUTOFF) | Yêu cầu đổi đơn sau 20:00 D-1 (nút **Yêu cầu sửa sau chốt** trong ngăn chi tiết đơn) | `crm-order` (Phê duyệt › Đơn đặt suất (sửa sau chốt)) | **SAL-HEAD (Trưởng KD) / COO** (D-79 d – thay SAL-CON) |
-| **Phiếu mua** (PURCHASE_REQUEST, số `PM-…` – PM-1, D-180) | Mua hàng **Lập phiếu & gửi duyệt** ở màn Mua hàng | **Một cấp** `scm-pm` (Phê duyệt › Phiếu mua) – duyệt cả phiếu hoặc từng NCC × ngày giao; từ chối bắt buộc lý do; ngưỡng tự duyệt `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 (mọi phiếu đều duyệt) | CEO (MH-1.9, D-217 k – gán thêm nhóm khác trên ma trận quyền khi ủy quyền) |
+| **Phiếu mua** (PURCHASE_REQUEST, số `PM-…` – PM-1, D-180) | Mua hàng **Lập phiếu & gửi duyệt** ở màn Mua hàng | **Một cấp** `scm-pm` (Phê duyệt › Phiếu mua) – duyệt cả phiếu hoặc từng NCC × ngày giao; từ chối bắt buộc lý do (từ chối một nhóm → phiếu **Duyệt một phần**, đơn của nhóm đó hủy); phiếu **lập tay** hiện lý do người lập để CEO đọc; ngưỡng tự duyệt `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 (mọi phiếu đều duyệt) | CEO (MH-1.9, D-217 k – gán thêm nhóm khác trên ma trận quyền khi ủy quyền) |
 | Đơn mua (PURCHASE_ORDER) | **Không còn phát sinh** – đơn mua sinh từ phiếu mua đã duyệt, không gửi duyệt riêng; bỏ ngưỡng 50 triệu (PM-1). Yêu cầu đề nghị mua / đơn mua tạo trước PM-1 vẫn duyệt / từ chối được (mở thẳng *Phê duyệt › Phiếu mua*) | – | – |
 | Kiểm kê (STOCK_COUNT) | Kiểm kê chênh lệch > 2% | `scm-stockcount` (Phiếu kiểm kê – cấp 1) → `scm-stockcount-l2` (Phiếu kiểm kê – cấp 2) | OPS-SCM-HEAD / COO → FIN-ACC |
 | Điều chỉnh tồn (STOCK_ADJUSTMENT) | Kho lập điều chỉnh tồn | `scm-adjustment` | COO |
