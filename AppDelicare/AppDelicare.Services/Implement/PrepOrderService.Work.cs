@@ -284,7 +284,7 @@ namespace AppDelicare.Services.Implement
                                 TransactionType = "ISSUE", TransactionNumber = order.PrepOrderNumber, WarehouseId = order.WarehouseId.Value, StorageLocationId = b.StorageLocationId,
                                 IngredientId = order.IngredientId, MaterialLotId = l.LotId, UnitId = b.UnitId, QuantityOut = take, UnitCost = l.UnitCost,
                                 ReferenceType = PrepOrderStatus.Reference, ReferenceId = order.Id, TransactionDate = now,
-                                Note = $"Xuất sơ chế theo phiếu {order.PrepOrderNumber}",
+                                Note = $"Xuất sơ chế theo phiếu {order.PrepOrderNumber}", AllowInPrep = true, // KHO-FIX-1: chính phiếu sơ chế lấy phần đang sơ chế
                             });
                             left -= take;
                         }
@@ -295,6 +295,7 @@ namespace AppDelicare.Services.Implement
                             {
                                 TransactionType = "ISSUE", TransactionNumber = order.PrepOrderNumber, WarehouseId = order.WarehouseId.Value, IngredientId = order.IngredientId,
                                 MaterialLotId = l.LotId, UnitId = unit, QuantityOut = left, UnitCost = l.UnitCost, ReferenceType = PrepOrderStatus.Reference, ReferenceId = order.Id, TransactionDate = now,
+                                AllowInPrep = true,
                             });
                         }
                     }

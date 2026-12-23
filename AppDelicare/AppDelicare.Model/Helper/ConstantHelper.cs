@@ -857,6 +857,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepLotShort = "Lô {0} chỉ còn {1} {3} để sơ chế (cần {2} {3}) – {4}. Cách gỡ: Bếp hủy phiếu {5} rồi Kho giao lại.";
             public static readonly string PrepLotWhyDuplicate = "phiếu {0} có cùng lô hai lần (trùng dòng)";
             public static readonly string PrepLotWhyOther = "lô đang nằm trong phiếu sơ chế khác: {0}";
+            /// <summary>KHO-FIX-1 (D-220): xuất / hủy / chuyển / trả / điều chỉnh không được lấn vào phần lô đang nằm trong phiếu sơ chế Nháp.</summary>
+            public static readonly string LotInPrepGuard = "Lô {0} có {1} {2} đang sơ chế (phiếu {3}) – chỉ trừ được {4} {2} (tồn {5} {2}). Nhập kho hoặc hủy phiếu sơ chế trước.";
+            /// <summary>KHO-FIX-1 (D-220): job / nút Xử lý lô hết hạn bỏ qua phần đang sơ chế (giữ tồn, chờ QA kết luận).</summary>
+            public static readonly string LotExpiryInPrepSkipped = "Đang sơ chế (phiếu {0}) – giữ tồn, chờ QA kết luận (không tự hủy)";
+            /// <summary>KHO-FIX-1 (D-220): lô có một phần đang sơ chế – phần ngoài sơ chế vẫn hủy như lô hết hạn.</summary>
+            public static readonly string LotExpiryInPrepPartial = "Giữ {0} đang sơ chế (phiếu {1}) – chờ QA kết luận; phần còn lại hủy như lô hết hạn";
             public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
