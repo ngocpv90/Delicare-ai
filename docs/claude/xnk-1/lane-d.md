@@ -37,7 +37,7 @@ Nguồn dữ liệu từng bước (không thêm bảng / cột):
 4. **Trang chi tiết phiếu nhận dùng `GetOverview`** (ngoài phạm vi "GetDetail / Print") → thêm 1 dòng `FillReceiptAsync` vào `GetOverview`, vì FE `detail-scm.js` đọc từ đó; không đổi gì khác.
 
 ## Yêu cầu chéo
-- **Làn C (sửa số nhận):** sửa `GoodsReceiptLine.ReceivedQuantity` phải đi qua `CommitAsync` (để có AuditChange `ReceivedQuantity: From … to …`). Nếu làn C ghi kiểu khác (bút toán điều chỉnh với `ReferenceType` riêng, lý do ở `Note`) → báo tên ReferenceType để em đọc thêm lý do sửa vào bước QTY_EDITED. *(cập nhật sau gộp)*
+- **Làn C (sửa số nhận):** sửa `GoodsReceiptLine.ReceivedQuantity` phải đi qua `CommitAsync` (để có AuditChange `ReceivedQuantity: From … to …`). Nếu làn C ghi kiểu khác (bút toán điều chỉnh với `ReferenceType` riêng, lý do ở `Note`) → báo tên ReferenceType để em đọc thêm lý do sửa vào bước QTY_EDITED. **Sau gộp (XNK-1.9):** làn C ghi `AuditChange` riêng (Action "ReceiveAdjust" trên dòng phiếu nhận, `Changes` = "Sửa số nhận: cũ → mới · Lý do") + bút toán ADJUSTMENT tham chiếu phiếu nhận (`GoodsReceiptService.Xnk.cs` `AdjustReceived`); chi tiết phiếu nhận đọc bước Sửa số nhận từ AuditChange đó.
 - **Làn C:** nếu đổi `uspGoodsReceipt_GetAll` thì không ảnh hưởng làn D (làn D không sửa SP).
 - **Chủ `PrepOrderService`:** đưa `WeigherAsync` thành `internal static` dùng chung để `XnkActorRules.WeighersAsync` gọi lại (hiện là bản sao, khác ở chỗ không lấy ModifiedBy dự phòng).
 - **Làn B (bếp nhận / xử lý lệch):** nếu có người xử lý lệch theo dòng (Kho xuất sai / Hao hụt) → em thêm bước "Xử lý lệch" vào chi tiết + bản in phiếu xuất sau gộp. Bếp nhận phải ghi `KitchenReceivedBy/Date` + `ReceivedQuantity` (đã đọc sẵn).

@@ -241,9 +241,7 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 
 ## 9. Nhận hàng từ kho theo ca (XNK-1, D-218 – 23/12/2026; thay cách nhận theo mẻ ở mục 4.8 bước 3)
 
-> Phần ghi *(cập nhật sau gộp)*: tên nút / thông báo có thể đổi khi các làn XNK-1 gộp.
-
-- **Nhận một lần cho cả ca**, không theo từng mẻ. **Nhân viên bếp và bếp trưởng đều nhận được** *(cập nhật sau gộp)*.
+- **Nhận một lần cho cả ca**, không theo từng mẻ. **Nhân viên bếp và bếp trưởng đều nhận được**: màn **Bếp hôm nay** → nút **Nhận hàng cả ca** (một nút cho mọi phiếu đã ghi sổ của ca). Người thứ hai bấm sau → báo *Ca này đã được … nhận lúc …*. Nhân viên kho không nhận thay bếp.
 - Số **điền sẵn theo số kho xuất**; chỉ sửa dòng cân khác. Hàng kho xuất tiếp sau lần nhận (phiếu tự thêm khi hàng vừa nhập kho, xuất thêm) → nhận riêng phần mới.
 - **Chưa bấm nhận vẫn nấu được**, màn có nhắc.
 - Lệch > 2 % → dòng tô màu, kho **bắt buộc xử lý** (*Kho xuất sai* – kho sửa số xuất; hoặc *Hao hụt* – kho ghi lý do). Lệch ≤ 2 % chỉ ghi nhận. Bếp không tự xử lý lệch.
