@@ -3283,3 +3283,18 @@ Bối cảnh: anh 23/12 00:24 → 15:23 rà tiếp phần kho sau D-217. Rà b�
 | (q) Mockup | `docs/frontend-handoff/assets/nhap-xuat-kho-theo-ca/index.html` (bản 1, 4 vai: NV kho · quản lý kho · NV bếp · bếp trưởng; số liệu bịa). Nút **Ghi chú duyệt** = danh sách nghiệm thu. |
 
 ROADMAP: XNK-1.
+
+## D-220 – **Lô quá hạn khi hàng đang sơ chế: giữ tồn, chặn nhập kho, chờ QA kết luận** · mọi đường trừ tồn không lấy phần đang sơ chế (KHO-FIX-1 – anh giao 23/12/2026, lỗi Nghiêm trọng trên product)
+
+Bối cảnh: lô `LO-261218-NCCHTXDONGCAO-06` (630 kg) đã giao sơ chế ở phiếu SC-261218-0006; job 00:15 22/12 hủy tồn lô hết hạn (GD-261222-0001) → NV kho bấm Nhập kho báo "chỉ còn 0 kg", phiếu kẹt. Đã xác nhận đúng nguyên nhân ghi ở ROADMAP KHO-FIX-1: `MaterialLotService.ProcessExpired` hủy toàn bộ tồn lô, không trừ phần đang nằm trong phiếu sơ chế Nháp; các đường trừ tồn khác (hủy hàng, chuyển kho, trả NCC, điều chỉnh, đảo bút toán) cũng không kiểm phần này.
+
+| Mục | Quyết định |
+|---|---|
+| (a) Phần lô đang sơ chế | = tổng `InputQuantity` của dòng phiếu sơ chế **Nháp, FULL** (Mode trống / FULL) dùng lô đó. Phần này **không bị trừ** bởi bất kỳ đường nào ngoài chính phiếu sơ chế (ghi xuất khi nhập kho) và sửa số nhận XNK (`AllowInPrep`). Chặn chung ở `InventoryLedgerService.PostCoreAsync` (mã `LOT_IN_PREP`) + kiểm sớm ở hủy hàng (đề xuất / duyệt / xác nhận) và chọn lô tự động khi chuyển kho. |
+| (b) Job 00:15 | Lô quá hạn có phần đang sơ chế: giữ tồn phần đó, **không** đổi trạng thái khi còn giữ; phần ngoài sơ chế hủy như cũ. Báo **một lần** cho người có quyền `#/scm-wh-status` (Quản lý kho) + `#/qc-review` (QA), khóa `LOT_EXP_PREP:<lô>` – chạy lại không báo lại. |
+| (c) Nhập kho | Phiếu sơ chế có lô `ExpiryDate < hôm nay` → **chặn ở máy chủ** ("Lô … quá hạn dd/MM – chờ QA kết luận"); Việc kho hôm nay hiện nhãn chặn, Nhập kho nhiều dòng bỏ qua dòng bị chặn. |
+| (d) QA kết luận | `MaterialLot/DecideExpiry` (quyền `qc-review` Sửa), hiện ở Hậu kiểm › Sự cố (loại "Lô quá hạn khi đang sơ chế"). **Dùng được**: hạn mới > hôm nay, bắt buộc căn cứ, ghi vào Ghi chú lô; lô Hết hạn → Sẵn sàng. **Không dùng**: bỏ lô khỏi các phiếu sơ chế Nháp (phiếu hết dòng → Hủy; còn dòng → tính lại đầu vào, xóa số cân sau), hủy tồn còn lại **một lần** (`ReferenceType` LotExpiry), lô → Hết hạn. |
+| (e) Lô hết tồn khi đang sơ chế | Thông báo nhập kho lấy lý do từ sổ kho: "lô đã bị trừ x bởi <loại> <số> lúc HH:mm dd/MM"; không gợi ý "giao lại". Hủy phiếu xong không quay lại Chờ giao sơ chế; giao lại báo "Lô … đã hết tồn". `CreateFromReceipt` / danh sách chờ giao bỏ lô hết tồn. |
+| (f) Phiếu đang kẹt | Tìm bằng `DB/scripts/CHECK_prep_stuck_lot.sql` (chỉ đọc). Gỡ: QA **Không dùng** (không hủy thêm) hoặc Admin **đảo bút toán** hủy (kỳ chưa khóa) → QA **Dùng được** → nhập kho. |
+| (g) Ngoài phạm vi | Lô thô quá hạn **trước khi** giao sơ chế: giữ như cũ (job hủy), chỉ báo. MEASURE / OFF không đổi. Không thêm bảng / cột / migration. |
+| (h) Trạng thái | PROPOSED – BA/PO CONFIRM khi UAT (anh giao làm ngay vì lỗi đang chạy trên product). |
