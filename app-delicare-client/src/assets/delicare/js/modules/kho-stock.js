@@ -1,6 +1,6 @@
 /* KHO-4.6 (D-187, anh chốt 11/12/2026 – mockup docs/frontend-handoff/assets/ton-kho bản 9): màn Tồn kho (#/scm-inv-balance) viết lại theo khuôn danh sách mới.
  * - Một khung, tab trong khung: Theo mặt hàng (n) · Theo lô (n) · Đang nhập – sơ chế (n) · Sổ kho – mỗi tab thanh công cụ một hàng (UI.table list2), chân bảng D-177.
- * - Chỉ số cạnh tên màn: "n dưới tối thiểu" · "n lô quá / sắp hết hạn" – bấm là lọc. Nút đầu: Kiểm kê… · Xuất Excel (3 loại) · Tính lại tồn (quản trị).
+ * - Chỉ số cạnh tên màn: "n dưới ngưỡng an toàn" · "n lô quá / sắp hết hạn" – bấm là lọc. Nút đầu: Kiểm kê… · Xuất Excel (3 loại) · Tính lại tồn (quản trị).
  * - Theo mặt hàng: chọn → Kiểm kê n (phiếu Đột xuất mọi lô) · Yêu cầu mua n (NV kho) / Lập phiếu mua n (vai xem giá: tạo yêu cầu mua → mở Lập phiếu mua) · Xuất Excel n.
  * - Bấm dòng → trang chi tiết mặt hàng tồn #/scm-inv-detail?id=<kho>_<nguyên liệu> (‹ n / N ›): dải số + tab Lô (FEFO, chọn lô → thao tác D-185 b) ·
  *   Biến động · Đang về · Định mức (mức chung + "Đặt mức riêng cho kho này" – InventoryPolicy có sẵn). Thay hộp nổi lotsLive (scm.js) + tab "Định mức theo kho".
@@ -31,8 +31,8 @@
   // KHO-5.4 (D-188 m): lọc Dạng hàng theo Ingredient.ProcessState (RAW / PREPPED / COOKED – máy chủ trả processState).
   const PS = { RAW: 'Thô', PREPPED: 'Đã sơ chế', COOKED: 'Đã nấu (thành phẩm)' };
   const psF = { k: 'ps', label: 'Dạng hàng', get: r => PS[r.processState || 'RAW'] || PS.RAW, order: Object.values(PS) };
-  const LEVEL = { critical: ['Dưới tối thiểu', 'red'], reorder: ['Sắp chạm', 'orange'] };
-  const ST = { low: 'Dưới tối thiểu', soon: 'Có lô quá / sắp hết hạn', block: 'Có hàng bị chặn', out: 'Hết hàng' };
+  const LEVEL = { critical: ['Dưới ngưỡng an toàn', 'red'], reorder: ['Sắp chạm', 'orange'] };
+  const ST = { low: 'Dưới ngưỡng an toàn', soon: 'Có lô quá / sắp hết hạn', block: 'Có hàng bị chặn', out: 'Hết hàng' };
 
   // ================= dữ liệu (đệm 30 giây – vẽ lại tab không gọi lại máy chủ) =================
   const st = { tab: 'ing', at: 0, data: null, sel: new Set(), lotSel: new Set() };
@@ -82,7 +82,7 @@
     const paintChips = () => {
       const c = el.querySelector('#ksChips'); if (!c || !D0) return;
       const low = D0.items.filter(r => r.level === 'critical').length, sl = D0.lots.filter(r => soon(r.expiryDate, r.isExpired)).length;
-      c.innerHTML = (low ? `<button type="button" class="ks-chip r" data-kq="low">${U.num(low)} dưới tối thiểu</button>` : '') + (sl ? `<button type="button" class="ks-chip o" data-kq="soon">${U.num(sl)} lô quá / sắp hết hạn</button>` : '');
+      c.innerHTML = (low ? `<button type="button" class="ks-chip r" data-kq="low">${U.num(low)} dưới ngưỡng an toàn</button>` : '') + (sl ? `<button type="button" class="ks-chip o" data-kq="soon">${U.num(sl)} lô quá / sắp hết hạn</button>` : '');
       c.querySelectorAll('[data-kq]').forEach(b => b.onclick = () => {
         st.tab = b.dataset.kq === 'low' ? 'ing' : 'lot'; st.quick = b.dataset.kq; paint();
       });
@@ -111,7 +111,7 @@
   // ---------- tab Theo mặt hàng ----------
   function itemTab(box, leg, d, re) {
     const order = r => (r.level === 'critical' ? 0 : r.level === 'reorder' ? 1 : 2);
-    // Xếp dưới tối thiểu lên đầu (D-187 c), rồi theo tên – thứ tự mặc định, bấm tiêu đề cột để xếp khác.
+    // Xếp dưới ngưỡng an toàn lên đầu (D-187 c), rồi theo tên – thứ tự mặc định, bấm tiêu đề cột để xếp khác.
     const rows = d.items.slice().sort((a, b) => order(a) - order(b) || String(a.ingredientName || '').localeCompare(String(b.ingredientName || ''), 'vi')), val = d.canValue;
     const canIss = can('scm-issue', 'add') && !!APP.issueForm; // XK-1: chọn mặt hàng → Xuất kho n (phiếu Bổ sung / Khác)
     const canCount = can('scm-stockcount', 'add') && !!APP.khoCountLots, canBuy = can('scm-purchase', 'add'), canPr = canBuy || can('scm-stockcount', 'add'), buy = canBuy && val;
@@ -144,7 +144,7 @@
           csvItems(s, val); clear();
         }) } : null,
     });
-    leg.innerHTML = '<span>Bấm dòng → trang chi tiết mặt hàng (lô FEFO, biến động, đang về, định mức)</span><span>Xếp: dưới tối thiểu lên đầu</span><span>Tồn tính từ sổ kho – không sửa trực tiếp</span>';
+    leg.innerHTML = '<span>Bấm dòng → trang chi tiết mặt hàng (lô FEFO, biến động, đang về, định mức)</span><span>Xếp: dưới ngưỡng an toàn lên đầu</span><span>Tồn tính từ sổ kho – không sửa trực tiếp</span>';
     return t;
   }
   function csvItems(rows, val) {
@@ -156,6 +156,8 @@
   }
   // Yêu cầu mua (NV kho) / Lập phiếu mua (vai xem giá): số gợi ý tới mức an toàn (không có → tối thiểu) − xuất được; gộp theo nguyên liệu.
   function buyDlg(s, buy, done) {
+    // MH-1.8 (D-217 i, j): nhân viên kho → form Đề nghị mua hàng (số lượng không điền sẵn, ngày cần bắt buộc).
+    if (!buy && APP.storeReq) { const seen = new Set(); return APP.storeReq.form({ ings: s.filter(r => !seen.has(r.ingredientId) && seen.add(r.ingredientId)).map(r => ({ ingredientId: r.ingredientId, name: r.ingredientName, unitId: r.unitId, unitName: r.unitName })), done }); }
     const by = {}; s.forEach(r => { const k = r.ingredientId, x = by[k] || (by[k] = { ingredientId: k, name: r.ingredientName, unitId: r.unitId, unit: r.unitName, use: 0, target: 0 }); x.use += r.usableQuantity || 0; x.target += r.safetyStock || r.minimumStock || 0; });
     const list = Object.values(by).map(x => Object.assign(x, { q: Math.max(0, Math.round((x.target - x.use) * 100) / 100) }));
     UI.modal({ title: buy ? 'Lập phiếu mua' : 'Yêu cầu mua', size: 'lg', sub: 'Số gợi ý = mức an toàn (không có thì tối thiểu) − xuất được · sửa nếu cần',
@@ -268,11 +270,11 @@
   // ---------- Xuất Excel (3 loại) ----------
   function exportDlg() {
     UI.modal({ title: 'Xuất Excel', size: 'sm',
-      body: '<div class="ks-xl"><button class="btn" data-xk="view">Tồn kho đang xem</button><button class="btn" data-xk="low">Dưới tối thiểu – gợi ý mua</button><button class="btn" data-xk="lot">Lô &amp; hạn dùng</button></div>',
+      body: '<div class="ks-xl"><button class="btn" data-xk="view">Tồn kho đang xem</button><button class="btn" data-xk="low">Dưới ngưỡng an toàn – gợi ý mua</button><button class="btn" data-xk="lot">Lô &amp; hạn dùng</button></div>',
       foot: '<button class="btn" data-close>Đóng</button>',
       onMount: (m, close) => m.querySelectorAll('[data-xk]').forEach(b => b.onclick = () => {
         close();
-        if (b.dataset.xk === 'low') return Store.download('InventoryBalance/ExportBelowMin', {}).then(x => { if (x.ok) UI.toast('Đã tải file Excel dưới tồn tối thiểu', 'ok'); });
+        if (b.dataset.xk === 'low') return Store.download('InventoryBalance/ExportBelowMin', {}).then(x => { if (x.ok) UI.toast('Đã tải file Excel dưới ngưỡng an toàn', 'ok'); });
         load().then(d => {
           if (b.dataset.xk === 'view') { const ids = new Set((UI._nav && UI._nav[ID]) || []); return csvItems(ids.size ? d.items.filter(r => ids.has(r.Id)) : d.items, d.canValue); }
           U.csv(d.lots, [{ k: 'lotNumber', label: 'Lô' }, { k: 'ingredientCode', label: 'Mã' }, { k: 'ingredientName', label: 'Mặt hàng' }, { k: 'warehouseName', label: 'Kho' }, { k: 'storageLocationName', label: 'Vị trí' },

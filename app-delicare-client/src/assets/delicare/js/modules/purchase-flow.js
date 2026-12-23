@@ -1,7 +1,7 @@
 /* UI-6.18 (D-99): mua hàng liền mạch.
  * A. Form "Đề nghị mua" (thay UI.form('PurchaseRequest') chế độ API + nút "Sửa dòng" ở trang chi tiết bản Nháp): số / ngày lập / người đề nghị máy chủ tự điền (chỉ đọc),
  *    không có ô trạng thái; Ngày cần hàng*, Ghi chú, bảng nguyên liệu (gõ tên để thêm; số lượng; ĐVT quy đổi được; ngày cần từng dòng; tồn hiện tại; NCC gợi ý · giá – quy tắc C;
- *    cảnh báo dưới tối thiểu / chưa có NCC) + Tổng ước tính; Lưu nháp · Gửi duyệt luôn (API PurchaseRequest/Create, UpdateLines, GetSupplierSuggestion).
+ *    cảnh báo dưới ngưỡng an toàn / chưa có NCC) + Tổng ước tính; Lưu nháp · Gửi duyệt luôn (API PurchaseRequest/Create, UpdateLines, GetSupplierSuggestion).
  * D. (bỏ – KHM-1.3, D-166 g) khối "Chọn nhà cung cấp" + "Chờ gửi NCC" của màn Đơn mua chuyển sang khối NCC ở Kế hoạch mua. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -40,7 +40,7 @@
             let total = 0;
             g('#prBody').innerHTML = st.lines.map((l, i) => {
               const s = st.sug[l.key] || {}, card = (s.listCard || []).find(c => c.suggested), amt = card && card.amount ? card.amount : 0; total += amt;
-              return `<tr data-i="${i}"><td><b>${esc(l.name)}</b>${s.belowMinimum ? '<div class="small bad">Dưới tồn tối thiểu</div>' : ''}</td><td class="num"><input type="number" min="0" step="any" class="input pr-q" data-q value="${l.quantity || ''}"></td>
+              return `<tr data-i="${i}"><td><b>${esc(l.name)}</b>${s.belowMinimum ? '<div class="small bad">Dưới ngưỡng an toàn</div>' : ''}</td><td class="num"><input type="number" min="0" step="any" class="input pr-q" data-q value="${l.quantity || ''}"></td>
                 <td><select class="select pr-u" data-u></select></td><td><input type="date" class="input" data-d value="${l.requiredDate || ''}"></td><td class="num">${nil(s.stockQuantity) ? '–' : U.num(s.stockQuantity, 2)}</td>
                 <td class="small">${s.supplierName ? `<b>${esc(s.supplierName)}</b> · ${U.money(s.unitPrice)}${card && card.note ? `<div class="muted">${esc(card.note)}</div>` : ''}` : `<span class="bad">Cần chọn NCC${s.reason ? ': ' + esc(s.reason) : ''}</span>`}${s.reason && s.supplierName ? `<div class="muted">${esc(s.reason)}</div>` : ''}</td>
                 <td class="num">${amt ? U.money(amt) : '–'}</td><td><button class="btn xs danger" data-x>✕</button></td></tr>`;

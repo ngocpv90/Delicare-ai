@@ -204,7 +204,7 @@ namespace AppDelicare.Services.Implement
                     po.TotalAmount = total;
                 }
                 // D-180 i: yêu cầu mua (Nháp) cùng nguyên liệu × ngày giao → đã lên phiếu.
-                await ConsumeRequestsAsync(priced.Select(p => (p.IngredientId, p.Day)).Distinct().ToList(), pr.Id, number);
+                var consumed = await ConsumeRequestsAsync(priced.Select(p => (p.IngredientId, p.Day)).Distinct().ToList(), pr.Id, number, request.ListRequestLineId);
                 await db.SaveChangesAsync(ConstantHelper.TypeSave.Insert);
                 decimal slipTotal = priced.Sum(p => p.Qty * p.Price);
                 string message;
@@ -229,6 +229,7 @@ namespace AppDelicare.Services.Implement
                     message = string.Format(ConstantHelper.Message.PurchaseSlipCreated, number, prLines.Count, approval!.RequestNo);
                 }
                 _unitOfWork.CommitTransaction();
+                await NotifyStoreConsumedAsync(consumed, number); // MH-1.8 (D-217 j): báo người gửi đề nghị
                 var detail = await SlipDetailAsync(pr.Id);
                 if (unusual.Count > 0)
                 {
@@ -263,22 +264,25 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Dòng yêu cầu mua (đề nghị Nháp, không phải phiếu) cùng nguyên liệu × ngày → cột SlipRequestId = phiếu mua (GAP-COL-1); yêu cầu hết dòng → Đã lập (Converted).</summary>
-        private async Task ConsumeRequestsAsync(List<(Guid IngredientId, DateTime Day)> cells, Guid slipId, string slipNumber)
+        /// <remarks>MH-1.8 (D-217 j): <paramref name="requestLineIds"/> = dòng đề nghị của kho kinh doanh chọn đưa vào phiếu (cùng nguyên liệu có trên phiếu) – nhận cả khi khác ngày
+        /// (đề nghị cũ chưa có ngày cần). Dòng kinh doanh đã từ chối không nhận. Trả (người gửi, số đề nghị) để báo lại.</remarks>
+        private async Task<List<(Guid? Requester, string? Number)>> ConsumeRequestsAsync(List<(Guid IngredientId, DateTime Day)> cells, Guid slipId, string slipNumber, IReadOnlyCollection<Guid>? requestLineIds = null)
         {
             if (cells.Count == 0)
             {
-                return;
+                return [];
             }
             var db = _unitOfWork.DbContext;
             var ingIds = cells.Select(c => c.IngredientId).Distinct().ToList();
+            var explicitIds = requestLineIds?.Distinct().ToHashSet() ?? [];
             var rows = await (from l in db.PurchaseRequestLine
                               join p in db.PurchaseRequest on l.PurchaseRequestId equals p.Id
                               where !l.IsDeleted && !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && ingIds.Contains(l.IngredientId) && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease
-                                    && l.SlipRequestId == null && p.RequestKind != PurchaseRequestKind.Slip
+                                    && l.SlipRequestId == null && p.RequestKind != PurchaseRequestKind.Slip && (l.DecisionStatus == null || l.DecisionStatus != PurchaseSlipRules.Rejected)
                               select new { Line = l, Pr = p }).ToListAsync();
             var set = cells.Select(c => (c.IngredientId, c.Day.Date)).ToHashSet();
             var touched = new Dictionary<Guid, PurchaseRequest>();
-            foreach (var r in rows.Where(r => (r.Line.RequiredDate ?? r.Pr.RequiredDate) is { } d && set.Contains((r.Line.IngredientId, d.Date))))
+            foreach (var r in rows.Where(r => explicitIds.Contains(r.Line.Id) || ((r.Line.RequiredDate ?? r.Pr.RequiredDate) is { } d && set.Contains((r.Line.IngredientId, d.Date)))))
             {
                 r.Line.SlipRequestId = slipId;
                 touched[r.Pr.Id] = r.Pr;
@@ -287,12 +291,13 @@ namespace AppDelicare.Services.Implement
             {
                 // Dòng đã theo dõi (identity resolution) giữ SlipRequestId vừa gán.
                 var all = await db.PurchaseRequestLine.Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease).ToListAsync();
-                if (all.All(l => l.SlipRequestId != null))
+                if (all.All(l => l.SlipRequestId != null || l.DecisionStatus == PurchaseSlipRules.Rejected))
                 {
                     pr.Status = PurchaseRequestStatus.Converted;
                     pr.Note = PurchasingRules.AppendNote(pr.Note, $"Đã lên phiếu mua {slipNumber}");
                 }
             }
+            return [.. touched.Values.Where(p => p.RequestKind == PurchaseRequestKind.Request).Select(p => (p.RequesterId ?? p.CreatedBy, p.RequestNumber ?? p.RequestNo))];
         }
 
         // ============================================================ PM-1.2 duyệt

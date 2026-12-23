@@ -9,7 +9,7 @@ using FluentAssertions;
 namespace AppDelicare.Tests.Inventory
 {
     /// <summary>
-    /// KHO-2.4 (D-164 i): một hàm dưới tồn tối thiểu theo mã gốc – gà (tối thiểu 10 kg, Ingredient.MinimumStock) = thô ở Kho + sơ chế ở Kho + sơ chế ở kho bảo quản,
+    /// KHO-2.4 (D-164 i): một hàm dưới ngưỡng an toàn theo mã gốc – gà (tối thiểu 10 kg, Ingredient.MinimumStock) = thô ở Kho + sơ chế ở Kho + sơ chế ở kho bảo quản,
     /// gà đã nấu không tính; gạo (chính sách kho: tối thiểu 100, tối đa 300) – xuất kho tụt dưới mức → gợi ý đề nghị mua 300 − tồn. Báo 1 lần (chống trùng);
     /// có PO chờ về → MH-1.1 (D-217 i): vẫn cảnh báo, đếm chuông, ghi đơn đang về bên cạnh. Tạo đề nghị mua từ danh sách (bắt buộc ngày cần).
     /// </summary>
@@ -111,7 +111,7 @@ namespace AppDelicare.Tests.Inventory
             (await f.QueryAsync(db => MinStockRules.NotifyNewAsync(db, cap, ["OPS-WH-24"]))).Should().Be(1, "gạo có lần nhập mới, vẫn dưới mức; gà đã đặt");
 
             // Tạo đề nghị mua từ danh sách (API sẵn có, Nháp).
-            var pr = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseRequest/Create", new { note = "Dưới tồn tối thiểu", submit = false, requiredDate = new DateTime(2099, 12, 31), listLine = new[] { new { ingredientId = gao, quantity = 205m, unitId = kg } } }))).Ok();
+            var pr = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseRequest/Create", new { note = "Dưới ngưỡng an toàn", submit = false, requiredDate = new DateTime(2099, 12, 31), listLine = new[] { new { ingredientId = gao, quantity = 205m, unitId = kg } } }))).Ok();
             pr.GetProperty("purchaseRequest").GetProperty("status").GetString().Should().Be("Draft");
         }
     }

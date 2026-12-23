@@ -363,7 +363,7 @@ namespace AppDelicare.Services.Implement
                     IngredientId = id,
                     AvailableQuantity = available,
                     MinimumStock = ingredient.MinimumStock,
-                    BelowMinimum = ingredient.MinimumStock is { } min && available < min,
+                    BelowMinimum = MinStockRules.Threshold(ingredient.SafetyStock, ingredient.MinimumStock) is { } min && available < min, // MH-1.8: ngưỡng an toàn
                     ListWarehouse = balances,
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -446,7 +446,7 @@ namespace AppDelicare.Services.Implement
                     CategoryName = categoryId is { } c ? await db.IngredientCategory.AsNoTracking().Where(x => x.Id == c).Select(x => x.Name).FirstOrDefaultAsync() : null,
                     BaseUnitName = unitId is { } u2 ? units.GetValueOrDefault(u2) : null,
                     OnHandQuantity = balances.Sum(b => b.OnHandQuantity), AvailableQuantity = available, MinimumStock = minimum, SafetyStock = safety,
-                    BelowMinimum = minimum is { } min && available < min,
+                    BelowMinimum = MinStockRules.Threshold(safety, minimum) is { } min && available < min, // MH-1.8: ngưỡng an toàn
                     ActiveLotCount = listLot.Count(l => l.OnHandQuantity > 0),
                     ExpiringLotCount = listLot.Count(l => l.OnHandQuantity > 0 && l.DaysToExpiry is { } d && d <= warnDays), ExpiryWarningDays = warnDays,
                     LastPurchasePrice = last?.UnitPrice, LastPurchaseDate = last?.OrderDate, LastPurchaseSupplierName = last?.SupplierName,

@@ -19,7 +19,7 @@ namespace AppDelicare.Services.Implement
     /// (cùng hàm với cột Cần chú ý – không hai cách tính), đề xuất bot khách chờ duyệt, kết quả sửa sau chốt, Thứ 6 khách chưa có số tuần sau.</item>
     /// <item>SALES_HEAD – có quyền duyệt đơn (Phê duyệt › Đơn hàng): yêu cầu sửa sau chốt / lệch số chờ mình duyệt.</item>
     /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao NCC chưa xác nhận (KD-1.6: dấu xác nhận ở IntegrationLog – GAP-PUR-13).</item>
-    /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
+    /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới ngưỡng an toàn (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
     /// </list>
     /// </summary>
     public partial class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
@@ -562,7 +562,7 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        // ------------------------------------------------------------------ Kho – chỉ xem cảnh báo dưới tồn tối thiểu (D-164 i)
+        // ------------------------------------------------------------------ Kho – chỉ xem cảnh báo dưới ngưỡng an toàn (D-164 i)
         private async Task WarehouseAsync(MyTaskBoardModel board, Guid userId, UserPermissions perms)
         {
             var alerts = (await common.GetAlerts(null)).ListData ?? [];
@@ -570,7 +570,7 @@ namespace AppDelicare.Services.Implement
             // D-200 i: cảnh báo đã thành việc Agent (WorkTask) đang mở hôm nay → không lặp thành dòng ở khối ②.
             if (low != null && !(await workTasks.Value.OpenAlertCodesAsync()).Contains(low.Code))
             {
-                var t = New(SourceWarehouse, "STOCK_BELOW_MIN", $"{low.Count} nguyên liệu dưới tồn tối thiểu", MyTaskUrgency.Low);
+                var t = New(SourceWarehouse, "STOCK_BELOW_MIN", $"{low.Count} nguyên liệu dưới ngưỡng an toàn", MyTaskUrgency.Low);
                 t.Description = low.Detail; t.ObjectType = "STOCK"; t.ActionCode = "OPEN"; t.ActionLabel = "Xem tồn"; t.Link = string.IsNullOrEmpty(low.Route) ? "#/scm-inv-balance" : low.Route; t.CanAct = false;
                 board.ListTask.Add(t);
             }

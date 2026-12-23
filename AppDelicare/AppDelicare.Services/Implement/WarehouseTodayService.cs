@@ -82,7 +82,7 @@ namespace AppDelicare.Services.Implement
                 model.WarehouseId = warehouseId != null && mainIds.Contains(warehouseId.Value) ? warehouseId : model.ListWarehouse.FirstOrDefault()?.Id;
 
                 // Đầu màn (chỉ xem).
-                // KHO-2.4 (D-164 i): dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – cùng hàm với chuông / báo cáo; có PO chờ về tách riêng.
+                // KHO-2.4 (D-164 i): dưới ngưỡng an toàn theo mã gốc (Kho + kho bảo quản chưa nấu) – cùng hàm với chuông / báo cáo; có PO chờ về tách riêng.
                 var low = await MinStockRules.LoadAsync(db, allowed, true, _rules, clock.Today);
                 var lowOpen = low.ToList(); // MH-1.1 (D-217 i): có đơn đang về không tắt cảnh báo
                 model.BelowMinCount = lowOpen.Count;

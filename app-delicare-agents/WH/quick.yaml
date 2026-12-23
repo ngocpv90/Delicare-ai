@@ -5,16 +5,16 @@
 agent: WH
 questions:
   - id: wh-duoi-toi-thieu
-    hoi: "Mặt hàng nào dưới tồn tối thiểu?"
+    hoi: "Mặt hàng nào dưới ngưỡng an toàn?"
     tool: get_ton_kho
     args: { duoi_toi_thieu: true }
     hien_thi:
       kieu: bang
-      tieu_de: "Dưới tồn tối thiểu"
-      tom_tat: "{so_dong} mặt hàng dưới tối thiểu"
-      cot: ["Nguyên liệu", "Tồn", "Tối thiểu", "Đơn vị", "Kho"]
+      tieu_de: "Dưới ngưỡng an toàn"
+      tom_tat: "{so_dong} mặt hàng dưới ngưỡng an toàn"
+      cot: ["Nguyên liệu", "Tồn", "Ngưỡng an toàn", "Đơn vị", "Kho"]
       sap_xep: "Tồn / tối thiểu tăng dần"
-      rong: "Không có mặt hàng dưới tối thiểu."
+      rong: "Không có mặt hàng dưới ngưỡng an toàn."
     mo_man: "#/scm-inv-balance"
     kenh: ["web", "VH"]
   - id: wh-can-han-3

@@ -86,7 +86,7 @@ namespace AppDelicare.Model.Model
         public List<WarehouseStatusItemModel> ListExpiry { get; set; } = [];
         /// <summary>2. Hàng nhập bị kẹt (quá hẹn chưa nhận, chưa giao sơ chế, giao chưa cân, cân chưa nhập kho).</summary>
         public List<WarehouseStatusItemModel> ListStuck { get; set; } = [];
-        /// <summary>3. Dưới tồn tối thiểu (kèm hẹn giao + đang nhập – sơ chế).</summary>
+        /// <summary>3. Dưới ngưỡng an toàn (kèm hẹn giao + đang nhập – sơ chế).</summary>
         public List<WarehouseStatusItemModel> ListMinStock { get; set; } = [];
         /// <summary>4. Hao hụt sơ chế lệch TB + sự cố NCC trong 7 ngày.</summary>
         public List<WarehouseStatusItemModel> ListWaste { get; set; } = [];

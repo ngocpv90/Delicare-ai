@@ -211,7 +211,7 @@ namespace AppDelicare.Tests.Purchasing
             posted.GetProperty("status").GetString().Should().Be("Posted");
         }
             /// <summary>
-        /// KHO-3 (D-182 b, r): hàng Đang nhập – sơ chế không vào dòng kiểm kê (xem riêng ListIntake, quét lô báo rõ); dưới tồn tối thiểu tính tồn sơ chế
+        /// KHO-3 (D-182 b, r): hàng Đang nhập – sơ chế không vào dòng kiểm kê (xem riêng ListIntake, quét lô báo rõ); dưới ngưỡng an toàn tính tồn sơ chế
         /// quy về kg nhận (÷ (1 − hao hụt chuẩn)), hàng Đang nhập = "đang về" (không báo dưới mức).
         /// </summary>
         [Fact]
@@ -229,7 +229,7 @@ namespace AppDelicare.Tests.Purchasing
             });
             await ReceiveAsync(x, c, 40m, sendToPrep: false);
 
-            // Dưới tối thiểu: 8 kg sơ chế ÷ (1 − 20 %) = 10 kg nhận < 50; 40 kg Đang nhập = đang về – MH-1.1 (D-217 i): vẫn "Dưới tối thiểu", ghi đang về.
+            // Dưới ngưỡng an toàn: 8 kg sơ chế ÷ (1 − 20 %) = 10 kg nhận < 50; 40 kg Đang nhập = đang về – MH-1.1 (D-217 i): vẫn "Dưới ngưỡng an toàn", ghi đang về.
             var item = (await c.GetResultAsync("/api/InventoryBalance/GetBelowMin")).Ok().GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == x.Chicken);
             item.GetProperty("mainQuantity").GetDecimal().Should().Be(10m, "dạng sơ chế quy về kg nhận");
             item.GetProperty("statusText").GetString().Should().Be(MinStockRules.StatusBelow);

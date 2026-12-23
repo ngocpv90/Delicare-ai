@@ -20,8 +20,8 @@
   const money = v => U.num(Math.round(v || 0));
   // pf.tab: all | pending | send | late (máy chủ GetSlips Tab = '' | PENDING | SEND | LATE).
   const st = { slips: null, tabs: null, pf: { tab: 'all', q: '', page: 1, size: 20 }, order: [], open: new Set(), sel: null, aq: { status: 'PENDING', q: '', page: 1, size: 20 } };
-  const TABS = [['all', 'Tất cả', 'all'], ['pending', 'Chờ duyệt', 'pending'], ['send', 'Cần gửi NCC', 'toSend'], ['late', 'NCC trễ hẹn', 'late']];
-  const TAB_OLD = { slips: 'all', all: 'all', pending: 'pending', send: 'send', late: 'late' };
+  const TABS = [['all', 'Tất cả', 'all'], ['pending', 'Chờ duyệt', 'pending'], ['send', 'Cần gửi NCC', 'toSend'], ['late', 'NCC trễ hẹn', 'late'], ['req', 'Đề nghị từ kho', 'store']];
+  const TAB_OLD = { slips: 'all', all: 'all', pending: 'pending', send: 'send', late: 'late', req: 'req' };
   const ST_COLOR = { PENDING: 'orange', APPROVED: 'green', PARTIAL: 'blue', REJECTED: 'red' };
   const PO_COLOR = { Approved: 'orange', Sent: 'blue', PartiallyReceived: 'purple', Received: 'green', Closed: 'gray', ShortClosed: 'gray', Cancelled: 'red' };
   const hashParams = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
@@ -109,6 +109,8 @@
     drawTabs(el, f);
     if (!st.tabs) loadTabs().then(() => el.isConnected && drawTabs(el, f));
     const body = el.querySelector('#pmBody'), tool = el.querySelector('#pmTool'); if (!body) return;
+    // MH-1.8 (D-217 j): tab Đề nghị từ kho – modules/store-request.js.
+    if (st.pf.tab === 'req') return APP.storeReq ? APP.storeReq.salesTab(el, tool, body, () => loadTabs().then(() => el.isConnected && drawTabs(el, f))) : null;
     if (!st.slips) { body.innerHTML = LOADING; loadSlips(st.pf).then(() => el.isConnected && slipsTab(el, f, tool, body, false)); return; }
     slipsTab(el, f, tool, body, false);
   }

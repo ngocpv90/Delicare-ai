@@ -156,7 +156,7 @@ namespace AppDelicare.Tests.Knowledge
             DateTime old = today.AddDays(-120), recent = today.AddDays(-5);
             string Journal(DateTime d, string line) => $"---\nid: nk-wh-{d:yyyyMMdd}\ntype: nhat-ky\nsource: agent:wh\nowner: KNOW\nstatus: hiệu lực\nvalid_from: {d:yyyy-MM-dd}\nreview_by: {d.AddDays(90):yyyy-MM-dd}\nconfidentiality: nội bộ\nrefs: []\n---\n\n# Nhật ký WH\n\n- 08:00 · {line}\n";
             Put(vault, $"96 Nhật ký/WH/{old:yyyy-MM-dd}.md", Journal(old, "Đã cảnh báo lô cận hạn"));
-            Put(vault, $"96 Nhật ký/WH/{old.AddDays(1):yyyy-MM-dd}.md", Journal(old.AddDays(1), "Đã báo tồn dưới tối thiểu"));
+            Put(vault, $"96 Nhật ký/WH/{old.AddDays(1):yyyy-MM-dd}.md", Journal(old.AddDays(1), "Đã báo tồn dưới ngưỡng an toàn"));
             Put(vault, $"96 Nhật ký/WH/{recent:yyyy-MM-dd}.md", Journal(recent, "Gần đây"));
             DateTime briefDay = today.AddMonths(-14);
             Put(vault, $"10 Ban GĐ/Bản tin/{briefDay:yyyy}/{briefDay:yyyy-MM-dd} sáng.md", Fm("ban-tin-x", "bao-cao", "hiệu lực", briefDay.ToString("yyyy-MM-dd")) + "# Bản tin\n");

@@ -342,7 +342,7 @@
     const a = [];
     const bal = U.group(Store.rows('InventoryBalance'), 'IngredientId');
     const low = Store.rows('InventoryPolicie').filter(p => U.sum(bal[p.IngredientId] || [], 'AvailableQuantity') < (p.MinimumStock || 0));
-    if (low.length) a.push({ c: 'red', i: 'alert', t: low.length + ' nguyên liệu dưới tồn tối thiểu', s: low.slice(0, 4).map(p => Store.label('Ingredient', p.IngredientId)).join(', ') + (low.length > 4 ? '…' : '') + ' · InventoryBalance vs InventoryPolicie', go: 'scm-inv-balance' });
+    if (low.length) a.push({ c: 'red', i: 'alert', t: low.length + ' nguyên liệu dưới ngưỡng an toàn', s: low.slice(0, 4).map(p => Store.label('Ingredient', p.IngredientId)).join(', ') + (low.length > 4 ? '…' : '') + ' · InventoryBalance vs InventoryPolicie', go: 'scm-inv-balance' });
     const pend = Store.rows('ApprovalRequest').filter(r => ['Pending', 'InProgress'].includes(r.RequestStatus)); if (pend.length) a.push({ c: 'orange', i: 'approve', t: pend.length + ' yêu cầu chờ phê duyệt', s: 'ApprovalRequest.RequestStatus = Pending/InProgress', go: 'wf-inbox' });
     Store.rows('QCInspectionLine').filter(l => l.Result === 'HOLD').forEach(l => a.push({ c: 'red', i: 'shield', t: 'QC tạm giữ: ' + Store.label('Ingredient', l.IngredientId), s: (l.Remark || '') + ' · QCInspectionLine.Result = HOLD', go: 'qc-inspection' }));
     const tl = Store.rows('TemperatureLog').filter(x => x.IsWithinRange === 0); if (tl.length) a.push({ c: 'orange', i: 'thermo', t: tl.length + ' lần đo nhiệt độ ngoài ngưỡng (48h)', s: 'TemperatureLog.IsWithinRange = 0', go: 'qc-temperature' });

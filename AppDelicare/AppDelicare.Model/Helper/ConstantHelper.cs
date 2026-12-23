@@ -378,6 +378,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestLineUnitMissing = "Nguyên liệu «{0}» chưa có đơn vị kho – chọn đơn vị cho dòng";
             public static readonly string PurchaseRequestDatePast = "Ngày cần hàng không được trước hôm nay";
             public static readonly string PurchaseRequestNeedDateRequired = "Chọn ngày cần hàng cho từng mặt hàng đề nghị mua";
+            /// <summary>MH-1.8 (D-217 j): kinh doanh từ chối đề nghị mua của kho.</summary>
+            public static readonly string StoreRequestRejectReason = "Ghi lý do từ chối (ít nhất 3 ký tự) – kho sẽ nhận được lý do này";
+            public static readonly string StoreRequestNotWaiting = "Đề nghị không còn dòng chờ kinh doanh (đã đưa vào phiếu mua hoặc đã từ chối)";
             public static readonly string PurchaseAutoPoCreated = "{0} đã duyệt → hệ thống lập {1}";
             public static readonly string PurchaseAutoPoNeedPick = "; {0} dòng cần chọn nhà cung cấp";
             public static readonly string PurchaseAutoPoFailed = "Đề nghị đã duyệt nhưng chưa tự lập được đơn mua ({0}) – vào Đơn mua hàng › Chọn nhà cung cấp hoặc bấm Lập PO";
@@ -1030,7 +1033,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalCancelReasonRequired = "Phải ghi lý do hủy yêu cầu duyệt";
             // BE3.3 – chuông cảnh báo, tìm kiếm toàn cục, tab Liên quan.
             public static readonly string AlertBranchNotFound = "Không tìm thấy chi nhánh / đơn vị";
-            public static readonly string AlertStockBelowMinTitle = "Nguyên liệu dưới tồn tối thiểu";
+            public static readonly string AlertStockBelowMinTitle = "Nguyên liệu dưới ngưỡng an toàn";
             public static readonly string AlertStockBelowMinDetail = "{0} nguyên liệu có tồn khả dụng dưới mức tối thiểu";
             public static readonly string AlertApprovalTitle = "Yêu cầu chờ bạn duyệt";
             public static readonly string AlertApprovalDetail = "{0} yêu cầu đang chờ bạn duyệt, {1} đã quá hạn";

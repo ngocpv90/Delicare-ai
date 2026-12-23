@@ -337,7 +337,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// KHO-3 (D-182 b, j): khả dụng theo (kho, nguyên liệu) qua cùng quy tắc <see cref="LoadAsync"/> (trừ Đang sơ chế, chặn lô hết hạn / QC /
-        /// Đang nhập – sơ chế). Một hàm cho chuyển kho, hủy hàng, dưới tồn tối thiểu, kế hoạch mua – thay cộng thẳng <c>InventoryBalance.AvailableQuantity</c>.
+        /// Đang nhập – sơ chế). Một hàm cho chuyển kho, hủy hàng, dưới ngưỡng an toàn, kế hoạch mua – thay cộng thẳng <c>InventoryBalance.AvailableQuantity</c>.
         /// </summary>
         public static async Task<Dictionary<(Guid WarehouseId, Guid IngredientId), StockAvailability>> AvailabilityAsync(DatabaseContext db, DateTime today,
             int defaultExpiringDays, bool prepFull, Guid? warehouseId = null, IReadOnlyCollection<Guid>? ingredientIds = null, DateTime? fullSince = null)

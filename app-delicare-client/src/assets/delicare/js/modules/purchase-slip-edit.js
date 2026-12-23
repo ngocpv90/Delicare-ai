@@ -71,10 +71,18 @@
     style();
     const src = SRC[hp.src] ? hp.src : 'week';
     const cells = (hp.cells || '').split(',').filter(Boolean);
-    E = { el, f, src, ref: hp.ref || '', why: '', note: '', vw: 'ing', q: '', rows: [], cols: [], all: [], seed: 0, rule: null, count: new Set(), ings: null, busy: false, sent: [], mg: {} };
+    E = { el, f, src, ref: hp.ref || '', why: '', note: '', vw: 'ing', q: '', rows: [], cols: [], all: [], seed: 0, rule: null, count: new Set(), ings: null, busy: false, sent: [], mg: {}, req: [] };
     el.innerHTML = `<div class="pm-head"><button class="btn sm" id="seBack">‹ Quay lại</button><h1>Lập phiếu mua</h1><span class="badge gray">${esc(SRC[src][0])}</span>${E.ref ? `<span class="small muted">${esc(E.ref)}</span>` : ''}</div>
       <div class="card panel dl-card" id="seBox"><div class="muted small pm-pad">Đang tải…</div></div>`;
     el.querySelector('#seBack').onclick = () => history.length > 1 ? history.back() : APP.go(SCREEN);
+    // MH-1.8 (D-217 j): từ đề nghị kho – dòng đề nghị (rq) → ô nguyên liệu × ngày cần (đề nghị cũ chưa có ngày: ngày chọn d); số = max(thiếu theo suất, số đề nghị).
+    const rq = (hp.rq || '').split(',').filter(Boolean);
+    const reqLoad = src === 'req' && rq.length && APP.storeReq ? APP.storeReq.load({ listLineId: rq }).then(x => (x.ok && x.data && x.data.listRow) || []) : Promise.resolve([]);
+    reqLoad.then(reqRows => {
+    if (!E || E.el !== el) return;
+    E.req = reqRows.filter(r => r.canReject).map(r => Object.assign({}, r, { day: r.requiredDate ? ymd(r.requiredDate) : (hp.d || '') })).filter(r => r.day);
+    E.req.forEach(r => { const k = r.ingredientId + '|' + r.day; if (!cells.includes(k)) cells.push(k); });
+    if (src === 'req' && rq.length && !E.req.length) UI.toast('Các dòng đề nghị đã được xử lý (đã lên phiếu hoặc đã từ chối)', 'warn');
     const scope = src === 'hand' || src === 'req' && !cells.length ? 'NONE' : cells.length ? 'CELLS' : (hp.scope || 'ALL').toUpperCase();
     Store.act('PurchasePlan/GetSlipDraft', { json: { scope, listCellKey: cells }, quiet: true }).then(x => {
       if (!el.isConnected || E.el !== el) return;
@@ -87,7 +95,18 @@
       const has = [...new Set((d.listLine || []).map(l => ymd(l.date)))].sort();
       // Tuần / lập tay: mọi ngày còn nhận phiếu; ngày / đề nghị kho: chỉ ngày có dòng (thêm ngày bằng ô "+ Ngày giao").
       E.cols = src === 'week' || src === 'hand' ? [...E.all] : has.length ? has : E.all.slice(0, 1);
-      draw();
+      if (!E.req.length) return draw();
+      // Dòng đề nghị chưa có trên bảng (ngày ngoài kế hoạch / đề nghị cũ) hoặc số thấp hơn đề nghị → lấy giá NCC rồi điền số đề nghị (cùng đơn vị).
+      E.req.forEach(r => { if (!E.cols.includes(r.day)) E.cols.push(r.day); }); E.cols.sort();
+      const miss = E.req.filter(r => !E.rows.some(z => z.ing === r.ingredientId));
+      const fill = () => {
+        E.req.forEach(r => { const row = E.rows.find(z => z.ing === r.ingredientId && z.unitId === r.unitId) || E.rows.find(z => z.ing === r.ingredientId); if (!row) return;
+          if (row.unitId === r.unitId && (Number(row.qty[r.day]) || 0) < r.quantity) { row.qty[r.day] = r.quantity; row.sg[r.day] = r.quantity; } });
+        draw();
+      };
+      if (!miss.length) return fill();
+      fetchRows([...new Set(miss.map(r => r.ingredientId))], E.cols).then(L => { if (!E || E.el !== el) return; if (L) addLines(L, false); fill(); });
+    });
     });
   }
 
@@ -293,7 +312,7 @@
     const N = mergeNeeds(); if (N.some(x => !E.mg[x.k])) return;
     const listMerge = N.map(x => ({ supplierId: x.sup, day: x.d, choice: E.mg[x.k] }));
     E.busy = true; bar();
-    Store.act('PurchaseRequest/CreateSlip', { json: { note: E.note, pickSeed: E.seed || null, source: E.src.toUpperCase(), reason: E.src === 'hand' ? E.why.trim() : null, listLine, listMerge } }).then(r => {
+    Store.act('PurchaseRequest/CreateSlip', { json: { note: E.note, pickSeed: E.seed || null, source: E.src.toUpperCase(), reason: E.src === 'hand' ? E.why.trim() : null, listLine, listMerge, listRequestLineId: (E.req || []).map(r => r.lineId) } }).then(r => {
       E.busy = false;
       if (!r.ok) { bar(); return; }
       UI.toast(esc(r.res.responseMessage || 'Đã lập phiếu mua'), 'ok');

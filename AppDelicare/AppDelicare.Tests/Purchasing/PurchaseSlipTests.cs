@@ -165,7 +165,7 @@ namespace AppDelicare.Tests.Purchasing
             Guid pr = Guid.NewGuid();
             await f.SeedAsync(db =>
             {
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-PM4", RequestNo = "PH-PM4", RequestDate = Now.Date, RequiredDate = D2, Status = "Draft", Note = "[DEMO] Dưới tồn tối thiểu (Kho hôm nay)" });
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-PM4", RequestNo = "PH-PM4", RequestDate = Now.Date, RequiredDate = D2, Status = "Draft", Note = "[DEMO] Dưới ngưỡng an toàn (Kho hôm nay)" });
                 db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = s.Ingredients[0], Quantity = 10m, UnitId = s.Unit, UomId = s.Unit, RequiredDate = D2 });
                 return Task.CompletedTask;
             });

@@ -128,7 +128,7 @@ namespace AppDelicare.Services.Implement
                     }
                 }
 
-                // 1. Nguyên liệu dưới tồn tối thiểu (spec 12.1: Σ AvailableQuantity < InventoryPolicie.MinimumStock).
+                // 1. Nguyên liệu dưới ngưỡng an toàn (spec 12.1: Σ AvailableQuantity < InventoryPolicie.MinimumStock).
                 if (Can(AlertCode.StockBelowMin))
                 {
                     int n = await CountStockBelowMinAsync(otherWarehouses);
@@ -367,7 +367,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// BE3.5 (Catalog 231 – dashboard điều hành): số liệu dùng chung với chuông cảnh báo, KHÔNG lọc theo quyền / không cache theo người (dashboard tự cache):
-        /// NL dưới tồn tối thiểu, lô còn tồn đang tạm giữ / QC HOLD, phản ánh Mới / Đang xử lý – cùng quy tắc + lọc chi nhánh (đơn vị con) như <see cref="GetAlerts"/>.
+        /// NL dưới ngưỡng an toàn, lô còn tồn đang tạm giữ / QC HOLD, phản ánh Mới / Đang xử lý – cùng quy tắc + lọc chi nhánh (đơn vị con) như <see cref="GetAlerts"/>.
         /// Chi nhánh không có → null.
         /// </summary>
         public async Task<SharedAlertCountsModel?> GetSharedCounts(Guid? branchId)
@@ -457,7 +457,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// KHO-2.4 (D-164 i, thay quy tắc BE-3 p): số nguyên liệu (mã gốc) dưới tồn tối thiểu theo <see cref="MinStockRules"/> – Kho + kho bảo quản chưa nấu;
+        /// KHO-2.4 (D-164 i, thay quy tắc BE-3 p): số nguyên liệu (mã gốc) dưới ngưỡng an toàn theo <see cref="MinStockRules"/> – Kho + kho bảo quản chưa nấu;
         /// nguyên liệu đã có đơn mua chờ về ("Đã đặt, chờ về") không đếm. Phạm vi: bỏ kho thuộc chi nhánh khác.
         /// </summary>
         private async Task<int> CountStockBelowMinAsync(List<Guid>? otherWarehouses)

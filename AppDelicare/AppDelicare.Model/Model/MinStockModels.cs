@@ -27,7 +27,7 @@ namespace AppDelicare.Model.Model
         /// <summary>Gợi ý đề nghị mua = mức tối đa − tồn; không có mức tối đa → null (để trống).</summary>
         public decimal? SuggestedQuantity { get; set; }
         public string? PreferredSupplierName { get; set; }
-        /// <summary>"Dưới tối thiểu" (MH-1.1: không còn "Đã đặt, chờ về").</summary>
+        /// <summary>"Dưới ngưỡng an toàn" (MH-1.1: không còn "Đã đặt, chờ về").</summary>
         public string? StatusText { get; set; }
     }
 

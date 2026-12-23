@@ -10,7 +10,7 @@ using Serilog;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// SCB-1.4b (D-162 j) → KHO-2.4 (D-164 i): Dưới tồn tối thiểu theo <b>một hàm</b> <see cref="MinStockRules"/> (mã gốc = Kho thô + sơ chế + kho bảo quản chưa nấu):
+    /// SCB-1.4b (D-162 j) → KHO-2.4 (D-164 i): Dưới ngưỡng an toàn theo <b>một hàm</b> <see cref="MinStockRules"/> (mã gốc = Kho thô + sơ chế + kho bảo quản chưa nấu):
     /// màn / đầu Kho hôm nay (<c>GetBelowMin</c>), Excel (<c>ExportBelowMin</c>), chuông, Việc của tôi, bản tin kho sáng. Trong phạm vi kho của người xem (WarehouseScope).
     /// </summary>
     public partial class InventoryBalanceService
@@ -44,9 +44,9 @@ namespace AppDelicare.Services.Implement
                 var board = (await GetBelowMin()).Data!;
                 using var wb = new XLWorkbook();
                 var ws = wb.AddWorksheet("Duoi ton toi thieu");
-                ws.Cell(1, 1).Value = $"Nguyên liệu dưới tồn tối thiểu – {_clock.Now:dd/MM/yyyy HH:mm} (tồn = Kho + kho bảo quản chưa nấu)";
+                ws.Cell(1, 1).Value = $"Nguyên liệu dưới ngưỡng an toàn – {_clock.Now:dd/MM/yyyy HH:mm} (tồn = Kho + kho bảo quản chưa nấu)";
                 ws.Cell(1, 1).Style.Font.Bold = true;
-                string[] head = ["Mã", "Nguyên liệu", "ĐVT", "Tồn Kho", "Tồn kho bảo quản", "Tổng tồn", "Tối thiểu", "Thiếu so tối thiểu", "Tối đa", "Gợi ý mua", "NCC ưu tiên", "Trạng thái", "Đơn mua chờ về"];
+                string[] head = ["Mã", "Nguyên liệu", "ĐVT", "Tồn Kho", "Tồn kho bảo quản", "Tổng tồn", "Ngưỡng an toàn", "Thiếu so ngưỡng", "Tối đa", "Gợi ý mua", "NCC ưu tiên", "Trạng thái", "Đơn mua chờ về"];
                 for (int c = 0; c < head.Length; c++)
                 {
                     ws.Cell(3, c + 1).Value = head[c];
@@ -72,7 +72,7 @@ namespace AppDelicare.Services.Implement
                 wb.SaveAs(ms);
                 return Result<FileContentModel>.Success(new FileContentModel
                 {
-                    Content = ms.ToArray(), ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", FileName = $"Duoi_ton_toi_thieu_{_clock.Now:yyyy_MM_dd}.xlsx",
+                    Content = ms.ToArray(), ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", FileName = $"Duoi_nguong_an_toan_{_clock.Now:yyyy_MM_dd}.xlsx",
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

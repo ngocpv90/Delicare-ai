@@ -214,6 +214,8 @@ namespace AppDelicare.Model.Model
         public int Pending { get; set; }
         public int ToSend { get; set; }
         public int Late { get; set; }
+        /// <summary>MH-1.8 (D-217 j): dòng đề nghị của kho chờ kinh doanh tiếp nhận.</summary>
+        public int Store { get; set; }
     }
 
     public class PurchaseSlipDetailModel
@@ -386,6 +388,8 @@ namespace AppDelicare.Model.Request.Custom
         /// <summary>MH-1.3: hạt giống của lần mở phiếu (GetSlipDraft trả) – máy chủ tính lại căn cứ NCC đúng như lúc điền sẵn.</summary>
         public int? PickSeed { get; set; }
         public List<PurchaseSlipLineInput> ListLine { get; set; } = [];
+        /// <summary>MH-1.8 (D-217 j): dòng đề nghị của kho đưa vào phiếu này (kể cả đề nghị cũ chưa có ngày cần, ngày chọn lúc lập phiếu) – đánh dấu đã lên phiếu.</summary>
+        public List<Guid> ListRequestLineId { get; set; } = [];
     }
 
     public class PurchaseSlipMergeChoiceInput

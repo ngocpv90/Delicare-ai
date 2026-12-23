@@ -277,7 +277,7 @@ namespace AppDelicare.Services.Implement.Agent
             ["get_ton_kho"] = new()
             {
                 Rows = (r, _) => Arr(r, "items"),
-                Cols = M(("Nguyên liệu", F("ten")), ("Tồn", F("ton")), ("Tối thiểu", F("toi_thieu")), ("Đơn vị", F("dvt")), ("Kho", F("kho"))),
+                Cols = M(("Nguyên liệu", F("ten")), ("Tồn", F("ton")), ("Ngưỡng an toàn", F("toi_thieu")), ("Đơn vị", F("dvt")), ("Kho", F("kho"))),
             },
             ["su_co_ngay"] = new()
             {

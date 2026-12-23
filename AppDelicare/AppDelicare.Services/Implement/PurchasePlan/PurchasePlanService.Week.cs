@@ -63,6 +63,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                                      where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease
                                          && (p.Status == PurchaseRequestStatus.Draft || (p.Status == PurchaseRequestStatus.Converted && l.SlipRequestId != null))
                                          && p.RequestKind != PurchaseRequestKind.Slip
+                                         && (l.DecisionStatus == null || l.DecisionStatus != PurchaseSlipRules.Rejected) // MH-1.8: kinh doanh đã từ chối
                                      select new { PrId = p.Id, LineId = l.Id, Number = p.RequestNumber ?? p.RequestNo, PrKind = p.RequestKind, PrNote = p.Note, l.IngredientId, l.Quantity,
                                          Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Day = (l.RequiredDate ?? p.RequiredDate ?? p.RequestDate).Date }).ToListAsync();
             var draftIds = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft

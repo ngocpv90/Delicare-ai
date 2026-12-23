@@ -12,7 +12,7 @@ cases:
       status: 200
       equalsWeb: { tool: total, web: "InventoryBalance/GetSummary", webPath: listData }
   - id: wh-duoi-toi-thieu
-    question: Có mặt hàng nào dưới tồn tối thiểu không?
+    question: Có mặt hàng nào dưới ngưỡng an toàn không?
     tool: get_ton_kho
     args: { duoi_toi_thieu: true }
     expect:

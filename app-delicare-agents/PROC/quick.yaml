@@ -52,15 +52,15 @@ questions:
     mo_man: "#/crm-order-week?tab=nl" # MH-1.6 (D-217 b): nguyên liệu cần mua ở tab Nguyên liệu của Đăng ký suất tuần
     kenh: ["web", "VH"]
   - id: proc-duoi-toi-thieu
-    hoi: "Mặt hàng nào dưới tồn tối thiểu?"
+    hoi: "Mặt hàng nào dưới ngưỡng an toàn?"
     tool: get_ton_kho
     args: { duoi_toi_thieu: true }
     hien_thi:
       kieu: bang
-      tieu_de: "Dưới tồn tối thiểu"
+      tieu_de: "Dưới ngưỡng an toàn"
       tom_tat: "{so_dong} mặt hàng"
-      cot: ["Nguyên liệu", "Tồn", "Tối thiểu", "Đơn vị"]
-      rong: "Không có mặt hàng dưới tối thiểu."
+      cot: ["Nguyên liệu", "Tồn", "Ngưỡng an toàn", "Đơn vị"]
+      rong: "Không có mặt hàng dưới ngưỡng an toàn."
     mo_man: "#/scm-inv-balance"
     kenh: ["web", "VH"]
   - id: proc-cho-duyet

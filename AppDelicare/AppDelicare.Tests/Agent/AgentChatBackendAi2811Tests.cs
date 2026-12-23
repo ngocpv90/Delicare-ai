@@ -82,7 +82,7 @@ namespace AppDelicare.Tests.Agent
         [Fact]
         public async Task Web_chat_goes_to_the_assistant_core_when_backend_is_toolgateway()
         {
-            var (port, body) = AgentCostChatAi13Tests.FakeHermes("Tồn kho hôm nay 12 mặt hàng dưới tối thiểu.");
+            var (port, body) = AgentCostChatAi13Tests.FakeHermes("Tồn kho hôm nay 12 mặt hàng dưới ngưỡng an toàn.");
             using var f = await AgentToolsAi3Tests.FactoryAsync(("Agent:ChatBackend", "ToolGateway"), ("Agent:Assistant:Url", $"http://127.0.0.1:{port}"),
                 ("Agent:HermesApiUrl", "http://127.0.0.1:1/v1"));
             f.CreateAuthorizedClient().Dispose();

@@ -58,6 +58,11 @@ namespace AppDelicare.Services.Implement
                     Pending = prs.Count(p => p.Status == PurchaseRequestStatus.PendingApproval),
                     ToSend = orders.Count(o => o.Value.Any(x => x.SendKind != null)),
                     Late = orders.Count(o => o.Value.Any(x => x.Late)),
+                    Store = await (from l in db.PurchaseRequestLine.AsNoTracking()
+                                   join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
+                                   where !l.IsDeleted && !p.IsDeleted && p.RequestKind == PurchaseRequestKind.Request && p.Status == PurchaseRequestStatus.Draft && l.Quantity > 0
+                                         && l.LineKind != PurchaseLineKind.Decrease && l.SlipRequestId == null && (l.DecisionStatus == null || l.DecisionStatus != PurchaseSlipRules.Rejected)
+                                   select l.Id).CountAsync(),
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

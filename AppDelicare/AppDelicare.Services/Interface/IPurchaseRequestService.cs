@@ -37,6 +37,10 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<AppDelicare.Model.Model.PurchaseSlipRowModel>> GetSlips(AppDelicare.Model.Request.Custom.PurchaseSlipSearchRequest request);
         /// <summary>MH-1.6 (D-217 c): số trên tab màn Mua hàng (Tất cả / Chờ duyệt / Cần gửi NCC / NCC trễ hẹn).</summary>
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipTabsModel>> GetSlipTabs();
+        /// <summary>MH-1.8 (D-217 j): đề nghị mua hàng của kho + trạng thái theo chuỗi (tab Đề nghị từ kho / Việc kho hôm nay).</summary>
+        public Task<IResult<AppDelicare.Model.Model.StoreRequestListModel>> GetStoreRequests(AppDelicare.Model.Model.StoreRequestSearchRequest request);
+        /// <summary>MH-1.8: kinh doanh từ chối đề nghị của kho (bắt buộc lý do, báo người gửi).</summary>
+        public Task<IResult<AppDelicare.Model.Model.StoreRequestListModel>> RejectStoreRequest(AppDelicare.Model.Model.StoreRequestRejectRequest request);
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> GetSlip(Guid id);
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> DecideSlip(AppDelicare.Model.Request.Custom.PurchaseSlipDecideRequest request);
         /// <summary>UI-6.18 (D-99): tạo kèm dòng, sửa dòng (Nháp), gợi ý NCC từng dòng, tự lập đơn mua sau khi duyệt cấp cuối.</summary>

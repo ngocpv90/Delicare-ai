@@ -90,6 +90,7 @@ const SCRIPTS = [
   'modules/my-tasks.js', // KD-1.5 (D-165 c): phần việc đầu Việc của tôi (hr-my) – sau kho-today.js (APP.taskCard)
   'modules/home.js', // HOME-1.4 (D-200): Trang chủ + Giao việc – sau my-tasks.js (APP.myTasks) và hr.js (APP.selfCheck)
   'modules/purchase-slip-edit.js', // MH-1.4 (D-217 e): trang Lập phiếu mua một bảng (APP.slipEditor) – trước purchase-slip.js
+  'modules/store-request.js', // MH-1.8 (D-217 i, j): đề nghị mua hàng của kho (APP.storeReq) – trước purchase-slip.js, kho-work.js
   'modules/purchase-slip.js', // PM-1 (D-180): Mua hàng 3 tab (Kế hoạch mua tuần · Phiếu mua · Gửi NCC) + Phê duyệt › Phiếu mua – sau kho.js (bọc wf-inbox)
   'modules/kitchen-today.js', // SCB-2.3 / 2.4b (D-161 e, D-162 g): Sản xuất › Bếp hôm nay – sau production.js (APP.batchStart)
   'modules/qc-review.js', // QA-1.3 / 1.4 (D-190): Hậu kiểm QA + Ghi ATTP hôm nay + Sổ ATTP – sau qc-shift / qc-temp / qc-clean / qc-issue

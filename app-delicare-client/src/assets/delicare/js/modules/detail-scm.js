@@ -365,7 +365,7 @@
       const g = o.ingredient || {};
       return {
         title: g.name || '', no: g.code, avatarCls: 'ind',
-        tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', g.processState && g.processState !== 'RAW' ? UI.tag(UI.statusVi('Ingredient', 'ProcessState', g.processState) || g.processState, 'purple') : '', g.requiresPrep ? UI.tag('Cần sơ chế', 'blue') : '', o.belowMinimum ? UI.tag('Dưới tồn tối thiểu', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
+        tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', g.processState && g.processState !== 'RAW' ? UI.tag(UI.statusVi('Ingredient', 'ProcessState', g.processState) || g.processState, 'purple') : '', g.requiresPrep ? UI.tag('Cần sơ chế', 'blue') : '', o.belowMinimum ? UI.tag('Dưới ngưỡng an toàn', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
         meta: [esc(g.code || ''), esc(o.categoryName || '')],
         buttons: [
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: D.can('scm-ingredient', 'edit'), primary: true },
@@ -395,7 +395,7 @@
           ['Giá NCC ưu tiên', p ? U.money(p.unitPrice) : '–', p ? esc(p.supplierName || '') + (p.purchaseUnitName ? ' · /' + esc(p.purchaseUnitName) : '') : 'chưa có giá'],
           ['NCC có giá', U.num(e.length), ''],
           ['Chênh rẻ nhất – đắt nhất', e.length > 1 ? U.money(e[e.length - 1].unitPrice - e[0].unitPrice) : '–', e.length > 1 ? U.num((e[e.length - 1].unitPrice - e[0].unitPrice) / e[0].unitPrice * 100, 1) + ' %' : ''],
-        ] : []).concat([['Tồn khả dụng', q3(o.availableQuantity) + ' ' + unit, o.belowMinimum ? '<span class="tag red">Dưới tối thiểu</span>' : U.num(o.activeLotCount || 0) + ' lô còn tồn']])
+        ] : []).concat([['Tồn khả dụng', q3(o.availableQuantity) + ' ' + unit, o.belowMinimum ? '<span class="tag red">Dưới ngưỡng an toàn</span>' : U.num(o.activeLotCount || 0) + ' lô còn tồn']])
           .concat(D.can('scm-supplier-material') ? [['Giá mua gần nhất', has(o.lastPurchasePrice) ? U.money(o.lastPurchasePrice) : '–', o.lastPurchaseDate ? D.dmy(o.lastPurchaseDate) : 'chưa mua']] : []) },
       ]);
     },

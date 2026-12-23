@@ -124,7 +124,7 @@ namespace AppDelicare.Services.Implement
                 : requestKind == PurchaseRequestKind.Packaging ? "Bao bì thiếu"
                 : n.Contains("bao bì", StringComparison.OrdinalIgnoreCase) ? "Bao bì thiếu"
                 : n.Contains("thay thế", StringComparison.OrdinalIgnoreCase) ? "Thay thế nguyên liệu"
-                : n.Contains("tồn tối thiểu", StringComparison.OrdinalIgnoreCase) ? "Dưới tồn tối thiểu"
+                : n.Contains("tồn tối thiểu", StringComparison.OrdinalIgnoreCase) ? "Dưới ngưỡng an toàn"
                 : n.Contains("nhu cầu", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Kế hoạch mua theo ngày", StringComparison.Ordinal) ? "Kế hoạch nguyên liệu"
                 : "Yêu cầu lập tay";
         }
