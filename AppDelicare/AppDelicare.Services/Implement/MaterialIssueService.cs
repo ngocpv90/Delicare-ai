@@ -21,7 +21,8 @@ namespace AppDelicare.Services.Implement
 {
     public partial class MaterialIssueService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IDocumentNumberService documentNumberService
-        , IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications, Lazy<IProductionBatchService> batches) : IMaterialIssueService
+        , IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications, Lazy<IProductionBatchService> batches
+        , Lazy<IShiftIssueSyncService> shiftSync) : IMaterialIssueService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -34,6 +35,8 @@ namespace AppDelicare.Services.Implement
         private readonly INotificationService _notifications = notifications;
         /// <summary>XK-1: kiểm mẻ + định mức của phiếu Bổ sung (Lazy – ProductionBatchService cũng dùng IMaterialIssueService).</summary>
         private readonly Lazy<IProductionBatchService> _batches = batches;
+        /// <summary>XNK-1.1 (làn A): chạy bù / giảm suất / số cần theo hàm mẻ cho phiếu xuất ca.</summary>
+        private readonly Lazy<IShiftIssueSyncService> _shiftSync = shiftSync;
 
         public async Task<IResults<MaterialIssueViewModel>> GetAll(MaterialIssueSearchRequest request)
         {
@@ -502,7 +505,8 @@ namespace AppDelicare.Services.Implement
                 Id = Guid.NewGuid(), IssueNumber = splitNo, IssueNo = splitNo, WarehouseId = issue.WarehouseId, ProductionOrderId = issue.ProductionOrderId,
                 IssueDate = issue.IssueDate, Status = MaterialIssueStatus.Draft, IssueKind = issue.IssueKind, ShiftCode = issue.ShiftCode,
                 ProductionPlanId = issue.ProductionPlanId, MealType = issue.MealType,
-                Note = $"Tách từ phiếu {number} khi ghi sổ – hàng tươi chưa quét tem lô",
+                // XNK-1.1 (D-218 k): phiếu tách giữ loại, số mẻ ("Mẻ … – lệnh SX …" đầu ghi chú), lý do, người xin của phiếu gốc.
+                Note = (string.IsNullOrWhiteSpace(issue.Note) ? string.Empty : issue.Note.TrimEnd() + "\n") + $"Tách từ phiếu {number} khi ghi sổ – hàng tươi chưa quét tem lô",
             };
             db.MaterialIssue.Add(split);
             var ids = fresh.Select(l => l.Id).ToList();
@@ -511,6 +515,13 @@ namespace AppDelicare.Services.Implement
                 line.MaterialIssueId = split.Id;
             }
             await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+            // XNK-1.1 (D-218 k): lưu mới tự gán người tạo = người ghi sổ → gán lại người xin (người lập phiếu gốc) để bếp vẫn thấy yêu cầu của mình.
+            if (issue.CreatedBy != null && split.CreatedBy != issue.CreatedBy)
+            {
+                split.CreatedBy = issue.CreatedBy;
+                split.CreatedDate = issue.CreatedDate;
+                await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+            }
             return (null, string.Format(ConstantHelper.Message.IssueFreshSplit, fresh.Count, names, splitNo));
         }
 

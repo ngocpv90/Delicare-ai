@@ -173,8 +173,9 @@ namespace AppDelicare.Services.Implement
         /// tại ngày sản xuất (trừ giữ chỗ còn hiệu lực của các lệnh khác). Thiếu → vẫn phát hành, trả cảnh báo. Lệnh đã có dòng giữ (chưa xuất) → giữ thêm tới đủ.
         /// Chỉ thêm / sửa entity (service gọi lưu rồi gọi <see cref="ReallocateAsync"/>). Trả (nguyên liệu đã đụng tới, cảnh báo).
         /// </summary>
+        /// <param name="topUp">XNK-1.1 (D-218 c): giữ chỗ bù phần còn thiếu của lệnh đã phát hành – <see cref="ReserveTopUp"/>. null = như cũ (phát hành / giữ bổ sung).</param>
         public static async Task<(HashSet<Guid> Ingredients, List<string> Warnings)> ReserveAsync(DatabaseContext db, IUomConversionService conversion,
-            IReadOnlyList<ProductionOrder> orders, DateTime productionDate, DateTime today, BusinessRulesOptions rules, Action<MaterialReservation> add)
+            IReadOnlyList<ProductionOrder> orders, DateTime productionDate, DateTime today, BusinessRulesOptions rules, Action<MaterialReservation> add, ReserveTopUp? topUp = null)
         {
             var touched = new HashSet<Guid>();
             var warnings = new List<string>();
@@ -186,7 +187,12 @@ namespace AppDelicare.Services.Implement
             var needs = new List<(ProductionOrder Order, Guid IngredientId, Guid RecipeUnitId, decimal Quantity)>();
             foreach (var order in orders)
             {
-                needs.AddRange((await OrderNeedsAsync(db, order, rules)).Select(n => (order, n.IngredientId, n.RecipeUnitId, n.Quantity)));
+                needs.AddRange((await OrderNeedsAsync(db, order, rules, topUp?.Portions != null && topUp.Portions.TryGetValue(order.Id, out var p) ? p : null))
+                    .Select(n => (order, n.IngredientId, n.RecipeUnitId, n.Quantity)));
+            }
+            if (topUp?.Ingredients is { } only)
+            {
+                needs = [.. needs.Where(n => only.Contains(n.IngredientId))];
             }
             var ingredientIds = needs.Select(n => n.IngredientId).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
@@ -195,6 +201,9 @@ namespace AppDelicare.Services.Implement
             var countUnits = await ProductionRules.CountUnitIdsAsync(db);
             var orderIds = orders.Select(o => o.Id).ToList();
             var openRows = await Open(db).Where(r => ingredientIds.Contains(r.IngredientId)).ToListAsync();
+            // XNK-1.1: dòng giữ chỗ đã xuất hết (Đã xuất) của chính các lệnh – mở lại để giữ phần thiếu (một dòng / lệnh × nguyên liệu × đơn vị).
+            var closedRows = topUp == null ? [] : await db.MaterialReservation
+                .Where(r => !r.IsDeleted && orderIds.Contains(r.ProductionOrderId) && ingredientIds.Contains(r.IngredientId) && r.Status == MaterialReservationStatus.Issued).ToListAsync();
             // Khả dụng còn giữ được theo (nguyên liệu, đơn vị) = Σ OnHand lô xuất được − Σ đang giữ (mọi lệnh, kể cả dòng cũ của chính các lệnh này).
             var pool = usable.GroupBy(x => (x.Row.IngredientId, x.Row.UnitId)).ToDictionary(g => g.Key, g => g.Sum(x => x.Row.OnHand));
             foreach (var r in openRows)
@@ -230,14 +239,17 @@ namespace AppDelicare.Services.Implement
                 }
                 // KBEP-1 (D-194 d ③): đơn vị đếm được (cái, hộp, hũ) giữ số nguyên – không còn "220,71 Cái" trên phiếu xuất ca.
                 required = ProductionRules.CeilForUnit(required, countUnits.Contains(stockUnit));
-                var existing = openRows.FirstOrDefault(r => r.ProductionOrderId == group.Key.Id && r.IngredientId == ingredient.Id && r.UnitId == stockUnit);
-                if (existing != null && existing.Status != MaterialReservationStatus.Reserved)
+                var existing = openRows.FirstOrDefault(r => r.ProductionOrderId == group.Key.Id && r.IngredientId == ingredient.Id && r.UnitId == stockUnit)
+                    ?? closedRows.FirstOrDefault(r => r.ProductionOrderId == group.Key.Id && r.IngredientId == ingredient.Id && r.UnitId == stockUnit);
+                if (topUp == null && existing != null && existing.Status != MaterialReservationStatus.Reserved)
                 {
                     continue; // đã xuất một phần – không giữ thêm.
                 }
+                // XNK-1.1: giữ bù tới (cần − đã xuất − kho bảo quản đã cấp); số đang giữ là phần chưa xuất.
+                decimal target = topUp == null ? required : Math.Max(0m, required - topUp.Covered.GetValueOrDefault((group.Key.Id, ingredient.Id, stockUnit)));
                 decimal current = existing?.ReservedQuantity ?? 0m;
                 decimal free = Math.Max(0m, pool.GetValueOrDefault((ingredient.Id, stockUnit)));
-                decimal reserve = Math.Min(Math.Max(0m, required - current), free);
+                decimal reserve = Math.Min(Math.Max(0m, target - current), free);
                 if (countUnits.Contains(stockUnit))
                 {
                     reserve = Math.Floor(reserve);
@@ -262,12 +274,16 @@ namespace AppDelicare.Services.Implement
                 {
                     existing.RequiredQty = required;
                     existing.ReservedQuantity = existing.ReservedQty = held;
+                    if (existing.Status == MaterialReservationStatus.Issued && held > 0)
+                    {
+                        existing.Status = MaterialReservationStatus.PartiallyIssued;
+                    }
                 }
                 touched.Add(ingredient.Id);
-                if (held < required)
+                if (held < target)
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.ReservationShort, numbers[group.Key.Id], ingredient.Name,
-                        Num(held), Num(required), units.GetValueOrDefault(stockUnit), Num(required - held)));
+                        Num(held), Num(target), units.GetValueOrDefault(stockUnit), Num(target - held)));
                 }
             }
             return (touched, warnings);
@@ -338,6 +354,13 @@ namespace AppDelicare.Services.Implement
             }).OrderBy(r => r.ProductionOrderNumber).ThenBy(r => r.IngredientName)];
         }
 
+        /// <summary>
+        /// XNK-1.1 (D-218 c, f): khóa giữ chỗ bù / lập phiếu xuất ca – trong tiến trình (SemaphoreSlim, thử được với DB trong bộ nhớ) + <c>sp_getapplock</c>
+        /// <see cref="TopUpLock"/> trong transaction (nhiều tiến trình: API + Job). Hai lượt hàng vào tồn cùng lúc chạy lần lượt → không giữ chỗ quá tồn.
+        /// </summary>
+        public static readonly SemaphoreSlim TopUpGate = new(1, 1);
+        public const string TopUpLock = "Xnk:ShiftIssueTopUp";
+
         /// <summary>Số đã xuất (phiếu xuất Đã xuất) theo (lệnh, nguyên liệu, đơn vị).</summary>
         public static async Task<Dictionary<(Guid OrderId, Guid IngredientId, Guid UnitId), decimal>> IssuedQuantitiesAsync(DatabaseContext db, IReadOnlyCollection<Guid> productionOrderIds)
             => (await (from i in db.MaterialIssue.AsNoTracking()
@@ -345,5 +368,14 @@ namespace AppDelicare.Services.Implement
                        where !i.IsDeleted && !l.IsDeleted && i.Status == MaterialIssueStatus.Issued && productionOrderIds.Contains(i.ProductionOrderId)
                        select new { i.ProductionOrderId, l.IngredientId, l.UnitId, l.Quantity }).ToListAsync())
                 .GroupBy(x => (x.ProductionOrderId, x.IngredientId, x.UnitId)).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+    }
+
+    /// <summary>XNK-1.1: tham số giữ chỗ bù – <see cref="Covered"/> = đã xuất + kho bảo quản đã cấp theo (lệnh, nguyên liệu, đơn vị tồn);
+    /// <see cref="Portions"/> = suất hiện tại của lệnh (mẻ chưa hủy − giảm suất sau chốt); <see cref="Ingredients"/> = chỉ các nguyên liệu này (null = mọi nguyên liệu).</summary>
+    public sealed class ReserveTopUp
+    {
+        public IReadOnlyDictionary<(Guid OrderId, Guid IngredientId, Guid UnitId), decimal> Covered { get; init; } = new Dictionary<(Guid, Guid, Guid), decimal>();
+        public IReadOnlyDictionary<Guid, decimal>? Portions { get; init; }
+        public IReadOnlySet<Guid>? Ingredients { get; init; }
     }
 }

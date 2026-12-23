@@ -109,6 +109,16 @@ namespace AppDelicare.Services.Implement
                     if (decreases.Count != 0 || removed != 0)
                     {
                         await NotifyDecreaseAsync(db, date, orderNo, decreases, removed, reason);
+                        // XNK-1.1 (D-218 f): ghi phần giảm lên lệnh SX (AuditChange, chỉ ghi thêm) – màn Xuất cho bếp hiện "bếp cần X, phiếu đang Y", kho chọn Lấy số mới / Giữ số cũ.
+                        if (decreases.Count != 0)
+                        {
+                            var actor = _currentActor.RequireActor();
+                            foreach (var (dishId, shiftId, qty) in decreases)
+                            {
+                                await ShiftIssueSyncService.RecordDecreaseAsync(db, plan.Id, dishId, shiftId, qty, orderNo, reason, actor.UserId, _clock.Now);
+                            }
+                            await db.SaveChangesAsync(ConstantHelper.TypeSave.Insert);
+                        }
                         result.ListWarning.Add(string.Format(ConstantHelper.Message.SupplementDecreaseNotified, orderNo));
                     }
                 }
