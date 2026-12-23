@@ -85,12 +85,57 @@
   const autoKey = () => 'kho.autoLabel.' + (((window.DC_HOST || {}).user || {}).userName || '');
   APP.autoLabelOn = () => { try { return localStorage.getItem(autoKey()) !== '0'; } catch (e) { return true; } };
   APP.autoLabelSet = on => { try { localStorage.setItem(autoKey(), on ? '1' : '0'); } catch (e) { /* bỏ qua */ } };
-  /** In tem các lô (1 tem / lô) – dùng khi bật tự in hoặc chọn dòng → In tem. */
-  APP.printLotIds = (ids, after) => {
+  /**
+   * XNK-1.6 (D-218 n): in tem không tự ghi "Đã in" (PrintLabels markPrinted = false) – sau khi gửi lệnh in hỏi "Tem đã ra đủ chưa?":
+   * Đã ra đủ → MaterialLot/ConfirmLabelsPrinted; In lại → gửi lại; Để sau → lô vẫn ở Chờ in tem.
+   */
+  APP.labelPrintAndConfirm = (items, after, print = true) => {
+    const list = (items || []).filter(i => i && i.materialLotId && i.copies >= 1);
+    if (!list.length) return Promise.resolve(false);
+    const total = list.reduce((s, i) => s + i.copies, 0);
+    const send = () => Store.download('MaterialLot/PrintLabels', {}, { listItem: list.map(i => ({ materialLotId: i.materialLotId, copies: i.copies })), baseUrl: location.origin, markPrinted: false }, { print })
+      .then(x => {
+        if (!x.ok) return false;
+        UI.modal({
+          title: 'Tem đã in ra đủ chưa?', size: 'sm',
+          body: `<p style="margin-top:0">${x.printed ? 'Đã gửi' : 'Đã tải'} <b>${U.num(total)} tem</b> cho ${U.num(list.length)} lô${x.printed ? ' ra hộp thoại in' : ' (mở PDF và in bằng máy in tem)'}.</p>`
+            + (list.some(i => i.name) ? `<div class="small">${list.slice(0, 8).map(i => `${esc(i.name || '')}: ${U.num(i.copies)} tem`).join('<br>')}${list.length > 8 ? `<br>… và ${list.length - 8} lô` : ''}</div>` : '')
+            + '<p class="small muted">Chỉ bấm "Đã ra đủ" khi tem đã ra đủ và dán được – lô chưa xác nhận vẫn nằm ở Chờ in tem.</p>',
+          foot: '<button class="btn" data-close>Để sau</button><button class="btn" id="lbAgain">In lại</button><button class="btn primary" id="lbOk">Đã ra đủ</button>',
+          onMount: (mm, cl) => {
+            mm.querySelector('#lbAgain').onclick = () => { cl(); send(); };
+            mm.querySelector('#lbOk').onclick = () => Store.act('MaterialLot/ConfirmLabelsPrinted', { json: { listItem: list.map(i => ({ materialLotId: i.materialLotId, copies: i.copies })) }, tables: TABLES, quiet: true }).then(r => {
+              if (!r.ok) return UI.toast(esc(r.message || 'Chưa ghi được đã in tem'), 'err');
+              cl(); UI.toast(esc((r.res && r.res.responseMessage) || `Đã ghi đã in ${U.num(total)} tem`), 'ok'); if (after) after();
+            });
+          },
+        });
+        return true;
+      });
+    return send();
+  };
+  /** In tem các lô – số tem = số kiện lúc nhận (MaterialLot/GetLabelQueue · suggestedCopies); edit = true → hộp sửa số tem trước khi in (tự in sau lưu / nhập kho: in ngay). */
+  APP.printLotIds = (ids, after, edit = false) => {
     const list = [...new Set((ids || []).filter(Boolean))];
     if (!list.length) return Promise.resolve(false);
-    return Store.download('MaterialLot/PrintLabels', {}, { listItem: list.map(id => ({ materialLotId: id, copies: 1 })), baseUrl: location.origin }, { print: true })
-      .then(x => { if (x.ok) { UI.toast(x.printed ? `Đã gửi ${U.num(list.length)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(list.length)} tem – mở PDF và in bằng máy in tem`, 'ok'); if (after) after(); } return x.ok; });
+    return Store.query('MaterialLot/GetLabelQueue', { tab: 'pending' }).then(q => {
+      const info = {};
+      ((q.ok && q.data && q.data.listGroup) || []).forEach(g => (g.listItem || []).forEach(i => { info[i.materialLotId] = i; }));
+      const items = list.map(id => ({ materialLotId: id, copies: Math.max(1, Number((info[id] || {}).suggestedCopies) || 1), name: [(info[id] || {}).ingredientName, (info[id] || {}).lotNumber].filter(Boolean).join(' · ') }));
+      if (!edit) return APP.labelPrintAndConfirm(items, after);
+      return UI.modal({
+        title: 'In tem lô', sub: 'Số tem điền sẵn theo số kiện lúc nhận – sửa nếu cần', size: 'sm',
+        body: `<table class="rcv-t"><tbody>${items.map((i, k) => `<tr><td class="l">${esc(i.name || 'Lô')}</td><td><input class="input" inputmode="numeric" data-lc="${k}" value="${i.copies}" style="width:80px" aria-label="Số tem"></td></tr>`).join('')}</tbody></table>`,
+        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="lbGo">In tem</button>',
+        onMount: (mm, cl) => {
+          mm.querySelector('#lbGo').onclick = () => {
+            mm.querySelectorAll('[data-lc]').forEach(inp => { items[+inp.dataset.lc].copies = Math.round(Number(String(inp.value).replace(',', '.'))); });
+            if (items.some(i => !(i.copies >= 1))) return UI.toast('Số tem mỗi lô ít nhất 1', 'err');
+            cl(); APP.labelPrintAndConfirm(items, after);
+          };
+        },
+      });
+    });
   };
 
   function give(rows, m, rerender) {
@@ -153,7 +198,7 @@
   const printRows = (rows, rerender) => {
     const ids = rows.filter(r => r.labelLotId).map(r => r.labelLotId);
     if (!ids.length) return UI.toast('Chọn mặt hàng đã có lô (đã nhập kho / đã nhận) để in tem', 'warn');
-    APP.printLotIds(ids, rerender);
+    APP.printLotIds(ids, rerender, true);
   };
 
   const rowActs = (r, m) => {
@@ -161,6 +206,10 @@
     if (r.stage === 'WAIT_GIVE' && m.canGive) b.push(`<button class="btn xs" data-ka="give" data-k="${esc(r.key)}">Giao sơ chế</button>`);
     if (r.stage === 'WAIT_POST' && r.prepOrderId && m.canPost) b.push(`<button class="btn xs primary" data-ka="post" data-k="${esc(r.key)}">${r.needsCheck ? 'Cân kiểm' : 'Nhập kho'}</button>`);
     if (r.labelLotId && !r.labelPrinted && canPrint() && r.stage === 'POSTED') b.push(`<button class="btn xs" data-ka="label" data-k="${esc(r.key)}">In tem</button>`);
+    // XNK-1.6 (D-218 m): NV kho / quản lý kho sửa số nhận (bắt buộc lý do) – hàng sơ chế tới khi bếp cân, hàng khô tới khi lô đã xuất (sau đó kiểm kê).
+    if (r.canAdjust && Store.perm('scm-gr').edit === true) b.push(`<button class="btn xs" data-ka="adj" data-k="${esc(r.key)}">Sửa số nhận</button>`);
+    // XNK-1.5 (D-218 b): lô giữ chờ khai lại danh mục sơ chế – gỡ giữ khi danh mục đã sửa.
+    if (r.catalogHeld && Store.perm('scm-gr').edit === true) b.push(`<button class="btn xs" data-ka="rel" data-k="${esc(r.key)}">Gỡ giữ lô</button>`);
     // XK-1 (D-195, mockup bảng B 4.8): dòng đã nhập kho → Xuất cho bếp… (hộp Lập phiếu xuất điền sẵn kho, mặt hàng, lô).
     if (r.stage === 'POSTED' && r.labelLotId && APP.issueForm && Store.perm('scm-issue').add === true) b.push(`<button class="btn xs" data-ka="iss" data-k="${esc(r.key)}">Xuất cho bếp…</button>`);
     return b.join('');
@@ -173,13 +222,16 @@
     if (!r) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel muted">Không tìm thấy mặt hàng – có thể đã sang ngày khác.</div>'; return; }
     const t = (ok, title, sub) => `<div class="tl ${ok ? '' : 'orange'}"><b>${title}</b><small>${sub || ''}</small></div>`;
     const hmd = v => (v ? `${hm(v)} ${U.date(v).slice(0, 5)}` : '');
+    // XNK-1.5 (D-218 i): người làm – tên, vai trò, giờ (tự lấy theo tài khoản).
+    const who = a => (a && a.fullName ? ` · ${esc(a.fullName)}${a.roleName ? ' (' + esc(a.roleName) + ')' : ''}` : '');
     const steps = [t(true, 'Đặt hàng', `${esc(r.purchaseOrderNumber || '')} · ${q3(r.orderedQuantity)} ${esc(r.unitName || '')}${r.expectedAt ? ' · hẹn ' + hmd(r.expectedAt) : ''}`),
-      t(!!r.receivedAt, 'Kho nhận + cân', r.receivedAt ? `${hmd(r.receivedAt)} · ${q3(r.receivedQuantity)} ${esc(r.unitName || '')} · ${esc(r.goodsReceiptNumber || '')}${r.qcPending ? ' · <b>chờ QA</b>' : ''}` : 'Chưa nhận')];
+      t(!!r.receivedAt, 'Kho nhận + cân', r.receivedAt ? `${hmd(r.receivedAt)} · ${q3(r.receivedQuantity)} ${esc(r.unitName || '')} · ${esc(r.goodsReceiptNumber || '')}${who(r.receivedBy)}${r.qcPending ? ' · <b>chờ QA</b>' : ''}` : 'Chưa nhận')];
+    if (r.adjustedBy) steps.push(t(true, 'Sửa số nhận', `${hmd(r.adjustedBy.date)}${who(r.adjustedBy)}`));
     if (r.requiresPrep) {
       steps.push(t(!!r.givenAt, 'Giao sơ chế', r.givenAt ? `${hmd(r.givenAt)} · ${esc(r.prepOrderNumber || '')}` : r.held ? 'Kho để lại, giao sau' : 'Chưa giao'));
-      steps.push(t(!!r.weighedAt, 'Tổ sơ chế cân lại', r.weighedAt ? `${hmd(r.weighedAt)} · ${q3(r.outputQuantity)} ${esc(r.unitName || '')}${r.weighedByName ? ' · ' + esc(r.weighedByName) : ''}${r.wastePercent != null ? ` · hao hụt ${U.num(r.wastePercent, 1)} %` : ''}` : 'Chưa cân'));
+      steps.push(t(!!r.weighedAt, 'Tổ sơ chế cân lại', r.weighedAt ? `${hmd(r.weighedAt)} · ${q3(r.outputQuantity)} ${esc(r.unitName || '')}${r.weighedBy ? who(r.weighedBy) : r.weighedByName ? ' · ' + esc(r.weighedByName) : ''}${r.wastePercent != null ? ` · hao hụt ${U.num(r.wastePercent, 1)} %` : ''}` : 'Chưa cân'));
     }
-    steps.push(t(r.stage === 'POSTED', 'Nhập kho', r.stage === 'POSTED' ? `Đã vào tồn${r.labelLotId ? ' · tem ' + (r.labelPrinted ? 'đã in' : 'chưa in') : ''}` : 'Chưa nhập kho – chưa tính vào tồn, chưa xuất được'));
+    steps.push(t(r.stage === 'POSTED', 'Nhập kho', r.stage === 'POSTED' ? `Đã vào tồn${r.postedBy ? ' · ' + hmd(r.postedBy.date) + who(r.postedBy) : ''}${r.labelLotId ? ' · tem ' + (r.labelPrinted ? 'đã in' : 'chưa in') : ''}` : 'Chưa nhập kho – chưa tính vào tồn, chưa xuất được'));
     const pager = nav.length > 1 && i >= 0 ? `<span class="row-flex" style="gap:6px"><button class="btn sm" data-nv="${i - 1}" ${i <= 0 ? 'disabled' : ''} aria-label="Mặt hàng trước">‹</button><span class="small">${i + 1} / ${nav.length}</span><button class="btn sm" data-nv="${i + 1}" ${i >= nav.length - 1 ? 'disabled' : ''} aria-label="Mặt hàng sau">›</button></span>` : '';
     el.innerHTML = APP.header(Object.assign({}, f, { name: r.ingredientName || f.name }), `${rowActs(r, m).replace(/btn xs/g, 'btn')}<button class="btn" id="ktBack">Về danh sách</button>`, { noNote: true })
       + `<div class="card panel mb spread" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(r.ingredientName || '')}</b> ${stageTag(r)}<div class="small muted">${esc(r.supplierName || '')} · ${esc(r.purchaseOrderNumber || '')}${r.requiresPrep ? '' : ' · không cần sơ chế'}</div><div class="mt">${attn(r)}</div></div>${pager}</div>`
@@ -201,6 +253,31 @@
     });
   }
 
+  // XNK-1.6 (D-218 m): sửa số nhận – lý do bắt buộc; máy chủ ghi bút toán điều chỉnh (không xóa bút toán cũ), tính lại trạng thái đơn mua.
+  function adjustRow(r, rerender) {
+    UI.modal({
+      title: 'Sửa số nhận', sub: esc([r.ingredientName, r.goodsReceiptNumber].filter(Boolean).join(' · ')), size: 'sm',
+      body: `<div class="small muted mb">Đang ghi: <b>${q3(r.receivedQuantity)} ${esc(r.unitName || '')}</b>. Hệ thống ghi bút toán điều chỉnh và giữ lịch sử số cũ → mới. Hàng cần sơ chế sửa được tới khi bếp ghi số cân; hàng khô sửa được tới khi lô đã xuất – sau đó dùng kiểm kê.</div>`
+        + `<label class="small">Số nhận đúng (${esc(r.unitName || '')})<input class="input" id="adjQ" inputmode="decimal" value="${q3(r.receivedQuantity)}"></label>`
+        + '<label class="small mt">Lý do <span class="req">*</span><input class="input" id="adjR" placeholder="Vd cân lại thiếu, NCC giao thêm…"></label>',
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="adjGo">Lưu</button>',
+      onMount: (mm, close) => {
+        mm.querySelector('#adjQ').focus();
+        mm.querySelector('#adjGo').onclick = () => {
+          const v = parse(mm.querySelector('#adjQ').value), why = mm.querySelector('#adjR').value.trim();
+          if (v == null || v < 0) return UI.toast('Nhập số nhận đúng', 'warn');
+          if (why.length < 3) return UI.toast('Nhập lý do sửa số nhận (ít nhất 3 ký tự)', 'warn');
+          Store.act('GoodsReceipt/AdjustReceived', { form: { goodsReceiptLineId: r.goodsReceiptLineId, newQuantity: v, reason: why }, tables: TABLES, quiet: true }).then(x => {
+            if (!x.ok) return UI.toast(esc(x.message || 'Không sửa được số nhận'), 'err');
+            const d = x.data || {}, w = d.listWarning || [];
+            close(); rerender();
+            UI.toast(esc((x.res && x.res.responseMessage) || 'Đã sửa số nhận') + (d.purchaseOrderStatusName ? ' · đơn mua: ' + esc(d.purchaseOrderStatusName) : '') + (w.length ? '<br><span class="small">' + w.slice(0, 3).map(esc).join('<br>') + '</span>' : ''), w.length ? 'warn' : 'ok');
+          });
+        };
+      },
+    });
+  }
+
   function wireActs(root, m, rows, rerender) {
     root.querySelectorAll('[data-ka]').forEach(b => b.onclick = e => {
       e.stopPropagation();
@@ -209,6 +286,8 @@
       else if (b.dataset.ka === 'post') (r.needsCheck ? checkPost(r, m, rerender) : postAll([r], m, rerender));
       else if (b.dataset.ka === 'label') printRows([r], rerender);
       else if (b.dataset.ka === 'iss') issueRow(r, rerender);
+      else if (b.dataset.ka === 'adj') adjustRow(r, rerender);
+      else if (b.dataset.ka === 'rel') Store.act('GoodsReceipt/ReleaseCatalogHold', { json: { listMaterialLotId: [r.lotId] }, tables: TABLES }).then(x => { if (x.ok) rerender(); });
     });
   }
 

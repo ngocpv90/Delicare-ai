@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace AppDelicare.Services.Interface
 {
-    public interface IMaterialLotService
+    public partial interface IMaterialLotService
     {
         public Task<IResults<MaterialLotViewModel>> GetAll(MaterialLotSearchRequest request);
         public Task<IResult<bool>> Save(MaterialLotRequest request, string typeSave);

@@ -93,6 +93,8 @@
         if (list.some(i => !(i.copies >= 1 && i.copies <= max))) return UI.toast(`Số tem mỗi lô từ 1 đến ${U.num(max)}`, 'err');
         const total = list.reduce((s, i) => s + i.copies, 0);
         if (total > max) return UI.toast(`Mỗi lần in tối đa ${U.num(max)} tem – chọn bớt lô`, 'err');
+        // XNK-1.6 (D-218 n): chỉ ghi "Đã in" khi người dùng xác nhận tem đã ra đủ (APP.labelPrintAndConfirm – kho-today.js).
+        if (APP.labelPrintAndConfirm) return APP.labelPrintAndConfirm(list, () => { st.sel.clear(); st.copies = {}; rerender(); }, print);
         Store.download('MaterialLot/PrintLabels', {}, { listItem: list, baseUrl: location.origin }, { print }).then(r => {
           if (!r.ok) return;
           UI.toast(r.printed ? `Đã gửi ${U.num(total)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(total)} tem – mở PDF và in bằng máy in tem`, 'ok');

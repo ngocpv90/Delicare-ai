@@ -113,10 +113,15 @@ namespace AppDelicare.Services.Implement
         /// cân kiểm + nhập kho rồi Hoàn tác, chính người Kho bị coi là người cân và không nhập kho lại được. Không có nhật ký → ModifiedBy như cũ.
         /// </summary>
         private static async Task<Guid?> WeigherAsync(AppDelicare.Data.Connection.DatabaseContext db, PrepOrder order)
+            => (await WeighedAsync(db, order)).User;
+
+        /// <summary>XNK-1.5 (D-218 i): người cân sau sơ chế + giờ ghi số cân (cùng quy tắc <see cref="WeigherAsync"/>; thiếu nhật ký → người sửa phiếu gần nhất).</summary>
+        internal static async Task<(Guid? User, DateTime? At)> WeighedAsync(AppDelicare.Data.Connection.DatabaseContext db, PrepOrder order)
         {
-            var logs = await db.AuditChange.AsNoTracking()
+            var rows = await db.AuditChange.AsNoTracking()
                 .Where(a => a.IdChange == order.Id && a.EntityName == nameof(PrepOrder) && a.Changes != null)
-                .OrderByDescending(a => a.CreatedDate).Select(a => a.Changes!).Take(200).ToListAsync();
+                .OrderByDescending(a => a.CreatedDate).Select(a => new { Changes = a.Changes!, a.CreatedDate }).Take(200).ToListAsync();
+            var logs = rows.Select(r => r.Changes).ToList();
             static string? Tag(string text, string key)
             {
                 var m = System.Text.RegularExpressions.Regex.Match(text, key + @"\s*([0-9A-Za-z:-]+)");
@@ -124,15 +129,16 @@ namespace AppDelicare.Services.Implement
             }
             string postMark = $"Status: From '{PrepOrderStatus.Draft}' to '{PrepOrderStatus.Posted}'";
             var postRuns = logs.Where(c => c.Contains(postMark)).Select(c => Tag(c, "CorrelationId:")).Where(c => c != null).ToHashSet();
-            foreach (var c in logs)
+            foreach (var r in rows)
             {
+                string c = r.Changes;
                 if (!c.Contains("- OutputQuantity:") || postRuns.Contains(Tag(c, "CorrelationId:")))
                 {
                     continue;
                 }
-                return Tag(c, "Actor: USER:") is { } u && Guid.TryParse(u, out var id) ? id : order.ModifiedBy;
+                return (Tag(c, "Actor: USER:") is { } u && Guid.TryParse(u, out var id) ? id : order.ModifiedBy, r.CreatedDate);
             }
-            return order.ModifiedBy;
+            return (order.ModifiedBy, order.ModifiedDate);
         }
 
         // ------------------------------------------------------------------ ghi
@@ -156,7 +162,7 @@ namespace AppDelicare.Services.Implement
             });
 
         /// <summary>Nhập kho: (có số gửi kèm thì ghi số trước) → bắt buộc có số sau → FULL: xuất lô thô + nhập lô Đã sơ chế; MEASURE: chỉ ghi số. Phiếu → Đã nhập kho / Đã ghi số.</summary>
-        public Task<IResult<PrepOrderModel>> Post(PrepOrderOutputRequest request)
+        private Task<IResult<PrepOrderModel>> PostCoreAsync(PrepOrderOutputRequest request)
             => RunAsync(request.Id, "Post", async (order, lines) =>
             {
                 var db = _unitOfWork.DbContext;

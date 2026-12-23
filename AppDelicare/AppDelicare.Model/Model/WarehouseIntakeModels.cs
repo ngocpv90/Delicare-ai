@@ -72,6 +72,15 @@ namespace AppDelicare.Model.Model
         /// <summary>Kho bỏ tích "giao sơ chế" khi nhận (để lại).</summary>
         public bool Held { get; set; }
         public List<string> ListAttention { get; set; } = [];
+        /// <summary>XNK-1.5 (D-218 i): người nhận từ NCC · người sửa số nhận gần nhất · người cân sau sơ chế · người nhập kho (tên, vai trò, giờ).</summary>
+        public XnkActorModel? ReceivedBy { get; set; }
+        public XnkActorModel? AdjustedBy { get; set; }
+        public XnkActorModel? WeighedBy { get; set; }
+        public XnkActorModel? PostedBy { get; set; }
+        /// <summary>XNK-1.6 (D-218 m): còn sửa số nhận được (phiếu đã ghi sổ, dòng đạt, chưa cân sau sơ chế) – máy chủ kiểm lại lúc sửa (lô đã xuất → kiểm kê).</summary>
+        public bool CanAdjust { get; set; }
+        /// <summary>XNK-1.5 (D-218 b): lô đang giữ chờ khai lại danh mục sơ chế.</summary>
+        public bool CatalogHeld { get; set; }
     }
 }
 
