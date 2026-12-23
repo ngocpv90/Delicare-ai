@@ -1,6 +1,6 @@
 namespace AppDelicare.Model.Helper
 {
-    public class ConstantHelper
+    public partial class ConstantHelper
     {
         public static readonly string ConnectionStrings = "ConnectionStrings";
         public static readonly string MainConnectionString = "MainConnectionString";
@@ -50,7 +50,7 @@ namespace AppDelicare.Model.Helper
             public const string ApiAccess = "api_access";
         }
 
-        public static class Message
+        public static partial class Message
         {
             // ---------------------------------------------------------------- BE2.7 – API dùng chung: thống kê, xuất, lịch sử, đính kèm, mẫu in
             public static readonly string CommonResourceNotSupported = "Danh sách '{0}' không hỗ trợ chức năng này (xem Common/GetResources)";

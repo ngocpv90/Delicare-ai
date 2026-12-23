@@ -41,5 +41,13 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MaterialIssueDetailModel>> UpdateDraft(MaterialIssueUpdateDraftRequest request);
         /// <summary>XK-1 (D-195 e): bếp xin xuất thêm = phiếu Bổ sung Nháp chưa chọn lô (gọi trong transaction của ProductionBatchService).</summary>
         public Task<IResult<MaterialIssueDetailModel>> CreateExtraRequestAsync(Guid batchId, Guid warehouseId, string reason, List<MaterialIssueCreateLineRequest> lines);
+        /// <summary>XNK-1.3 (D-218 g): các ca của ngày – phiếu đã ghi sổ chờ bếp nhận / đã nhận (Bếp hôm nay).</summary>
+        public Task<IResults<KitchenShiftReceiveModel>> GetKitchenShifts(DateTime date);
+        /// <summary>XNK-1.3 (D-218 g, i): bếp nhận một lần cho cả ca – ghi người nhận, giờ nhận lên từng phiếu, số nhận lên từng dòng; người sau bấm → báo đã nhận.</summary>
+        public Task<IResult<KitchenShiftReceiveResultModel>> KitchenReceiveShift(KitchenShiftReceiveRequest request);
+        /// <summary>XNK-1.3 (D-218 h): dòng bếp nhận lệch cho kho xử lý.</summary>
+        public Task<IResults<KitchenIssueDiffModel>> GetKitchenDiffs(DateTime? fromDate, bool onlyOpen);
+        /// <summary>XNK-1.3 (D-218 h): kho xử lý dòng lệch – Kho xuất sai (bút toán điều chỉnh) / Hao hụt (lý do).</summary>
+        public Task<IResult<string>> ResolveKitchenDiff(KitchenIssueDiffResolveRequest request);
     }
 }

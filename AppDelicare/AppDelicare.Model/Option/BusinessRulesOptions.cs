@@ -481,6 +481,10 @@ namespace AppDelicare.Model.Option
         public int FefoToleranceDaysFresh { get; set; } = 1;
         /// <summary>LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động.</summary>
         public bool RequireScanFresh { get; set; } = true;
+        /// <summary>XNK-1 (D-218 c, f): hàng vào tồn (nhận hàng khô, nhập kho sau sơ chế) / tăng suất → phần còn thiếu của ca tự giữ chỗ + tự thêm vào phiếu xuất ca Nháp (đã ghi sổ → phiếu Nháp mới). Tắt = như cũ (D-77 C4).</summary>
+        public bool ShiftAutoTopUp { get; set; } = true;
+        /// <summary>XNK-1 (D-218 h): bếp nhận lệch quá <c>Prep:KitchenReceiveTolerancePercent</c> → báo các nhóm này xử lý (Kho xuất sai / Hao hụt). Mặc định Nhân viên kho + Quản lý kho.</summary>
+        public string[] KitchenDiffAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM-HEAD"];
     }
 
     public sealed class PrepRulesOptions

@@ -215,7 +215,9 @@
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được việc xuất cho bếp')}</div>`; return; }
       const m = x.data, ks = k && k.ok && k.data && k.data.warehouseId ? k.data : null, re = () => drawOut(box);
       st.outBatches = m.listBatch || [];
-      box.innerHTML = '<div id="kwExtra"></div><div id="kwOutT"></div>';
+      box.innerHTML = '<div id="kwKdiff"></div><div id="kwExtra"></div><div id="kwOutT"></div>';
+      // XNK-1.0 (D-218 h): khối Bếp nhận lệch (làn B – kho-kitchen-diff.js); giữ điểm gắn này khi làn A sửa drawOut.
+      if (APP.khoKitchenDiff) APP.khoKitchenDiff(box.querySelector('#kwKdiff'), { day, shift: st.shift, reload: re });
       drawExtra(box.querySelector('#kwExtra'), m, re);
       const tbox = box.querySelector('#kwOutT');
       st.shift = m.shiftCode || st.shift;
