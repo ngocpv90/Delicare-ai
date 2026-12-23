@@ -238,3 +238,15 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 - Bếp **xem** được màn Kho bảo quản hôm nay (hàng đang giữ, hạn giữ) để biết dùng gì trước. Lô quá hạn giữ không được cấp – kho bảo quản đề xuất hủy.
 - **Tỷ lệ chín:** khi kết thúc mẻ, cân kg sơ chế đưa vào và kg sau nấu – dùng tính hệ số quy đổi thành phẩm dư và giá vốn (ở hộp Kết thúc mẻ của màn **Bếp hôm nay** – mục 4.8).
 - **Giá thành mẻ (SCB-2.4):** nguyên liệu tính cả phần kho bảo quản cấp cho mẻ (theo giá lô) và **trừ** phần hàng dư / thành phẩm dư đã nộp lại kho bảo quản – mẻ chỉ chịu phần thực dùng.
+
+## 9. Nhận hàng từ kho theo ca (XNK-1, D-218 – 23/12/2026; thay cách nhận theo mẻ ở mục 4.8 bước 3)
+
+> Phần ghi *(cập nhật sau gộp)*: tên nút / thông báo có thể đổi khi các làn XNK-1 gộp.
+
+- **Nhận một lần cho cả ca**, không theo từng mẻ. **Nhân viên bếp và bếp trưởng đều nhận được** *(cập nhật sau gộp)*.
+- Số **điền sẵn theo số kho xuất**; chỉ sửa dòng cân khác. Hàng kho xuất tiếp sau lần nhận (phiếu tự thêm khi hàng vừa nhập kho, xuất thêm) → nhận riêng phần mới.
+- **Chưa bấm nhận vẫn nấu được**, màn có nhắc.
+- Lệch > 2 % → dòng tô màu, kho **bắt buộc xử lý** (*Kho xuất sai* – kho sửa số xuất; hoặc *Hao hụt* – kho ghi lý do). Lệch ≤ 2 % chỉ ghi nhận. Bếp không tự xử lý lệch.
+- Kho **hủy phiếu đã xuất** chỉ khi bếp **chưa nhận**. Bếp đã nhận hoặc mẻ đã nấu → trả hàng dư qua **Giao dư** (mục *Hàng dư và kho bảo quản*).
+- Người bấm nhận và giờ nhận được hệ thống ghi theo tài khoản, hiện ở phiếu xuất (dòng **Bếp nhận**), cột **Bếp nhận** từng dòng, và bản in phiếu xuất (HDSD 05 mục 19.8). Phiếu cũ chưa có thì hiện **–**.
+- Xin xuất thêm giữ như mục 4.8 bước 7. Nếu kho tách phiếu (phần hàng tươi chưa quét), phiếu mới giữ nguyên số mẻ, lý do, người xin.

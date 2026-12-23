@@ -826,6 +826,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var detail = await DetailAsync(id);
+                await XnkActorRules.FillIssueAsync(_unitOfWork.DbContext, detail); // XNK-1.7 (D-218 i): người làm + số bếp nhận
                 return detail == null ? Result<MaterialIssueDetailModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage)
                     : Result<MaterialIssueDetailModel>.Success(detail, ConstantHelper.Message.GetAllSuccessfully);
             }

@@ -129,17 +129,22 @@
       { label: qcDone && s !== 'Posted' ? st('GoodsReceipt', s) : 'QC kết luận', state: s === 'Posted' ? 'done' : qcDone ? (s === 'Rejected' ? 'bad' : 'cur') : '' },
       { label: st('GoodsReceipt', 'Posted'), state: s === 'Posted' ? 'cur' : '' }];
   };
+  // XNK-1.7 (D-218 i): người làm (tên · vai trò · giờ) – GoodsReceipt/GetOverview → detail.listActorStep + từng dòng; không có dữ liệu → "–".
+  const who = a => (a ? esc(a.fullName || '–') + (a.roleName || a.date ? `<span class="sub">${esc([a.roleName, a.date ? U.dt(a.date) : ''].filter(Boolean).join(' · '))}</span>` : '') : '–');
+  const whoShort = a => (a ? esc(a.fullName || '–') + (a.date ? ' ' + esc(U.dt(a.date)) : '') : '–');
+  const grActors = steps => D.kv((steps || []).map(s => [s.stepName, who(s.actor) + (s.note && s.actor ? `<span class="sub">${esc(s.note)}</span>` : '')]));
   const tempCell = l => (has(l.temperature) ? `<span class="${l.temperatureZone === 'REJECT' ? 'bad' : l.temperatureZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(l.temperature, 1)} °C</span>${l.temperatureZoneName ? `<span class="sub">${esc(l.temperatureZoneName)}</span>` : ''}` : (l.temperatureZone === 'MISSING' ? '<span class="muted">Chưa đo</span>' : '–'));
   const grLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },
     { label: 'Đặt', num: true, html: l => (has(l.orderedQuantity) ? q3(l.orderedQuantity) : '–') },
-    { label: 'Nhận', num: true, html: l => q3(l.receivedQuantity) + ' ' + esc(l.unitName || '') + (has(l.supplierDeclaredQuantity) ? `<span class="sub ${l.declaredDifference ? 'warn' : ''}">phiếu giao NCC ${q3(l.supplierDeclaredQuantity)}${l.declaredDifference ? ' · chênh ' + (l.declaredDifference > 0 ? '+' : '') + q3(l.declaredDifference) : ''}</span>` : '') }, // SCB-1.3 (D-161 h – điểm A)
+    { label: 'Nhận', num: true, html: l => q3(l.receivedQuantity) + ' ' + esc(l.unitName || '') + (has(l.supplierDeclaredQuantity) ? `<span class="sub ${l.declaredDifference ? 'warn' : ''}">phiếu giao NCC ${q3(l.supplierDeclaredQuantity)}${l.declaredDifference ? ' · chênh ' + (l.declaredDifference > 0 ? '+' : '') + q3(l.declaredDifference) : ''}</span>` : '') + (l.quantityEditedBy ? `<span class="sub warn">Sửa ${esc(l.quantityEditNote || '')} · ${whoShort(l.quantityEditedBy)}</span>` : '') }, // SCB-1.3 (D-161 h – điểm A) · XNK-1.7 người sửa số nhận
     { label: 'Đạt', num: true, html: l => q3(l.acceptedQuantity) },
     { label: 'Loại', num: true, html: l => (l.rejectedQuantity ? `<span class="bad">${q3(l.rejectedQuantity)}</span>` : '0') },
     { label: 'Nhiệt độ', html: tempCell },
     { label: 'Lô NCC / HSD', html: l => esc(l.supplierLotNumber || '–') + (l.expiryDate ? `<span class="sub">HSD ${D.dmy(l.expiryDate)}</span>` : '') },
     { label: 'QC', html: l => (l.qualityStatus ? esc(l.qualityStatusName || l.qualityStatus) : '<span class="muted">–</span>') + (l.useFirst ? ' <span class="tag orange">Dùng trước</span>' : '') },
-    { label: 'Lô nội bộ', html: l => (l.materialLotId ? link('MaterialLot', l.materialLotId, l.lotNumber) : '–') + (l.prepOrderNumber ? `<span class="sub">Sơ chế ${esc(l.prepOrderNumber)}</span>` : l.requiresPrep ? '<span class="sub">Cần sơ chế</span>' : '') },
+    { label: 'Lô nội bộ', html: l => (l.materialLotId ? link('MaterialLot', l.materialLotId, l.lotNumber) : '–') + (l.prepOrderNumber ? `<span class="sub">Sơ chế ${esc(l.prepOrderNumber)}</span>` : l.requiresPrep ? '<span class="sub">Cần sơ chế</span>' : '')
+      + (l.prepWeighedBy ? `<span class="sub">Cân sau sơ chế: ${whoShort(l.prepWeighedBy)}</span>` : '') + (l.prepStockedBy ? `<span class="sub">Nhập kho: ${whoShort(l.prepStockedBy)}</span>` : '') }, // XNK-1.7
   ]);
   // SCB-1.3 (D-161 h): Giao sơ chế – chọn dòng Cần sơ chế đã nhập kho → tạo / thêm vào phiếu sơ chế Nháp trong ngày theo nguyên liệu.
   const grPrep = d => {
@@ -195,7 +200,8 @@
           ['Kho nhận', esc(d.warehouseName || '')], ['Ngày nhận', D.dmy(gr.receiptDate)], ['Đơn mua', d.purchaseOrderNumber ? link('PurchaseOrder', gr.purchaseOrderId, d.purchaseOrderNumber) : ''],
           ['Phiếu QC', esc(d.inspectionNumber || '')], ['Kết luận QC', esc(d.qcResultName || (d.qcInspectionId ? 'Chưa kết luận' : ''))],
           ['Sự cố NCC', (d.listIssue || []).length ? esc(d.listIssue.map(i => i.issueTypeName || i.issueType).join(', ')) : d.supplierIssueId ? 'Đã ghi nhận sự cố' : ''], ['Trạng thái', esc(d.statusName || st('GoodsReceipt', gr.status))], ['Ghi chú', esc(gr.note || '')]])),
-        D.block('Dòng nhận hàng', lines.length ? grLines(lines.slice(0, 8)) : D.none)
+        D.block('Người làm', grActors(d.listActorStep)) // XNK-1.7 (D-218 i)
+        + D.block('Dòng nhận hàng', lines.length ? grLines(lines.slice(0, 8)) : D.none)
         + (lots.length ? D.block('Lô đã tạo', lots.map(l => `${link('MaterialLot', l.materialLotId, l.lotNumber)} · ${esc(l.ingredientName || '')} · ${q3(l.acceptedQuantity)} ${esc(l.unitName || '')}${l.lotStatus ? ' ' + badge('MaterialLot', l.lotStatus) : ''}`).join('<br>')) : ''));
     },
     tabs: [
