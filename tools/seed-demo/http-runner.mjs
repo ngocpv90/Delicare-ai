@@ -122,5 +122,7 @@ export async function runHttpFile(file, overrides = {}, log = () => { }) {
     results.push(r);
     log(r);
   }
+  // XNK-1.9: trả kèm biến @ và phản hồi có tên – kịch bản nối tiếp (tools/uat/xnk-1-9-full.mjs) dùng lại Id danh mục vừa dựng.
+  results.vars = vars; results.named = named;
   return results;
 }
