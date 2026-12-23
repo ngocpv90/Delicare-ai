@@ -27,7 +27,7 @@
     // PM-2 (D-183 g): ?tab=price[&eff=exp] (cảnh báo Giá sắp hết hạn) → mở thẳng tab Bảng giá nguyên liệu, lọc hiệu lực.
     if (params.tab === 'waste') { APP._wantTab = 'Hao hụt'; APP._wantTabAt = Date.now(); } // HHN-1
     if (params.tab === 'price') { APP._wantTab = 'Bảng giá nguyên liệu'; APP._wantTabAt = Date.now(); if (APP.supplierPriceEff) APP.supplierPriceEff(params.eff === 'exp' ? 'exp' : 'act'); }
-    el.innerHTML = `<div class="page-head"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách nhà cung cấp</a> / <span data-s360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
+    el.innerHTML = `<div class="page-head net-dup"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách nhà cung cấp</a> / <span data-s360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-s360head>${local ? headHtml({ supplier: local }, true) : loading}</div>
       <div class="kpis compact" data-s360kpi>${APP.supplierKpis(null)}</div></div>
       <div class="tabs c360-tabs" data-s360tabs></div><div data-s360pane></div>`;
@@ -133,6 +133,7 @@
       <div class="card panel"><div class="spread"><h3>Giá trị mua 6 tháng</h3><div class="c360-legend" data-legend></div></div><div data-trend>${loading}</div></div>
       <div class="card panel"><div class="spread"><h3>Đơn mua đang mở</h3>${can('scm-purchase') ? `<button class="btn xs" data-go="scm-purchase">Xem ở Mua hàng</button>` : ''}</div><div data-pos></div></div>
     </div></div>`;
+    APP.D360.netLayout(box); // NET-1.4
     UI.wireInfoPanel(box, cfg);
     bindGo(box);
     const addPrice = box.querySelector('[data-price]'); if (addPrice) addPrice.onclick = () => priceForm(id);
