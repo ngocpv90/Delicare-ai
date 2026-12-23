@@ -1,0 +1,19 @@
+{
+  "ok": [
+    "uat.coo: menu không còn \"Đơn mua hàng\" / \"Kế hoạch & phiếu mua\"",
+    "uat.coo: không có Phê duyệt › Phiếu mua",
+    "uat.coo: không duyệt được phiếu chờ PM-261223-0192 – canDecide=false",
+    "uat.ceo: menu không còn \"Đơn mua hàng\" / \"Kế hoạch & phiếu mua\"",
+    "uat.ceo: có Phê duyệt › Phiếu mua",
+    "uat.ceo: duyệt được phiếu chờ PM-261223-0192 – canDecide=true",
+    "uat.sal-sales: menu không còn \"Đơn mua hàng\" / \"Kế hoạch & phiếu mua\"",
+    "uat.sal-sales: có mục \"Mua hàng\" – Trợ lý · Bảng điều hành · Hao hụt & NCC · Khách hàng · Hợp đồng · Phản ánh khách hàng · Nhà cung cấp & báo giá · Nguyên liệu · Món ăn · Menu món ăn · Thực đơn tuần · Đăng ký suất tuần · Đơn hàng theo ",
+    "uat.ops-wh: menu không còn \"Đơn mua hàng\" / \"Kế hoạch & phiếu mua\"",
+    "uat.ops-wh: có mục \"Mua hàng\" – Phê duyệt · Hao hụt & NCC · Nhà cung cấp & báo giá · Nguyên liệu · Mua hàng · Việc kho hôm nay · Tình trạng kho · Chứng từ kho · Kế hoạch sản xuất · Sổ sản xuất · Ghi ATTP hôm nay · Sổ ATTP · Danh mục",
+    "uat.ops-wh: Mua hàng mở danh sách đơn mua chỉ xem (không thấy phiếu / nút duyệt) – › Kế hoạch kinh doanh › Mua hàng Mua hàng? Tất cả 936 Chờ duyệt 0 Chờ nhận hàng 83 Quá hẹn giao 23 Nhà cung cấp ▾ Ngày giao ▾ Loại đơn ▾ 936 đơn mua Số PO Nhà c",
+    "uat.ops-wh: API đơn mua vẫn xem được (mục ẩn giữ quyền)",
+    "uat.fin-acc: menu không còn \"Đơn mua hàng\" / \"Kế hoạch & phiếu mua\"",
+    "Không lỗi JS"
+  ],
+  "bad": []
+}

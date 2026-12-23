@@ -103,7 +103,7 @@ INSERT INTO @P VALUES
     (N'#/menu-menu', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 303, N'', N'', NULL),
     (N'#/crm-order-week', 2, N'#/group/02', 201, 299, N'', N'#/group/03', 304, N'', N'', NULL),
     (N'#/crm-order', 2, N'#/group/02', 201, 299, N'', N'#/group/03', 305, N'', N'', NULL),
-    (N'#/scm-purchase', 2, NULL, 0, -1, N'', N'#/group/03', 306, N'Kế hoạch & phiếu mua', N'PM', NULL),
+    (N'#/scm-purchase', 2, NULL, 0, -1, N'', N'#/group/03', 306, N'Mua hàng', N'PM', NULL),
     (N'#/scm-po', 2, N'#/group/04', 401, 499, N'', N'#/group/03', 307, N'', N'', NULL),
     (N'#/menu-assignment', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 308, N'', N'', 0),
     (N'#/menu-change-request', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 309, N'', N'', 0),

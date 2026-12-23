@@ -489,7 +489,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/wf-inbox?type=menu-recipe-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=menu-menu', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=menu-change-request', 1, 0, 1, 0, 0, 0, 0),
-    (N'COO', N'#/wf-inbox?type=scm-pm', 1, 0, 1, 0, 0, 0, 0),
+    (N'COO', N'#/wf-inbox?type=scm-pm', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-po', 0, 0, 0, 0, 0, 0, 0),

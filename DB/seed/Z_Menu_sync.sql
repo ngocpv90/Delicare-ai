@@ -84,7 +84,7 @@ INSERT INTO @T VALUES
     (N'#/menu-menu', 2, N'#/group/03', 303, N'Thực đơn tuần', N'', 1),
     (N'#/crm-order-week', 2, N'#/group/03', 304, N'Đăng ký suất tuần', N'', 1),
     (N'#/crm-order', 2, N'#/group/03', 305, N'Đơn hàng theo ngày', N'', 1),
-    (N'#/scm-purchase', 2, N'#/group/03', 306, N'Kế hoạch & phiếu mua', N'PM', 1),
+    (N'#/scm-purchase', 2, N'#/group/03', 306, N'Mua hàng', N'PM', 1),
     (N'#/scm-po', 2, N'#/group/03', 307, N'Đơn mua hàng', N'', 1),
     (N'#/menu-assignment', 2, N'#/group/03', 308, N'Thực đơn riêng cho khách', N'', 0),
     (N'#/menu-change-request', 2, N'#/group/03', 309, N'Yêu cầu đổi món', N'', 0),

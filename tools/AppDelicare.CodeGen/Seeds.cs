@@ -406,6 +406,7 @@ public static partial class Seeds
         ("#/scm-supplier", "Nhà cung cấp", "Nhà cung cấp & báo giá"),
         ("#/dash-waste", "Hao hụt & nhà cung cấp", "Hao hụt & NCC"),
         ("#/knowledge", "Kho tri thức", "Tài liệu & Tri thức"),
+        ("#/scm-purchase", "Kế hoạch & phiếu mua", "Mua hàng"), // MH-1.9 (D-217 c): màn Mua hàng = danh sách phiếu mua
     ];
 
     /// <summary>

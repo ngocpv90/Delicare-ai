@@ -6,7 +6,7 @@ updated: 2026-12-10
 # 04 – Mua hàng (kế hoạch mua tuần, phiếu mua, gửi NCC, nhà cung cấp)
 
 ## 1. Bạn là ai
-> **PM-1 (D-180, 10/12/2026) – luồng mua mới:** Mua hàng **tự lập phiếu mua** ở màn **Mua hàng** (`scm-purchase`) → **người có quyền Duyệt phiếu mua** (mặc định COO, CEO) duyệt cả phiếu hoặc từng NCC × ngày giao → Mua hàng **gửi NCC gộp** theo NCC × ngày giao (tin nhắn / Excel / PDF) → Kho nhận hàng như cũ. Hệ thống **không còn tự lập / tự duyệt** đề nghị, đơn mua; không còn duyệt 2 tầng, không còn ngưỡng 50 triệu, không còn tự chốt đơn tuần Thứ 7. Không lập đơn mua tay (mọi đơn mua sinh từ phiếu mua đã duyệt).
+> **PM-1 (D-180, 10/12/2026) – luồng mua mới:** Mua hàng **tự lập phiếu mua** ở màn **Mua hàng** (`scm-purchase`) → **người có quyền Duyệt phiếu mua** (mặc định chỉ CEO – MH-1.9, D-217 k) duyệt cả phiếu hoặc từng NCC × ngày giao → Mua hàng **gửi NCC gộp** theo NCC × ngày giao (tin nhắn / Excel / PDF) → Kho nhận hàng như cũ. Hệ thống **không còn tự lập / tự duyệt** đề nghị, đơn mua; không còn duyệt 2 tầng, không còn ngưỡng 50 triệu, không còn tự chốt đơn tuần Thứ 7. Không lập đơn mua tay (mọi đơn mua sinh từ phiếu mua đã duyệt).
 > **BIZ-2.6 – QC xong tự nhập kho:** kết luận QC **Đạt / Đạt một phần** → hệ thống **tự Ghi sổ** phần đạt (lô, tồn, PO) ngay trong thao tác kết luận. **Không đạt** cả phiếu → không nhập, Ghi sổ tay để tạo sự cố NCC. Nút **Ghi sổ** chỉ còn dùng khi tự ghi sổ lỗi.
 
 
@@ -36,8 +36,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | X |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | X | X |
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | X |
-| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | X (IX) |
-| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X (IX) | X (IX) |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | S (IX) | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X (IX) | X (IX) |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | X |
 | Kho › Việc kho hôm nay | `scm-today` | X | S (In) |
 | Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S |
@@ -117,7 +117,7 @@ Một mục menu, **3 tab**: **Kế hoạch mua tuần · Phiếu mua · Gửi N
 
 ### 4.2 Phê duyệt › Phiếu mua – `wf-inbox?type=scm-pm` (người có quyền duyệt)
 
-- Quyền = **Duyệt** trên mục *Phê duyệt › Phiếu mua* (ma trận quyền, gán theo nhóm – mặc định COO, CEO). Muốn người khác duyệt thay → quản trị gán thêm quyền, không cần sửa phần mềm.
+- Quyền = **Duyệt** trên mục *Phê duyệt › Phiếu mua* (ma trận quyền, gán theo nhóm – mặc định **chỉ CEO**, MH-1.9 D-217 k). Muốn người khác duyệt thay → quản trị gán thêm quyền, không cần sửa phần mềm.
 - **Một cấp duyệt, mọi phiếu** (ngưỡng cấu hình `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 → không phiếu nào tự duyệt).
 - Danh sách mặc định **Chờ duyệt** (phiếu có hàng giao ngày mai lên đầu). Mở phiếu → cùng trang chi tiết, có ô chọn từng nhóm NCC × ngày giao:
   - **Duyệt tất cả** · **Duyệt phần đã chọn** → đơn mua của nhóm đó thành **Đã duyệt** (gộp vào đơn chưa gửi cùng NCC × ngày nếu có).

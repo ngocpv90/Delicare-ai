@@ -38,8 +38,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | — | — | X |
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | — | — | X |
-| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | — | — | X (IX) |
-| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X | — | X (IX) |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | — | — | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X | — | X (IX) |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | — | — | X |
 | Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
 | Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | S | S | S |

@@ -86,7 +86,7 @@ INSERT INTO @T VALUES
     (N'#/menu-menu', 2, N'#/group/03', 303, N'Thực đơn tuần', N'', 1),
     (N'#/crm-order-week', 2, N'#/group/03', 304, N'Đăng ký suất tuần', N'', 1),
     (N'#/crm-order', 2, N'#/group/03', 305, N'Đơn hàng theo ngày', N'', 1),
-    (N'#/scm-purchase', 2, N'#/group/03', 306, N'Kế hoạch & phiếu mua', N'PM', 1),
+    (N'#/scm-purchase', 2, N'#/group/03', 306, N'Mua hàng', N'PM', 1),
     (N'#/scm-po', 2, N'#/group/03', 307, N'Đơn mua hàng', N'', 1),
     (N'#/menu-assignment', 2, N'#/group/03', 308, N'Thực đơn riêng cho khách', N'', 0),
     (N'#/menu-change-request', 2, N'#/group/03', 309, N'Yêu cầu đổi món', N'', 0),
@@ -574,7 +574,6 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/wf-inbox?type=menu-recipe', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=menu-menu', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=menu-change-request', 1, 0, 1, 0, 0, 0, 0),
-    (N'COO', N'#/wf-inbox?type=scm-pm', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-stockcount', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-adjustment', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=prod-plan', 1, 0, 1, 0, 0, 0, 0),
@@ -782,9 +781,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
-    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1);
+    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1);
 INSERT INTO @Allow VALUES
-    (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -1283,9 +1282,9 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1);
+    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
+    (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1);
 INSERT INTO @Allow VALUES
-    (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-dish', 1, 1, 1, 0, 0, 0, 0),
