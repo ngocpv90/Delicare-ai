@@ -185,7 +185,7 @@
     const depts = tab === 'all' ? (b.listDept || []) : [];
     const list = rows.slice(0, 8);
     const acts = (b.canAssign ? `<button class="btn sm primary" data-new>${I('plus')} Giao việc</button>` : '') + `<a class="btn sm" href="${APP.href('wf-task' + (tab === 'mine' ? '' : '?tab=' + tab))}">Xem tất cả ›</a>`;
-    box.innerHTML = card('Việc được giao', 'Một bảng việc chung: việc <b>Agent</b> tự sinh + việc <b>lãnh đạo giao</b>', acts,
+    box.innerHTML = card('Việc được giao', 'Một bảng việc chung: việc <b>Trợ lý</b> tự sinh + việc <b>lãnh đạo giao</b>', acts,
       `<div class="tabs" role="tablist">${tabs.map(([k, l, r]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-wtab="${k}">${l}${k === 'all' && !b.company && b.scopeName ? ' · ' + esc(b.scopeName) : ''} <span class="badge">${U.num(open(r).length)}</span></button>`).join('')}</div>
       ${depts.length ? `<div class="hm-dp">${depts.map(d => `<span>${esc(d.dept)} <b>${U.num(d.count)}</b>${d.overdue ? ' ' + UI.tag(U.num(d.overdue) + ' quá hạn', 'red') : ''}</span>`).join('')}</div>` : ''}
       ${list.length ? `<div class="hm-gl">${list.map(t => itemHtml(t, tab)).join('')}</div>${rows.length > list.length ? `<div class="small muted mt">Còn ${U.num(rows.length - list.length)} việc – bấm Xem tất cả.</div>` : ''}`
@@ -204,11 +204,16 @@
 
   // ------------------------------------------------------------------ PWA-1: lối tắt theo vai trò + mời cài ứng dụng (chỉ hiện ở điện thoại / máy tính bảng dọc – app.css)
   // Thứ tự ưu tiên = việc làm hằng ngày tại hiện trường trước (tài xế, bếp, kho, QC), rồi duyệt / đơn hàng / nhân sự. Chỉ lấy màn tài khoản thấy ở thanh bên.
-  const QUICK = [['log-my-trip', 'truck'], ['prod-kitchen-today', 'chef'], ['log-packing-order', 'package'], ['scm-prep', 'utensils'], ['scm-kstore', 'utensils'], ['qc-checklist-result', 'check'], ['qc-temperature', 'thermo'], ['log-execution', 'route'], ['prod-book', 'file'], ['prod-order', 'chef'], ['scm-gr', 'package'], ['scm-issue', 'warehouse'],
-    ['wf-inbox', 'check'], ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-purchase', 'file'], ['acc-voucher', 'file'], ['qc-inspection', 'shield'], ['scm-inv-balance', 'warehouse'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['dash-exec', 'chart'], ['wf-task', 'flow']];
+  // UAT-M1 (23/12/2026): danh sách theo đúng màn đang có trên thanh bên (bản cũ còn mã màn đã gộp nên kho mất "Việc kho hôm nay", QA mất "Ghi ATTP");
+  //   màn tài khoản được LÀM (Thêm / Sửa) xếp trước màn chỉ được xem – kinh doanh thấy Đơn hàng trước, không phải "Bếp hôm nay".
+  const QUICK = [['log-my-trip', 'truck'], ['log-route', 'route'], ['prod-kitchen-today', 'chef'], ['log-packing-order', 'package'], ['scm-today', 'warehouse'], ['qc-record', 'shield'], ['qc-review', 'shield'],
+    ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-purchase', 'file'], ['acc-voucher', 'file'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['wf-inbox', 'check'],
+    ['log-execution', 'route'], ['prod-book', 'file'], ['scm-inv-balance', 'warehouse'], ['scm-docs', 'file'], ['crm-customer', 'users'], ['dash-exec', 'chart']];
   function quick(box) {
     const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access !== false;
-    const list = QUICK.filter(q => seen(q[0])).slice(0, 6);
+    const can = id => { const p = Store.perm(id); return p.edit === true || p.add === true; };
+    const mine = QUICK.filter(q => seen(q[0]));
+    const list = [...mine.filter(q => can(q[0])), ...mine.filter(q => !can(q[0]))].slice(0, 6);
     if (list.length < 2) return;
     box.hidden = false;
     box.innerHTML = `<nav class="hm-quick" aria-label="Lối tắt">${list.map(([id, ic]) => `<a class="hm-qt" href="${APP.href(id)}">${I(ic)}<span>${esc(APP.FN[id].name)}</span></a>`).join('')}</nav>`;
