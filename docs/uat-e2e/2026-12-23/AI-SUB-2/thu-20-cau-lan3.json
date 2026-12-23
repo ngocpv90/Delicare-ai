@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-23T03:15:31.112Z",
+  "rows": [
+    {
+      "id": "lp-bep-giao",
+      "g": "lien-phong",
+      "user": "uat.coo",
+      "q": "Hôm nay bếp chạy tới đâu rồi, xe giao đã đi mấy chuyến?",
+      "ms": 18356,
+      "code": 200,
+      "result": "ok",
+      "tools": [
+        "chuyen_giao_ngay",
+        "tien_do_bep"
+      ],
+      "reply": "## 🍳 Bếp và giao hàng hôm nay · Thứ Tư 23/12 ⚠ Cần chú ý\n\n```kpi\nMẻ ca trưa đã đóng gói | 2/2 | QC đạt, không trễ\nSuất ca trưa đạt QC | 2.000 / 2.000 |\nChuyến giao đã hoàn thành | 1 | Chuyến trưa xe XE-00206\nĐiểm giao đã xong | 2/5 |\n```\n\n**Bếp (ca trưa, giờ xuất 10:00)**\n- 🟢 ME-261223-TRUA-03 (Bò kho) và ME-261223-TRUA-04 (Cơm trắng) đã đóng gói, nhiệt độ lõi đạt.\n- 🟡 Dấu thời gian thực hiện của 2 mẻ ghi ngày 10/12, không phải hôm nay. Nên kiểm tra lại với trưởng ca bếp.\n\n**Giao hàng**\n- 🟢 Chuyến trưa XE-00206 (51C-SPTM75) đã hoàn thành: 1.000 suất tại Căng tin DEMOSPTM75CT, GH-261223-0001.\n- 🔴 Chuyến trưa XE-00111 (30M-67145) chưa xuất: 3 điểm, 427 suất (GH-0002, GH-0003, GH-0004), chưa có phiếu duyệt xếp hàng. Giờ giao dự kiến 10:30, nên sát giờ.\n- 🟡 Chuyến tối XE-00111 đang ghi 1/1 điểm đã xong (GH-261223-0005, 80 suất), dù giờ giao là 16:00. Trạng thái này chưa hợp lý.\n\n```callout warn\nChuyến trưa XE-00111 cần được xếp hàng và xuất ngay để kịp 10:30. Với các đơn ghi tên [DEMO] hoặc [UAT], nên xác nhận đây có phải dữ liệu thử không trước khi báo cáo lên trên.\n```\n\n```followups\nChuyến XE-00111 trưa còn thiếu gì để xuất?\nĐiểm giao nào đang chờ suất?\nVì sao mẻ trưa ghi thời gian thực hiện ngày 10/12?\n```\n\n```sources\nTiến độ bếp (ca trưa), Điều phối giao vận (ngày 23/12) · cập nhật 10:15\n```",
+      "toolOk": true,
+      "quick": [
+        {
+          "id": "kit-tien-do",
+          "code": 200,
+          "tieuDe": "Tiến độ bếp",
+          "tomTat": "0 xong · 0 đang nấu · 0 trễ · 0 chờ QC",
+          "cot": [
+            "Mẻ",
+            "Món",
+            "Dây chuyền",
+            "Trạng thái",
+            "Giờ xong dự kiến"
+          ],
+          "dong": [
+            [
+              "ME-261223-TRUA-03",
+              "[DEMO] Bò kho DEMOSPTM75BOKHO",
+              "[DEMO] Dây chuyền SPTM75",
+              "Đã đóng gói",
+              "23/12 09:30"
+            ],
+            [
+              "ME-261223-TRUA-04",
+              "[DEMO] Cơm trắng DEMOSPTM75COM",
+              "[DEMO] Dây chuyền SPTM75",
+              "Đã đóng gói",
+              "23/12 09:30"
+            ]
+          ],
+          "tongDong": 2
+        },
+        {
+          "id": "log-hom-nay",
+          "code": 200,
+          "tieuDe": "Điều phối giao hôm nay",
+          "tomTat": "3 chuyến · 0 đã giao · 1 trễ · 0 đơn chưa xếp chuyến",
+          "cot": [
+            "Chuyến",
+            "Xe",
+            "Tài xế",
+            "Điểm giao",
+            "Giờ hẹn",
+            "Trạng thái"
+          ],
+          "dong": [
+            [
+              "CX-261223-XE00111-01",
+              "30M-67145 · Xe riêng",
+              "[UAT] Đỗ Văn Khánh",
+              "0/3",
+              "23/12 09:30",
+              "Kế hoạch"
+            ],
+            [
+              "CX-261223-XE00206-01",
+              "[DEMO] 51C-SPTM75 · TRUCK",
+              "–",
+              "1/1",
+              "23/12 10:00",
+              "Hoàn thành"
+            ],
+            [
+              "CX-261223-XE00111-02",
+              "30M-67145 · Xe riêng",
+              "[UAT] Đỗ Văn Khánh",
+              "1/1",
+              "23/12 15:00",
+              "Kế hoạch"
+            ]
+          ],
+          "tongDong": 3
+        }
+      ]
+    }
+  ]
+}
