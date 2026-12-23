@@ -130,7 +130,7 @@
       if (!cfg || !cfg.enabled || !pushOk() || Notification.permission !== 'default') return;
       let later = 0; try { later = +localStorage.getItem(ASK_KEY) || 0; } catch (_) {}
       if (Date.now() - later < 7 * 86400000) return;
-      if (document.querySelector('.modal-wrap, .drawer-wrap, .modal.show')) { setTimeout(invite, 15000); return; }   // đang mở hộp khác – chờ rồi mời
+      if (document.querySelector('.modal-wrap, .drawer-wrap, .modal.show') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { setTimeout(invite, 15000); return; }   // đang mở hộp khác / đang gõ dở – chờ rồi mời
       UI.modal({ title: 'Bật thông báo trên máy này', size: 'sm',
         body: '<div class="nb-invite"><div class="nb-invite-ico">' + I('bell') + '</div><p><b>Nhận việc và cảnh báo ngay cả khi không mở ứng dụng.</b></p><ul><li>Việc được giao cho bạn, nhắc việc sắp tới hạn</li><li>Cảnh báo khẩn: nhiệt độ, an toàn thực phẩm, xe chưa xuất bến</li><li>Đổi ca sát giờ</li></ul><p class="small muted">Bấm "Bật thông báo", rồi chọn <b>Cho phép</b> khi điện thoại hỏi. Tắt lại bất cứ lúc nào trong cài đặt của máy.</p></div>',
         foot: '<button class="btn" id="nbLater">Để sau</button><button class="btn primary" id="nbNow">Bật thông báo</button>',
