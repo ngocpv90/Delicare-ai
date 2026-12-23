@@ -3283,3 +3283,21 @@ Bối cảnh: anh 23/12 00:24 → 15:23 rà tiếp phần kho sau D-217. Rà b�
 | (q) Mockup | `docs/frontend-handoff/assets/nhap-xuat-kho-theo-ca/index.html` (bản 1, 4 vai: NV kho · quản lý kho · NV bếp · bếp trưởng; số liệu bịa). Nút **Ghi chú duyệt** = danh sách nghiệm thu. |
 
 ROADMAP: XNK-1.
+
+## D-219 – **Giao diện nét hơn trên khung hiện tại (NET)**: đổi sắc độ màu đủ tương phản, chữ bảng to và đậm hơn, dòng nén hai hàng, xếp lại khối trang chi tiết · **chỉ đổi cách trình bày, không thêm tính năng** (anh giao task theo thiết kế – 2026-12-23 20:12)
+
+Bối cảnh: anh 23/12 yêu cầu chữ nét, dễ đọc, màn hiển thị nhiều thông tin nhất. Đã thử hướng thay giao diện mới (màu, menu, phông Archivo, nền tối) → anh hỏi giữ giao diện cũ có đáp ứng không → chốt hướng **cải thiện trên giao diện cũ**. Rà bằng cách chạy mã thật nhánh AI-28 (`sales.js`, `customer360.js`, `detail360.js`, `core/*.js`, `app.css`, `clinic.css`) với dữ liệu bịa. Đo được: chữ trắng trên `#91AF42` 2,5:1, trên `#F07825` 2,8:1, dòng phụ bảng `#A0A99F` 2,4:1, chữ phụ `#7B8790` 3,7:1 (chuẩn 4,5:1).
+
+| Mục | Quyết định |
+|---|---|
+| (a) Phạm vi | **Chỉ trình bày**: màu, cỡ chữ, khoảng cách, thứ tự khối. Không thêm / bớt tính năng, nút, cột dữ liệu, quyền, luồng, API, bảng / cột. **Không bước nào trong BUSINESS_FLOW_MAP đổi.** Muốn đổi thao tác → nêu riêng cho anh. |
+| (b) Màu | Nút chính `#4F6B1F` (rê chuột `#3F5718`), nút cam `#B84F06`, chữ phụ và tiêu đề cột `#55625A` / `#45514A`, nhãn xanh chữ `#3F5A17`, nhãn cam nền `#FFF1E3` chữ `#A84A06`, nhãn đỏ chữ `#A12B1F`, nhãn xanh dương chữ `#2F5F8C`. **`#91AF42` giữ** cho logo, gạch chân tab, biểu đồ, đường kẻ, nền nhạt; không đặt chữ trắng lên nó. Mọi chữ ≥ **4,5:1** (trừ nút đang mờ). Không dùng riêng màu để báo trạng thái. |
+| (c) Chữ | Giữ **Be Vietnam Pro**. Bảng 14 px đậm vừa (cũ 13), tiêu đề cột 13 px, dòng phụ 13 px (cũ 11–12), tên chính đậm. Không chữ nào dưới 12 px. Số dùng chữ số đều cột. Mã dùng cùng phông với bảng. |
+| (d) Danh sách | Mỗi bản ghi **tối đa hai hàng chữ**: dòng 46 px trên máy tính, ≥ 52 px trên máy tính bảng. Tên dài cắt bằng dấu ba chấm, di chuột xem đủ. Ngày hết hạn và "còn n ngày" chung một hàng. Tiêu đề cột đứng yên khi cuộn trên máy tính. Trạng thái bình thường chỉ còn chấm và chữ, trạng thái khác giữ nhãn màu. Nút trên dòng 32 px **chỉ khi dùng chuột**; màn cảm ứng vẫn ≥ 44 px (D-156). Màn hẹp ẩn **cột phụ** (D-156 c), xem đủ ở hồ sơ. |
+| (e) Trang chi tiết 360 | Cảnh báo lên trên cùng; 4 chỉ số thành một dải liền, không biểu tượng, số không bị cắt; máy tính 3 cột (Thông tin · Điểm giao và liên hệ · Hợp đồng + biểu đồ), Đơn hàng hết chiều ngang; máy tính bảng 2 cột; ẩn dòng đường dẫn trùng nút "‹ Danh sách". |
+| (f) Quay lại giao diện cũ | Mọi thay đổi nằm trong tệp riêng `assets/delicare/css/net.css`, chỉ có tác dụng khi `<html>` có lớp `net`. Màu ghi thẳng trong JS đổi sang **biến** có giá trị cũ khai ở `app.css`, giá trị mới ở `net.css` → bỏ một lớp là về như cũ, không phải hoàn tác từng màn. |
+| (g) Thay / sửa | D-36 (cỡ chữ bảng 13 px, nút ≥ 36 px: đổi theo c, d), D-80 d + D-88 (thẻ chỉ số ở phần đầu hồ sơ: đổi theo e), D-69 c (thứ tự khối), CLAUDE.md §4.4. Không đổi: D-156, D-168 / D-174 (khuôn danh sách, tab, lọc, cột), D-189 c (tên lớp có tiền tố). |
+| (h) Chưa làm | Nền tối, phông Archivo, menu mới, khối gợi ý của trợ lý trong trang. Các **màn đặc thù** (nhập / xuất kho, bếp hôm nay, chia suất, chuyến của tôi, lưới tuần, mua hàng, kế hoạch xe, trang chủ và bảng điều hành, phê duyệt, trợ lý) ở đợt này chỉ hưởng màu + chữ; bố cục riêng làm sau khi anh duyệt mockup từng màn (NET-2). |
+| (i) Mockup | `docs/frontend-handoff/assets/net-chu-bang/index.html` (2 màn: danh sách và hồ sơ khách hàng; nút **Trước / Sau**; số liệu bịa; chạy qua máy chủ tĩnh). `net.css` trong đó là **CSS mẫu**, không chép nguyên vào ứng dụng (xem NET-1.3). Đã kiểm 320 → 1920: 0 tràn ngang, 0 chữ dưới 4,5:1. Khách thấy được trên một màn: 1440 × 900 từ 9 lên 13, 1366 × 768 từ 6 lên 10, máy tính bảng dọc từ 7 lên 14. |
+
+ROADMAP: NET-1.
