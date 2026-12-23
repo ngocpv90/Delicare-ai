@@ -43,8 +43,11 @@ namespace AppDelicare.ToolGateway
                 .ConfigureContainer<ContainerBuilder>(b =>
                 {
                     b.RegisterModule<DelicareServicesModule>();
-                    // AI-28.2: model thật (SDK Anthropic) – chỉ toolgateway; nơi khác dùng AssistantModelService (chưa cấu hình).
-                    b.RegisterType<AnthropicAssistantModel>().As<IAssistantModel>().SingleInstance();
+                    // AI-28.2: model thật – chỉ toolgateway; nơi khác dùng AssistantModelService (chưa cấu hình).
+                    // AI-SUB-2: chọn theo Agent:ModelAccess – ApiKey → SDK Anthropic (khóa API); Subscription (chỉ Development + localhost) → cầu nối Agent SDK trên máy dev.
+                    b.RegisterType<AnthropicAssistantModel>().AsSelf().SingleInstance();
+                    b.RegisterType<SubscriptionAssistantModel>().AsSelf().SingleInstance();
+                    b.RegisterType<AssistantModelSelector>().As<IAssistantModel>().SingleInstance();
                 })
                 .UseSerilog((context, logger) => SerilogSetup.Configure(logger, context.Configuration));
             builder.Services.AddDelicareCore(builder.Configuration, builder.Environment.ContentRootPath);
@@ -82,6 +85,12 @@ namespace AppDelicare.ToolGateway
                 });
 
             var app = builder.Build();
+            {
+                // AI-SUB-2: ghi rõ cách gọi model khi khởi động (Subscription sai môi trường / địa chỉ đã bị chuẩn hóa về ApiKey + cảnh báo ở ServiceRegistration).
+                var ao = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<AppDelicare.Model.Option.AgentOptions>>().CurrentValue;
+                Log.Information("[Assistant] cách gọi model: {Access}{Bridge}", ao.ModelAccess,
+                    AppDelicare.Model.Option.AgentModelAccess.IsSubscription(ao) ? " – cầu nối " + ao.LocalSdkUrl + " (máy dev, 0 đ)" : string.Empty);
+            }
             if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString(ConstantHelper.MainConnectionString)))
             {
                 throw new InvalidOperationException("Thiếu ConnectionStrings:MainConnectionString (biến môi trường ConnectionStrings__MainConnectionString).");

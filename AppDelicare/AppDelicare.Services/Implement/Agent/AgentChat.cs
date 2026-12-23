@@ -123,18 +123,15 @@ namespace AppDelicare.Services.Implement.Agent
         private static readonly HttpClient Http = new();
 
         /// <summary>AI-15: URL API server Hermes của container chứa agent (Agent:HermesApiUrlByAgent:&lt;MÃ&gt;), không có → Agent:HermesApiUrl (hermes-vivi).</summary>
-        /// AGENT-SUB-1: Agent:ModelAccess = Subscription (đã kiểm Development + localhost khi nạp cấu hình) → mọi agent đi cầu nối SDK trên máy (Agent:LocalSdkUrl).
+        /// AI-SUB-2: Agent:ModelAccess KHÔNG đổi đường đi (cầu nối subscription chỉ còn gọi model cho lõi trong toolgateway).
         public static string? HermesUrl(AgentOptions o, string agent)
-            => AgentModelAccess.IsSubscription(o) ? o.LocalSdkUrl : o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+            => o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
 
         /// <summary>AI-28.11: địa chỉ trả lời câu hỏi AI nội bộ (gồm /v1) theo <c>Agent:ChatBackend</c>: ToolGateway → <c>Agent:Assistant:Url</c>/v1 (trống = tắt) ·
-        /// Hermes → <see cref="HermesUrl"/> · Off → null (chỉ câu nhanh). Máy dev dùng cầu nối AGENT-SUB-1 (Subscription) như cũ.</summary>
+        /// Hermes → <see cref="HermesUrl"/> · Off → null (chỉ câu nhanh).
+        /// AI-SUB-2: Agent:ModelAccess không còn quyết định đường đi – máy dev dùng subscription vẫn hỏi lõi trong toolgateway (toolgateway chọn cách gọi model).</summary>
         public static string? ChatUrl(AgentOptions o, string agent)
         {
-            if (AgentModelAccess.IsSubscription(o))
-            {
-                return o.LocalSdkUrl;
-            }
             return AgentChatBackend.Of(o) switch
             {
                 AgentChatBackend.Off => null,
@@ -144,7 +141,7 @@ namespace AppDelicare.Services.Implement.Agent
         }
 
         /// <summary>AI-28.11: lõi trợ lý (toolgateway) đang là nơi trả lời – 503 nghĩa là "chưa sẵn sàng" (chưa có khóa model), không phải đang chạy.</summary>
-        public static bool IsCore(AgentOptions o) => !AgentModelAccess.IsSubscription(o) && AgentChatBackend.Of(o) == AgentChatBackend.ToolGateway;
+        public static bool IsCore(AgentOptions o) => AgentChatBackend.Of(o) == AgentChatBackend.ToolGateway;
 
         /// <summary>Tên biến môi trường giữ Bearer gửi tới nơi trả lời: lõi trợ lý → Agent:Assistant:ChatKeyEnv; Hermes / cầu nối → Agent:HermesApiKeyEnv.</summary>
         public static string KeyEnv(AgentOptions o) => IsCore(o) ? o.Assistant.ChatKeyEnv : o.HermesApiKeyEnv;

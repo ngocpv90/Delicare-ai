@@ -9,7 +9,7 @@ namespace AppDelicare.Tests.Agent
 {
     /// <summary>
     /// AI-28.11 (D-214): công tắc <c>Agent:ChatBackend = ToolGateway | Hermes | Off</c> – chat web / bản tin / cảnh báo đi tới lõi trợ lý (toolgateway /v1),
-    /// Hermes cũ hoặc tắt (chỉ câu nhanh); trạng thái "sẵn sàng" kiểm theo nơi đang chọn (lõi 503 = chưa sẵn sàng); Zalo luôn Hermes; cầu nối máy dev giữ.
+    /// Hermes cũ hoặc tắt (chỉ câu nhanh); trạng thái "sẵn sàng" kiểm theo nơi đang chọn (lõi 503 = chưa sẵn sàng); Zalo luôn Hermes; AI-SUB-2: ModelAccess không đổi đường đi.
     /// </summary>
     [Collection(nameof(KhTest1.HermesStatusTests))] // dùng chung bộ nhớ trạng thái tĩnh AgentHermesStatus
     public class AgentChatBackendAi2811Tests : IDisposable
@@ -52,8 +52,8 @@ namespace AppDelicare.Tests.Agent
             }
             var dev = O("ToolGateway");
             dev.ModelAccess = AgentModelAccess.Subscription;
-            AgentChatService.ChatUrl(dev, "VIVI").Should().Be(dev.LocalSdkUrl, "máy dev giữ cầu nối AGENT-SUB-1");
-            AgentChatService.IsCore(dev).Should().BeFalse();
+            AgentChatService.ChatUrl(dev, "VIVI").Should().Be("http://toolgateway:8080/v1", "AI-SUB-2: máy dev dùng subscription vẫn hỏi lõi trợ lý (ModelAccess không đổi đường đi)");
+            AgentChatService.IsCore(dev).Should().BeTrue();
             AgentChatService.IsCore(O("ToolGateway")).Should().BeTrue();
             AgentChatService.KeyEnv(O("ToolGateway")).Should().Be(O(null).Assistant.ChatKeyEnv);
             AgentChatService.KeyEnv(O("Hermes")).Should().Be(O(null).HermesApiKeyEnv);
