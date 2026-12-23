@@ -143,7 +143,9 @@ namespace AppDelicare.Services.Implement
                                        select p.ReceiverName).Take(20).ToListAsync();
                 var model = new StopHandoverModel
                 {
-                    StopId = stop.Id, DeliveryOrderId = d.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
+                    StopId = stop.Id, DeliveryOrderId = d.Id, DeliveryNumber = d.DeliveryNumber,
+                    OrderNumber = await db.Order.AsNoTracking().Where(o => o.Id == d.OrderId).Select(o => o.OrderNumber).FirstOrDefaultAsync(),
+                    CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
                     LoadedMeals = loaded, ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = defaultType,
                     TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? PackagingRules.UnitsPerMeal(_rules, defaultType) : 0m,
                     ListReceiver = [.. new[] { loc?.ContactName }.Concat(receivers).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()).Distinct(StringComparer.CurrentCultureIgnoreCase).Take(10)],

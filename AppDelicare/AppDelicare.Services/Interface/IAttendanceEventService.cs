@@ -24,6 +24,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AttendanceResultModel>> CheckOut(AttendanceCheckRequest request);
         /// <summary>ATT-QR-1 (D-158 c, d): quét tờ QR → trạm, thẻ người, việc dự kiến Vào / Ra ca.</summary>
         public Task<IResult<AppDelicare.Model.Model.AttendanceQrResolveModel>> ResolveQr(string? code);
+        /// <summary>PWA-1: điểm chấm công gần vị trí hiện tại nhất + trong / ngoài bán kính (chỉ đọc, tự phục vụ).</summary>
+        public Task<IResult<AppDelicare.Model.Model.AttendanceNearestModel>> GetNearest(decimal? latitude, decimal? longitude);
         /// <summary>Bảng công theo nhân viên (danh sách, phân trang).</summary>
         public Task<IResults<TimesheetRowModel>> GetTimesheet(TimesheetRequest request);
         /// <summary>Bảng công chi tiết theo ca.</summary>
@@ -43,5 +45,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AttendanceDayBoardModel>> GetDayBoard(DateTime? date, Guid? shiftId, Guid? organizationUnitId);
         public Task<IResult<AttendanceMonthGridModel>> GetMonthGrid(string? month, Guid? organizationUnitId);
         public Task<IResult<FileContentModel>> ExportTimesheet(string? month, Guid? organizationUnitId);
+        /// <summary>ATT-PHOTO-1: ảnh chụp lúc chấm công của một lần chấm (chính nhân viên hoặc người có quyền Xem màn Chấm công).</summary>
+        public Task<IResult<AppDelicare.Model.Model.FileContentModel>> GetPhoto(Guid? id, Guid? assignmentId = null, bool checkOut = false);
     }
 }

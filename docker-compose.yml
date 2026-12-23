@@ -61,6 +61,9 @@ services:
       # BOT-1.1 (D-62): khóa client messaging (SHA-256 hex) – container messaging (Zalo khách) gọi api; trống = tắt. AI-19: khóa ký mã liên kết Zalo khách.
       Clients__MESSAGING__KeyHash: ${MESSAGING_CLIENT_KEY_HASH:-}
       Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}
+      # PUSH-1: cấu hình công khai của ứng dụng web Firebase (trình duyệt xin mã máy nhận thông báo). Trống = không có nút Bật thông báo.
+      Firebase__ApiKey: ${FIREBASE_API_KEY:-}
+      Firebase__VapidKey: ${FIREBASE_VAPID_KEY:-}
       Agent__SchedulesFile: /app/app-delicare-agents/schedules.json
       # AI-19 (D-06): Zalo OA khách – token làm mới lần đầu + khóa ứng dụng (sau đó api tự làm mới, lưu mã hóa trong DB).
       Zalo__AppId: ${ZALO_APP_ID:-}
@@ -143,6 +146,8 @@ services:
       Licenses__GemBox: ${GEMBOX_LICENSE:-}
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
       Knowledge__VaultPath: /app/App_Data/Knowledge
+      # PUSH-1: container job là nơi GỬI thông báo đẩy – BÍ MẬT khóa tài khoản dịch vụ Firebase (base64 một dòng) chỉ nằm trong .env.
+      Firebase__ServiceAccountJson: ${FIREBASE_SERVICE_ACCOUNT_B64:-}
       Agent__SchedulesFile: /app/app-delicare-agents/schedules.json  # AI-25: bản tin (ban-tin.yaml) + cảnh báo theo mẫu (vivi-events)
       # AI-28.7 (D-214 f1): 4 việc AI theo lịch – Job ký vé job:<việc> (cùng JWT_SIGNING_KEY với toolgateway) rồi gọi lõi trợ lý; HERMES_API_KEY = Bearer nội bộ.
       Agent__Assistant__Url: http://toolgateway:8080

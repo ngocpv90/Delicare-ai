@@ -264,7 +264,7 @@
     const n = APP.aprCount != null ? APP.aprCount : live.alerts ? (pendAlert ? pendAlert.n : 0) : Store.isLive ? 0 : Store.rows('ApprovalRequest').filter(a => ['Pending', 'InProgress'].includes(a.RequestStatus)).length;
     const c = document.getElementById('inboxCount'); if (c) { c.textContent = n; c.style.display = n ? '' : 'none'; }
     // FIX-E2E-1.6 #50: số trên chuông = số LOẠI cảnh báo (đã gộp theo loại, lọc theo quyền ở máy chủ); tổng mục ở chú thích.
-    const nc = document.getElementById('notifyCount'); if (nc) { nc.textContent = list.length; nc.title = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) + ' mục trong ' + list.length + ' loại cảnh báo' : ''; }
+    const nc = document.getElementById('notifyCount'); if (nc) { nc.textContent = list.length + (APP.inboxUnread || 0); nc.title = live.alerts ? (APP.inboxUnread ? APP.inboxUnread + ' thông báo chưa đọc · ' : '') + list.reduce((s, a) => s + (a.n || 0), 0) + ' mục trong ' + list.length + ' loại cảnh báo' : ''; }
   }
   APP.updateCounts = updateCounts;
   // ---------- RETAIL-2: đơn khách lẻ mới (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo, không biết xem ở đâu) ----------
@@ -316,6 +316,7 @@
   // RETAIL-2: hỏi chuông mỗi 30 giây (máy chủ vẫn đệm 60 giây, đơn khách lẻ mới làm mới đệm ngay) – đơn mới hiện trong ≤ 30 giây.
   const ALERT_TTL = 30000;
   function pullAlerts() {
+    if (Store.isLive && APP.inbox) APP.inbox.pull();   // NOTIFY-WEB-1 (D-208): tin của tôi trên kênh WEB – cùng nhịp 30 giây với chuông
     if (!Store.isLive || live.busy) return;
     const br = Store.ctx.branch || '';
     if (live.branch === br && Date.now() - live.at < ALERT_TTL - 3000) return; // chừa 3 giây: hẹn giờ lệch vài ms không làm mất trọn một lượt hỏi
@@ -779,8 +780,9 @@
   }
   function notifications() {
     const a = APP.alerts();
-    UI.drawer({ title: 'Cảnh báo & công việc', sub: a.length + (live.alerts ? ' loại cảnh báo · cập nhật mỗi 30 giây' : ' mục · tính từ dữ liệu DEMO'), width: 480, tabs: [{ label: 'Tất cả', html: `<div class="alert-list">${a.map((x, i) => `<div class="alert"><div class="alert-ico ${x.c}">${I(x.i)}</div><div class="alert-copy"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button class="btn sm" data-go2="${x.go}">Xử lý →</button></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div>` }],
-      onMount: (d, close) => d.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { close(); APP.go(b.dataset.go2); }) });
+    const nb = Store.isLive && APP.inbox;   // NOTIFY-WEB-1 (D-208 f): tab Thông báo = tin gửi riêng cho tôi (thay tin bot); tab Cảnh báo = việc chung theo quyền
+    UI.drawer({ title: nb ? 'Thông báo' : 'Cảnh báo & công việc', sub: a.length + (live.alerts ? ' loại cảnh báo · cập nhật mỗi 30 giây' : ' mục · tính từ dữ liệu DEMO'), width: 480, tabs: [...(nb ? [{ label: 'Thông báo' + (APP.inbox.unread ? ' (' + APP.inbox.unread + ')' : ''), html: '<div data-nb-pane>' + APP.inbox.html() + '</div>' }] : []), { label: nb ? 'Cảnh báo (' + a.length + ')' : 'Tất cả', html: `<div class="alert-list">${a.map((x, i) => `<div class="alert"><div class="alert-ico ${x.c}">${I(x.i)}</div><div class="alert-copy"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button class="btn sm" data-go2="${x.go}">Xử lý →</button></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div>` }],
+      onMount: (d, close) => { d.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { close(); APP.go(b.dataset.go2); }); if (nb) APP.inbox.mount(d.querySelector('[data-nb-pane]'), close); } });
   }
   function help() {
     const live = API_MODE();

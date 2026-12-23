@@ -11,5 +11,9 @@ namespace AppDelicare.Services.Interface
         Task<IResult<bool>> MarkOutbound(BotMarkOutboundRequest request);
         Task<IResult<bool>> RetryOutbound(Guid id);
         Task<IResult<ConversationResultModel>> GetConversation(ConversationSearchRequest request);
+        /// <summary>NOTIFY-WEB-1 (D-208 f): hộp Thông báo của chính người đăng nhập (tin kênh WEB, 30 ngày gần nhất).</summary>
+        Task<IResult<WebInboxModel>> GetMyWebMessages(int take = 50);
+        /// <summary>NOTIFY-WEB-1: đánh dấu Đã đọc 1 tin (id) hoặc mọi tin chưa đọc của mình (id trống). Trả số tin vừa đổi.</summary>
+        Task<IResult<int>> MarkMyWebRead(Guid? id);
     }
 }

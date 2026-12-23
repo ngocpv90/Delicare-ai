@@ -4,7 +4,7 @@
  * - Bảng công: tháng ◀ ▶, người × ngày nhóm theo tổ, ký hiệu ✓ M V P T ! – …, cột Công / Giờ / Muộn / Vắng / Phép, dải "Cần xử lý trước khi xuất lương",
  *   bấm ô → chi tiết + Bổ sung giờ / Xác nhận – GetMonthGrid; Xuất bảng công (.xlsx) – ExportTimesheet.
  * - Sổ chấm công: danh sách lần chấm, chỉ xem.
- * Bỏ khối "Ca hôm nay của tôi" (nhân viên tự chấm ở Việc của tôi / bot). Chế độ DEMO giữ màn cũ. */
+ * Bỏ khối "Ca hôm nay của tôi" (nhân viên tự chấm ở trang Chấm công – D-208 bỏ bot). Chế độ DEMO giữ màn cũ. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const st = { tab: 'day', unit: '', shift: null, month: null, flag: '' };
@@ -77,7 +77,7 @@
             ${col('Đã vào ca', 'green', (b.listCheckedIn || []).length, (b.listCheckedIn || []).map(p => item(p, `<span class="small">${hm(p.checkInAt)}</span>`) + `<div class="small">${p.lateMinutes ? `<span class="warn">muộn ${U.num(p.lateMinutes)}′</span> ` : ''}${p.outside ? `<span class="bad">ngoài bán kính ${U.num(p.distanceMeters || 0)} m</span>` : ''}</div></div>`).join(''))}
             ${col('Nghỉ phép', 'blue', (b.listOnLeave || []).length, (b.listOnLeave || []).map(p => item(p, `<span class="small muted">${esc(p.leaveRequestNo || '')}</span>`) + '</div>').join(''))}
             ${col('Cần xử lý', 'orange', (b.listNeedAction || []).length, (b.listNeedAction || []).map(p => item(p, `<span class="small muted">${U.date(p.workDate).slice(0, 5)} ${esc(p.shiftCode || '')}</span>`) + `<div class="small">${p.kind === 'MISSING_OUT' ? `Thiếu ra ca (vào ${hm(p.checkInAt)})` : `Ngoài bán kính ${U.num(p.distanceMeters || 0)} m`}</div>${p.kind === 'MISSING_OUT' && canAdd ? `<button class="btn xs primary mt" data-su="${p.assignmentId}">Bổ sung giờ</button>` : ''}${p.kind === 'OUTSIDE' && canEdit ? `<button class="btn xs mt" data-cv="${p.eventId}">Xác nhận hợp lệ</button>` : ''}</div>`).join(''))}
-            </div><div class="small muted mt">Ca hết giờ mà không vào ca tự chuyển Vắng lúc 23:30. Nhân viên tự chấm ở Việc của tôi hoặc bot; quá 10–15 phút còn người chưa vào ca, bot báo trưởng đơn vị.</div>`;
+            </div><div class="small muted mt">Ca hết giờ mà không vào ca tự chuyển Vắng lúc 23:30. Nhân viên tự chấm ở trang Chấm công trên ứng dụng (lấy vị trí + chụp ảnh); quá 10–15 phút còn người chưa vào ca, hệ thống gửi thông báo cho trưởng đơn vị.</div>`;
           body.querySelectorAll('[data-sh]').forEach(c => c.onclick = () => { st.shift = c.dataset.sh; day(); });
           const find = (list, id) => (b[list] || []).find(z => z.assignmentId === id || z.eventId === id);
           body.querySelectorAll('[data-px]').forEach(bt => bt.onclick = () => proxyIn(find('listNotCheckedIn', bt.dataset.px), day));
@@ -110,9 +110,10 @@
             const [eid, d] = sp.dataset.cell.split('|'), r = rows.find(z => z.employeeId === eid), c = r.cells[d];
             const canSup = canAdd && ['T', 'V'].includes(c.symbol);
             UI.modal({ title: esc(r.fullName || '') + ' – ' + U.date(d), sub: esc(c.shiftCode || ''), size: 'sm',
-              body: `<div class="kv"><div><label>Vào ca</label><span>${c.checkInAt ? hm(c.checkInAt) : '–'}</span></div><div><label>Ra ca</label><span>${c.checkOutAt ? hm(c.checkOutAt) : '–'}</span></div><div><label>Muộn / về sớm</label><span>${U.num(c.lateMinutes || 0)}′ / ${U.num(c.earlyLeaveMinutes || 0)}′</span></div><div><label>Bổ sung</label><span>${c.supplemented ? 'Có' : 'Không'}</span></div></div>`,
+              body: `<div class="kv"><div><label>Vào ca</label><span>${c.checkInAt ? hm(c.checkInAt) : '–'}</span></div><div><label>Ra ca</label><span>${c.checkOutAt ? hm(c.checkOutAt) : '–'}</span></div><div><label>Muộn / về sớm</label><span>${U.num(c.lateMinutes || 0)}′ / ${U.num(c.earlyLeaveMinutes || 0)}′</span></div><div><label>Bổ sung</label><span>${c.supplemented ? 'Có' : 'Không'}</span></div></div>${c.assignmentId && (c.checkInAt || c.checkOutAt) ? `<div class="row-flex mt" style="gap:8px">${c.checkInAt ? '<button class="btn sm" data-aph="0">Ảnh vào ca</button>' : ''}${c.checkOutAt ? '<button class="btn sm" data-aph="1">Ảnh ra ca</button>' : ''}</div>` : ''}`,
               foot: `<button class="btn" data-close>Đóng</button>${canSup ? '<button class="btn primary" id="cdSu">Bổ sung giờ</button>' : ''}${c.symbol === '!' && canEdit ? '<button class="btn" id="cdCv">Xác nhận hợp lệ</button>' : ''}`,
               onMount: (m, close) => {
+                m.querySelectorAll('[data-aph]').forEach(b => b.onclick = () => APP.attPhoto && APP.attPhoto({ assignmentId: c.assignmentId, checkOut: b.dataset.aph === '1' }, (b.dataset.aph === '1' ? 'Ảnh ra ca – ' : 'Ảnh vào ca – ') + (r.fullName || ''))); // ATT-PHOTO-1
                 const su = m.querySelector('#cdSu'); if (su) su.onclick = () => { close(); APP.attSupplement({ employeeId: eid, assignmentId: c.assignmentId, name: r.fullName, type: c.checkInAt ? 'CHECK_OUT' : 'CHECK_IN', date: d, shiftCode: c.shiftCode }, grid); };
                 const cv = m.querySelector('#cdCv'); if (cv) cv.onclick = () => { close(); confirmValid(c.outsideEventId, r.fullName, grid); };
               } });

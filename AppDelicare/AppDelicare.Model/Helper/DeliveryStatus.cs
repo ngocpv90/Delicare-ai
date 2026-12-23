@@ -278,6 +278,8 @@ namespace AppDelicare.Model.Helper
         /// <summary>Tiền tố DeliveryEvent.ExternalEventId trỏ tới dòng TemperatureLog cùng lần đo (TemperatureLog không có cột chuyến / điểm – GAP-DLV-01).</summary>
         public const string TemperatureLogRef = "TemperatureLog:";
         public const string SourceManual = "MANUAL";
+        /// <summary>DRV-TRACK-1: vị trí do máy tài xế tự gửi định kỳ khi đang chạy chuyến.</summary>
+        public const string SourceAuto = "AUTO";
 
         /// <summary>ComplaintHistory.EventType.</summary>
         public const string ComplaintCreated = "CREATED";

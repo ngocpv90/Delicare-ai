@@ -73,6 +73,7 @@ namespace AppDelicare.Services.Ioc
             services.Configure<IotOptions>(configuration.GetSection(IotOptions.Section));
             // BOT-1.1 (D-62): kênh tin nhắn (khóa client Clients:<code>:KeyHash đọc thẳng IConfiguration ở ClientKeyFilter).
             services.Configure<MessagingOptions>(configuration.GetSection(MessagingOptions.Section));
+            services.Configure<FirebaseOptions>(configuration.GetSection(FirebaseOptions.Section)); // PUSH-1 (D-208 f): đẩy thông báo kênh WEB qua Firebase
             services.AddDbContext<DatabaseContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString(ConnectionHelper.DatabaseName.MainConnectionString.ToString())));
             var mapperConfiguration = new MapperConfiguration(x =>

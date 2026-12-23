@@ -98,6 +98,26 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>DRV-TRACK-1: máy tài xế tự gửi vị trí định kỳ khi chuyến Đang giao (form: routeId, latitude, longitude) – trả quãng đường đã đi.</summary>
+        [HttpPost("TrackPosition")]
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // DRV-TRACK-1: tài xế (OPS-DRV) – service chặn chuyến không phải của mình
+        public async Task<IActionResult> TrackPosition([FromForm] AppDelicare.Model.Request.Custom.DeliveryPositionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.TrackPosition(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " TrackPosition: ", ex.Message));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>BE3.1 (Catalog 193): tài xế ghi vị trí hiện tại (form: routeId, latitude, longitude, note) – chuyến Đang xếp / Đang giao. Quyền Sửa trên log-event (PROPOSED D-57 m).</summary>
         [HttpPost("RecordPosition")]
         public async Task<IActionResult> RecordPosition([FromForm] AppDelicare.Model.Request.Custom.DeliveryPositionRequest request)
