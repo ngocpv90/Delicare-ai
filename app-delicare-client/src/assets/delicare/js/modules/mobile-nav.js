@@ -57,8 +57,11 @@
   };
 
   // PWA-4: mục đầu theo vai trò – lấy màn đầu tiên tài khoản được vào theo thứ tự dưới đây.
-  const ROLE = [['log-my-trip', 'truck', 'Chuyến'], ['prod-kitchen-today', 'chef', 'Bếp'], ['log-packing-order', 'package', 'Đóng gói'], ['scm-prep', 'utensils', 'Sơ chế'],
-    ['scm-today', 'warehouse', 'Kho'], ['log-route', 'route', 'Giao hàng'], ['qc-inspection', 'shield', 'Kiểm tra'], ['scm-po', 'file', 'Mua hàng'], ['crm-order', 'clipboard', 'Đơn hàng'], ['hr-shift-assign', 'users', 'Nhân sự']];
+  // PWA-18 (23/12/2026, sau khi gộp main): chọn màn tài khoản được LÀM (Thêm / Sửa) trước, rồi mới tới màn chỉ được xem – trước đây lấy màn đầu tiên
+  //   được xem nên nhân viên kho ra "Sơ chế", kế toán / kinh doanh / QA ra "Báo cáo". Điều phối giao vận (sửa được Giao hàng hôm nay) → Giao hàng, tài xế → Chuyến.
+  //   Mua hàng đổi sang màn mới scm-purchase (MH-1, D-217); thêm Kế toán.
+  const ROLE = [['log-route', 'route', 'Giao hàng'], ['log-my-trip', 'truck', 'Chuyến'], ['prod-kitchen-today', 'chef', 'Bếp'], ['log-packing-order', 'package', 'Đóng gói'], ['scm-prep', 'utensils', 'Sơ chế'],
+    ['scm-today', 'warehouse', 'Kho'], ['qc-inspection', 'shield', 'Kiểm tra'], ['crm-order', 'clipboard', 'Đơn hàng'], ['scm-purchase', 'file', 'Mua hàng'], ['acc-voucher', 'file', 'Kế toán'], ['hr-shift-assign', 'users', 'Nhân sự']];
   const REPORT = ['dash-exec', 'chart', 'Báo cáo'];
   const first = bar.querySelector('[data-tb="role"]');
   let roleId = '';
@@ -67,9 +70,13 @@
     try {
       const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access === true;
       const admin = !!(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin);
+      const can = id => { const p = Store.perm(id); return seen(id) && (p.edit === true || p.add === true); };
+      // Ban điều hành = được Xuất Bảng điều hành (nhân viên kế toán / kinh doanh / QA chỉ được xem, không tính là ban điều hành).
+      const exec = admin || (seen(REPORT[0]) && Store.perm(REPORT[0]).exp === true);
+      // Trợ lý AI theo đúng mục quyền "Trợ lý" của ma trận quyền (ai-bot-tro-ly) – không suy từ Bảng điều hành nữa.
       setAdmin(admin);
-      setMgr(!admin && seen(REPORT[0]));
-      pick = (admin || seen(REPORT[0])) && APP.FN[REPORT[0]] ? REPORT : ROLE.find(q => seen(q[0])) || null;
+      setMgr(!admin && Store.perm('ai-bot-tro-ly').access === true);
+      pick = exec && APP.FN[REPORT[0]] ? REPORT : ROLE.find(q => can(q[0])) || (seen(REPORT[0]) ? REPORT : ROLE.find(q => seen(q[0]))) || null;
     } catch (_) { /* quyền chưa tải xong – thử lại ở lần đổi màn sau */ }
     const id = pick ? pick[0] : '';
     if (id === roleId) return;
@@ -82,10 +89,11 @@
   // Mục đang mở: mục theo vai trò (các màn khác không tô mục nào).
   const mark = () => {
     pickRole();
-    const h = location.hash.slice(APP.base().length), on = (roleId ? h.split('?')[0] === roleId : /^home\?tab=(?!assigned)/.test(h)) ? 'role' : '';
+    const h = location.hash.slice(APP.base().length), on = (roleId ? h.split('?')[0] === roleId : /^home\?tab=(?!assigned)/.test(h)) ? 'role' : /^home(\?|$)/.test(h) ? 'home' : '';
     bar.querySelectorAll('[data-tb]').forEach(a => { const act = a.dataset.tb === on; a.classList.toggle('on', act); if (a.tagName === 'A') { if (act) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } });
   };
   window.addEventListener('hashchange', mark); mark();
+  bar.addEventListener('click', e => { const t = e.target.closest('[data-tb]'); if (!t) return; t.classList.remove('tb-tap'); void t.offsetWidth; t.classList.add('tb-tap'); setTimeout(() => t.classList.remove('tb-tap'), 450); });
 
   // Số thông báo theo chuông của khung.
   const src = document.getElementById('notifyCount');

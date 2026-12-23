@@ -168,6 +168,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string HrCheckPhotoRequired = "Chấm công phải kèm ảnh chụp khuôn mặt tại chỗ – mở trang Chấm công trên ứng dụng để chụp";
             public static readonly string HrCheckPhotoInvalid = "Ảnh chấm công phải là ảnh jpg / png / webp";
             // PUSH-1 (D-208 f): thông báo đẩy ra điện thoại
+            public static readonly string TripFuelRangeInvalid = "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu";
+            public static readonly string TripFuelRangeTooLong = "Khoảng xem báo cáo tối đa {0} ngày";
             public static readonly string PushNotConfigured = "Thông báo đẩy chưa được bật trên hệ thống. Vui lòng liên hệ quản trị viên.";
             public static readonly string PushTokenInvalid = "Không lấy được mã nhận thông báo của máy này – thử lại sau";
             public static readonly string PushTestNoDevice = "Tài khoản này chưa bật thông báo trên máy nào – bấm \"Bật thông báo trên máy này\" trước";

@@ -670,6 +670,13 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### DRV-KM-1 – Báo cáo quãng đường & nhiên liệu theo chuyến / xe / tài xế (22/12/2026; nhánh `feat/DRV-KM-1-bao-cao-km-nhien-lieu`) · **PARTIAL**
+Anh yêu cầu: km mỗi chuyến phải thành báo cáo, tính tới việc đối chiếu hóa đơn xăng dầu.
+- Đã có: `Travel()` (DRV-TRACK-1) tính km + đếm đoạn đứt. Bổ sung: `DeliveryEventService.Fuel.cs` (`GetTripFuelReport`, `ExportTripFuelReport` – chỉ đọc), 2 action ở `DeliveryEventController`, `TripFuelModels.cs`, `TripFuelReportRequest.cs`, 3 khóa cấu hình `BusinessRules:Delivery:Fuel*`, tab **Km & nhiên liệu** ở Sổ giao hàng (`log-track.js` fuelTab, `log-today.js`).
+- Mỗi chuyến: km, độ tin cậy (Đủ dữ liệu / Đứt n đoạn / Không có định vị), định mức, lít, tiền; cộng theo xe và theo tài xế; Excel 3 trang.
+- Kiểm: `DrvKm1|DrvTrack1|Permission|Config|SqlServer2022` 125 đạt / 1 bỏ qua / 0 lỗi; `node --check` 2 tệp JS. Cùng đợt: PWA-16 chặn phóng to, PWA-17 hiệu ứng thanh dưới, HOME-M1 / M2 Trang chủ điện thoại (chỉ ≤ 820px).
+- **Chưa làm / còn rủi ro:** chưa chạy trên DB dev / trình duyệt, chưa build FE, chưa responsive-audit, chưa cập nhật API Catalog / handoff; định mức và giá đang = 0 (báo cáo chỉ có km tới khi đặt); chưa có nhập hóa đơn xăng (GAP-FUEL-01); km thiếu ở đoạn tài xế khóa máy / mất mạng (giới hạn webapp).
+
 ### PUSH-6 – Rà soát đường đẩy thông báo để không rớt tin (21/12/2026; nhánh `feat/PUSH-6-ra-soat-day` từ `product`) · **PARTIAL**
 Anh báo "nhiều lúc bị miss tin". Rà từ lúc máy chủ ghi tin tới lúc điện thoại hiện, sửa 8 chỗ:
 1. **Chỉ 18 / 66 mẫu được đẩy** (chờ duyệt, kết quả duyệt, khiếu nại, dưới tồn… chỉ vào hộp) → nay **mọi mẫu đều đẩy**; muốn mẫu nào chỉ vào hộp thì ghi `Firebase:PushSkipTemplates`. *Khác bảng phân loại §4 của NOTIFY_WEB_CHANNEL.md (bên `main`) – PROPOSED, cần báo bên backend.*

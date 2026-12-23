@@ -465,6 +465,12 @@ namespace AppDelicare.Model.Option
         public double TrackMaxSpeedKmh { get; set; } = 120;
         /// <summary>DRV-TRACK-1: hai lần ghi liền nhau cách quá số phút này = đứt quãng (tài xế tắt màn hình / mất mạng).</summary>
         public int TrackGapMinutes { get; set; } = 10;
+        /// <summary>DRV-KM-1 (GAP-FUEL-01, PROPOSED – BA/PO CONFIRM): định mức nhiên liệu mặc định, lít / 100 km. 0 = chưa đặt (báo cáo chỉ có km).</summary>
+        public decimal FuelLitersPer100Km { get; set; }
+        /// <summary>DRV-KM-1: định mức riêng theo loại xe (khóa = Vehicle.VehicleType, không phân biệt hoa thường) – ưu tiên hơn định mức mặc định.</summary>
+        public Dictionary<string, decimal> FuelLitersPer100KmByType { get; set; } = [];
+        /// <summary>DRV-KM-1: giá nhiên liệu, đồng / lít. 0 = chưa đặt (báo cáo có lít, không có tiền).</summary>
+        public decimal FuelPricePerLiter { get; set; }
     }
 
     /// <summary>XK-1 (D-195 d): phiếu xuất kho bổ sung / khác.</summary>

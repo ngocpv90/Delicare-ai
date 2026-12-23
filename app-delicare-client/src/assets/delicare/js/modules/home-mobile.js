@@ -205,7 +205,7 @@
   // ------------------------------------------------------------------ PWA-1: lối tắt theo vai trò + mời cài ứng dụng (chỉ hiện ở điện thoại / máy tính bảng dọc – app.css)
   // Thứ tự ưu tiên = việc làm hằng ngày tại hiện trường trước (tài xế, bếp, kho, QC), rồi duyệt / đơn hàng / nhân sự. Chỉ lấy màn tài khoản thấy ở thanh bên.
   const QUICK = [['log-my-trip', 'truck'], ['prod-kitchen-today', 'chef'], ['log-packing-order', 'package'], ['scm-prep', 'utensils'], ['scm-kstore', 'utensils'], ['qc-checklist-result', 'check'], ['qc-temperature', 'thermo'], ['log-execution', 'route'], ['prod-book', 'file'], ['prod-order', 'chef'], ['scm-gr', 'package'], ['scm-issue', 'warehouse'],
-    ['wf-inbox', 'check'], ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-po', 'file'], ['qc-inspection', 'shield'], ['scm-inv-balance', 'warehouse'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['dash-exec', 'chart'], ['wf-task', 'flow']];
+    ['wf-inbox', 'check'], ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-purchase', 'file'], ['acc-voucher', 'file'], ['qc-inspection', 'shield'], ['scm-inv-balance', 'warehouse'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['dash-exec', 'chart'], ['wf-task', 'flow']];
   function quick(box) {
     const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access !== false;
     const list = QUICK.filter(q => seen(q[0])).slice(0, 6);
@@ -233,7 +233,7 @@
 
   // HOME-M1 (anh góp ý 21/12/2026 "nhìn sơ sài"): điện thoại – khung chào thay cho đường dẫn + tiêu đề trang (app.css ẩn hai phần đó ở ≤ 820px).
   const hello = () => { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; };
-  const hero = () => { const d = new Date(); return `<div class="hm-hero"><div class="hm-hero-t"><span>${hello()},</span><b>${esc(userName() || 'bạn')}</b><small>${DOW[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}</small></div><button class="help-q" type="button" data-help-open="home" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></div>`; };
+  const hero = () => { const d = new Date(); return `<div class="hm-hero"><div class="hm-hero-t"><span>${hello()},</span><b>${esc(userName() || 'bạn')}</b><small>${DOW[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}</small></div></div>`; };
 
   // ------------------------------------------------------------------ Trang chủ
   APP.homeMobile = ((el, f, p) => { // RELEASE 2026-12-23: Trang chủ ĐIỆN THOẠI (HOME-M1 / PWA) – home.js (HOME-2, máy tính) gọi khi màn ≤ 820 px
