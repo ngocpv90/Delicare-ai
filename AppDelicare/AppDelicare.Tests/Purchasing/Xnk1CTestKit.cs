@@ -37,6 +37,12 @@ namespace AppDelicare.Tests.Purchasing
         }
 
         public Task<ShiftIssueSyncResult> SyncOpenShiftsAsync(DateTime date) => Task.FromResult(new ShiftIssueSyncResult());
+
+        // XNK-1.8 (gộp làn): làn A thêm 3 hàm vào hợp đồng (IShiftIssueSyncService.XnkA.cs) – bản giả của làn C chỉ kiểm việc gọi OnStockArrivedAsync, các hàm khác trả rỗng.
+        public Task<ShiftIssueSyncResult> CreateShiftDraftsAsync(IReadOnlyCollection<Guid> productionOrderIds) => Task.FromResult(new ShiftIssueSyncResult());
+        public Task<List<XnkOrderNeedModel>> GetOrderNeedsAsync(IReadOnlyCollection<Guid> productionOrderIds) => Task.FromResult(new List<XnkOrderNeedModel>());
+        public Task<AppDelicare.Data.Interface.IResult<int>> ResolveDecreaseAsync(XnkShiftDecreaseRequest request)
+            => Task.FromResult<AppDelicare.Data.Interface.IResult<int>>(AppDelicare.Data.Repositories.Result<int>.Fail("XC bản giả", 0));
     }
 
     /// <summary>Máy chủ thử làn C: InMemoryApiFactory + thay IShiftIssueSyncService bằng <see cref="XnkSyncSpy"/> (Autofac – ConfigureTestContainer).</summary>

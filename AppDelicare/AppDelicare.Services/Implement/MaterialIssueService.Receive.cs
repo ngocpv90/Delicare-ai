@@ -133,7 +133,7 @@ namespace AppDelicare.Services.Implement
             var whIds = issues.Select(i => i.WarehouseId).Distinct().ToList();
             var whs = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name ?? w.Code);
             var issuedBy = await IssuedByAsync(db, issues);
-            var actors = await XnkActorRules.LoadAsync(db, issuedBy.Values.Select(v => (Guid?)v.User).Concat(issues.Select(i => i.KitchenReceivedBy)));
+            var actors = await XnkKitchenActorRules.LoadAsync(db, issuedBy.Values.Select(v => (Guid?)v.User).Concat(issues.Select(i => i.KitchenReceivedBy)));
             decimal tol = Math.Max(0m, _rules.Prep.KitchenReceiveTolerancePercent);
             foreach (var i in issues)
             {
@@ -141,8 +141,8 @@ namespace AppDelicare.Services.Implement
                 {
                     MaterialIssueId = i.Id, IssueNumber = i.IssueNumber ?? i.IssueNo, IssueKind = i.IssueKind, IssueKindName = MaterialIssueKind.Label(i.IssueKind),
                     WarehouseName = whs.GetValueOrDefault(i.WarehouseId), BatchNumber = i.IssueKind == MaterialIssueKind.Shift ? null : BatchOf(i),
-                    IssuedBy = issuedBy.TryGetValue(i.Id, out var by) ? XnkActorRules.Actor(actors, by.User, by.At) : null,
-                    KitchenReceivedBy = i.KitchenReceivedDate != null ? XnkActorRules.Actor(actors, i.KitchenReceivedBy, i.KitchenReceivedDate) : null,
+                    IssuedBy = issuedBy.TryGetValue(i.Id, out var by) ? XnkKitchenActorRules.Actor(actors, by.User, by.At) : null,
+                    KitchenReceivedBy = i.KitchenReceivedDate != null ? XnkKitchenActorRules.Actor(actors, i.KitchenReceivedBy, i.KitchenReceivedDate) : null,
                     ListLine = [.. lines.Where(l => l.MaterialIssueId == i.Id).Select(l =>
                     {
                         var ing = ings.GetValueOrDefault(l.IngredientId);
@@ -209,7 +209,7 @@ namespace AppDelicare.Services.Implement
                     {
                         return Fail(ConstantHelper.Message.XnkKitchenNothingToReceive);
                     }
-                    var names = await XnkActorRules.LoadAsync(db, [done.KitchenReceivedBy]);
+                    var names = await XnkKitchenActorRules.LoadAsync(db, [done.KitchenReceivedBy]);
                     string who = done.KitchenReceivedBy is { } u && names.TryGetValue(u, out var n) ? n.Name : "người khác";
                     return Fail(string.Format(ConstantHelper.Message.XnkKitchenAlreadyReceived, who, done.KitchenReceivedDate!.Value.ToString("HH:mm dd/MM", ViCulture)));
                 }
@@ -349,7 +349,7 @@ namespace AppDelicare.Services.Implement
             var whIds = issues.Values.Select(i => i.WarehouseId).Distinct().ToList();
             var whs = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name ?? w.Code);
             var issuedBy = await IssuedByAsync(db, [.. issues.Values]);
-            var actors = await XnkActorRules.LoadAsync(db, issuedBy.Values.Select(v => (Guid?)v.User).Concat(issues.Values.Select(i => i.KitchenReceivedBy)).Concat(records.Values.Select(r => r.By)));
+            var actors = await XnkKitchenActorRules.LoadAsync(db, issuedBy.Values.Select(v => (Guid?)v.User).Concat(issues.Values.Select(i => i.KitchenReceivedBy)).Concat(records.Values.Select(r => r.By)));
             decimal tol = Math.Max(0m, _rules.Prep.KitchenReceiveTolerancePercent);
             var result = new List<KitchenIssueDiffModel>();
             foreach (var l in lines)
@@ -374,9 +374,9 @@ namespace AppDelicare.Services.Implement
                     WarehouseName = whs.GetValueOrDefault(i.WarehouseId), IngredientName = ings.GetValueOrDefault(l.IngredientId), UnitName = units.GetValueOrDefault(l.UnitId),
                     IssuedQuantity = issued, ReceivedQuantity = received, DifferenceQuantity = received - issued, DifferencePercent = pct, MustResolve = Math.Abs(pct) > tol,
                     Resolution = rec?.Record.Resolution, ResolutionName = rec == null ? null : KitchenDiffResolution.Label(rec.Record.Resolution), Reason = rec?.Record.Reason,
-                    IssuedBy = issuedBy.TryGetValue(i.Id, out var by) ? XnkActorRules.Actor(actors, by.User, by.At) : null,
-                    KitchenReceivedBy = XnkActorRules.Actor(actors, i.KitchenReceivedBy, i.KitchenReceivedDate),
-                    ResolvedBy = rec == null ? null : XnkActorRules.Actor(actors, rec.By, rec.At),
+                    IssuedBy = issuedBy.TryGetValue(i.Id, out var by) ? XnkKitchenActorRules.Actor(actors, by.User, by.At) : null,
+                    KitchenReceivedBy = XnkKitchenActorRules.Actor(actors, i.KitchenReceivedBy, i.KitchenReceivedDate),
+                    ResolvedBy = rec == null ? null : XnkKitchenActorRules.Actor(actors, rec.By, rec.At),
                 });
             }
             return result;
@@ -552,7 +552,7 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// XNK-1 (D-218 i): người làm một bước – tên ("Họ tên (tài khoản)") + vai trò (tên nhóm người dùng) + giờ, tự lấy theo tài khoản. Dùng chung cho chứng từ (làn D).
     /// </summary>
-    public static class XnkActorRules
+    public static class XnkKitchenActorRules
     {
         public static async Task<Dictionary<Guid, (string Name, string? Roles)>> LoadAsync(DatabaseContext db, IEnumerable<Guid?> ids)
         {
