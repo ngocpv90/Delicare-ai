@@ -378,11 +378,18 @@
     query(path, params) {
       if (mode !== 'api' || !HOST) return Promise.resolve({ ok: false, demo: true });
       const q = qs(params);
-      return HOST.get(path + (q ? '?' + q : '')).then(res => {
+      // UAT-M1 (23/12/2026): hai khối cùng hỏi một địa chỉ trong lúc lượt trước chưa về (Trang chủ gọi MyTask/GetMine 2 lần, Tình trạng kho gọi GetSummary 2 lần)
+      //   → dùng chung một lượt gọi; lượt xong thì bỏ khỏi sổ nên lần tải lại sau vẫn lấy số mới.
+      const url = path + (q ? '?' + q : '');
+      const flying = Store._flying || (Store._flying = new Map());
+      if (flying.has(url)) return flying.get(url);
+      const run = HOST.get(url).then(res => {
         if (typeof res === 'string') return { ok: false, message: res };
         const fail = failOf(res); if (fail) return { ok: false, message: fail };
         return { ok: true, res, data: res && res.data, list: listOf(res) };
-      }).catch(e => ({ ok: false, message: HOST.errorText(e) }));
+      }).catch(e => ({ ok: false, message: HOST.errorText(e) })).finally(() => flying.delete(url));
+      flying.set(url, run);
+      return run;
     },
     // Tải tệp: in phiếu (<Controller>/Print?id=…), xuất danh sách (Common/ExportList…), in hàng loạt (Common/PrintBatch + json).
     download(path, params, json, opts) { // opts.print: PDF mở thẳng hộp thoại in (tem lô), không lưu tệp
