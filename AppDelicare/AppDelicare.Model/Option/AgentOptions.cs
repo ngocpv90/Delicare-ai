@@ -83,17 +83,17 @@ namespace AppDelicare.Model.Option
         /// <summary>AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục).</summary>
         public string ScheduleModel { get; set; } = "claude-haiku-5-5";
 
-        /// <summary>AGENT-SUB-1: cách gọi mô hình – <c>ApiKey</c> (mặc định – Hermes + API key Claude Console, mọi máy chủ test / production)
-        /// hoặc <c>Subscription</c> (CHỈ máy dev của người dùng: cầu nối Claude Agent SDK trên máy, đăng nhập gói subscription của chính người đó).
+        /// <summary>AI-SUB-2: cách toolgateway gọi model cho lõi trợ lý (KHÔNG đổi nơi trả lời) – <c>ApiKey</c> (mặc định, mọi máy chủ test / production: SDK Anthropic + ANTHROPIC_API_KEY)
+        /// hoặc <c>Subscription</c> (CHỈ máy dev: cầu nối Claude Agent SDK trên máy {LocalSdkUrl}/model-turn, đăng nhập gói subscription của chính người đó; chi phí ghi subscription:&lt;model&gt;, 0 đ).
         /// Subscription chỉ có hiệu lực khi môi trường Development và <see cref="LocalSdkUrl"/> là localhost – còn lại tự về ApiKey + ghi log cảnh báo.</summary>
         public string ModelAccess { get; set; } = AgentModelAccess.ApiKey;
 
         /// <summary>AI-28.11 (D-214): nơi trả lời câu hỏi AI trên web / bản tin / cảnh báo: <c>ToolGateway</c> (lõi trợ lý mới – <c>Agent:Assistant:Url</c>/v1) ·
         /// <c>Hermes</c> (cũ – HermesApiUrl / HermesApiUrlByAgent) · <c>Off</c> (chỉ câu nhanh, 0 token). Giá trị lạ → ToolGateway.
-        /// Zalo (CSKH) KHÔNG theo công tắc này – luôn dùng Hermes (D-214 e). Máy dev dùng cầu nối AGENT-SUB-1 khi ModelAccess = Subscription.</summary>
+        /// Zalo (CSKH) KHÔNG theo công tắc này – luôn dùng Hermes (D-214 e). AI-SUB-2: ModelAccess không đổi nơi trả lời – chỉ đổi cách toolgateway gọi model.</summary>
         public string ChatBackend { get; set; } = AgentChatBackend.ToolGateway;
 
-        /// <summary>AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription.</summary>
+        /// <summary>AI-SUB-2: địa chỉ cầu nối Agent SDK trên máy (tools/agent-sdk-bridge, gồm /v1) – toolgateway gọi {LocalSdkUrl}/model-turn (1 lượt model) khi ModelAccess = Subscription.</summary>
         public string LocalSdkUrl { get; set; } = "http://127.0.0.1:8650/v1";
 
         /// <summary>AI-26 (D-153 e): tiền tố mã màn → agent khung trợ lý nổi chọn sẵn (khớp tiền tố dài nhất; không khớp → VIVI – Trợ lý điều hành).</summary>

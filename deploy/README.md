@@ -67,7 +67,7 @@ cd C:\Deploy\delicare-staging
 dotnet AppDelicare.WebApi.dll --urls http://localhost:5200
 ```
 
-**Agent AI trên máy dev bằng subscription (AGENT-SUB-1)** – chỉ máy của người phát triển, để thử / UAT chat agent không tốn khóa API: đăng nhập Claude Code bằng tài khoản subscription của mình → `powershell -ExecutionPolicy Bypass -File tools/agent-sdk-bridge/start-agent-local.ps1` (ToolGateway 5130 + cầu nối Agent SDK 127.0.0.1:8650) → thêm `"Agent": { "ModelAccess": "Subscription" }` vào `AppDelicare.WebApi/appsettings.Development.local.json` (không commit) → chạy lại API. Chi tiết, cách tắt: `tools/agent-sdk-bridge/README.md`. Staging / production / máy khác **không** làm bước này (xem §13).
+**Trợ lý AI trên máy dev bằng subscription (AI-SUB-2, thay AGENT-SUB-1)** – chỉ máy của người phát triển, để thử trợ lý (lõi AI-28) không tốn khóa API: đăng nhập Claude Code bằng tài khoản subscription của mình → `powershell -ExecutionPolicy Bypass -File tools/agent-sdk-bridge/start-agent-local.ps1` (toolgateway 5130 ở Development với `Agent__ModelAccess=Subscription` + cầu nối Agent SDK 127.0.0.1:8650 – chỉ gọi 1 lượt model, công cụ / quyền / số vòng / chi phí vẫn ở lõi) → thêm `"Agent": { "ChatBackend": "ToolGateway", "Assistant": { "Url": "http://localhost:5130" }, "ModelAccess": "Subscription" }` vào `AppDelicare.WebApi/appsettings.Development.local.json` (không commit) → chạy lại API. Câu hỏi luôn đi api → lõi trợ lý (ModelAccess không đổi đường đi); lượt ghi `subscription:<model>`, 0 đ. Chi tiết, cách tắt: `tools/agent-sdk-bridge/README.md`. Staging / production / máy khác **không** làm bước này (xem §13).
 
 Xóa staging khi không dùng nữa:
 ```powershell
@@ -290,7 +290,7 @@ for i in 1 2; do REPO_ROOT=. DB_SERVER=localhost,14339 DB_NAME=AppDelicare_Check
 
 ## 13. Trợ lý AI – ToolGateway + Hermes trên staging / production (AI-24, D-142 b)
 
-**Cách gọi mô hình (AGENT-SUB-1):** server test / staging / production luôn `Agent:ModelAccess = ApiKey` (mặc định, không cần đặt) – Hermes gọi mô hình bằng `ANTHROPIC_API_KEY` của workspace môi trường. Chế độ `Subscription` (cầu nối Agent SDK bằng đăng nhập subscription cá nhân) chỉ dành cho máy dev; API tự bỏ qua nếu môi trường không phải Development hoặc `Agent:LocalSdkUrl` không phải localhost (log cảnh báo `[Agent] Agent:ModelAccess = Subscription bị bỏ qua`). Không đặt `Agent__ModelAccess` trong `.env` máy chủ.
+**Cách gọi mô hình (AI-SUB-2):** server test / staging / production luôn `Agent:ModelAccess = ApiKey` (mặc định, không cần đặt) – lõi trợ lý trong toolgateway gọi Claude bằng `ANTHROPIC_API_KEY` của workspace môi trường. Chế độ `Subscription` (toolgateway gọi model qua cầu nối Agent SDK bằng đăng nhập subscription cá nhân) chỉ dành cho máy dev – bảng local / test / product: `tools/agent-sdk-bridge/README.md` mục "Bảng cấu hình theo môi trường"; api và toolgateway tự bỏ qua nếu môi trường không phải Development hoặc `Agent:LocalSdkUrl` không phải localhost (log cảnh báo `[Agent] Agent:ModelAccess = Subscription bị bỏ qua`). Không đặt `Agent__ModelAccess` trong `.env` máy chủ.
 
 **Thành phần** (cả `docker-compose.staging.yml` và `docker-compose.production.yml`, cùng mẫu với compose gốc):
 - `toolgateway` (AppDelicare.ToolGateway – MCP `/mcp` + REST `/tools/{name}`): **chỉ `expose` 8080, không `ports`, nginx không chuyển ra ngoài**; healthcheck `/health`; không giữ quyền trong bộ nhớ (đổi quyền trên ma trận có hiệu lực ngay).

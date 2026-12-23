@@ -20,7 +20,8 @@
     "QuickPulseApiKey": "<OPTIONAL>"
   },
   // AI-28.11 (D-214): máy dev hỏi AI qua lõi trợ lý (toolgateway chạy ở 5130 – khóa Claude đặt ở user-secrets / biến môi trường CỦA toolgateway).
-  // Off = chỉ câu nhanh. Dùng gói Claude trên máy dev: "ModelAccess": "Subscription" + cầu nối tools/agent-sdk-bridge (AGENT-SUB-1).
+  // Off = chỉ câu nhanh. Dùng gói Claude trên máy dev (AI-SUB-2): tools/agent-sdk-bridge/start-agent-local.ps1 (toolgateway Subscription + cầu nối);
+  // ở đây chỉ thêm "ModelAccess": "Subscription" để tab chi phí ghi rõ – câu hỏi vẫn đi lõi trợ lý theo Assistant:Url.
   "Agent": {
     "ChatBackend": "ToolGateway",
     "Assistant": { "Url": "http://localhost:5130" }
