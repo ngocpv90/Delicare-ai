@@ -10,7 +10,7 @@ using System.Net;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    public class MaterialIssueController(IMaterialIssueService service, IPrintService printService) : BaseController
+    public partial class MaterialIssueController(IMaterialIssueService service, IPrintService printService) : BaseController
     {
         private readonly IMaterialIssueService _service = service;
         private readonly IPrintService _printService = printService;

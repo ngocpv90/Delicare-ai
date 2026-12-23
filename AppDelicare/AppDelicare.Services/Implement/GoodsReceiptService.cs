@@ -720,6 +720,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var detail = await DetailAsync(id);
+                await XnkActorRules.FillReceiptAsync(_unitOfWork.DbContext, detail); // XNK-1.7 (D-218 i): người làm
                 return detail == null
                     ? Result<GoodsReceiptDetailModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage)
                     : Result<GoodsReceiptDetailModel>.Success(detail, ConstantHelper.Message.GetAllSuccessfully);
@@ -737,6 +738,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var detail = await DetailAsync(id);
+                await XnkActorRules.FillReceiptAsync(_unitOfWork.DbContext, detail); // XNK-1.7 (D-218 i): người làm ở trang chi tiết
                 if (detail == null)
                 {
                     return Result<GoodsReceiptOverviewModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
