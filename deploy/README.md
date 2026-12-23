@@ -290,6 +290,8 @@ for i in 1 2; do REPO_ROOT=. DB_SERVER=localhost,14339 DB_NAME=AppDelicare_Check
 
 ## 13. Trợ lý AI – ToolGateway + Hermes trên staging / production (AI-24, D-142 b)
 
+> **Nhánh `feat/AI-28-go-hermes` (AI-28.11 – đã gộp main 23/12/2026 theo lệnh anh):** đã gỡ `hermes-vivi`, `hermes-van-hanh` khỏi 3 compose; chỉ còn `hermes-van-phong` cho **CSKH – trả lời khách Zalo** (Zalo không đổi). Trợ lý nội bộ (web, bản tin, cảnh báo, việc AI theo lịch) chạy ở lõi trợ lý trong `toolgateway`. Volume `hermes-data` / `hermes-vivi-data` / `hermes-van-hanh-data` **giữ nguyên** (khai báo còn trong compose) – xóa tay khi anh đồng ý: `docker volume ls | grep hermes` rồi `docker volume rm <tên>`. Sau khi gộp: `docker compose --profile hermes up -d --remove-orphans hermes-van-phong` để dừng 2 container cũ. Mẫu cấu hình cũ chuyển vào `_obsolete/hermes/`. Các bước "Cài lần đầu" dưới đây chỉ còn áp cho `hermes-van-phong`.
+
 **Cách gọi mô hình (AI-SUB-2):** server test / staging / production luôn `Agent:ModelAccess = ApiKey` (mặc định, không cần đặt) – lõi trợ lý trong toolgateway gọi Claude bằng `ANTHROPIC_API_KEY` của workspace môi trường. Chế độ `Subscription` (toolgateway gọi model qua cầu nối Agent SDK bằng đăng nhập subscription cá nhân) chỉ dành cho máy dev – bảng local / test / product: `tools/agent-sdk-bridge/README.md` mục "Bảng cấu hình theo môi trường"; api và toolgateway tự bỏ qua nếu môi trường không phải Development hoặc `Agent:LocalSdkUrl` không phải localhost (log cảnh báo `[Agent] Agent:ModelAccess = Subscription bị bỏ qua`). Không đặt `Agent__ModelAccess` trong `.env` máy chủ.
 
 **Thành phần** (cả `docker-compose.staging.yml` và `docker-compose.production.yml`, cùng mẫu với compose gốc):

@@ -1,4 +1,4 @@
-# AI-15 (D-133) – MẪU cấu hình container hermes-van-phong (agent: SALES, PLAN, PROC, HR, ACC, CSKH). Cùng nội dung app-delicare-agents/hermes.config.example.yaml, chỉ khác mcp_servers / platforms / api_server.
+# AI-15 (D-133) – MẪU cấu hình container hermes-van-phong (AI-28.11 go-hermes: chỉ CSKH – trả lời khách Zalo; trợ lý nội bộ ở lõi trợ lý toolgateway). Cùng nội dung app-delicare-agents/hermes.config.example.yaml, chỉ khác mcp_servers / platforms / api_server.
 # Chép vào HERMES_HOME (~/.hermes/config.yaml hoặc volume hermes-van-phong-data:/opt/data/config.yaml của container hermes-van-phong) rồi chỉnh. KHÔNG ghi khóa thật vào tệp này:
 # mọi khóa đọc từ biến môi trường (${TÊN}) – đặt ở .env của server / docker compose, không commit.
 # CICD-4 (19/12/2026): Hermes chỉ thay ${TÊN}, KHÔNG hiểu ${TÊN:-mặc định} (gửi nguyên chuỗi làm tên mô hình) → tên mô hình ghi thẳng; đổi mô hình = sửa tệp này trong volume rồi khởi động lại container.
@@ -22,36 +22,6 @@ skills:
 # Mỗi agent MỘT mục MCP + khóa riêng (ToolGateway biết agent nào gọi, kiểm quyền agent ∩ người hỏi).
 # Hermes gắn thêm X-On-Behalf-Of = vé web:… (chat web AI-14, nhận ở trường onBehalfOf của POST /chat) – người chưa liên kết DELI-CARE bị ToolGateway từ chối.
 mcp_servers:
-  delicare-sales:
-    url: http://toolgateway:8080/mcp
-    headers: { X-Agent-Code: SALES, X-Agent-Key: "${AGENT_KEY_SALES}" }
-    timeout: 120
-    connect_timeout: 30
-    tools: { prompts: false, resources: false }
-  delicare-plan:
-    url: http://toolgateway:8080/mcp
-    headers: { X-Agent-Code: PLAN, X-Agent-Key: "${AGENT_KEY_PLAN}" }
-    timeout: 120
-    connect_timeout: 30
-    tools: { prompts: false, resources: false }
-  delicare-proc:
-    url: http://toolgateway:8080/mcp
-    headers: { X-Agent-Code: PROC, X-Agent-Key: "${AGENT_KEY_PROC}" }
-    timeout: 120
-    connect_timeout: 30
-    tools: { prompts: false, resources: false }
-  delicare-hr:
-    url: http://toolgateway:8080/mcp
-    headers: { X-Agent-Code: HR, X-Agent-Key: "${AGENT_KEY_HR}" }
-    timeout: 120
-    connect_timeout: 30
-    tools: { prompts: false, resources: false }
-  delicare-acc:
-    url: http://toolgateway:8080/mcp
-    headers: { X-Agent-Code: ACC, X-Agent-Key: "${AGENT_KEY_ACC}" }
-    timeout: 120
-    connect_timeout: 30
-    tools: { prompts: false, resources: false }
   delicare-cskh:
     url: http://toolgateway:8080/mcp
     headers: { X-Agent-Code: CSKH, X-Agent-Key: "${AGENT_KEY_CSKH}" }
