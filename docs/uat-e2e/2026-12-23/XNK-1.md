@@ -38,7 +38,7 @@
 | ⑧ | Hủy trước / sau khi nhận | NV kho hủy phiếu chưa nhận / phiếu đã nhận | (j) chưa nhận → hủy, về tồn, giữ chỗ lại · đã nhận / mẻ đã nấu → chặn, dùng Giao dư · (i) người hủy trên phiếu | ĐẠT 3/3 – hủy PX-261223-0100 (bếp đã nhận) bị chặn "trả hàng qua Giao dư"; hủy PX-261223-0114 (đã xuất, chưa nhận) → về tồn, giữ chỗ lại; chi tiết ghi người hủy + bút toán đảo (1 → 2 bút toán) |
 | ⑨ | Quá hạn, chưa khai quy đổi, giao thiếu | NV kho nhận hàng quá hạn / đơn vị mua ≠ đơn vị kho / nhận 4 trên 10 | (l) quá hạn chặn cứng (< 30 ngày chỉ cảnh báo) · chưa khai quy đổi → nhập theo đơn vị kho · giao thiếu → chọn **từng món** Chờ giao bù / Đóng phần thiếu | ĐẠT 13/13 – PM-261223-0333 (gạo 10 + dầu ăn 54 kg = 3 thùng); gỡ quy đổi thùng → kg; quá hạn chặn cứng; dầu không ghi kg bị chặn; PN-270506-0001: gạo 4/10 Đóng phần thiếu (hạn còn 20 ngày → cảnh báo), dầu 2 thùng = 36 kg Chờ giao bù; đơn mua Nhận một phần, dầu còn 1 thùng; tồn dầu 36 kg |
 | ⑩ | Sửa số nhận | Quản lý kho sửa số nhận phiếu ① (lý do) · thử sửa dòng sơ chế đã cân | (m) bút toán điều chỉnh, giữ lịch sử số cũ → mới; hàng sơ chế đã cân → chặn · (i) người sửa + số cũ → mới trên chi tiết / bản in | ĐẠT 7/7 – `uat.ops-kit` → 403; không lý do bị chặn; `uat.ops-scm-head` sửa PN-270506-0001 gạo 4 → 5, chi tiết + lịch sử giữ lý do / người sửa; sửa phiếu ① (lô đã xuất) và ② (SC-261223-0040 đã cân) bị chặn. Bản in xlsx ⑨ / ② / ⑥ có đủ tên người làm (sau QA `uat.qa` hậu kiểm Đạt) |
-| · | Tem | In tem khi nhập kho | (n) số tem = số kiện, sửa được; "Đã in" chỉ khi người dùng xác nhận | |
+| · | Tem | In tem khi nhập kho | (n) số tem = số kiện, sửa được; "Đã in" chỉ khi người dùng xác nhận | ĐẠT – kiểm ở XNK-1.9 §3 bước 10: in PDF chưa xác nhận → 4/4 lô vẫn Chờ in; xác nhận → 0 lô chờ (321 tem) |
 | · | Chung | Ảnh 1366 + 390 các màn đã sửa; responsive-audit 7 cỡ | Không lỗi JS / 500, không chữ kỹ thuật, bảng gọn trên điện thoại | ĐẠT 14/14 lượt chụp (5 màn × vai, 1366 + 390) sạch lỗi JS / 500 / chữ kỹ thuật – ảnh trong `XNK-1/2027-05-06/`. responsive-audit 7 cỡ: chưa chạy ở XNK-1.8 (phần XNK-1.9 / phiên điều phối) |
 
 ## 2. Kết quả tự động (dán `<out>/ket-qua.md`)
@@ -187,28 +187,71 @@ Lượt cuối 2027-05-06 – 136 đạt · 0 lỗi · 0 chờ · 1 bỏ qua. C�
 
 ## 3. UAT toàn luồng (XNK-1.9) – một ngày trọn vẹn theo đúng vai
 
-Ngày ăn: `____-__-__` · mỗi bước bằng tài khoản của vai, ghi số chứng từ / ảnh ở cột Kết quả. Lỗi trong phạm vi MH-1 / XNK-1 sửa ngay rồi chạy lại từ bước lỗi.
+Ngày ăn: **`2027-05-14`** (khóa `DEMOXF14`, chạy 23/12/2026 18:09) · mỗi bước bằng tài khoản của vai, ghi số chứng từ / ảnh ở cột Kết quả. Lỗi trong phạm vi MH-1 / XNK-1 sửa ngay rồi chạy lại từ bước lỗi.
 
 | # | Bước | Vai | Tài khoản | Màn (screen-id) | Kỳ vọng chính | Kết quả |
 |---|---|---|---|---|---|---|
-| 1 | Đăng ký suất tuần | NV kinh doanh | `uat.sal-sales` | Đăng ký suất tuần (`crm-order-week`) | Số suất tuần của khách, gửi tuần | |
-| 2 | Đơn ngày | NV kinh doanh | `uat.sal-sales` | Đơn hàng theo ngày (`crm-order`) | Đơn xác nhận trước 20:00, chốt tự động | |
-| 3 | Thiếu nguyên liệu | Trưởng KD | `uat.sal-head` | Mua hàng › Nguyên liệu (`scm-purchase`) | Thiếu = nhu cầu − tồn − đang về (MH-1.1) | |
-| 4 | Phiếu mua | Trưởng KD | `uat.sal-head` | Mua hàng (`scm-purchase`) | Phiếu Chờ CEO duyệt | |
-| 5 | CEO duyệt | CEO | `uat.ceo` | Phê duyệt › Phiếu mua (`wf-inbox?type=scm-pm`) | Có đơn mua cho NCC × ngày | |
-| 6 | Gửi NCC | Trưởng KD | `uat.sal-head` | Mua hàng › Cần gửi NCC | Đơn Đã gửi NCC (người · kênh · giờ) | |
-| 7 | Kế hoạch sản xuất + ra lệnh | NV KD (phát hành) · COO (duyệt khi bị giữ) | `uat.sal-sales` · `uat.coo` | Kế hoạch sản xuất (`prod-plan`) | Phiếu xuất theo ca tự lập, mỗi kho một phiếu | |
-| 8 | Nhận hàng | NV kho | `uat.ops-wh` | Việc kho hôm nay › Nhận hàng (`scm-today`) | Hàng khô vào tồn; hàng tươi chờ sơ chế; quá hạn chặn; giao thiếu từng món | |
-| 9 | Sơ chế | NV bếp | `uat.ops-kit` | Sơ chế (`scm-prep`) | Cân sau sơ chế | |
-| 10 | Nhập kho | NV kho | `uat.ops-wh` | Việc kho hôm nay › Nhập kho | Vào tồn mã đã sơ chế; phiếu ca tự thêm; tem đúng số kiện | |
-| 11 | Xuất cho bếp | NV kho / Quản lý kho | `uat.ops-wh` · `uat.ops-scm-head` | Việc kho hôm nay › Xuất cho bếp (`scm-today?tab=out`) | Theo tổng cả ca; Cần · Đã xuất · Còn thiếu + đang ở đâu; ghi sổ cả ca | |
-| 12 | Bếp nhận | NV bếp / Bếp trưởng | `uat.ops-kit` · `uat.ops-kit-head` | Bếp hôm nay (`prod-kitchen-today`) | Một lần cả ca, sửa dòng lệch; kho xử lý lệch | |
-| 13 | Nấu | NV bếp | `uat.ops-kit` | Bếp hôm nay › mẻ (`prod-batch`) | Mẻ Đang nấu → Hoàn thành, nhiệt độ lõi, lưu mẫu | |
-| 14 | Đóng gói | NV bếp | `uat.ops-kit` | Lệnh đóng gói (`log-packing-order`) | Đủ suất theo điểm giao | |
-| 15 | Giao hàng | Quản lý giao vận · Tài xế | `uat.ops-log` · `uat.ops-drv` | Xếp xe (`log-route`) · Chuyến của tôi (`log-my-trip`) | Xuất phát, bàn giao + ảnh biên bản | |
-| 16 | Thu khay | Tài xế · NV kho | `uat.ops-drv` · `uat.ops-wh` | Thu hồi hộp / khay (`log-container-return`) | Số khay về khớp | |
-| 17 | Chứng từ kế toán | Nhân viên kế toán | `uat.fin-acc` | Chứng từ kế toán (`acc-voucher`) | Phiếu nhập / xuất của ngày lên chứng từ, có người nhận / người xuất | |
-| 18 | Chứng từ kho – người làm (XNK-1.7) | NV kho | `uat.ops-wh` | Chứng từ kho (`scm-docs`) – tab Nhập kho / Xuất kho, chi tiết, In phiếu | Cột Người làm; chi tiết + bản in có người nhận từ NCC, sửa số nhận, cân sau sơ chế, nhập kho, người xuất, bếp nhận (tên · vai trò · giờ); phiếu cũ "–" | |
+| 1 | Đăng ký suất tuần | NV kinh doanh | `uat.sal-sales` | Đăng ký suất tuần (`crm-order-week`) | Số suất tuần của khách, gửi tuần |  ĐẠT – tuần 10/05/2027 khách `[DEMO] Khách toàn luồng DEMOXF14`: lưu 1000 suất trưa 14/05 → Gửi tuần (Zalo, hàng đợi) → KD xác nhận thay khách (1 đơn, lỗi 0) |
+| 2 | Đơn ngày | NV kinh doanh | `uat.sal-sales` | Đơn hàng theo ngày (`crm-order`) | Đơn xác nhận trước 20:00, chốt tự động |  ĐẠT – DH-261223-0031 Confirmed 1000 suất, 35.000.000; chốt bằng `Order/Lock` (thay job 20:00 – ngày ở xa, QĐ-1) |
+| 3 | Thiếu nguyên liệu | Trưởng KD | `uat.sal-head` | Mua hàng › Nguyên liệu (`scm-purchase`) | Thiếu = nhu cầu − tồn − đang về (MH-1.1) |  ĐẠT – gạo cần 120 / có 0 / mua 120; rau cải thô 30; bò 200 (1 NCC đủ điều kiện); NV KD xem được tab Nguyên liệu |
+| 4 | Phiếu mua | Trưởng KD | `uat.sal-head` | Mua hàng (`scm-purchase`) | Phiếu Chờ CEO duyệt |  ĐẠT – PM-261223-0341 (3 dòng; rau cải thô 32 = 30 + hao hụt) Chờ duyệt XN-261223-496; người lập tự duyệt → bị chặn |
+| 5 | CEO duyệt | CEO | `uat.ceo` | Phê duyệt › Phiếu mua (`wf-inbox?type=scm-pm`) | Có đơn mua cho NCC × ngày |  ĐẠT – COO duyệt → bị chặn (chỉ CEO); CEO duyệt → PO-261223-0345 Đã duyệt |
+| 6 | Gửi NCC | Trưởng KD | `uat.sal-head` | Mua hàng › Cần gửi NCC | Đơn Đã gửi NCC (người · kênh · giờ) |  ĐẠT – PO-261223-0345 Sent qua Zalo |
+| 7 | Kế hoạch sản xuất + ra lệnh | NV KD (phát hành) · COO (duyệt khi bị giữ) | `uat.sal-sales` · `uat.coo` | Kế hoạch sản xuất (`prod-plan`) | Phiếu xuất theo ca tự lập, mỗi kho một phiếu |  ĐẠT – KS-270514 tự duyệt + 2 lệnh (`ProductionPlan/Recalculate`, QĐ-2), mẻ ME-270514-TRUA-01 / 02; Xuất cho bếp hiện Cần · phiếu 0 · thiếu + "Chờ NCC giao, hẹn 14/05" |
+| 8 | Nhận hàng | NV kho | `uat.ops-wh` | Việc kho hôm nay › Nhận hàng (`scm-today`) | Hàng khô vào tồn; hàng tươi chờ sơ chế; quá hạn chặn; giao thiếu từng món |  ĐẠT – form ghi rõ Cần sơ chế / Không cần sơ chế; bò hạn hôm qua → bị chặn; PN-261223-0123 (gạo 120, bò 190 thiếu 10 → Chờ giao bù, rau cải 32 → SC-261223-0044); phiếu ca **tự** thêm gạo 0→120, bò 0→190 (PX-261223-0129 / 0130), rau cải chưa thêm; PO Nhận một phần; giao bù PN-261223-0124 → bò 190→200 tự thêm; QA hậu kiểm Đạt 2 phiếu |
+| 9 | Sơ chế | NV bếp | `uat.ops-kit` | Sơ chế (`scm-prep`) | Cân sau sơ chế |  ĐẠT – NV bếp cân SC-261223-0044: 32 → 30,5 kg (hao hụt 4,7 %); người cân không tự nhập kho |
+| 10 | Nhập kho | NV kho | `uat.ops-wh` | Việc kho hôm nay › Nhập kho | Vào tồn mã đã sơ chế; phiếu ca tự thêm; tem đúng số kiện |  ĐẠT – NV kho nhập kho SC → phiếu ca tự thêm rau cải sơ chế 0→30, thiếu 0; Chờ in tem 4 lô (sơ chế 1 tem, gạo 120, bò 190 + 10 – xem §4 ngoài phạm vi b); in PDF chưa xác nhận → vẫn chờ; xác nhận → 0 lô chờ |
+| 11 | Xuất cho bếp | NV kho / Quản lý kho | `uat.ops-wh` · `uat.ops-scm-head` | Việc kho hôm nay › Xuất cho bếp (`scm-today?tab=out`) | Theo tổng cả ca; Cần · Đã xuất · Còn thiếu + đang ở đâu; ghi sổ cả ca |  ĐẠT – cả ca: Cần = Đã có trên phiếu, thiếu 0 (1 khối kho, 2 phiếu); Quản lý kho xem cùng màn; quét tem 3 lô; NV bếp ghi sổ → 403; ghi sổ cả ca theo kho → PX-261223-0129 / 0130 Issued |
+| 12 | Bếp nhận | NV bếp / Bếp trưởng | `uat.ops-kit` · `uat.ops-kit-head` | Bếp hôm nay (`prod-kitchen-today`) | Một lần cả ca, sửa dòng lệch; kho xử lý lệch |  ĐẠT – NV kho nhận thay → 403; NV bếp một nút cả ca, sửa gạo 114 (−5 %), bò 9,9 (−1 %) → chỉ gạo phải xử lý; NV kho "Kho xuất sai" 120 → 114 (bút toán điều chỉnh, giá vốn tính lại) → 0 dòng mở; Bếp trưởng bấm sau → "đã được … nhận lúc 18:09" |
+| 13 | Nấu | NV bếp | `uat.ops-kit` | Bếp hôm nay › mẻ (`prod-batch`) | Mẻ Đang nấu → Hoàn thành, nhiệt độ lõi, lưu mẫu |  ĐẠT – 2 mẻ: Nấu → lõi 76,5 °C → xong 1000 suất → Chia suất; lưu mẫu, Đạt |
+| 14 | Đóng gói | NV bếp | `uat.ops-kit` | Lệnh đóng gói (`log-packing-order`) | Đủ suất theo điểm giao |  ĐẠT – DG-261223-0031 / 0032, 1000 suất hộp giữ nhiệt mỗi mẻ; kế hoạch Completed |
+| 15 | Giao hàng | Quản lý giao vận · Tài xế | `uat.ops-log` · `uat.ops-drv` | Xếp xe (`log-route`) · Chuyến của tôi (`log-my-trip`) | Xuất phát, bàn giao + ảnh biên bản |  ĐẠT – CX-270514-XE00351-01, gán tài xế, xếp xe; tài xế nhận 1000, xuất bến 66 °C, ảnh biên bản, giao 1000 / 1000 (63 °C) → Completed |
+| 16 | Thu khay | Tài xế · NV kho | `uat.ops-drv` · `uat.ops-wh` | Thu hồi hộp / khay (`log-container-return`) | Số khay về khớp |  ĐẠT – khay ở điểm 1000 → tài xế thu đủ (ảnh) → còn 0, sổ bao bì quá hạn 0; KD đối soát 1000 → chốt 35.000.000, tính giá vốn suất |
+| 17 | Chứng từ kế toán | Nhân viên kế toán | `uat.fin-acc` | Chứng từ kế toán (`acc-voucher`) | Phiếu nhập / xuất của ngày lên chứng từ, có người nhận / người xuất |  ĐẠT (có ghi chú) – Nhập mua PN-261223-0123 (59.880.000) / 0124 (3.000.000) + Xuất NVL PX của ca lên Chứng từ kế toán; trạng thái "Lỗi – Chưa nhận danh mục AMIS" (DB dev chưa map danh mục – §4 ngoài phạm vi a); chứng từ kế toán không có cột người nhận / người xuất – xem ở Chứng từ kho (bước 18) |
+| 18 | Chứng từ kho – người làm (XNK-1.7) | NV kho | `uat.ops-wh` | Chứng từ kho (`scm-docs`) – tab Nhập kho / Xuất kho, chi tiết, In phiếu | Cột Người làm; chi tiết + bản in có người nhận từ NCC, sửa số nhận, cân sau sơ chế, nhập kho, người xuất, bếp nhận (tên · vai trò · giờ); phiếu cũ "–" |  ĐẠT – PN-0123: Nhận hàng từ NCC · Nhập kho (Vũ Thị Giang, NV kho) · Cân sau sơ chế (Bùi Thị Hoa, NV bếp) · Nhập kho sau sơ chế, mỗi bước có giờ; PX-0129 / 0130: Lập phiếu · Người xuất · Bếp nhận (tên · vai trò · giờ) + số bếp nhận từng dòng (gạo 114, bò 9,9); danh sách tab Xuất kho có cột Người làm. Sửa hiển thị khối Người làm (§4 lỗi 5). Ảnh `XNK-1/full-2027-05-14/phieu-nhan-nguoi-lam-1366.png`, `uat.ops-wh-scm-docs-tab-issue-1366.png` |
+
+**Kết quả tự động (`tools/uat/xnk-1-9-full.mjs --day 2027-05-14 --key XF14 --yes --fe http://localhost:4200`): 117 đạt · 0 lỗi · 0 bỏ qua** – 18 bước + bước 0 (đăng nhập 12 vai, dựng danh mục `[DEMO] DEMOXF14` bằng bản cắt `full-flow.http` 0 → 3.3: 68/68) + bước 19 (kiểm cuối ngày) + bước 20 (ảnh 1366 / 390: 13 màn × 2 cỡ sạch lỗi JS / 500 / chữ kỹ thuật). Kết quả gốc: `XNK-1/full-2027-05-14/ket-qua.md` (+ `.json`). Lượt thử trước để dò lỗi kịch bản: 05-10 (dở dang – §4 ngoài phạm vi d), 05-11 (74/10 – lỗi đều của kịch bản), 05-12 (84/0), 05-13 (117/0).
+
+Cách chạy lại (ngày ăn ở xa cần API dựng với `BusinessRules__Issue__ShiftTopUpDaysAhead=200`):
+```
+node tools/uat/xnk-1-9-full.mjs --base http://localhost:5125 --day <ngày sạch ≥ 2027-05-15> --key XF<dd> --yes --fe http://localhost:4200
+```
+
+**Kiểm cuối ngày (bước 19, `uat.ops-scm-head` / `uat.fin-acc`):**
+
+| Nguyên liệu | Nhập | Xuất | Tồn | Bút toán | Người làm thiếu | Điều chỉnh không lý do |
+|---|---|---|---|---|---|---|
+| Gạo (khô) | 126 (nhận 120 + điều chỉnh "Kho xuất sai" 6) | 120 | 6 | 3 | 0 | 0 |
+| Thịt bò (mát) | 280 (nhận 190 + 10 giao bù + 80 lô của bước chuẩn bị full-flow) | 200 | 80 | 6 | 0 | 0 |
+| Rau cải thô | 32 | 32 (giao sơ chế) | 0 | 2 | 0 | 0 |
+| Rau cải đã sơ chế | 30,5 | 30 | 0,5 | 2 | 0 | 0 |
+
+Nhập = tồn + xuất ± điều chỉnh có vết cho cả 4 mã. **Giá vốn NVL của ngày (`ActualCost/GetList`) 62.752.131 = Σ bút toán xuất × giá lô 62.752.131** (rau cải sơ chế = giá thô × số thô ÷ số sau cân). Mọi phiếu mới (PN, SC, PX) có người giao / người nhận kèm tên · vai trò · giờ (bước 18).
+
+**Quyết định tự chọn (lỗi / vướng chặn luồng):**
+
+| # | Vấn đề | 3 phương án | Chọn | Lý do |
+|---|---|---|---|---|
+| QĐ-1 | Đơn chốt bằng job 20:00 ngày D−1 – ngày thử ở xa nên chưa tới giờ | (a) chờ / đổi giờ máy · (b) chạy job bằng tay · (c) NV KD bấm `Order/Lock` (cùng hàm chốt) | (c) | Đúng vai, không đổi giờ hệ thống; quy tắc giờ đã có test xUnit (D-45) |
+| QĐ-2 | Kế hoạch do job sau chốt lập (`AutoPlanAfterLockAsync` chỉ chạy khi đã tới giờ chốt); `MaterialRequirement/Calculate` 403 với NV KD (đúng ma trận quyền) | (a) admin gọi Calculate · (b) sửa quyền · (c) NV KD `ProductionPlan/Recalculate` (cùng hàm tự lập + tự duyệt + ra lệnh) | (c) | Đúng vai, không đổi quyền; lượt 05-10 dùng (a) bị 403 nên bỏ |
+| QĐ-3 | Phiếu ca tự thêm chỉ chạy cho hôm nay + mai | (a) dùng ngày gần (đã có kế hoạch người khác) · (b) đổi mặc định cấu hình · (c) biến môi trường `ShiftTopUpDaysAhead=200` chỉ khi chạy UAT | (c) | Không đụng dữ liệu người khác, mặc định giữ 1; sau UAT dựng lại môi trường mặc định |
+
+**Đối chiếu tiêu chí nghiệm thu XNK-1 (ROADMAP):**
+
+| Tiêu chí | Đạt? | Bằng chứng |
+|---|---|---|
+| Hàng về sau 20:00 có trong phiếu ca mà không ai phải bấm thêm | ĐẠT | §3 bước 7 → 8 / 10 (ra lệnh khi chưa có hàng; nhận / nhập kho → phiếu ca tự thêm gạo, bò, giao bù, rau cải sơ chế); §1 ③ chạy bù không cộng trùng |
+| Hàng cần sơ chế không vào tồn trước khi nhập kho | ĐẠT | §3 bước 8 (rau cải → SC, phiếu ca 0) → 10 (sau nhập kho mới 0 → 30); §1 ② |
+| Kho thấy đủ phần thiếu và lý do | ĐẠT | §3 bước 7 ("Chờ NCC giao, hẹn 14/05"), bước 8 (bò thiếu 10 sau nhận); §1 ④ |
+| Nhập = tồn + xuất ± điều chỉnh có vết, giá vốn khớp | ĐẠT | Kiểm cuối ngày ở trên (4 mã, giá vốn 62.752.131 khớp) |
+| Bếp bấm một lần cho cả ca, hàng xuất tiếp nhận riêng | ĐẠT | §3 bước 12 (một nút 2 phiếu); §1 ⑥ ⑦ |
+| Mọi phiếu mới có tên, vai trò, giờ người giao và người nhận | ĐẠT | §3 bước 18 (PN, SC, PX); ảnh `phieu-nhan-nguoi-lam-1366.png`, `uat.ops-wh-scm-docs-tab-issue-1366.png`; sửa hiển thị §4 lỗi 5. Bản in phiếu: kiểm ở §1 ① ⑩ (XNK-1.8), lượt 1.9 không in lại |
+| Lệch > 2 % luôn có người xử lý | ĐẠT | §3 bước 12 (gạo −5 % phải xử lý, bò −1 % không; xử lý xong 0 dòng mở); §1 ⑥ |
+| Không hủy được phiếu bếp đã nhận | ĐẠT | §1 ⑧ (XNK-1.8) – lượt 1.9 không thử lại |
+| Hàng quá hạn không vào được kho | ĐẠT | §3 bước 8 (bò hạn hôm qua bị chặn); §1 ⑨ |
+| Không mất số mẻ khi tách phiếu | ĐẠT | §1 ⑦ (phiếu tách giữ mẻ, lý do, người xin); §3 bước 11 (2 phiếu ca của 2 mẻ, ghi sổ cả ca) |
+| UAT toàn luồng không còn lỗi chặn | ĐẠT | 117 / 0 / 0; lỗi chặn duy nhất (GetShortage 500 – §4 lỗi 3) đã sửa |
+
 
 ## 4. Lỗi phát hiện
 
@@ -216,11 +259,24 @@ Ngày ăn: `____-__-__` · mỗi bước bằng tài khoản của vai, ghi số
 |---|---|---|---|---|---|
 | 1 | ⑥ Bếp nhận | **Bếp không nhận được phiếu ca lập sớm**: `GetKitchenShifts` / `KitchenReceiveShift` lọc `IssueDate >= ngày ăn − 3`, kế hoạch ra lệnh ≥ 4 ngày trước (phát hành 7 ngày tới) → "Ca này chưa có phiếu xuất đã ghi sổ để nhận" | XNK-1 (làn B) | Bỏ điều kiện ngày lập phiếu trong `MaterialIssueService.Receive.cs` (lệnh đã giới hạn theo mẻ của ngày). Test `Xnk1BKitchenReceiveTests.Shift_issue_created_days_before_cooking_day_is_still_received` | Đạt (05-01 → 05-06) |
 | 2 | ①–④ tự thêm | Phiếu ca tự thêm / chạy bù chỉ chạy cho hôm nay + mai (cố định trong `ShiftIssueSyncService`) → không thử được trên ngày ăn ở xa (các ngày gần đều đã có kế hoạch của người khác) | XNK-1 (làn A) – cấu hình | Thêm `BusinessRules:Issue:ShiftTopUpDaysAhead` (mặc định **1** = giữ hành vi cũ; PROPOSED – BA/PO CONFIRM), UAT chạy với 200 qua biến môi trường. Test `Xnk1AShiftIssueTests.Top_up_window_days_ahead_comes_from_config` | Đạt |
-| 3 | Chuẩn bị ngày | `ProductionPlan/GetShortage` trả 500 (SqlDateTime overflow) khi công thức có mã sơ chế: lệnh SX giả trong `ProductionPlanService.Days.cs` (~dòng 468) không gán `PlannedStartDate` → `ReservationRules.OrderNeedsAsync` gọi `PrepDemandRules.LoadAsync(…, 0001-01-01)` | Khác (kế hoạch SX) – **không sửa** | Gợi ý: gán `PlannedStartDate = date` cho lệnh giả. Không chặn luồng XNK-1 (màn thiếu nguyên liệu của Mua hàng dùng API khác) | – |
+| 3 | Chuẩn bị ngày | `ProductionPlan/GetShortage` trả 500 (SqlDateTime overflow) khi công thức có mã sơ chế: lệnh SX giả trong `ProductionPlanService.Days.cs` (~dòng 468) không gán `PlannedStartDate` → `ReservationRules.OrderNeedsAsync` gọi `PrepDemandRules.LoadAsync(…, 0001-01-01)` | Kế hoạch SX – chặn bước chuẩn bị ngày XNK-1.9 | **Đã sửa ở XNK-1.9**: gán `PlannedStartDate = date` cho lệnh giả (commit 5802d460). Test `Xnk19ShortagePrepTests` (Prep FULL, công thức mã sơ chế – đỏ khi bỏ dòng sửa, xanh khi có), commit b18f82c8 | Đạt (bước 0 lượt 05-14: 68/68) |
 | 4 | Ghi nhận | Khối "Bếp xin xuất thêm" (`WarehouseToday/GetKitchenOut`.listExtraRequest) hiện mọi yêu cầu Nháp của mọi ngày, không theo ngày đang xem | Ghi nhận – có thể là chủ ý (việc tồn chưa xử lý) | Không sửa; các yêu cầu thử còn sót của em đã "Không xuất" có lý do `[DEMO] XD XNK-1.8 dọn…` | – |
+| 5 | XNK-1.9 bước 18 | Chi tiết phiếu nhập, khối "Người làm": tên và vai trò dính nhau ("[UAT] Vũ Thị GiangNhân viên kho") – `span.sub` chỉ xuống dòng trong ô bảng, khối này là dòng nhãn – giá trị (`D.kv`) | XNK-1 (làn D, XNK-1.7) | `detail-scm.js`: vai trò · giờ và ghi chú xuống dòng riêng (`div.small.muted`). Commit 724012e1 | Đạt (ảnh `full-2027-05-14/phieu-nhan-nguoi-lam-1366.png`) |
+
+**Ngoài phạm vi – chỉ ghi nhận, không sửa (XNK-1.9):**
+
+| # | Bước | Mô tả | Thuộc | Ghi chú |
+|---|---|---|---|---|
+| a | 17 | Chứng từ kế toán Nhập mua / Xuất NVL của ngày thử ở trạng thái "Lỗi – Chưa nhận danh mục AMIS" | Kế toán / AMIS – dữ liệu DB dev | Danh mục `[DEMO]` chưa ánh xạ mã AMIS; cần làm khi có staging |
+| b | 10 | Số tem điền sẵn gạo 120 / bò 190 (1 tem mỗi đơn vị) | Dữ liệu thử | Đơn vị `[DEMO] kg XF14` của full-flow có mã khác `kg` nên không thuộc `WeighUnitCodes` → không coi là hàng cân; đơn vị thật "kg" ra 1 tem / lô (`LabelPackRules`, test có sẵn) |
+| c | 11 | Khối "Bếp xin xuất thêm" không lọc theo ngày | = lỗi 4 | – |
+| d | – | Ngày 2027-05-10 (`[DEMO] XF10`, lượt dò lỗi đầu): đơn Locked chưa có kế hoạch, PO đã gửi chưa nhận | Dữ liệu thử của em | Không ảnh hưởng ngày khác; để nguyên làm vết (không xóa) |
+| e | 16 | `ContainerReturn/Record` trả 403 cho cả tài xế và NV kho – thu khay dùng `DeliveryStop/CollectTrays` (màn Chuyến của tôi) | Giao vận – ma trận quyền | Có thể chủ ý (màn Thu hồi khay của quản lý giao vận); không chặn luồng |
+| f | 17 | Chứng từ kế toán không có cột người nhận / người xuất | Kế toán (thiết kế) | Thông tin nằm ở Chứng từ kho (XNK-1.7); kế toán không cần thêm cột |
 
 ## 5. Kiểm kèm
 
 - `dotnet test` cả bộ (XNK-1.8, sau 2 sửa ở §4): **1429/1429 đạt** (lọc Xnk1|Kbep|Kho|ShiftIssue|Prep|GoodsReceipt|MaterialIssue|Inventory: 168/168) · full-flow `seed-demo` (bản cắt qua `xnk-1-seed.mjs`, 6 ngày): 118/119 – lỗi còn lại là GetShortage 500 (§4 lỗi 3) · ng build: không đổi FE ở XNK-1.8
-- responsive-audit 7 cỡ (`scm-today`, `scm-docs`, `scm-gr-detail`, `prod-kitchen-today`, …): __ lượt, __ lỗi
-- SQL Server 2022 thật (Docker): __
+- responsive-audit (XNK-1.9, sau sửa `detail-scm.js`; 4 cỡ 390 / 820 / 1180 / 1440): `uat.ops-wh` – `scm-today` (màn, chi tiết dòng, tab Xuất cho bếp) + `scm-docs` (màn, chi tiết dòng đầu): 20 lượt, **0 lỗi**; `uat.ops-kit` – `prod-kitchen-today`: 4 lượt, **0 lỗi** (kết quả để ngoài repo, không ghi đè `RESP_AUDIT.md`)
+- XNK-1.9: `dotnet test --filter "Xnk19ShortagePrepTests|ProductionPlanDaysUi623Tests"` 4/4 đạt (kiểm đỏ khi bỏ bản sửa 5802d460). Cả bộ `dotnet test` do phiên điều phối chạy
+- SQL Server 2022 thật (Docker): **chưa kiểm** trong lượt này – cần kiểm (D-61) trước khi gộp `main`
