@@ -208,13 +208,13 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 - **Bot Trợ lý Telegram đã ngừng từ 21/12/2026 (D-208).** Hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b) hoặc tab Chat với agent ở Trung tâm Agent; quyền "Dùng Trợ lý AI" giữ nguyên.
 - Tab Bot Trợ lý trên Trung tâm Agent đã bỏ. **Nhật ký agent** vẫn lọc được theo **Kênh** (Web / Theo lịch; lượt qua bot trước 21/12/2026 giữ nhãn cũ để tra cứu).
 
-## 4f. Máy dev: chat agent bằng subscription (AGENT-SUB-1 – chỉ người phát triển)
+## 4f. Máy dev: thử trợ lý bằng subscription (AI-SUB-2 – chỉ người phát triển)
 
-- **Dùng khi:** thử / UAT chat agent trên máy dev của chính mình mà không dùng khóa API. Server test / production **luôn** dùng khóa API (`Agent:ModelAccess = ApiKey` – mặc định).
-- **Bật:** đăng nhập Claude Code bằng tài khoản subscription của mình → chạy `tools/agent-sdk-bridge/start-agent-local.ps1` → thêm `"Agent": { "ModelAccess": "Subscription" }` vào `appsettings.Development.local.json` → chạy lại API (`tools/uat/start-uat.ps1`). Chi tiết: `tools/agent-sdk-bridge/README.md`.
+- **Dùng khi:** thử / UAT trợ lý (lõi mới) trên máy dev của chính mình mà không dùng khóa API. Câu hỏi vẫn đi qua lõi trợ lý (quyền, số vòng, hạn mức như máy chủ) – chỉ khác chỗ gọi model. Server test / production **luôn** dùng khóa API (`Agent:ModelAccess = ApiKey` – mặc định).
+- **Bật:** đăng nhập Claude Code bằng tài khoản subscription của mình → chạy `tools/agent-sdk-bridge/start-agent-local.ps1` (toolgateway + cầu nối) → thêm `"Agent": { "ChatBackend": "ToolGateway", "Assistant": { "Url": "http://localhost:5130" }, "ModelAccess": "Subscription" }` vào `appsettings.Development.local.json` → chạy lại API (`tools/uat/start-uat.ps1`). Chi tiết: `tools/agent-sdk-bridge/README.md`.
 - **Nhận biết:** tab **Sử dụng & chi phí** › khung Ngân sách AI hiện dòng "Máy dev này gọi AI bằng subscription Claude của người dùng máy…"; lượt chat ghi **0 đ**, đếm riêng "qua subscription (máy dev, 0 đ)"; bảng Theo mô hình ghi `subscription:<mô hình>`.
-- **Quyền giữ nguyên:** câu trả lời vẫn lọc theo quyền người hỏi (vé người hỏi chuyển qua ToolGateway); người chưa có quyền "Dùng Trợ lý AI" nhận "Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị" (không gọi mô hình).
-- **Không áp dụng:** việc theo lịch chế độ AI (chạy trong Hermes). Gói subscription chỉ để chính chủ tài khoản thử nghiệm trên máy mình – không dùng phục vụ người dùng khác.
+- **Quyền giữ nguyên:** câu trả lời vẫn lọc theo quyền người hỏi (lõi trợ lý lọc công cụ theo quyền và kiểm lại mỗi lần gọi; cầu nối chỉ gọi model, không tự gọi công cụ); người chưa có quyền "Dùng Trợ lý AI" nhận "Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị" (không gọi mô hình).
+- **Không áp dụng:** Zalo (CSKH luôn Hermes). Việc nền AI của Job đi qua cùng lõi nên cũng dùng subscription khi toolgateway bật chế độ này. Gói subscription chỉ để chính chủ tài khoản thử nghiệm trên máy mình – không dùng phục vụ người dùng khác.
 - **Tắt:** bỏ dòng `"Agent"` (hoặc đặt `"ApiKey"`) rồi chạy lại API; `start-agent-local.ps1 -Stop`.
 
 ## 5. Đọc nhật ký agent

@@ -25,12 +25,11 @@ const NAME_RE = /^[a-z0-9_]{1,64}$/;
 const BUILTIN = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'NotebookEdit', 'Task', 'Agent', 'TodoWrite', 'ToolSearch', 'Skill'];
 
 /** Môi trường tiến trình SDK: bỏ mọi khóa API / khóa nội bộ → SDK buộc dùng đăng nhập subscription của người dùng máy. */
-export function subscriptionEnv(maxTokens, base = process.env) {
+export function subscriptionEnv(base = process.env) {
   // ENABLE_CLAUDEAI_MCP_SERVERS=false: KHÔNG nạp connector claude.ai của tài khoản (Drive, Docs…) – model chỉ thấy công cụ lõi gửi.
   const env = { ...base, CLAUDE_AGENT_SDK_CLIENT_APP: 'delicare-agent-sdk-bridge/2.0', ENABLE_CLAUDEAI_MCP_SERVERS: 'false', DISABLE_AUTOUPDATER: '1' };
   for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'ANTHROPIC_BASE_URL', 'AGENT_SDK_BEARER', 'HERMES_API_KEY']) delete env[k];
   for (const k of Object.keys(env)) if (/^AGENT_KEY_/.test(k)) delete env[k];
-  if (maxTokens > 0) env.CLAUDE_CODE_MAX_OUTPUT_TOKENS = String(maxTokens);
   return env;
 }
 
@@ -89,6 +88,12 @@ function mcpServer(tools) {
   return createSdkMcpServer({ name: SERVER, version: '2.0.0', tools: defs, alwaysLoad: true });
 }
 
+let lastLimit = null; // trạng thái hạn mức gói gần nhất (rate_limit_event) – /health trả để bộ nghiệm thu biết vì sao dừng
+const limitErr = (res, corr, info) => {
+  const at = info.resetsAt ? new Date(info.resetsAt * 1000).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : 'chưa rõ';
+  log(`${corr} CHẠM HẠN MỨC GÓI ${info.rateLimitType || ''} – mở lại ${at}`);
+  return send(res, 429, { error: { message: `Đã chạm hạn mức gói subscription (${info.rateLimitType || 'không rõ loại'}) – mở lại lúc ${at}`, type: 'rate_limit_error' }, rate_limit: info });
+};
 const log = s => console.log(new Date().toISOString() + ' ' + s);
 const send = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body)); };
 const err = (res, status, message, type = 'invalid_request_error') => send(res, status, { error: { message, type } });
@@ -117,13 +122,15 @@ async function turn(req, res, body) {
     permissionMode: 'dontAsk',
     settingSources: [],
     persistSession: false,
-    env: subscriptionEnv(Number(body.max_tokens) || 0),
+    // max_tokens của lõi KHÔNG áp ở đây: CLAUDE_CODE_MAX_OUTPUT_TOKENS thấp làm Claude Code tự "viết tiếp" nhiều lượt rồi báo lỗi (đo 23/12) –
+    // giới hạn độ dài trả lời chỉ kiểm được trên máy chủ test có khóa API (bộ câu AI-SUB-2 mục 8).
+    env: subscriptionEnv(),
     abortController: ac,
   };
-  if (/^claude-haiku/i.test(model)) options.thinking = { type: 'disabled' };
+  if (/^claude-haiku/i.test(model)) { options.thinking = { type: 'disabled' }; options.maxThinkingTokens = 0; } // giống SDK Anthropic của lõi: Haiku tắt suy nghĩ (chỉ "thinking" thì SDK vẫn nghĩ – đo 23/12)
   else if (['low', 'medium', 'high'].includes(body.effort)) options.effort = body.effort;
   const content = [], seen = new Set(), usageById = new Map();
-  let result = null, authSource = null, stopReason = null, sawToolUse = false;
+  let result = null, authSource = null, stopReason = null, sawToolUse = false, limited = null;
   try {
     for await (const m of query({ prompt: conv.prompt, options })) {
       if (m.type === 'system' && m.subtype === 'init') {
@@ -143,9 +150,15 @@ async function turn(req, res, body) {
           }
         }
       }
+      if (m.type === 'rate_limit_event' && m.rate_limit_info) {
+        lastLimit = { ...m.rate_limit_info, at: new Date().toISOString() };
+        if (m.rate_limit_info.status === 'rejected') limited = m.rate_limit_info;
+        else if (m.rate_limit_info.status === 'allowed_warning') log(`${corr} CẢNH BÁO hạn mức gói: ${m.rate_limit_info.rateLimitType || ''} dùng ${Math.round((m.rate_limit_info.utilization || 0) * 100)} %`);
+      }
       if (m.type === 'result') result = m;
     }
   } catch (e) {
+    if (limited) return limitErr(res, corr, limited);
     // maxTurns = 1 + model xin công cụ → SDK báo "Reached maximum number of turns" sau lượt đó: đúng ý (lõi chạy công cụ), không phải lỗi.
     if (!(sawToolUse && !ac.signal.aborted && /maximum number of turns/i.test(String(e.message)))) {
       log(`${corr} LỖI SDK: ${e.message}`);
@@ -154,13 +167,14 @@ async function turn(req, res, body) {
   } finally { clearTimeout(timer); }
   if (authSource && authSource !== 'none' && !/oauth|claude\.ai|subscription/i.test(authSource))
     log(`${corr} CẢNH BÁO: nguồn xác thực SDK = ${authSource} (mong đợi đăng nhập subscription)`);
+  if (limited && !sawToolUse && content.length === 0) return limitErr(res, corr, limited);
   if (!sawToolUse && content.length === 0) {
     log(`${corr} kết quả lỗi: ${result && result.subtype}`);
     return err(res, 502, 'Agent SDK không trả kết quả (' + (result && result.subtype || 'không rõ') + ')', 'server_error');
   }
-  // usage: cộng theo message id của lượt (cùng id = cùng lượt API); thiếu → usage của result.
+  // usage: của result (tổng thật của lượt); không có result → cộng theo message id (bản ghi giữa luồng – token ra chưa đủ).
   const sum = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
-  const src = usageById.size ? [...usageById.values()] : result && result.usage ? [result.usage] : [];
+  const src = result && result.usage ? [result.usage] : [...usageById.values()];
   for (const u of src) for (const k of Object.keys(sum)) sum[k] += Number(u[k] || 0);
   const stop = sawToolUse ? 'tool_use' : stopReason === 'max_tokens' ? 'max_tokens' : stopReason === 'refusal' ? 'refusal' : 'end_turn';
   const tools = content.filter(c => c.type === 'tool_use').map(c => c.name);
@@ -171,7 +185,7 @@ async function turn(req, res, body) {
 export const server = http.createServer((req, res) => {
   if (!isLoopback(req.socket.remoteAddress)) return err(res, 403, 'Chỉ nhận yêu cầu từ máy này (127.0.0.1)', 'permission_error');
   const url = (req.url || '').split('?')[0];
-  if (req.method === 'GET' && (url === '/health' || url === '/v1/health')) return send(res, 200, { ok: true, access: 'subscription', mode: 'model-turn' });
+  if (req.method === 'GET' && (url === '/health' || url === '/v1/health')) return send(res, 200, { ok: true, access: 'subscription', mode: 'model-turn', rate_limit: lastLimit });
   if (req.method !== 'POST' || url !== '/v1/model-turn') return err(res, 404, 'Không có đường dẫn ' + url + ' (cầu nối chỉ còn POST /v1/model-turn – lõi trợ lý gọi)');
   if (BEARER && req.headers.authorization !== 'Bearer ' + BEARER) return err(res, 401, 'Sai Bearer', 'authentication_error');
   let raw = '';

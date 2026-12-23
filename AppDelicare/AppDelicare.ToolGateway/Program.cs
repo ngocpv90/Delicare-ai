@@ -88,7 +88,7 @@ namespace AppDelicare.ToolGateway
             {
                 // AI-SUB-2: ghi rõ cách gọi model khi khởi động (Subscription sai môi trường / địa chỉ đã bị chuẩn hóa về ApiKey + cảnh báo ở ServiceRegistration).
                 var ao = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<AppDelicare.Model.Option.AgentOptions>>().CurrentValue;
-                Log.Information("[Assistant] cách gọi model: {Access}{Bridge}", ao.ModelAccess,
+                Log.Information("[Assistant] cách gọi model: {Access:l}{Bridge:l}", ao.ModelAccess,
                     AppDelicare.Model.Option.AgentModelAccess.IsSubscription(ao) ? " – cầu nối " + ao.LocalSdkUrl + " (máy dev, 0 đ)" : string.Empty);
             }
             if (string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString(ConstantHelper.MainConnectionString)))

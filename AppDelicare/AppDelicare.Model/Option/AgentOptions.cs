@@ -83,8 +83,8 @@ namespace AppDelicare.Model.Option
         /// <summary>AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục).</summary>
         public string ScheduleModel { get; set; } = "claude-haiku-5-5";
 
-        /// <summary>AGENT-SUB-1: cách gọi mô hình – <c>ApiKey</c> (mặc định – Hermes + API key Claude Console, mọi máy chủ test / production)
-        /// hoặc <c>Subscription</c> (CHỈ máy dev của người dùng: lõi trợ lý trong toolgateway gọi model qua cầu nối Claude Agent SDK trên máy, đăng nhập gói subscription của chính người đó – AI-SUB-2).
+        /// <summary>AI-SUB-2: cách toolgateway gọi model cho lõi trợ lý (KHÔNG đổi nơi trả lời) – <c>ApiKey</c> (mặc định, mọi máy chủ test / production: SDK Anthropic + ANTHROPIC_API_KEY)
+        /// hoặc <c>Subscription</c> (CHỈ máy dev: cầu nối Claude Agent SDK trên máy {LocalSdkUrl}/model-turn, đăng nhập gói subscription của chính người đó; chi phí ghi subscription:&lt;model&gt;, 0 đ).
         /// Subscription chỉ có hiệu lực khi môi trường Development và <see cref="LocalSdkUrl"/> là localhost – còn lại tự về ApiKey + ghi log cảnh báo.</summary>
         public string ModelAccess { get; set; } = AgentModelAccess.ApiKey;
 
