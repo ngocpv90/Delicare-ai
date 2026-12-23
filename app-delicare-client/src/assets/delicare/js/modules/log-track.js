@@ -44,7 +44,7 @@
     const warn = g => (g.gapTrips || g.noDataTrips ? [g.gapTrips ? g.gapTrips + ' chuyến đứt quãng' : '', g.noDataTrips ? g.noDataTrips + ' chuyến không có định vị' : ''].filter(Boolean).join(' · ') : '');
     const load = () => Store.query('DeliveryEvent/GetTripFuelReport', q()).then(x => {
       if (!body.isConnected) return;
-      const tool = `<div class="hm-tool"><label class="field"><span>Từ ngày</span><input type="date" class="input" id="fuF" value="${esc(FU.from)}"></label><label class="field"><span>Đến ngày</span><input type="date" class="input" id="fuT" value="${esc(FU.to)}"></label>
+      const tool = `<div class="hm-tool fu-tool"><label class="field"><span>Từ ngày</span><input type="date" class="input" id="fuF" value="${esc(FU.from)}"></label><label class="field"><span>Đến ngày</span><input type="date" class="input" id="fuT" value="${esc(FU.to)}"></label>
         <div class="tabs" role="tablist">${[['trip', 'Theo chuyến'], ['vehicle', 'Theo xe'], ['driver', 'Theo tài xế']].map(([k, l]) => `<button type="button" class="tab ${FU.view === k ? 'active' : ''}" data-fuv="${k}">${l}</button>`).join('')}</div>
         <button type="button" class="btn" data-fux style="margin-left:auto">${I('export')} Xuất Excel</button></div>`;
       const wire = () => {
@@ -73,7 +73,7 @@
       }
       body.innerHTML = `<div class="card panel"><div class="panel-head"><div><div class="panel-title">Quãng đường và nhiên liệu</div><div class="panel-desc">Quãng đường tính từ vị trí điện thoại tài xế tự gửi trong chuyến. Dùng để đối chiếu hóa đơn xăng dầu theo xe / tài xế.</div></div></div>
         ${tool}${kp}${(d.gapTrips || d.noDataTrips) ? '<div class="notice warn">' + I('alert') + '<div><b>Có chuyến thiếu dữ liệu định vị</b>Số km của các chuyến này thấp hơn thực tế (tài xế tắt màn hình hoặc mất mạng). Đối chiếu thêm đồng hồ xe trước khi dùng làm căn cứ thanh toán.</div></div>' : ''}
-        ${d.hasNorm ? '' : '<div class="notice">' + I('alert') + '<div><b>Chưa đặt định mức nhiên liệu</b>Báo cáo hiện chỉ có số km. Liên hệ quản trị viên để đặt định mức (lít / 100 km) và giá nhiên liệu.</div></div>'}
+        ${d.hasNorm ? '' : '<div class="notice info">' + I('alert') + '<div><b>Chưa đặt định mức nhiên liệu</b>Báo cáo hiện chỉ có số km. Liên hệ quản trị viên để đặt định mức (lít / 100 km) và giá nhiên liệu.</div></div>'}
         ${table ? '<div class="table-wrap">' + table + '</div>' : '<div class="mt-empty">Không có chuyến nào trong khoảng ngày đã chọn.</div>'}</div>`;
       wire();
     });

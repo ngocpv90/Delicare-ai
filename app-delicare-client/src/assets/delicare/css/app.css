@@ -3198,3 +3198,8 @@ body:has(.tl-fl) .as-fab{display:none}
 /* UAT-M1: trang Chấm công trên điện thoại – 5 ô số chia 3 + 2 cân (trước hàng dưới hụt một ô), ô lịch cao hơn để đọc được số ngày. */
 @media (max-width:820px){.ckp-modal .hm-kp.k5{grid-template-columns:repeat(6,minmax(0,1fr))}.ckp-modal .hm-kp.k5 .hm-k{grid-column:span 2}.ckp-modal .hm-kp.k5 .hm-k:nth-child(n+4){grid-column:span 3}
   .ckp-modal .hm-cal .hm-cd{height:32px;font-size:12.5px;border-radius:8px}}
+/* UAT-M3: khung lọc báo cáo Km & nhiên liệu – ô ngày nằm trong nhãn xếp dọc nên flex-basis 240px bị hiểu thành chiều cao (ô cao ~400px) */
+.fu-tool{align-items:flex-end}.fu-tool .field{flex:0 0 auto;margin:0;display:flex;flex-direction:column;gap:4px}.fu-tool .field .input{flex:none;width:170px;max-width:none}.fu-tool .tabs{margin:0}
+@media (max-width:820px){.fu-tool .field{flex:1 1 130px;min-width:0}.fu-tool .field .input{width:100%}.fu-tool .tabs{flex:1 1 100%}.fu-tool [data-fux]{margin-left:0!important;flex:1 1 100%}}
+/* UAT-M3: báo cáo Hao hụt › Nhà cung cấp trên điện thoại – lý do đánh giá nằm cạnh nhãn làm tràn ngang 15px → cho xuống dòng */
+@media (max-width:820px){td.hn-rs{flex-wrap:wrap;white-space:normal}td.hn-rs > .small{flex:1 1 100%;min-width:0;white-space:normal;overflow-wrap:anywhere}}
