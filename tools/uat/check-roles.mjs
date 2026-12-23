@@ -20,7 +20,7 @@ const APPROVE = {
   CEO: ['Hợp đồng', 'Chính sách giá', 'Phiếu mua', 'Duyệt SOP'],
   COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
   'SAL-HEAD': ['Đơn sửa sau chốt', 'Lệnh agent', 'Duyệt SOP'], 'OPS-SCM-HEAD': ['Kiểm kê cấp 1', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
-  'FIN-ACC-HEAD': ['Kiểm kê cấp 2', 'Duyệt SOP'], 'FIN-HR-HEAD': ['Nghỉ / đổi ca', 'Lệnh agent (qua Nhân sự)', 'Duyệt SOP'], 'OPS-KIT-HEAD': ['Công thức cấp 1', 'Lệnh agent (qua Nhân viên bếp)', 'Duyệt SOP'],
+  'FIN-ACC-HEAD': ['Kiểm kê cấp 2', 'Duyệt SOP'], 'FIN-HR-HEAD': ['Nghỉ / đổi ca', 'Lệnh agent (qua Nhân sự)', 'Duyệt SOP'], 'OPS-KIT-HEAD': ['XNK-1 (D-218): nhận hàng cả ca cho bếp (như Nhân viên bếp)', 'Công thức cấp 1', 'Lệnh agent (qua Nhân viên bếp)', 'Duyệt SOP'],
   'FIN-ACC': ['–'], 'FIN-HR': ['Lệnh agent'], 'FIN-IT': ['Tài khoản (tạo / mở lại / đổi nhóm)'],
   QA: ['Kiểm tra hàng nhập', 'Mẻ nấu (QC)', 'Lô nguyên liệu', 'Lệnh agent', 'Duyệt SOP'], 'OPS-WH': ['Lệnh agent'], 'OPS-KIT': ['Lệnh agent'],
   'OPS-LOG': ['Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'], 'SAL-SALES': ['Lệnh agent'], 'OPS-DRV': ['–'], 'SEC-HEAD': ['–'], SEC: ['–'],
@@ -30,10 +30,10 @@ const FLOW = {
   CEO: ['Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua)', 'Bảng điều hành, Trợ lý (mục trên Phê duyệt) › ⋯ Báo cáo sử dụng ngày'], // AI-28.9b (D-215 h)
   'CEO-PMO': ['Xem Bảng điều hành / báo cáo (chỉ xem)', 'Giao việc toàn công ty'],
   COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt từng phần / từ chối phiếu mua [UAT-L3PM]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng TP kinh doanh)', 'Duyệt / từ chối đơn nghỉ (cùng TP nhân sự)'],
-  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất)', 'Xuất kho, tồn kho, lô', 'Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2)'],
-  'OPS-SCM-HEAD': ['Việc kho hôm nay, Tình trạng kho, duyệt kiểm kê cấp 1, thiếu hàng lên xe', 'Kế hoạch & phiếu mua, NCC chỉ xem (mua hàng sang Nhân viên kinh doanh – D-202 e)'],
+  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất)', 'Xuất kho, tồn kho, lô', 'Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2)', 'XNK-1 (D-218): nhận 2 loại hàng (khô vào tồn ngay · tươi qua sơ chế rồi Nhập kho) · phiếu xuất ca tự thêm khi hàng vào tồn · xử lý lệch bếp nhận > 2 % (Kho xuất sai / Hao hụt) · hủy phiếu chưa bếp nhận · cột Người làm ở Chứng từ kho – kịch bản tools/uat/xnk-1-e2e.mjs'],
+  'OPS-SCM-HEAD': ['Việc kho hôm nay, Tình trạng kho, duyệt kiểm kê cấp 1, thiếu hàng lên xe', 'XNK-1 (D-218): sửa số nhận (lý do, lịch sử cũ → mới) · xử lý lệch bếp nhận · xem Người làm trên chi tiết / bản in phiếu nhận, phiếu xuất', 'Kế hoạch & phiếu mua, NCC chỉ xem (mua hàng sang Nhân viên kinh doanh – D-202 e)'],
   'OPS-KIT-HEAD': ['Duyệt công thức cấp 1 (lập công thức chính mình → bỏ qua cấp 1, chuyển COO – D-202 j)', 'Món ăn, Định mức bao bì, Dây chuyền & trạm bếp, bảo trì thiết bị', 'Giao việc cho tổ bếp'],
-  'OPS-KIT': ['Bếp hôm nay, mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu', 'XK-1 (D-195): Bếp hôm nay › Xin xuất thêm', 'Đơn nghỉ của mình đang chờ TP nhân sự'],
+  'OPS-KIT': ['Bếp hôm nay, mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu', 'XK-1 (D-195): Bếp hôm nay › Xin xuất thêm', 'XNK-1 (D-218): Bếp hôm nay › nhận hàng một lần cho cả ca (chỉ sửa dòng lệch); không tự xử lý lệch', 'Đơn nghỉ của mình đang chờ TP nhân sự'],
   'OPS-LOG': ['Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát', 'Điểm phát (gộp từ Điểm phát suất – ROLE-2), đối soát chỉ xem'],
   'OPS-DRV': ['GH-2 (D-198 f): Chuyến của tôi – điểm tiếp theo, bàn giao (ảnh tùy chọn), thu khay kỳ trước'],
   'SAL-SALES': ['Đơn hàng (người gửi đơn sau chốt [UAT-L1])', 'Hợp đồng, CSKH, đối soát suất ăn', 'Kế hoạch: thực đơn tuần, kế hoạch sản xuất', 'Mua hàng: lập phiếu mua, gửi NCC (không tự duyệt)'],
@@ -138,6 +138,7 @@ if (process.argv.includes('--doc')) {
   L.push('| L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |');
   L.push('| L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | CEO (Phê duyệt › Phiếu mua – MH-1.9, D-217 k) | [UAT-L3PM] |');
   L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.sal-sales lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
+  L.push('| L6 nhập – xuất kho theo ca (XNK-1, D-218) | uat.ops-wh nhận / nhập kho / xuất · uat.ops-scm-head xử lý lệch | uat.ops-kit / uat.ops-kit-head nhận cả ca | XD (ngày từ 2027-04-22) |');
   L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.sal-sales phát hành | OPS-LOG xếp xe / xuất phát | – |');
   L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR-HEAD / COO | [UAT] |');
   L.push('| Yêu cầu tài khoản | uat.fin-hr | FIN-IT | [UAT] Ứng viên chờ tài khoản |');
