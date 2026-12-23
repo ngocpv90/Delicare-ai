@@ -660,11 +660,27 @@ namespace AppDelicare.Services.Implement
                     .Where(r => request.DeliveryDate == null || r.ListDate.Contains(request.DeliveryDate.Value.Date))
                     .Where(r => q.Length == 0 || Agent.QuickSpecs.Fold((r.Number ?? string.Empty) + " " + (r.CreatedByName ?? string.Empty) + " " + string.Join(" ", r.SupplierNames)).Contains(q))
                     .ToList();
+                // MH-1.6 (D-217 c): tab Chờ duyệt / Cần gửi NCC / NCC trễ hẹn.
+                string tab = (request.Tab ?? string.Empty).Trim().ToUpperInvariant();
+                Dictionary<Guid, List<SlipOrderState>>? orders = null;
+                if (tab == "PENDING")
+                {
+                    list = [.. list.Where(r => r.Status == PurchaseSlipRules.Pending)];
+                }
+                else if (tab == "SEND" || tab == "LATE")
+                {
+                    orders = await SlipOrdersAsync(db, [.. list.Select(r => r.Id)], _clock.Today);
+                    list = [.. list.Where(r => orders.TryGetValue(r.Id, out var os) && os.Any(o => tab == "SEND" ? o.SendKind != null : o.Late))];
+                }
                 int size = Math.Clamp(request.PageSize, 1, 200), page = Math.Max(1, request.Page);
                 var pageRows = list.Skip((page - 1) * size).Take(size).ToList();
+                orders ??= await SlipOrdersAsync(db, [.. pageRows.Select(r => r.Id)], _clock.Today);
                 for (int i = 0; i < pageRows.Count; i++)
                 {
                     pageRows[i].STT = (page - 1) * size + i + 1;
+                    var os = orders.GetValueOrDefault(pageRows[i].Id) ?? [];
+                    pageRows[i].ToSendCount = os.Count(o => o.SendKind != null);
+                    pageRows[i].LateCount = os.Count(o => o.Late);
                 }
                 return new Results<PurchaseSlipRowModel>([.. pageRows.Cast<PurchaseSlipRowModel>()], list.Count) { ResponseCode = 200, ResponseMessage = ConstantHelper.Message.GetAllSuccessfully };
             }
@@ -703,6 +719,7 @@ namespace AppDelicare.Services.Implement
                     GroupCount = mine.Select(l => (PurchaseSlipRules.SupplierOf(l), (l.RequiredDate ?? p.RequiredDate)?.Date)).Distinct().Count(), LineCount = mine.Count,
                     TotalAmount = Math.Round(mine.Sum(l => PurchaseSlipRules.Signed(l) * (PurchaseSlipRules.PriceOf(l) ?? 0m)), 0), HasDecrease = mine.Any(PurchaseSlipRules.IsDecrease),
                     Status = st, StatusName = PurchaseSlipRules.StatusName(st), SupplierNames = [.. groupSups.Select(s => sups.GetValueOrDefault(s) ?? string.Empty)],
+                    Source = PurchaseSlipRules.SourceOf(p.Note), SourceName = PurchaseSlipRules.SourceOf(p.Note) is { } src ? PurchaseSlipRules.SourceNames[src] : null,
                 };
             })];
         }
@@ -765,16 +782,28 @@ namespace AppDelicare.Services.Implement
             var sentKeys = (await db.PurchaseOrder.AsNoTracking().Where(o => !o.IsDeleted && supIds.Contains(o.SupplierId) && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= from && (o.ExpectedDeliveryDate ?? o.ExpectedDate) < to
                     && (o.Status == PurchaseOrderStatus.Sent || o.Status == PurchaseOrderStatus.PartiallyReceived || o.Status == PurchaseOrderStatus.Received || o.Status == PurchaseOrderStatus.Closed))
                 .Select(o => new { o.SupplierId, Day = o.ExpectedDeliveryDate ?? o.ExpectedDate }).ToListAsync()).Select(x => PurchaseSlipRules.Key(x.SupplierId, x.Day!.Value.Date)).ToHashSet();
+            // MH-1.6 (D-217 c): trạng thái đơn mua của từng nhóm (gửi / xác nhận / trễ hẹn / đã nhận) – thao tác ngay trên chi tiết phiếu.
+            var orderStates = (await SlipOrdersAsync(db, [id], _clock.Today)).GetValueOrDefault(id) ?? [];
+            var sendState = await PurchaseOrderSendLog.StateAsync(db, [.. orderStates.Select(o => o.Po.Id)]);
             var reasons = (pr.Note ?? string.Empty).Split(["\n", " | "], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(s => s.StartsWith("Từ chối ", StringComparison.Ordinal)).ToList();
             var model = new PurchaseSlipDetailModel { Slip = row, Note = PurchaseSlipRules.Clean(pr.Note) };
             // SCM4-E08-1: mốc lịch sử không tính đơn mua của chính phiếu này.
             var history = await PurchaseLineCheck.HistoryAsync(db, _rules, ingIds, _clock.Today, id);
+            var groupDays = lines.Select(l => (PurchaseSlipRules.SupplierOf(l) ?? Guid.Empty, (l.RequiredDate ?? pr.RequiredDate ?? _clock.Today).Date)).ToHashSet();
             foreach (var g in lines.GroupBy(l => (Sup: PurchaseSlipRules.SupplierOf(l) ?? Guid.Empty, Day: (l.RequiredDate ?? pr.RequiredDate ?? _clock.Today).Date)).OrderBy(g => g.Key.Day).ThenBy(g => sups.GetValueOrDefault(g.Key.Sup)))
             {
                 var ds = g.Select(l => PurchaseSlipRules.DecisionOf(l)).Distinct().ToList();
                 string decision = ds.Contains(PurchaseSlipRules.Pending) ? PurchaseSlipRules.Pending : ds.Contains(PurchaseSlipRules.Rejected) ? PurchaseSlipRules.Rejected : PurchaseSlipRules.Approved;
                 string supName = sups.GetValueOrDefault(g.Key.Sup) ?? string.Empty;
                 var po = pos.Where(o => o.SupplierId == g.Key.Sup && PurchaseOrderMerge.DeliveryDay(o) == g.Key.Day).OrderBy(o => o.Status == PurchaseOrderStatus.Cancelled ? 1 : 0).FirstOrDefault();
+                // MH-1.6 (D-217 c): đơn đã "Hẹn lại" sang ngày khác – vẫn là đơn của nhóm này (cùng NCC, có mặt hàng của nhóm, ngày mới không trùng nhóm khác của phiếu).
+                if (po == null)
+                {
+                    var gIngs = g.Select(l => l.IngredientId).ToHashSet();
+                    po = pos.Where(o => o.SupplierId == g.Key.Sup && PurchaseOrderMerge.DeliveryDay(o) is { } d0 && !groupDays.Contains((g.Key.Sup, d0.Date))
+                            && links.Any(k => k.PurchaseOrderId == o.Id && gIngs.Contains(k.IngredientId)))
+                        .OrderBy(o => o.Status == PurchaseOrderStatus.Cancelled ? 1 : 0).FirstOrDefault();
+                }
                 model.ListGroup.Add(new PurchaseSlipGroupModel
                 {
                     Key = PurchaseSlipRules.Key(g.Key.Sup, g.Key.Day), SupplierId = g.Key.Sup, SupplierName = supName, Date = g.Key.Day, DeadlineAt = PurchaseSlipRules.DeadlineOf(g.Key.Day, SlipCutoff),
@@ -794,6 +823,20 @@ namespace AppDelicare.Services.Implement
                     })],
                 });
                 var grp = model.ListGroup[^1];
+                if (po != null && orderStates.FirstOrDefault(o => o.Po.Id == po.Id) is { } os)
+                {
+                    grp.PurchaseOrderId = po.Id;
+                    grp.OrderStatus = po.Status;
+                    grp.OrderDate = PurchaseOrderMerge.DeliveryDay(po);
+                    var ss = sendState.GetValueOrDefault(po.Id);
+                    grp.SentAt = ss.SentAt;
+                    grp.ConfirmedAt = ss.ConfirmedAt;
+                    grp.OrderStatusName = po.Status == PurchaseOrderStatus.Sent && ss.ConfirmedAt != null ? "NCC đã xác nhận" : PurchaseOrderStatus.Label(po.Status);
+                    grp.SendKind = os.SendKind;
+                    grp.SendKindName = os.SendKind == null ? null : PurchaseOrderService.KindName(os.SendKind);
+                    grp.IsLate = os.Late;
+                    grp.HasReceipt = os.HasReceipt;
+                }
                 grp.WarningCount = grp.ListLine.Count(x => x.Warning != null);
                 model.ListWarning.AddRange(grp.ListLine.Where(x => x.Warning != null)
                     .Select(x => $"{x.IngredientName} – {supName} giao {g.Key.Day:dd/MM} ({PurchasingRules.Qty(x.Quantity)} {x.UnitName}): {x.Warning}"));

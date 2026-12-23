@@ -452,7 +452,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         title = soon > 0 ? $"{soon} nguyên liệu giao ngày mai còn thiếu – lập phiếu mua trước {_plan.SupplierCutoffTime} hôm nay"
                             : $"{open.Count} ô kế hoạch mua còn thiếu chưa lên phiếu",
                         lines = open.Take(12).Select(x => $"{(x.c.Date == tomorrow ? "🔴" : "🟠")} {x.r.IngredientName}: thiếu {Qty(x.c.Short)} {x.r.UnitName} giao {Day(x.c.Date)}").ToList(),
-                        link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan",
+                        link = soon > 0 ? PurchaseSlipRules.NeedDayLink(tomorrow) : PurchaseSlipRules.NeedWeekLink(), // MH-1.6: tab Kế hoạch mua bỏ
                     }, $"{NotificationCatalog.PurchaseDueNoOrder}:{today:yyyyMMdd}:{runNo}", requireAdd: true);
                 }
             }

@@ -529,7 +529,7 @@ namespace AppDelicare.Services.Implement
                 var t = New(SourcePurchase, "RECIPE_CHANGED", $"Công thức món {c.Dish} đổi từ {from:dd/MM} – {n} nguyên liệu", MyTaskUrgency.Normal);
                 t.Description = $"{c.VersionCode ?? "V" + c.VersionNo} thay {prev.VersionCode} – kế hoạch mua đã tính theo bản mới; lập phiếu mua bổ sung / báo NCC giảm nếu cần";
                 t.DueAt = from; t.ObjectType = "RECIPE"; t.ObjectId = c.Id; t.ObjectNo = c.VersionCode;
-                t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Xem nguyên liệu cần mua"; t.Link = PurchaseSlipRules.NeedDayLink(from); t.CanAct = true; // MH-1.6: tab Kế hoạch mua bỏ
                 board.ListTask.Add(t);
             }
             // KD-1.7 s4 / s5: kết quả lần chạy kế hoạch mua hôm nay – thiếu sau giờ chốt NCC, dòng đơn đã gửi đang dư (báo NCC giảm).
@@ -538,7 +538,7 @@ namespace AppDelicare.Services.Implement
             {
                 var t = New(SourcePurchase, "PURCHASE_LATE_SHORTAGE", $"Ngày {g.Key:dd/MM} thiếu {g.Count()} nguyên liệu sau giờ chốt NCC", MyTaskUrgency.High);
                 t.Description = string.Join(", ", g.OrderByDescending(x => x.Quantity).Take(4).Select(x => $"{x.IngredientName} {Vn(x.Quantity)} {x.UnitName}")) + " – dùng tồn / thay thế hoặc mua ngoài";
-                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
+                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem nguyên liệu cần mua"; t.Link = PurchaseSlipRules.NeedDayLink(g.Key); t.CanAct = true;
                 board.ListTask.Add(t);
             }
             if (decrease.Count > 0)

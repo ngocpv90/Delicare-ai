@@ -344,7 +344,7 @@ namespace AppDelicare.Services.Implement
                 }
             }
             Add(m.OverduePoCount, "PO_OVERDUE", "HIGH", string.Format(ConstantHelper.Message.SupplierAlertPoOverdue, m.OverduePoCount,
-                string.Join(", ", overdue.Take(3).Select(p => p.PurchaseOrderNumber ?? p.PONo)) + (overdue.Count > 3 ? "…" : "")), "scm-po");
+                string.Join(", ", overdue.Take(3).Select(p => p.PurchaseOrderNumber ?? p.PONo)) + (overdue.Count > 3 ? "…" : "")), "scm-purchase?tab=late"); // MH-1.6: NCC trễ hẹn ở Mua hàng
             Add(m.OverdueIssueCount, "ISSUE_OVERDUE", "HIGH", string.Format(ConstantHelper.Message.SupplierAlertIssueOverdue, m.OverdueIssueCount), "qc-supplier-issue");
             Add(m.LotOnHoldCount, "LOT_ON_HOLD", "MEDIUM", string.Format(ConstantHelper.Message.SupplierAlertLotOnHold, m.LotOnHoldCount), "scm-inv-balance?tab=lot");
             Add(m.PriceExpiringCount, "PRICE_EXPIRING", "MEDIUM", string.Format(ConstantHelper.Message.SupplierAlertPriceExpiring, m.PriceExpiringCount, PriceExpiryDays), $"scm-supplier-360?id={id}&tab=price&eff=exp"); // PM-2 (D-183 g)

@@ -201,7 +201,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 title = $"Đã chốt đơn mua tuần {no} ({Day(ws)} – {Day(we)}): {result.Suppliers} NCC · {result.PurchaseOrders} đơn · {PurchasingRules.Money(result.TotalAmount)}",
                 detail = "Mở Kế hoạch mua › tab Đơn tuần → Xuất Excel gửi NCC → Ghi đã gửi NCC" + (run.Submitted > 0 ? $" · {run.Submitted} đề nghị vượt định mức chờ Trưởng mua hàng duyệt" : string.Empty),
                 lines = warnings.Take(3).Select(w => "⚠️ " + w).ToList(),
-                link = $"#/scm-purchase?tab=plan&from={ws:yyyy-MM-dd}",
+                link = PurchaseSlipRules.NeedWeekLink(ws), // MH-1.6
             }, $"PURCHASE_WEEKLY:{no}", requireAdd: true);
             return (result, null);
         }

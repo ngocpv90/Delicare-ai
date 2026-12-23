@@ -260,7 +260,7 @@ namespace AppDelicare.Tests.MasterData
             var alerts = o.GetProperty("listAlert").EnumerateArray().ToList();
             alerts.Select(a => a.GetProperty("code").GetString()).Should().Equal("PO_OVERDUE", "ISSUE_OVERDUE", "LOT_ON_HOLD", "PRICE_EXPIRING", "LOT_EXPIRING");
             alerts[0].GetProperty("message").GetString().Should().Contain("PO-UI3-LATE");
-            alerts[0].GetProperty("screen").GetString().Should().Be("scm-po");
+            alerts[0].GetProperty("screen").GetString().Should().Be("scm-purchase?tab=late", "MH-1.6 (D-217 c): đơn trễ hẹn xem ở Mua hàng › NCC trễ hẹn");
             alerts[3].GetProperty("screen").GetString().Should().Be($"scm-supplier-360?id={supplier}&tab=price&eff=exp", "PM-2 (D-183 g): mở tab Bảng giá của chính NCC, lọc giá sắp hết hạn");
 
             var trend = (await c.GetResultAsync($"/api/Supplier/GetTrend?id={supplier}")).Ok();

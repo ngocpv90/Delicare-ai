@@ -196,7 +196,7 @@
       }), { ok: x.planId ? 'Tính lại' : 'Lập' });
   }
   function shortage(t) {
-    UI.modal({ title: `Nguyên liệu thiếu · ${esc(t.planNumber || '')} · ${dd(t.date)}`, size: 'lg', body: '<div class="muted small">Đang kiểm nguyên liệu…</div>', foot: '<button class="btn" data-close>Đóng</button><a class="btn" href="#/scm-purchase?tab=plan">Mở kế hoạch mua</a>',
+    UI.modal({ title: `Nguyên liệu thiếu · ${esc(t.planNumber || '')} · ${dd(t.date)}`, size: 'lg', body: '<div class="muted small">Đang kiểm nguyên liệu…</div>', foot: '<button class="btn" data-close>Đóng</button><a class="btn" href="#/crm-order?date=' + esc(String(t.date || '').slice(0, 10)) + '&tab=nl">Mở nguyên liệu cần mua</a>', // MH-1.6: kế hoạch mua → tab Nguyên liệu
       onMount: m => Store.query('ProductionPlan/GetShortage', { id: t.planId }).then(r => {
         const box = m.querySelector('.modal-body'); if (!box) return;
         if (!r.ok) { box.innerHTML = `<div class="muted small">${esc((r.res && r.res.responseMessage) || 'Không kiểm được nguyên liệu')}</div>`; return; }

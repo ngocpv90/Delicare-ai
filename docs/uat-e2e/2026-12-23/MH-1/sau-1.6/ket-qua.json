@@ -1,0 +1,27 @@
+{
+  "ok": [
+    "Chuẩn bị: lập phiếu tay 40 kg",
+    "Chuẩn bị: duyệt phiếu",
+    "4 tab Tất cả · Chờ duyệt · Cần gửi NCC · NCC trễ hẹn – Tất cả 482 | Chờ duyệt 10 | Cần gửi NCC 141 | NCC trễ hẹn 4",
+    "Cột Lập từ + Tiến độ – Số phiếu, Lập từ, Lập lúc, Ngày giao, Đơn mua, Tổng tiền (đ), Duyệt, Tiến độ",
+    "Tab Cần gửi NCC có phiếu vừa duyệt – PM-261223-0166",
+    "Chi tiết: bảng Đơn mua theo nhà cung cấp + nút Gửi NCC – Đơn mua theo nhà cung cấp, Ngày giao, Mặt hàng, Tiền (đ), Trạng thái, ",
+    "Đơn hiện trạng thái Cần gửi – ▸PO-261223-0166 T7 26/12 [DEMO] Thịt bò DEMOK1X68WBO 40 kg 12.000.000 Đơn mới ",
+    "Tin nhắn gửi NCC soạn sẵn – Kính gửi [DEMO] NCC toàn luồng DEMOK1X68W,",
+    "Ghi đã gửi → hiện nút Đã xác nhận",
+    "Đã xác nhận → \"NCC đã xác nhận\"",
+    "Hẹn lại thiếu lý do → không lưu",
+    "Hẹn lại → đơn giao ngày mới, ghi \"hẹn lại từ\"",
+    "Báo giảm 40 → 35 ghi vào đơn – [35]",
+    "Link cũ #/scm-purchase?tab=plan → chỗ mới – #/quan-tri/crm-order-week?tab=nl",
+    "Link cũ #/scm-requirement → chỗ mới – #/quan-tri/crm-order-week?tab=nl",
+    "Link cũ #/scm-po → chỗ mới – #/quan-tri/scm-purchase",
+    "Link cũ #/scm-pr → chỗ mới – #/quan-tri/scm-purchase",
+    "Menu Kinh doanh không còn \"Đơn mua hàng\" – Kế hoạch & phiếu mua",
+    "Kho: menu Mua hàng (không \"Đơn mua hàng\") – Kế hoạch & phiếu mua=#/quan-tri/scm-purchase",
+    "Kho: Mua hàng chế độ chỉ xem đơn mua (danh sách đơn, không nút lập phiếu) – {\"h1\":\"Kế hoạch & phiếu mua?\",\"rows\":20}",
+    "Kho: link cũ #/scm-po → Mua hàng – #/quan-tri/scm-purchase",
+    "Không lỗi JS"
+  ],
+  "bad": []
+}

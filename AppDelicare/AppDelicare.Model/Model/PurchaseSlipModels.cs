@@ -198,9 +198,24 @@ namespace AppDelicare.Model.Model
         public string Status { get; set; } = "PENDING";
         public string? StatusName { get; set; }
         public DateTime? FirstDate { get; set; }
+        /// <summary>MH-1.6: lập từ (WEEK / DAY / HAND / REQ) + nhãn; phiếu cũ trống.</summary>
+        public string? Source { get; set; }
+        public string? SourceName { get; set; }
+        /// <summary>MH-1.6: số đơn của phiếu cần gửi / báo NCC, số đơn NCC trễ hẹn.</summary>
+        public int ToSendCount { get; set; }
+        public int LateCount { get; set; }
     }
 
     /// <summary>Chi tiết phiếu mua: 4 ô tổng + bảng cây NCC × ngày giao → dòng hàng.</summary>
+    /// <summary>MH-1.6 (D-217 c): số trên tab màn Mua hàng.</summary>
+    public class PurchaseSlipTabsModel
+    {
+        public int All { get; set; }
+        public int Pending { get; set; }
+        public int ToSend { get; set; }
+        public int Late { get; set; }
+    }
+
     public class PurchaseSlipDetailModel
     {
         public PurchaseSlipRowModel Slip { get; set; } = new();
@@ -232,6 +247,21 @@ namespace AppDelicare.Model.Model
         public string? DecisionName { get; set; }
         public string? Reason { get; set; }
         public string? PurchaseOrderNumber { get; set; }
+        /// <summary>MH-1.6 (D-217 c): đơn mua của nhóm – thao tác gửi / xác nhận / báo thiếu / hẹn lại / đóng đơn ngay trên chi tiết phiếu.</summary>
+        public Guid? PurchaseOrderId { get; set; }
+        public string? OrderStatus { get; set; }
+        public string? OrderStatusName { get; set; }
+        /// <summary>Ngày giao hiện tại của đơn (khác <see cref="Date"/> khi đã hẹn lại).</summary>
+        public DateTime? OrderDate { get; set; }
+        public DateTime? SentAt { get; set; }
+        public DateTime? ConfirmedAt { get; set; }
+        /// <summary>Cần gửi / báo NCC: NEW / SUPPLEMENT / ADD / DECREASE; trống = không.</summary>
+        public string? SendKind { get; set; }
+        public string? SendKindName { get; set; }
+        /// <summary>Đã gửi NCC, quá ngày giao mà chưa nhận đủ – "NCC trễ hẹn".</summary>
+        public bool IsLate { get; set; }
+        /// <summary>Đã có phiếu nhập (không hủy) – đóng đơn = Đóng (phần còn lại); chưa có = Hủy đơn (NCC không giao).</summary>
+        public bool HasReceipt { get; set; }
         /// <summary>SCM4-E08-1: số dòng có cảnh báo trong nhóm.</summary>
         public int WarningCount { get; set; }
         public List<PurchaseSlipLineModel> ListLine { get; set; } = [];
@@ -381,6 +411,8 @@ namespace AppDelicare.Model.Request.Custom
         public string? SearchText { get; set; }
         /// <summary>PENDING / APPROVED / PARTIAL / REJECTED; trống = tất cả.</summary>
         public string? Status { get; set; }
+        /// <summary>MH-1.6 (D-217 c): tab màn Mua hàng – PENDING (Chờ duyệt) / SEND (Cần gửi NCC) / LATE (NCC trễ hẹn); trống = Tất cả.</summary>
+        public string? Tab { get; set; }
         public DateTime? DeliveryDate { get; set; }
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 20;

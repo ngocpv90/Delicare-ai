@@ -590,6 +590,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestNeedsLine = "Đề nghị mua chưa có dòng nguyên liệu";
             // PM-1 (D-180): phiếu mua – lập tay từ kế hoạch mua tuần, một điểm duyệt, gửi NCC gộp.
             public static readonly string PurchaseRequestUseSlip = "Yêu cầu mua không gửi duyệt riêng – Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần";
+            public static readonly string PurchaseOrderRescheduleReason = "Nhập lý do hẹn lại ngày giao (ít nhất 3 ký tự)";
+            public static readonly string PurchaseOrderReschedulePast = "Ngày giao mới không được trước hôm nay";
+            public static readonly string PurchaseOrderRescheduleSame = "Ngày giao mới trùng ngày giao hiện tại";
+            public static readonly string PurchaseOrderRescheduled = "Đã hẹn lại đơn {0} giao ngày {1}";
             public static readonly string PurchaseSlipMergeChoiceRequired = "Nhà cung cấp đã nhận đơn cho ngày giao này – chọn Gộp vào đơn đã gửi hay Tách đơn mới cho: {0}";
             public static readonly string PurchaseSlipHandReason = "Nhập lý do lập phiếu tay (CEO sẽ đọc khi duyệt)";
             public static readonly string PurchaseSlipEmpty = "Phiếu mua chưa có dòng nào có số lượng – nhập số cần mua thêm (hoặc số âm để giảm)";

@@ -247,6 +247,22 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>MH-1.6 (D-217 c): số trên tab màn Mua hàng.</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = [PurchaseSlipApproval])]
+        [HttpGet("GetSlipTabs")]
+        public async Task<IActionResult> GetSlipTabs()
+        {
+            try
+            {
+                return Ok(await _service.GetSlipTabs());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSlipTabs: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>PM-1.1: chi tiết phiếu – nhóm NCC × ngày giao, quyết định từng nhóm, đơn mua sinh ra.</summary>
         [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = [PurchaseSlipApproval])]
         [HttpGet("GetSlip")]

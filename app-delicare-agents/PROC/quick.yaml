@@ -15,7 +15,7 @@ questions:
       cot: ["Nguyên liệu", "Ngày cần", "Số lượng", "NCC gợi ý", "Trạng thái"]
       sap_xep: "Quá hạn trước, ngày cần tăng dần"
       rong: "Hôm nay không có nguyên liệu phải đặt."
-    mo_man: "#/scm-requirement"
+    mo_man: "#/crm-order-week?tab=nl" # MH-1.6 (D-217 b): nguyên liệu cần mua ở tab Nguyên liệu của Đăng ký suất tuần
     kenh: ["web", "VH"]
   - id: proc-ke-hoach
     hoi: "Kế hoạch mua 7 ngày"
@@ -25,7 +25,7 @@ questions:
       tieu_de: "Kế hoạch mua 7 ngày"
       tom_tat: "{tong.phai_dat} phải đặt · {tong.qua_han} quá hạn · {tong.cho_duyet} chờ duyệt · {tong.chua_gui} chưa gửi NCC"
       cot: ["Nguyên liệu", "Ngày cần", "Số lượng", "NCC", "Trạng thái"]
-    mo_man: "#/scm-requirement"
+    mo_man: "#/crm-order-week?tab=nl" # MH-1.6 (D-217 b): nguyên liệu cần mua ở tab Nguyên liệu của Đăng ký suất tuần
     phan_tich: "Gom đơn theo NCC để giảm số lần giao."
     kenh: ["web", "VH"]
   - id: proc-chua-gui
@@ -38,7 +38,7 @@ questions:
       tom_tat: "{so_dong} dòng chưa gửi"
       cot: ["Đơn mua", "NCC", "Nguyên liệu", "Ngày cần"]
       rong: "Mọi đơn mua đã gửi NCC."
-    mo_man: "#/scm-requirement" # KHM-1.3 (D-167 d): mở Kế hoạch mua – khối NCC
+    mo_man: "#/scm-purchase?tab=send" # MH-1.6 (D-217 c): Mua hàng › Cần gửi NCC
     kenh: ["web", "VH"]
   - id: proc-thieu-nl
     hoi: "7 ngày tới thiếu nguyên liệu gì?"
@@ -49,7 +49,7 @@ questions:
       tom_tat: "{so_dong} nguyên liệu thiếu"
       cot: ["Nguyên liệu", "Ngày cần", "Thiếu", "Phải đặt trước"]
       rong: "Đủ nguyên liệu."
-    mo_man: "#/scm-requirement"
+    mo_man: "#/crm-order-week?tab=nl" # MH-1.6 (D-217 b): nguyên liệu cần mua ở tab Nguyên liệu của Đăng ký suất tuần
     kenh: ["web", "VH"]
   - id: proc-duoi-toi-thieu
     hoi: "Mặt hàng nào dưới tồn tối thiểu?"

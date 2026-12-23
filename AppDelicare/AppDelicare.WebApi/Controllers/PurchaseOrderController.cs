@@ -176,7 +176,9 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>T15: chi tiết PO – dòng + đã nhận / đang chờ / còn lại, phiếu nhập, yêu cầu duyệt đang chờ, thao tác được phép.</summary>
+        /// <summary>T15: chi tiết PO – dòng + đã nhận / đang chờ / còn lại, phiếu nhập, yêu cầu duyệt đang chờ, thao tác được phép.
+        /// MH-1.6 (D-217 c): Mua hàng › chi tiết phiếu đọc dòng đơn để Báo thiếu / Báo giảm (quyền Xem scm-po hoặc scm-purchase).</summary>
+        [Security.Permission("scm-po", PermissionAction.View, OrScreens = ["scm-purchase"])]
         [HttpGet("GetDetail")]
         public async Task<IActionResult> GetDetail(Guid id)
         {
@@ -386,7 +388,8 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>T15: hủy PO chưa có phiếu nhập (lý do bắt buộc).</summary>
+        /// <summary>T15: hủy PO chưa có phiếu nhập (lý do bắt buộc). MH-1.6 (D-217 c): "Đóng đơn" NCC không giao (chưa nhận gì) ở chi tiết phiếu mua.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit, OrScreens = ["scm-po"])]
         [HttpPost("Cancel")]
         public async Task<IActionResult> Cancel([FromForm] PurchaseCancelRequest request)
         {
@@ -405,7 +408,8 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>T15: Nhận một phần / Đã nhận đủ → Đóng.</summary>
+        /// <summary>T15: Nhận một phần / Đã nhận đủ → Đóng. MH-1.6 (D-217 c): đóng đơn ngay ở chi tiết phiếu mua (màn Mua hàng).</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit, OrScreens = ["scm-po"])]
         [HttpPost("Close")]
         public async Task<IActionResult> Close([FromForm] PurchaseActionRequest request)
         {
@@ -420,6 +424,26 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " Close: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MH-1.6 (D-217 c): Hẹn lại ngày giao – chỉ đổi ngày giao dự kiến, bắt buộc lý do (AuditChange tự ghi). Màn Mua hàng › chi tiết phiếu.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit, OrScreens = ["scm-po"])]
+        [HttpPost("Reschedule")]
+        public async Task<IActionResult> Reschedule([FromForm] AppDelicare.Model.Request.Custom.PurchaseOrderRescheduleRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.Reschedule(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Reschedule: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
@@ -610,8 +634,8 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
-        /// <summary>UI-6.50 (D-132 h): in đơn đặt hàng (bản gửi NCC – pdf mặc định / xlsx / docx) có QR mở bot nhận hàng (start=DOC_PO_&lt;Id&gt;). Quyền Xem scm-po.</summary>
-        [Security.Permission("scm-po", PermissionAction.View)]
+        /// <summary>UI-6.50 (D-132 h): in đơn đặt hàng (bản gửi NCC – pdf mặc định / xlsx / docx) có QR mở bot nhận hàng (start=DOC_PO_&lt;Id&gt;). Quyền Xem scm-po (MH-1.6: hoặc Xem Mua hàng – nút PDF ở chi tiết phiếu mua).</summary>
+        [Security.Permission("scm-po", PermissionAction.View, OrScreens = ["scm-purchase"])]
         [HttpGet("Print")]
         public async Task<IActionResult> Print(Guid id, string? format = null)
         {

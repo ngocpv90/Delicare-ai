@@ -44,6 +44,10 @@ namespace AppDelicare.Services.Implement
                 o.Status == PurchaseOrderStatus.Sent ? (PurchaseOrderMerge.HasPendingAdd(o.Note) ? KindAdd : KindDecrease) : PurchaseOrderMerge.IsSupplement(o) ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value))];
         }
 
+        /// <summary>MH-1.6: đơn cần gửi / báo NCC → loại (NEW / SUPPLEMENT / ADD / DECREASE) – tab "Cần gửi NCC" + nút trên chi tiết phiếu.</summary>
+        public static async Task<Dictionary<Guid, string>> ToSendKindsAsync(DatabaseContext db, DateTime today)
+            => (await ToSendAsync(db, today)).GroupBy(x => x.Po.Id).ToDictionary(g => g.Key, g => g.First().Kind);
+
         /// <summary>Số nhóm NCC × ngày × loại chờ gửi (số trên tab Gửi NCC).</summary>
         public static async Task<int> ToSendCountAsync(DatabaseContext db, DateTime today)
             => (await ToSendAsync(db, today)).Select(x => (x.Po.SupplierId, x.Day, x.Kind)).Distinct().Count();

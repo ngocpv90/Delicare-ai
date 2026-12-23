@@ -27,6 +27,16 @@ namespace AppDelicare.Tests.Common
         }
 
         [Fact]
+        public void Purchase_order_menu_is_a_tab_of_mua_hang()
+        {
+            // MH-1.6 (D-217 c): bỏ mục Đơn mua hàng – đơn mua xem ở Mua hàng; dòng quyền scm-po giữ (vai chỉ có Xem đơn mua vào Mua hàng chế độ chỉ xem), không tính là màn.
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-po").Should().BeTrue();
+            AppDelicare.Model.Helper.MenuTabs.ParentOf["#/scm-po"].Parent.Should().Be("#/scm-purchase");
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-po-detail").Should().BeFalse();
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-purchase").Should().BeFalse();
+        }
+
+        [Fact]
         public void Menu6_merged_codes_are_tabs_of_their_host_screen()
         {
             // MENU-6 (D-201 c, d, f): mã rời menu giữ dòng quyền (IsActive = 1) – là tab của màn chủ (đếm màn + tìm kiếm "Màn chủ › Tab").

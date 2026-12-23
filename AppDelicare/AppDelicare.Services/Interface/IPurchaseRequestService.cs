@@ -35,6 +35,8 @@ namespace AppDelicare.Services.Interface
         // PM-1 (D-180 c, d): phiếu mua – lập từ kế hoạch mua tuần, danh sách / chi tiết, duyệt cả phiếu hoặc từng NCC × ngày giao.
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> CreateSlip(AppDelicare.Model.Request.Custom.PurchaseSlipCreateRequest request);
         public Task<IResults<AppDelicare.Model.Model.PurchaseSlipRowModel>> GetSlips(AppDelicare.Model.Request.Custom.PurchaseSlipSearchRequest request);
+        /// <summary>MH-1.6 (D-217 c): số trên tab màn Mua hàng (Tất cả / Chờ duyệt / Cần gửi NCC / NCC trễ hẹn).</summary>
+        public Task<IResult<AppDelicare.Model.Model.PurchaseSlipTabsModel>> GetSlipTabs();
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> GetSlip(Guid id);
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> DecideSlip(AppDelicare.Model.Request.Custom.PurchaseSlipDecideRequest request);
         /// <summary>UI-6.18 (D-99): tạo kèm dòng, sửa dòng (Nháp), gợi ý NCC từng dòng, tự lập đơn mua sau khi duyệt cấp cuối.</summary>

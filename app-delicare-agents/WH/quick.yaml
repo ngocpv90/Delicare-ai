@@ -89,5 +89,5 @@ questions:
       tom_tat: "{so_dong} nguyên liệu thiếu"
       cot: ["Nguyên liệu", "Cần", "Tồn", "Thiếu"]
       rong: "Ngày mai đủ nguyên liệu."
-    mo_man: "#/scm-requirement"
+    mo_man: "#/crm-order?date=tomorrow&tab=nl" # MH-1.6 (D-217 b): tab Nguyên liệu của Đơn hàng theo ngày
     kenh: ["web", "VH"]

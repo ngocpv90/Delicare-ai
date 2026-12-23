@@ -59,7 +59,7 @@ questions:
       tom_tat: "{so_dong} nguyên liệu thiếu"
       cot: ["Nguyên liệu", "Ngày cần", "Thiếu", "Phải đặt trước"]
       rong: "Đủ nguyên liệu."
-    mo_man: "#/scm-requirement"
+    mo_man: "#/crm-order-week?tab=nl" # MH-1.6 (D-217 b): nguyên liệu cần mua ở tab Nguyên liệu của Đăng ký suất tuần
     kenh: ["web", "VH"]
   - id: plan-lai-gop
     hoi: "Món / khách nào lãi gộp thấp?"
