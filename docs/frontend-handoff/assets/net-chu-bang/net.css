@@ -1,46 +1,54 @@
 /* NÉT-1: cải thiện giao diện hiện tại. Chỉ là CSS, nạp sau app.css. Bỏ lớp "net" ở <html> là về như cũ.
    Không đổi HTML, JS, API, quyền. */
-
 /* 1. Màu đủ tương phản. Xanh #91AF42 vẫn giữ cho logo, gạch chân tab, biểu đồ, nền nhạt. */
 html.net,html.net body,html.net .dc-app{--muted:#55625A;--dc-muted:#55625A;--green-dark:#4F6B1F;--primary-dark:#4F6B1F;--dc-green-dark:#4F6B1F;--kpi-label:#55625A;--kpi-sub:#55625A}
-.net .btn.primary,.net .btn-primary{background:#4F6B1F;border-color:#4F6B1F;color:#fff}
-.net .btn.primary:hover,.net .btn.primary:focus,.net .btn-primary:hover{background:#3F5718;border-color:#3F5718}
+.net .btn.primary{background:#4F6B1F;border-color:#4F6B1F;color:#fff}
+.net .btn-primary{background:#4F6B1F;border-color:#4F6B1F;color:#fff}
+.net .btn.primary:hover,.net .btn.primary:focus{background:#3F5718;border-color:#3F5718}
+.net .btn-primary:hover{background:#3F5718;border-color:#3F5718}
 .net .btn.orange{background:#B84F06;border-color:#B84F06}
 .net .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger){color:#36402B;border-color:#C9D1BF}
 .net .muted,.net .small.muted,.net .text-muted{color:#55625A!important}
-.net .badge.green{color:#3F5A17}.net .badge.orange,.net .tag.orange{background:#FFF1E3;color:#A84A06}.net .badge.red,.net .tag.red{color:#A12B1F}.net .badge.gray{color:#55625A}.net .badge.blue{color:#2F5F8C}
+.net .badge.green{color:#3F5A17}
+.net .badge.orange,.net .tag.orange{background:#FFF1E3;color:#A84A06}
+.net .badge.red,.net .tag.red{color:#A12B1F}
+.net .badge.gray{color:#55625A}
+.net .badge.blue{color:#2F5F8C}
 .net .input,.net .select,.net .dl-dd{border-color:#B9C2AE;color:#263238}
 .net .input::placeholder{color:#5F6B63;opacity:1}
-.net .dl-tabs .tab{color:#45514A}.net .dl-tabs .tab.active{color:#3F5718}
-.net .dl-tabs .tab .dl-c{color:#3F5718}.net .dl-tabs .tab .dl-c.w{color:#A84A06}
+.net .dl-tabs .tab{color:#45514A}
+.net .dl-tabs .tab.active{color:#3F5718}
+.net .dl-tabs .tab .dl-c{color:#3F5718}
+.net .dl-tabs .tab .dl-c.w{color:#A84A06}
 .net .breadcrumb,.net .breadcrumb a,.net .breadcrumb span{color:#55625A}
 .net .dl-res,.net .dl-left{color:#45514A}
-
 html.net .tag.green{color:#3F5A17}
-@media(max-width:1199.98px){html.net body .deznav .metismenu>li.mm-active>a,html.net body .deznav .metismenu>li.mm-active>a .nav-text{color:#fff}html.net body .deznav .metismenu>li.mm-active>a{background:#4F6B1F}}
+@media(max-width:1199.98px){
+  html.net body .deznav .metismenu>li.mm-active>a,html.net body .deznav .metismenu>li.mm-active>a .nav-text{color:#fff}
+  html.net body .deznav .metismenu>li.mm-active>a{background:#4F6B1F}
+}
 html.net .dc-app .pages button.active{background:#4F6B1F;border-color:#4F6B1F;color:#fff}
 .net .footer .copyright p,.net .footer .copyright b{color:#55625A}
-
 /* 2. Chữ nét hơn: cỡ lớn hơn, đậm vừa, mã dùng cùng phông với bảng. */
-.net table.dt thead th{color:#45514A;font-size:13px;background:#F3F6EE;border-bottom-color:#D5DCCB}
-.net table.dt tbody td,.net .dl-card .dt td{font-size:14px;color:#263238;font-weight:500;border-color:#E4E9DC}
-.net table.dt td .muted.small,.net table.dt td .sub{font-size:13px;font-weight:400}
+.net table.dt thead th{color:#45514A;background:#F3F6EE;border-bottom-color:#D5DCCB}
+.net table.dt tbody td,.net .dl-card .dt td{color:#263238;font-weight:500;border-color:#E4E9DC}
+.net table.dt td .muted.small,.net table.dt td .sub{font-weight:400}
 .net .dl-nm{font-weight:700;color:#1C2414}
-.net .dl-code{font-family:inherit;font-size:14px;color:#263238;font-variant-numeric:tabular-nums}
+.net .dl-code{font-family:inherit;color:#263238;font-variant-numeric:tabular-nums}
 .net table.dt td,.net table.dt th{font-variant-numeric:tabular-nums}
-
 /* 3. Máy tính, máy tính bảng: mỗi bản ghi hai dòng nén, không xuống dòng thứ ba. Máy tính: tiêu đề cột đứng yên khi cuộn. */
 @media(min-width:768px){
   .net .dl-card .dt tbody td{height:46px;padding:4px 8px;line-height:18px;white-space:nowrap}
   .net .dl-card .dt td>div.small{line-height:18px}
-  .net .dl-card .dt td .tag{padding:0 6px;line-height:16px;font-size:12px}
+  .net .dl-card .dt td .tag{padding:0 6px;line-height:16px}
   .net .dl-card .dt thead th{padding:6px 8px;line-height:16px}
   .net .dl-card .dt th[data-sort="meals"]{min-width:124px}
-  .net .dl-card .dt tr>:first-child{padding-left:16px}.net .dl-card .dt tr>:last-child{padding-right:12px}
+  .net .dl-card .dt tr>:first-child{padding-left:16px}
+  .net .dl-card .dt tr>:last-child{padding-right:12px}
   .net .dl-card .dt td.dt-sub{width:100%;max-width:0}
   .net .dl-card .dt td.dt-sub>*{display:block;overflow:hidden;text-overflow:ellipsis}
   /* Trạng thái bình thường lùi xuống: chỉ còn chấm và chữ. Trạng thái khác giữ nhãn màu. */
-  .net .dl-card .dt td.dt-st .badge.green{background:none;padding:0;font-weight:500;font-size:13px;color:#45514A}
+  .net .dl-card .dt td.dt-st .badge.green{background:none;padding:0;font-weight:500;color:#45514A}
   .net .dl-card .dt td.dt-st .badge.green:before{background:#6F9131}
 }
 @media(min-width:1200px){
@@ -50,57 +58,76 @@ html.net .dc-app .pages button.active{background:#4F6B1F;border-color:#4F6B1F;co
   .net .dl-card .dt thead th{top:49px}
   .net .dl-card .dt tr:hover td.actions .btn.xs,.net .dl-card .dt td.actions .btn.xs:focus-visible{border-color:#C9D1BF!important;background:#fff!important}
 }
-@media(min-width:1200px) and (pointer:fine){.net .dl-card .dt td.actions .btn.xs{min-height:32px;padding:4px 8px;border-color:transparent!important;background:transparent!important}}
-@media(min-width:768px) and (max-width:1199.98px){.net .dl-card .dt tbody td{height:52px}}
+@media(min-width:1200px) and (pointer:fine){
+  .net .dl-card .dt td.actions .btn.xs{border-color:transparent!important;background:transparent!important}
+}
+@media(min-width:768px) and (max-width:1199.98px){
+  .net .dl-card .dt tbody td{height:52px}
+}
 /* Màn hẹp: ẩn cột phụ theo D-156 c, xem đủ ở hồ sơ. Dưới 1340: Loại. iPad dọc: thêm Liên hệ chính. */
-@media(min-width:768px) and (max-width:1339.98px){.net .dt-card tr>:is([data-label="Loại"],[data-sort="CustomerType"]){display:none}.net .dl-card .dt th[data-sort="meals"]{min-width:84px}}
-@media(min-width:768px) and (max-width:1023.98px){.net .dt-card tr>:is([data-label="Liên hệ chính"],[data-sort="pc"]){display:none}.net .dl-card .dt tbody td,.net .dl-card .dt thead th{padding-inline:6px}.net .dl-card .dt th[data-sort="meals"]{min-width:74px}}
+@media(min-width:768px) and (max-width:1339.98px){
+  .net .dt-card tr>:is([data-label="Loại"],[data-sort="CustomerType"]){display:none}
+  .net .dl-card .dt th[data-sort="meals"]{min-width:84px}
+}
+@media(min-width:768px) and (max-width:1023.98px){
+  .net .dt-card tr>:is([data-label="Liên hệ chính"],[data-sort="pc"]){display:none}
+  .net .dl-card .dt tbody td,.net .dl-card .dt thead th{padding-inline:6px}
+  .net .dl-card .dt th[data-sort="meals"]{min-width:74px}
+}
 /* 4. Điện thoại: cùng thông tin, thẻ thấp hơn, 3 ô lọc nằm một hàng. */
 @media(max-width:767.98px){
   .net .breadcrumb{margin-bottom:0}
-  .net .dl-tool .dl-dd{padding-inline:9px;font-size:14px}.net .dl-tool .grow{display:none}
+  .net .dl-tool .grow{display:none}
   .net table.dt-card tr{gap:3px 10px;padding:10px 12px}
-  .net table.dt-card tr>td[data-label]{display:block;font-size:15px}
-  .net table.dt-card tr>td[data-label]:not(.dt-ti,.dt-sub,.dt-st)::before{display:inline;margin-right:7px;font-size:14px;font-weight:400;color:#55625A}
-  .net table.dt-card tr>td>div.small{display:inline;margin-left:6px;font-size:14px!important}
-  .net table.dt-card tr>td.dt-sub{font-size:16px}
+  .net table.dt-card tr>td[data-label]{display:block}
+  .net table.dt-card tr>td[data-label]:not(.dt-ti,.dt-sub,.dt-st)::before{display:inline;margin-right:7px;font-weight:400;color:#55625A}
+  .net table.dt-card tr>td>div.small{display:inline;margin-left:6px}
   /* 3 cột: nội dung · phần giãn · nút 44 px */
   .net table.dt-card tr{grid-template-columns:minmax(0,1fr) auto 44px}
-  .net table.dt-card tr>td.dt-ti{grid-column:1;white-space:nowrap}.net table.dt-card tr>td.dt-st{grid-column:2/4}
+  .net table.dt-card tr>td.dt-ti{grid-column:1;white-space:nowrap}
+  .net table.dt-card tr>td.dt-st{grid-column:2/4}
   .net table.dt-card tr>td:nth-child(3),.net table.dt-card tr>td:nth-child(4){grid-column:1/3}
-  .net table.dt-card tr>td.num{grid-column:1}.net table.dt-card tr>td.num+td.num{grid-column:2/4;text-align:right!important}
+  .net table.dt-card tr>td.num{grid-column:1}
+  .net table.dt-card tr>td.num+td.num{grid-column:2/4;text-align:right!important}
   .net table.dt-card tr>td.dt-act{grid-column:3;grid-row:3/span 2;margin:0;align-self:center}
 }
-
 /* ===== 5. Trang chi tiết (hồ sơ 360) ===== */
 /* Đường dẫn trên cùng trùng với nút "‹ Danh sách" và mã khách → ẩn. */
 .net .page-head:has([data-c360code]){display:none}
 .net .card.d360-top{padding:14px 18px 0;margin-bottom:8px}
 .net .d360-top .c360-id h1{color:#1C2414}
-.net .c360-meta.one{font-size:14px;color:#45514A}
+.net .c360-meta.one{color:#45514A}
 /* Chỉ số: một dải liền, bỏ biểu tượng để số không bị cắt. */
 .net .kpis.compact{gap:0!important;margin-top:12px;padding-top:0}
 .net .kpis.compact .card.kpi{border:0;border-radius:0;border-left:1px solid #DDE3D3;padding:10px 18px;box-shadow:none;background:none}
 .net .kpis.compact .card.kpi:first-child{border-left:0;padding-left:0}
 .net .kpis.compact .kpi-icon{display:none}
-.net .kpis.compact .kpi-label{font-size:13px;color:#45514A}
-.net .kpis.compact .kpi .kpi-value{font-size:22px;color:#1C2414;overflow:visible;font-variant-numeric:tabular-nums}
+.net .kpis.compact .kpi-label{color:#45514A}
+.net .kpis.compact .kpi .kpi-value{color:#1C2414;overflow:visible;font-variant-numeric:tabular-nums}
 .net .kpis.compact .kpi-sub{color:#55625A;overflow:visible}
 .net .kpis.compact .card.kpi.link:hover .kpi-label{text-decoration:underline}
 .net .c360-tabs{margin-bottom:12px}
-.net .c360-tabs .tab{color:#45514A;font-size:14px}.net .c360-tabs .tab.active{color:#3F5718}
+.net .c360-tabs .tab{color:#45514A}
+.net .c360-tabs .tab.active{color:#3F5718}
 .net .dc-two,.net .dc-two>.dc-col,.net .dc-pair{gap:12px}
 .net .dc-two .card.panel{padding:14px 16px;border-radius:12px}
-.net .dc-two h3{font-size:15px;color:#1C2414}
-.net .c360-alert{padding:9px 14px;border-color:#EFB98C;background:#FFF1E3;color:#8A3D05;font-size:14px;border-radius:12px;align-items:center}
+.net .dc-two h3{color:#1C2414}
+.net .c360-alert{padding:9px 14px;border-color:#EFB98C;background:#FFF1E3;color:#8A3D05;border-radius:12px;align-items:center}
 .net .c360-alert>div{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}
-.net .c360-alert ul{display:contents;list-style:none}.net .c360-alert li+li::before{content:"·";margin-right:14px;font-weight:700}
-.net .ip-row{font-size:14px;padding:4px 0;color:#263238}.net .ip-muted,.net .ip-row .ip-muted{font-size:13px;color:#55625A}
-.net .ip-sh{padding:8px 0}.net .ip-sh small,.net .ip-text{font-size:13px}.net .ip-r{font-size:14px;padding:5px 0;color:#263238}
+.net .c360-alert ul{display:contents;list-style:none}
+.net .c360-alert li+li::before{content:"·";margin-right:14px;font-weight:700}
+.net .ip-row{padding:4px 0;color:#263238}
+.net .ip-muted,.net .ip-row .ip-muted{color:#55625A}
+.net .ip-sh{padding:8px 0}
+.net .ip-r{padding:5px 0;color:#263238}
 .net .ip-copy{color:#55625A}
-.net .dc-it{font-size:14px;padding:7px 0}.net .dc-it .top{align-items:center}.net .dc-it .top a{color:#3F5718}.net .dc-it .sub{font-size:13px;margin-top:0;color:#45514A}
-.net .dc-sub{font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;color:#55625A;margin:8px 0 0}
-.net .dc-col table.dt tbody td{padding-top:7px;padding-bottom:7px}.net .dc-col table.dt thead th{padding-top:7px;padding-bottom:7px}
+.net .dc-it{padding:7px 0}
+.net .dc-it .top{align-items:center}
+.net .dc-it .top a{color:#3F5718}
+.net .dc-it .sub{margin-top:0;color:#45514A}
+.net .dc-sub{text-transform:none;font-weight:600;color:#55625A;margin:8px 0 0}
+.net .dc-col table.dt tbody td{padding-top:7px;padding-bottom:7px}
+.net .dc-col table.dt thead th{padding-top:7px;padding-bottom:7px}
 /* Xếp lại khối cho kín chỗ: cảnh báo trên cùng, biểu đồ dưới Hợp đồng, Đơn hàng hết chiều ngang. */
 @media(min-width:768px){
   html.net body.dc-body #content .d360-top .kpis.compact{grid-template-columns:repeat(4,minmax(0,1fr))!important}
@@ -120,13 +147,24 @@ html.net .dc-app .pages button.active{background:#4F6B1F;border-color:#4F6B1F;co
   .net .dc-two .card:has(>[data-orders]){grid-row:4}
   .net .dc-two [data-orders] table.dt tbody td{height:36px;padding-top:3px;padding-bottom:3px}
 }
-@media(min-width:768px) and (max-width:1199.98px){.net .kpis.compact .card.kpi{padding-inline:12px 0}.net .kpis.compact .kpi .kpi-value{font-size:20px}.net .kpis.compact .kpi-line{gap:4px}}
+@media(min-width:768px) and (max-width:1199.98px){
+  .net .kpis.compact .card.kpi{padding-inline:12px 0}
+  .net .kpis.compact .kpi-line{gap:4px}
+}
 @media(max-width:767.98px){
   .net .card.d360-top{padding:12px 14px 4px}
-  .net .kpis.compact .card.kpi{padding:8px 10px}.net .kpis.compact .card.kpi:nth-child(odd){border-left:0;padding-left:0}.net .kpis.compact .card.kpi:nth-child(n+3){border-top:1px solid #DDE3D3}
+  .net .kpis.compact .card.kpi{padding:8px 10px}
+  .net .kpis.compact .card.kpi:nth-child(odd){border-left:0;padding-left:0}
+  .net .kpis.compact .card.kpi:nth-child(n/**/+3){border-top:1px solid #DDE3D3}
   .net .kpis.compact .kpi .kpi-value{white-space:nowrap}
   /* Cảnh báo lên đầu, trước khối thông tin. */
-  .net .dc-two:has(.c360-alert){display:flex;flex-direction:column}.net .dc-two:has(.c360-alert)>.dc-col{display:contents}
-  .net .dc-two:has(.c360-alert)>*,.net .dc-col>*{width:100%}.net .dc-two .c360-alert{order:-1}
-  .net .c360-alert>div{display:block}.net .c360-alert li{display:block}.net .c360-alert li+li::before{content:none}
+  .net .dc-two:has(.c360-alert){display:flex;flex-direction:column}
+  .net .dc-two:has(.c360-alert)>.dc-col{display:contents}
+  .net .dc-two:has(.c360-alert)>*,.net .dc-col>*{width:100%}
+  .net .dc-two .c360-alert{order:-1}
+  .net .c360-alert>div{display:block}
+  .net .c360-alert li{display:block}
+  .net .c360-alert li+li::before{content:none}
 }
+/* label.btn thừa lề dưới 8 px làm nút bên cạnh bị kéo cao theo: bỏ lề, cỡ nút giữ nguyên */
+html.net label.btn{margin-bottom:0}
