@@ -271,10 +271,13 @@ namespace AppDelicare.Services.Implement
                                             where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && po.Id != order.Id
                                                 && (pl.LotId == g.Key || (pl.GoodsReceiptLineId != null && grlIds.Contains(pl.GoodsReceiptLineId.Value)))
                                             select po.PrepOrderNumber).Distinct().ToListAsync();
+                        // KHO-FIX-1.3: không trùng dòng / không phiếu khác → tra sổ kho nêu đúng bút toán đã trừ (số, loại, giờ) thay cho câu mặc định.
                         string why = g.Count() > 1 ? string.Format(ConstantHelper.Message.PrepLotWhyDuplicate, order.PrepOrderNumber)
                             : others.Count > 0 ? string.Format(ConstantHelper.Message.PrepLotWhyOther, string.Join(", ", others))
-                            : ConstantHelper.Message.PrepLotWhyIssued;
-                        string m = string.Format(ConstantHelper.Message.PrepLotShort, lotNo, Fmt(have, 3), Fmt(need, 3), unitName, why, order.PrepOrderNumber);
+                            : await InventoryLotRules.LastOutWhyAsync(db, order.WarehouseId.Value, g.Key, order.Id) ?? ConstantHelper.Message.PrepLotWhyIssued;
+                        string m = have <= _rules.Receiving.RoundingQuantity && g.Count() == 1
+                            ? string.Format(ConstantHelper.Message.PrepLotEmpty, lotNo, why, order.PrepOrderNumber)
+                            : string.Format(ConstantHelper.Message.PrepLotShort, lotNo, Fmt(have, 3), Fmt(need, 3), unitName, why, order.PrepOrderNumber);
                         return (m, m);
                     }
                     // 1) Xuất lô thô theo từng dòng (lô có thể nằm ở nhiều vị trí trong kho → trừ lần lượt).

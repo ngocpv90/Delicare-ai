@@ -413,6 +413,38 @@ namespace AppDelicare.Services.Implement
             return (onHand, prep.Sum(x => x.InputQuantity), [.. prep.Select(x => x.PrepOrderNumber ?? string.Empty).Distinct()]);
         }
 
+        /// <summary>KHO-FIX-1.3: tồn từng lô trong 1 kho (cộng mọi vị trí).</summary>
+        public static async Task<Dictionary<Guid, decimal>> LotOnHandAsync(DatabaseContext db, Guid warehouseId, IReadOnlyCollection<Guid> lotIds)
+            => lotIds.Count == 0 ? [] : await db.InventoryBalance.AsNoTracking()
+                .Where(b => !b.IsDeleted && b.WarehouseId == warehouseId && b.MaterialLotId != null && lotIds.Contains(b.MaterialLotId.Value))
+                .GroupBy(b => b.MaterialLotId!.Value).Select(g => new { g.Key, Qty = g.Sum(b => b.OnHandQuantity) }).ToDictionaryAsync(x => x.Key, x => x.Qty);
+
+        /// <summary>KHO-FIX-1.3: bút toán xuất gần nhất đã trừ lô (ngoài chứng từ <paramref name="exceptReferenceId"/>) – "Hủy lô hết hạn GD-… lúc 00:15 22/12"; null = không tìm thấy.</summary>
+        public static async Task<string?> LastOutWhyAsync(DatabaseContext db, Guid warehouseId, Guid lotId, Guid? exceptReferenceId = null)
+        {
+            var t = await db.InventoryTransaction.AsNoTracking()
+                .Where(x => x.MaterialLotId == lotId && x.WarehouseId == warehouseId && x.QuantityOut > 0 && (exceptReferenceId == null || x.ReferenceId != exceptReferenceId))
+                .OrderByDescending(x => x.TransactionDate).ThenByDescending(x => x.CreatedDate)
+                .Select(x => new { x.TransactionNumber, x.TransactionType, x.ReferenceType, x.TransactionDate, x.QuantityOut }).FirstOrDefaultAsync();
+            if (t == null)
+            {
+                return null;
+            }
+            string label = t.ReferenceType switch
+            {
+                InventoryReferenceType.LotExpiry => "hủy lô hết hạn",
+                StockDisposalStatus.ReferenceType => "hủy hàng",
+                InventoryLedgerService.ReversalReferenceType => "bút toán đảo",
+                "StockCount" => "kiểm kê",
+                _ => t.TransactionType switch
+                {
+                    "ISSUE" => "xuất kho", "TRANSFER_OUT" => "chuyển kho", "RETURN" => "trả NCC", "LOSS" => "hao hụt", "WASTE" => "hủy hàng", _ => "điều chỉnh tồn",
+                },
+            };
+            return string.Format(ConstantHelper.Message.PrepLotWhyLedger, label, t.TransactionNumber,
+                t.TransactionDate.ToString("HH:mm dd/MM", System.Globalization.CultureInfo.InvariantCulture), t.QuantityOut.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")));
+        }
+
         /// <summary>KHO-FIX-1.2 (D-220): lô thô quá hạn còn nằm trong phiếu sơ chế Nháp (FULL) = "chờ QA kết luận" (tính, không lưu cột trạng thái).</summary>
         public sealed record ExpiredInPrepItem(Guid LotId, string LotNo, Guid IngredientId, string? IngredientName, DateTime ExpiryDate, decimal Quantity, string? UnitName, List<string> Orders);
 

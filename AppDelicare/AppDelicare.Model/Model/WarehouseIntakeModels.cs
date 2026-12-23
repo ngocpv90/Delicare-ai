@@ -72,6 +72,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Kho bỏ tích "giao sơ chế" khi nhận (để lại).</summary>
         public bool Held { get; set; }
         public List<string> ListAttention { get; set; } = [];
+        /// <summary>KHO-FIX-1.3: dòng không nhập kho được (lô hết tồn / quá hạn chờ QA) – không mở hộp cân kiểm, nhập kho hàng loạt bỏ qua và nêu lý do.</summary>
+        public string? BlockReason { get; set; }
         /// <summary>XNK-1.5 (D-218 i): người nhận từ NCC · người sửa số nhận gần nhất · người cân sau sơ chế · người nhập kho (tên, vai trò, giờ).</summary>
         public XnkActorModel? ReceivedBy { get; set; }
         public XnkActorModel? AdjustedBy { get; set; }

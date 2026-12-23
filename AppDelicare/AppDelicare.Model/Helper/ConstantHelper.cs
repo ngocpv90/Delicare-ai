@@ -874,6 +874,15 @@ namespace AppDelicare.Model.Helper
             public static readonly string LotExpiryDiscarded = "Đã kết luận không dùng lô {0}: bỏ khỏi phiếu sơ chế {1}, hủy tồn {2}.";
             public static readonly string LotExpiryUsedNote = "QA kết luận dùng được (hạn cũ {0} → hạn mới {1}): {2}";
             public static readonly string LotExpiryDiscardNote = "QA kết luận không dùng (quá hạn {0} khi đang sơ chế): {1}";
+            /// <summary>KHO-FIX-1.3: lý do thiếu tồn tra từ sổ kho – {0} loại, {1} số chứng từ, {2} lúc, {3} số lượng.</summary>
+            public static readonly string PrepLotWhyLedger = "lô đã bị trừ {3} bởi {0} {1} lúc {2}";
+            /// <summary>KHO-FIX-1.3: lô đã hết tồn – không gợi ý "hủy rồi giao lại" (giao lại cũng không có hàng).</summary>
+            public static readonly string PrepLotEmpty = "Lô {0} đã hết tồn – {1}. Phiếu {2} không nhập kho được: Bếp hủy phiếu {2} (lô hết tồn không giao sơ chế lại được).";
+            public static readonly string PrepLotNoStockGive = "Lô {0} ({1}) đã hết tồn – {2}. Không giao sơ chế được.";
+            public static readonly string PrepLotNoStockWhyUnknown = "không còn tồn trong kho";
+            public static readonly string IntakeLotEmpty = "Lô hết tồn";
+            public static readonly string IntakeLotExpiredQa = "Quá hạn {0} – chờ QA";
+            public static readonly string IntakeLotShort = "Lô chỉ còn {0}";
             public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";

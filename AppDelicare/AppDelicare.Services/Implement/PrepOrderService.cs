@@ -70,6 +70,8 @@ namespace AppDelicare.Services.Implement
                                   where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId != null && lineIds.Contains(pl.GoodsReceiptLineId.Value)
                                   select new { LineId = pl.GoodsReceiptLineId!.Value, po.PrepOrderNumber }).ToListAsync();
                 var picked = new List<GoodsReceiptLine>();
+                // KHO-FIX-1.3: lô đã hết tồn (bị hủy / xuất / điều chỉnh sau khi nhận) không giao sơ chế được – dòng không quay lại "Chờ giao sơ chế".
+                var onHand = await InventoryLotRules.LotOnHandAsync(db, receipt.WarehouseId, [.. lines.Where(l => l.LotId != null).Select(l => l.LotId!.Value).Distinct()]);
                 foreach (var l in lines)
                 {
                     var ing = ings.GetValueOrDefault(l.IngredientId);
@@ -83,6 +85,16 @@ namespace AppDelicare.Services.Implement
                     if (asked.Count > 0 && already != null)
                     {
                         return Fail(string.Format(ConstantHelper.Message.PrepLineAlreadySent, name, already.PrepOrderNumber));
+                    }
+                    if (eligible && already == null && l.LotId is { } stockLot && onHand.GetValueOrDefault(stockLot) <= _rules.Receiving.RoundingQuantity)
+                    {
+                        if (asked.Count > 0)
+                        {
+                            string lotNo = await db.MaterialLot.AsNoTracking().Where(m => m.Id == stockLot).Select(m => m.LotNumber ?? m.LotNo).FirstOrDefaultAsync() ?? string.Empty;
+                            string why = await InventoryLotRules.LastOutWhyAsync(db, receipt.WarehouseId, stockLot) ?? ConstantHelper.Message.PrepLotNoStockWhyUnknown;
+                            return Fail(string.Format(ConstantHelper.Message.PrepLotNoStockGive, lotNo, name, why));
+                        }
+                        continue;
                     }
                     if (eligible && already == null)
                     {

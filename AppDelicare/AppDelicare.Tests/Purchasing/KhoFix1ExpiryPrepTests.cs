@@ -297,6 +297,61 @@ namespace AppDelicare.Tests.Purchasing
             (await f.QueryAsync(db => db.MaterialLot.AsNoTracking().Where(l => l.Id == lot).Select(l => l.Status).SingleAsync())).Should().Be(MaterialLotStatus.Expired);
         }
 
+        // ------------------------------------------------------------------ KHO-FIX-1.3: báo sớm và đúng
+        private static async Task<System.Text.Json.JsonElement> IntakeRowAsync(InMemoryApiFactory f, HttpClient c, Guid lot) =>
+            (await c.GetResultAsync($"/api/WarehouseToday/GetIntake?date={f.Clock.FixedNow:yyyy-MM-dd}")).Ok().GetProperty("listRow").EnumerateArray()
+                .Single(r => r.TryGetProperty("lotId", out var l) && l.ValueKind == System.Text.Json.JsonValueKind.String && l.GetGuid() == lot);
+
+        [Fact]
+        public async Task Lot_emptied_while_in_prep_is_flagged_named_by_ledger_and_cannot_be_given_again_after_cancel()
+        {
+            var x = await ArrangeAsync();
+            using var f = x.F;
+            using var c = f.CreateAuthorizedClient();
+            Guid lot = await ReceiveAsync(x, c, 100m, Today.AddDays(5));
+            Guid order = await f.QueryAsync(db => db.PrepOrder.AsNoTracking().Select(o => o.Id).SingleAsync());
+            // Như sự cố product (job cũ): bút toán hủy lô hết hạn đã trừ hết tồn của lô đang sơ chế.
+            await f.SeedAsync(async db =>
+            {
+                var unit = await db.InventoryBalance.Where(b => b.MaterialLotId == lot).Select(b => b.UnitId).FirstAsync();
+                await new AppDelicare.Services.Implement.InventoryLedgerService(db).PostAsync(new AppDelicare.Services.Interface.InventoryPostRequest
+                {
+                    TransactionType = "WASTE", TransactionNumber = "GD-KF1-0001", WarehouseId = x.Wh, IngredientId = x.Chicken, MaterialLotId = lot, UnitId = unit, QuantityOut = 100m,
+                    ReferenceType = InventoryReferenceType.LotExpiry, ReferenceId = lot, TransactionDate = Today.AddHours(0.25), AllowInPrep = true,
+                });
+            });
+            (await PostJson(c, "/api/PrepOrder/SetOutput", new { id = order, outputQuantity = 80m })).Ok();
+            var row = await IntakeRowAsync(f, c, lot);
+            row.GetProperty("blockReason").GetString().Should().Be("Lô hết tồn", "báo ngay trên dòng Nhập kho");
+
+            Guid mgr = await UserAsync(f, "kf1.mgr", "scm-today");
+            using var kho = f.CreateAuthorizedClient(mgr);
+            var res = await PostJson(kho, "/api/PrepOrder/Post", new { id = order });
+            res.Fail("đã hết tồn");
+            res.Message.Should().Contain("GD-KF1-0001").And.Contain("hủy lô hết hạn").And.Contain("00:15 06/11").And.NotContain("rồi Kho giao lại");
+            var many = (await PostJson(kho, "/api/PrepOrder/PostMany", new { listId = new[] { order } }));
+            many.Fail("GD-KF1-0001");
+
+            (await c.PostFormAsync("/api/PrepOrder/Cancel", ("Id", order), ("Reason", "Lô hết tồn"))).Ok();
+            Guid grLine = await f.QueryAsync(db => db.GoodsReceiptLine.AsNoTracking().Where(l => l.LotId == lot).Select(l => l.Id).SingleAsync());
+            row = await IntakeRowAsync(f, c, lot);
+            row.GetProperty("stage").GetString().Should().NotBe("WAIT_GIVE", "lô hết tồn không quay lại Chờ giao sơ chế");
+            row.GetProperty("blockReason").GetString().Should().Be("Lô hết tồn");
+            var give = await PostJson(c, "/api/PrepOrder/GiveLines", new { listGoodsReceiptLineId = new[] { grLine } });
+            give.Fail("đã hết tồn");
+            give.Message.Should().Contain("GD-KF1-0001");
+            (await f.QueryAsync(db => db.PrepOrder.AsNoTracking().CountAsync(o => o.Status != PrepOrderStatus.Cancelled))).Should().Be(0);
+        }
+
+        [Fact]
+        public async Task Intake_row_of_expired_lot_in_prep_says_waiting_for_qa()
+        {
+            var (x, admin, lot, _) = await ExpiredInPrepAsync();
+            using var f = x.F;
+            using var __ = admin;
+            (await IntakeRowAsync(f, admin, lot)).GetProperty("blockReason").GetString().Should().Be("Quá hạn 07/11 – chờ QA");
+        }
+
         [Fact]
         public async Task Measure_mode_is_unchanged_expired_lot_is_wasted_without_qa_alert()
         {

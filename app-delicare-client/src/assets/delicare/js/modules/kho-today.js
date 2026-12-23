@@ -78,7 +78,7 @@
   const tem = r => (!r.labelLotId ? '<span class="muted">–</span>' : r.labelPrinted ? UI.tag('Đã in', 'green') : UI.tag('Chưa in', 'orange'));
   const waste = r => (r.wastePercent == null ? '<span class="muted">–</span>'
     : `<b class="${r.needsCheck ? 'bad' : ''}">${U.num(r.wastePercent, 1)} %</b>${r.averageWastePercent != null ? `<div class="small muted">TB ${U.num(r.averageWastePercent, 1)} %</div>` : ''}`);
-  const attn = r => (r.listAttention || []).map(a => UI.tag(a, /lệch|quá|>/i.test(a) ? 'red' : 'orange')).join(' ');
+  const attn = r => (r.listAttention || []).map(a => UI.tag(a, /lệch|quá|>|hết tồn|chỉ còn/i.test(a) ? 'red' : 'orange')).join(' ');
   const canPrint = () => Store.perm(ID).print === true || Store.perm('scm-gr').print === true;
 
   /** Tự in tem sau khi lưu / nhập kho – bật–tắt nhớ theo người dùng (localStorage theo tên đăng nhập). */
@@ -149,8 +149,12 @@
   }
 
   function postAll(rows, m, rerender) {
-    const list = rows.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId);
-    if (!list.length) return UI.toast('Chọn mặt hàng đang Chờ nhập kho', 'warn');
+    const all = rows.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId);
+    if (!all.length) return UI.toast('Chọn mặt hàng đang Chờ nhập kho', 'warn');
+    // KHO-FIX-1.3: dòng lô hết tồn / quá hạn chờ QA không nhập kho được – bỏ qua và nêu lý do.
+    const blocked = all.filter(r => r.blockReason), list = all.filter(r => !r.blockReason);
+    const skipNote = blocked.length ? blocked.slice(0, 4).map(r => esc((r.ingredientName || '') + ': ' + r.blockReason)).join('<br>') : '';
+    if (!list.length) return UI.toast(`Không nhập kho được ${U.num(blocked.length)} mặt hàng<br><span class="small">${skipNote}</span>`, 'warn');
     const check = list.filter(r => r.needsCheck), go = list.filter(r => !r.needsCheck);
     if (check.length && !go.length) return checkPost(check[0], m, rerender);
     Store.act('PrepOrder/PostMany', { json: { listId: go.map(r => r.prepOrderId) }, tables: TABLES, quiet: true }).then(r => {
@@ -159,7 +163,7 @@
       rerender();
       const lots = go.filter(x => ok.includes(x.prepOrderId));
       let undone = false; // PREP-2.2 (như WH-E11-4): tem tự in chờ hết thời gian hoàn tác, đã hoàn tác thì không in
-      UI.undoToast(`Đã nhập kho ${U.num(ok.length)} mặt hàng${w.length ? '<br><span class="small">' + w.slice(0, 4).map(esc).join('<br>') + '</span>' : ''}${check.length ? `<br><span class="small">${U.num(check.length)} mặt hàng hao hụt lệch – cần cân kiểm trước khi nhập</span>` : ''}`,
+      UI.undoToast(`Đã nhập kho ${U.num(ok.length)} mặt hàng${w.length ? '<br><span class="small">' + w.slice(0, 4).map(esc).join('<br>') + '</span>' : ''}${check.length ? `<br><span class="small">${U.num(check.length)} mặt hàng hao hụt lệch – cần cân kiểm trước khi nhập</span>` : ''}${skipNote ? `<br><span class="small">Bỏ qua ${U.num(blocked.length)}: ${skipNote}</span>` : ''}`,
         () => { undone = true; return Promise.all(ok.map(id => Store.act('PrepOrder/UndoPost', { form: { id }, tables: TABLES, quiet: true }))).then(rs => { const bad = rs.find(x => !x.ok); if (bad) { undone = false; UI.toast(esc(bad.message || 'Không hoàn tác được'), 'err'); } else UI.toast('Đã hoàn tác nhập kho – hàng về Chờ nhập kho, tem chưa in', 'ok'); rerender(); }); }, m.undoSeconds);
       if (ok.length && APP.autoLabelOn() && canPrint()) setTimeout(() => { if (!undone) reloadLots(lots, rerender); }, (m.undoSeconds || 10) * 1000 + 500);
     });
@@ -173,9 +177,10 @@
   }
 
   function checkPost(r, m, rerender) {
+    if (r.blockReason) return UI.toast(esc((r.ingredientName || '') + ': ' + r.blockReason + ' – không nhập kho được'), 'warn'); // KHO-FIX-1.3: không mở hộp cân kiểm
     UI.modal({
       title: 'Cân kiểm trước khi nhập kho', sub: esc(r.ingredientName || ''), size: 'sm',
-      body: `<div class="notice warn mb">${I('alert')}<div>Hao hụt <b>${U.num(r.wastePercent, 1)} %</b>${(() => { const t = (r.listAttention || []).find(x => /^Hao hụt (lệch|vượt) /.test(x)); return t ? ' – ' + esc(t.replace(/^Hao hụt /, '').replace(/ – cân kiểm$/, '')) : r.averageWastePercent != null ? ` – trung bình ${U.num(r.averageWastePercent, 1)} %` : ''; })()}. Cân lại hàng sau sơ chế; số cân kiểm thay số tổ sơ chế đã cân và báo Trưởng kho.</div></div>`
+      body: `<div class="notice warn mb">${I('alert')}<div><b>Hao hụt ${U.num(r.wastePercent, 1)} %${(() => { const t = (r.listAttention || []).find(x => /^Hao hụt (lệch|vượt) /.test(x)); return t ? ' – ' + esc(t.replace(/^Hao hụt /, '').replace(/ – cân kiểm$/, '')) : r.averageWastePercent != null ? ` – trung bình ${U.num(r.averageWastePercent, 1)} %` : ''; })()}</b>Cân lại hàng sau sơ chế; số cân kiểm thay số tổ sơ chế đã cân và báo Trưởng kho.</div></div>`
         + `<label class="small">Số cân kiểm (${esc(r.unitName || 'kg')})<input class="input" id="ktChk" inputmode="decimal" placeholder="${q3(r.outputQuantity)}"></label>`,
       foot: '<button class="btn" data-close>Để sau</button><button class="btn primary" id="ktChkGo">Nhập kho</button>',
       onMount: (mm, close) => {
