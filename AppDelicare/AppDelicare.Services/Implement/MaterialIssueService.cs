@@ -740,6 +740,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// T16: hủy phiếu xuất, lý do bắt buộc (Note "Hủy: …"). Draft → Cancelled. Issued → ghi bút toán đảo (REVERSAL) cho mọi bút toán ISSUE của phiếu
         /// (tồn trở lại như trước) rồi Cancelled – 1 transaction (PROPOSED – BA/PO CONFIRM: hủy phiếu đã xuất khi NL chưa dùng).
+        /// XNK-1.4 (D-218 j): phiếu đã xuất chỉ hủy được khi bếp chưa nhận và mẻ chưa nấu (<see cref="CancelBlockedAsync"/>); hủy xong giữ chỗ lại cho lệnh của phiếu.
         /// </summary>
         public async Task<IResult<MaterialIssueDetailModel>> Cancel(MaterialIssueCancelRequest request)
         {
@@ -766,6 +767,13 @@ namespace AppDelicare.Services.Implement
                     return Result<MaterialIssueDetailModel>.Fail(issue == null ? ConstantHelper.Message.RecordNotFoundMessage
                         : InvalidStatus(issue, "hủy phiếu xuất", MaterialIssueStatus.Draft, MaterialIssueStatus.Issued));
                 }
+                bool wasIssued = issue.Status == MaterialIssueStatus.Issued;
+                // XNK-1.4 (D-218 j): bếp đã nhận / mẻ đã nấu → không hủy, trả hàng qua Giao dư.
+                if (wasIssued && await CancelBlockedAsync(db, issue) is { } blocked)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<MaterialIssueDetailModel>.Fail(blocked);
+                }
                 if (issue.Status == MaterialIssueStatus.Issued)
                 {
                     var posted = await db.InventoryTransaction.AsNoTracking()
@@ -780,8 +788,13 @@ namespace AppDelicare.Services.Implement
                 issue.Note = string.IsNullOrWhiteSpace(issue.Note) ? "Hủy: " + reason : $"{issue.Note}\nHủy: {reason}";
                 _unitOfWork.MaterialIssueRepository.Update(issue);
                 await _unitOfWork.MaterialIssueRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                if (wasIssued)
+                {
+                    // XNK-1.4 (D-218 j): hàng về tồn → giữ chỗ lại cho ca (lệnh SX của phiếu).
+                    await RestoreReservationsAfterCancelAsync(db, issue);
+                }
                 _unitOfWork.CommitTransaction();
-                return Result<MaterialIssueDetailModel>.Success(await DetailAsync(issue.Id), ConstantHelper.Message.SaveSuccess);
+                return Result<MaterialIssueDetailModel>.Success(await DetailAsync(issue.Id), wasIssued ? ConstantHelper.Message.XnkBIssueCancelled : ConstantHelper.Message.SaveSuccess);
             }
             catch (BusinessRuleException ex)
             {
