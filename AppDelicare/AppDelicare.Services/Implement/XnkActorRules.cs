@@ -213,7 +213,7 @@ namespace AppDelicare.Services.Implement
             }
             var s = stocked.GetValueOrDefault(receipt.Id);
             bool anyPrep = prep.Count > 0 || detail.ListLine.Any(l => l.RequiresPrep);
-            steps.Add(Step(XnkActorStep.Stocked, s == null ? null : Actor(users, s.By, s.At), anyPrep ? "hàng không cần sơ chế vào tồn khi lưu phiếu; hàng cần sơ chế vào tồn khi nhập kho sau sơ chế" : null));
+            steps.Add(Step(XnkActorStep.Stocked, s == null ? null : Actor(users, s.By, s.At), anyPrep ? "hàng cần sơ chế vào tồn ở bước Nhập kho sau sơ chế" : null));
             if (anyPrep)
             {
                 int orderCount = prep.Select(p => p.OrderId).Distinct().Count();
