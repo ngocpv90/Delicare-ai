@@ -204,6 +204,25 @@ namespace AppDelicare.Tests.Production
             (await f.QueryAsync(db => db.MaterialIssue.AsNoTracking().SingleAsync(i => i.Id == issue))).KitchenReceivedBy.Should().Be(cookId, "phiếu cũ giữ người nhận cũ");
         }
 
+        /// <summary>XNK-1.8 (UAT 23/12): kế hoạch ra lệnh sớm (màn 7 ngày tới) → phiếu xuất ca lập từ ≥ 4 ngày trước ngày nấu. Bếp vẫn phải thấy + nhận được cả ca
+        /// (trước đây lọc IssueDate ≥ ngày nấu − 3 → khối Nhận hàng cả ca trống, "Ca này chưa có phiếu xuất đã ghi sổ").</summary>
+        [Fact]
+        public async Task Shift_issue_created_days_before_cooking_day_is_still_received()
+        {
+            using var f = New();
+            var x = await SeedAsync(f, "B9");
+            using var admin = f.CreateAuthorizedClient();
+            Guid issue = await PostIssueAsync(x, admin);
+            await f.SeedAsync(async db => (await db.MaterialIssue.SingleAsync(i => i.Id == issue)).IssueDate = Day.AddDays(-6).AddHours(20));
+            using var cook = f.CreateAuthorizedClient(await CookAsync(f));
+
+            var shift = await ShiftAsync(cook, x);
+            shift.GetProperty("canReceive").GetBoolean().Should().BeTrue();
+            shift.GetProperty("listPending").EnumerateArray().Select(p => p.GetProperty("materialIssueId").GetGuid()).Should().Equal(issue);
+            (await Receive(cook, x)).Ok().GetProperty("issueCount").GetInt32().Should().Be(1);
+            (await f.QueryAsync(db => db.MaterialIssue.AsNoTracking().SingleAsync(i => i.Id == issue))).KitchenReceivedBy.Should().NotBeNull();
+        }
+
         [Fact]
         public async Task Kitchen_head_with_additive_group_receives_and_view_only_or_storekeeper_cannot()
         {

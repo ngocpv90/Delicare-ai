@@ -34,6 +34,8 @@ namespace AppDelicare.Services.Implement
         IDocumentNumberService documentNumberService, ICurrentActor currentActor) : IShiftIssueSyncService
     {
         private readonly BusinessRulesOptions _rules = rules.Value;
+        /// <summary>Hôm nay + n ngày tới còn tự thêm vào phiếu ca (<c>BusinessRules:Issue:ShiftTopUpDaysAhead</c>, tối thiểu 0).</summary>
+        private int DaysAhead => Math.Max(0, _rules.Issue.ShiftTopUpDaysAhead);
         private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
 
         /// <summary>AuditChange.Action ghi phần giảm suất sau chốt của lệnh SX (Changes: "- Giảm suất sau chốt: 13 phần – đơn …").</summary>
@@ -62,7 +64,7 @@ namespace AppDelicare.Services.Implement
                 return new ShiftIssueSyncResult();
             }
             DateTime today = clock.Today;
-            var orders = await OpenOrdersAsync(today, today.AddDays(2));
+            var orders = await OpenOrdersAsync(today, today.AddDays(DaysAhead + 1));
             string source = sourceType == StockArrivalSource.PrepIntake ? "vừa nhập kho sau sơ chế" : "vừa nhập kho";
             string number = string.IsNullOrWhiteSpace(sourceNumber) ? clock.Now.ToString("HH:mm", Vi) : sourceNumber.Trim();
             return await TopUpAsync(orders, [.. ingredientIds], string.Format(ConstantHelper.Message.XnkShiftAutoAdded, source, number));
@@ -75,11 +77,11 @@ namespace AppDelicare.Services.Implement
                 return new ShiftIssueSyncResult();
             }
             DateTime today = clock.Today, from = date.Date < today ? today : date.Date;
-            if (from > today.AddDays(1))
+            if (from > today.AddDays(DaysAhead))
             {
                 return new ShiftIssueSyncResult();
             }
-            var orders = await OpenOrdersAsync(from, from.AddDays(from == today ? 2 : 1));
+            var orders = await OpenOrdersAsync(from, from == today ? today.AddDays(DaysAhead + 1) : from.AddDays(1));
             return await TopUpAsync(orders, null, string.Format(ConstantHelper.Message.XnkShiftAutoAdded, "vừa nhập kho", "chạy bù " + clock.Now.ToString("HH:mm", Vi)));
         }
 

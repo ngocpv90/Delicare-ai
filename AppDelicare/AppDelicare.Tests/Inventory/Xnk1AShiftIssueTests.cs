@@ -171,6 +171,30 @@ namespace AppDelicare.Tests.Inventory
             (await ReservedAsync(f, x.Ing["ga"])).Should().Be(15m);
         }
 
+        /// <summary>XNK-1.8: tầm ngày tự thêm vào phiếu ca đọc từ <c>BusinessRules:Issue:ShiftTopUpDaysAhead</c> (mặc định 1 = hôm nay + mai, như XNK-1.1).
+        /// Gà về sớm 3 ngày: mặc định không thêm (cả hàng vào tồn lẫn chạy bù màn Xuất cho bếp); đặt 5 → thêm đúng phần thiếu, gọi lại không cộng trùng.</summary>
+        [Theory]
+        [InlineData(null, 0)]
+        [InlineData("5", 15)]
+        public async Task Top_up_window_days_ahead_comes_from_config(string? daysAhead, int expected)
+        {
+            using var f = New();
+            if (daysAhead != null)
+            {
+                f.Settings["BusinessRules:Issue:ShiftTopUpDaysAhead"] = daysAhead;
+            }
+            var x = await SeedAsync(f, "XA8" + (daysAhead ?? "D"), [new("gao", 10), new("ga", 15, "CHILLED")], [new("gao", "A", 30)]);
+            using var c = f.CreateAuthorizedClient();
+            await LockAsync(f, c);
+
+            f.Clock.FixedNow = Day.AddDays(-3).AddHours(6);
+            await ReceiveAsync(f, x, "ga", "B", 20, "GA-XA8" + (daysAhead ?? "D"));
+            (await ArriveAsync(f, x, "ga")).AddedLineCount.Should().Be(expected == 0 ? 0 : 1);
+            var sync = (await c.PostFormAsync("/api/MaterialIssue/SyncShiftIssues", ("Date", Day))).Ok();
+            sync.GetProperty("addedLineCount").GetInt32().Should().Be(0, "hàng vào tồn đã thêm (hoặc ngoài tầm ngày) – chạy bù không cộng trùng");
+            (await ShiftLinesAsync(f)).Where(l => l.IngredientId == x.Ing["ga"]).Sum(l => l.Quantity).Should().Be(expected);
+        }
+
         // ------------------------------------------------------------------ ②
         [Fact]
         public async Task Ingredients_in_two_warehouses_get_one_shift_issue_per_warehouse()

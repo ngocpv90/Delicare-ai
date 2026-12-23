@@ -483,6 +483,9 @@ namespace AppDelicare.Model.Option
         public bool RequireScanFresh { get; set; } = true;
         /// <summary>XNK-1 (D-218 c, f): hàng vào tồn (nhận hàng khô, nhập kho sau sơ chế) / tăng suất → phần còn thiếu của ca tự giữ chỗ + tự thêm vào phiếu xuất ca Nháp (đã ghi sổ → phiếu Nháp mới). Tắt = như cũ (D-77 C4).</summary>
         public bool ShiftAutoTopUp { get; set; } = true;
+        /// <summary>XNK-1.8 (D-218 c): số ngày tới (tính từ hôm nay) mà hàng vào tồn / chạy bù màn Xuất cho bếp còn tự giữ chỗ + tự thêm vào phiếu ca – mặc định 1 = hôm nay + ngày mai (như XNK-1.1).
+        /// Ngưỡng nghiệp vụ đọc từ cấu hình (CLAUDE.md §3.3). PROPOSED – BA/PO CONFIRM. Môi trường đóng vai (UAT) đặt lớn để thử ngày ăn ở xa.</summary>
+        public int ShiftTopUpDaysAhead { get; set; } = 1;
         /// <summary>XNK-1 (D-218 h): bếp nhận lệch quá <c>Prep:KitchenReceiveTolerancePercent</c> → báo các nhóm này xử lý (Kho xuất sai / Hao hụt). Mặc định Nhân viên kho + Quản lý kho.</summary>
         public string[] KitchenDiffAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM-HEAD"];
     }

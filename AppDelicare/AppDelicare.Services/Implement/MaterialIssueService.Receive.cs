@@ -105,9 +105,9 @@ namespace AppDelicare.Services.Implement
             {
                 return (shifts, []);
             }
-            DateTime since = day.AddDays(-3);
+            // XNK-1.8: không lọc theo ngày lập phiếu – lệnh đã giới hạn theo mẻ của ngày; kế hoạch ra lệnh sớm (7 ngày tới) lập phiếu ca từ nhiều ngày trước.
             var issues = await db.MaterialIssue.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Issued && orderIds.Contains(i.ProductionOrderId) && i.IssueDate >= since)
+                .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Issued && orderIds.Contains(i.ProductionOrderId))
                 .ToListAsync();
             var byOrder = orders.GroupBy(o => o.OrderId).ToDictionary(g => g.Key, g => g.First());
             return (shifts, [.. issues.Select(i => new ShiftIssue(i, byOrder[i.ProductionOrderId].Code, byOrder[i.ProductionOrderId].Name))
