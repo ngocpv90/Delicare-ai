@@ -8,6 +8,7 @@ using AppDelicare.Model.Option;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Serilog;
 
@@ -18,7 +19,7 @@ namespace AppDelicare.Services.Implement
     /// SCB-1.4 bổ sung cân sau / nhập kho / hủy / danh sách / chi tiết.
     /// </summary>
     public partial class PrepOrderService(IUnitOfWork unitOfWork, IDocumentNumberService documentNumberService, IClock clock, IOptions<BusinessRulesOptions> rules,
-        IInventoryLedgerService ledger, ICurrentActor currentActor, IPermissionService permissionService, INotificationService notifications) : IPrepOrderService
+        IInventoryLedgerService ledger, ICurrentActor currentActor, IPermissionService permissionService, INotificationService notifications, IServiceProvider? services = null) : IPrepOrderService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
@@ -109,6 +110,10 @@ namespace AppDelicare.Services.Implement
                 bool full = _rules.Prep.IsFull;
                 DateTime mergeFrom = DateTime.Now.AddHours(-(double)Math.Max(_rules.Prep.MergeWindowHours, 0m));
                 var model = new PrepSendResultModel();
+                // XNK-1.5 (D-218 l): số giao sơ chế + đơn giá theo đơn vị kho (cùng hệ số ghi sổ phiếu nhận) – giá vốn lô sau sơ chế giữ đúng tổng tiền.
+                var uom = _services?.GetService<IUomConversionService>();
+                var factors = uom == null ? [] : await ReceivingUnits.LineFactorsAsync(db, uom, picked, ings, receipt.ReceiptDate);
+                decimal FactorOf(GoodsReceiptLine l) => factors.TryGetValue(l.Id, out var f) ? f.Factor : 1m;
                 foreach (var g in picked.GroupBy(l => l.IngredientId))
                 {
                     var order = await db.PrepOrder.Where(p => !p.IsDeleted && p.Status == PrepOrderStatus.Draft && p.IngredientId == g.Key
@@ -130,13 +135,15 @@ namespace AppDelicare.Services.Implement
                     foreach (var l in g)
                     {
                         decimal amount = Math.Round(l.AcceptedQuantity * (l.UnitCost ?? 0m), 2);
+                        decimal factor = FactorOf(l);
+                        decimal qty = factor == 1m ? l.AcceptedQuantity : Math.Round(l.AcceptedQuantity * factor, 6);
                         _unitOfWork.PrepOrderLineRepository.Add(new PrepOrderLine
                         {
                             Id = Guid.NewGuid(), PrepOrderId = order.Id, GoodsReceiptLineId = l.Id, LotId = l.LotId, SupplierId = receipt.SupplierId,
-                            InputQuantity = l.AcceptedQuantity, UnitCost = l.UnitCost, InputAmount = amount,
+                            InputQuantity = qty, UnitCost = factor == 1m || l.UnitCost == null ? l.UnitCost : Math.Round(l.UnitCost.Value / factor, 6), InputAmount = amount,
                             Note = "Từ phiếu nhập " + (receipt.ReceiptNumber ?? receipt.ReceiptNo),
                         });
-                        order.InputQuantity = (order.InputQuantity ?? 0m) + l.AcceptedQuantity;
+                        order.InputQuantity = (order.InputQuantity ?? 0m) + qty;
                         order.InputAmount = (order.InputAmount ?? 0m) + amount;
                         model.LineCount++;
                     }
