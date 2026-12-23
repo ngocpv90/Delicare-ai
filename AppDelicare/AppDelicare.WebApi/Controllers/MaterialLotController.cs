@@ -9,7 +9,7 @@ using System.Net;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    public class MaterialLotController(IMaterialLotService service) : BaseController
+    public partial class MaterialLotController(IMaterialLotService service) : BaseController
     {
         private readonly IMaterialLotService _service = service;
 

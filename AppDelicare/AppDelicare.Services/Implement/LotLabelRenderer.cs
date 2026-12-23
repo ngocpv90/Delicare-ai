@@ -32,6 +32,19 @@ namespace AppDelicare.Services.Implement
             _ => "KHÔ",
         };
 
+        /// <summary>
+        /// XNK-1.6 (D-218 n): số tem điền sẵn = số kiện của lô lúc nhập. Hàng đóng gói / đếm (đơn vị mua là bao, thùng, chai…) → mỗi đơn vị một kiện (làm tròn lên);
+        /// hàng cân đã biết số / kiện (thẻ [KIEN:x] của lô) → số nhận ÷ số / kiện; còn lại (hàng cân chưa biết kiện) → 1. Trong khoảng 1 … <paramref name="max"/>; người dùng sửa được.
+        /// </summary>
+        public static int PackCount(decimal quantity, bool weigh, decimal? packSize, int max)
+        {
+            decimal n = quantity <= 0 ? 1m
+                : packSize is > 0 ? Math.Ceiling(quantity / packSize.Value)
+                : !weigh ? Math.Ceiling(quantity)
+                : 1m;
+            return (int)Math.Clamp(n, 1m, Math.Max(1, max));
+        }
+
         public static byte[] ToPdf(IReadOnlyList<LotLabelModel> labels, LotLabelOptions options)
         {
             PdfFontResolver.EnsureRegistered();
