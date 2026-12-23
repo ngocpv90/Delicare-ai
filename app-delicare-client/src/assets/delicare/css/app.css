@@ -2429,6 +2429,7 @@ body.dc-navdrawer .dc-side-collapse{display:none}
 .rcv8 .rcv-msg:empty{display:none}
 .rcv8 .rcv-d small{display:block;font-size:12px}
 .rcv-dok{color:#1E7A3A;font-size:12.5px}.rcv-dwarn{color:#B45309;font-size:12.5px}.rcv-dbad{color:#B42318;font-size:12.5px}.rcv8 .rcv-nil{color:#B8BEB0}
+.rcv8 .rcv-wait{display:block;font-size:11.5px;color:#B45309;font-weight:500;white-space:normal}
 .rcv8 .rcv-mc{width:40px}
 .rcv8 .rcv-more{border:0;background:none;color:var(--muted);cursor:pointer;border-radius:6px;padding:4px 8px;font-size:16px;min-height:32px}
 .rcv8 .rcv-more:hover{background:#EEF1E9;color:var(--ink)}.rcv8 .rcv-more.on{color:#B45309}
