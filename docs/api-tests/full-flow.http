@@ -631,7 +631,7 @@ POST {{base}}/api/PurchaseRequest/CreateSlip
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{"note":"[DEMO] {{code}} phiếu mua theo MRP","listLine":[{"ingredientId":"{{beefId}}","requiredDate":"{{day}}","quantity":200,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"},{"ingredientId":"{{riceId}}","requiredDate":"{{day}}","quantity":70,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
+{"note":"[DEMO] {{code}} phiếu mua theo MRP","listLine":[{"ingredientId":"{{beefId}}","requiredDate":"{{day}}","quantity":200,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"},{"ingredientId":"{{riceId}}","requiredDate":"{{day}}","quantity":70,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}],"listMerge":[{"supplierId":"{{supplierId}}","day":"{{day}}","choice":"SPLIT"}]}
 
 ###
 @slipId = {{slip.response.body.data.slip.id}}
@@ -641,7 +641,7 @@ Content-Type: application/json
 GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-pm
 Authorization: Bearer {{token}}
 
-### 6.4 Duyệt cả phiếu → đơn Đã duyệt (NCC × ngày đã gửi ở mục 4 → đơn bổ sung)
+### 6.4 Duyệt cả phiếu → đơn Đã duyệt (NCC × ngày đã gửi ở mục 4, người lập chọn Tách – MH-1.5 → đơn riêng)
 POST {{base}}/api/PurchaseRequest/DecideSlip
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -824,7 +824,7 @@ POST {{base}}/api/PurchaseRequest/CreateSlip
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{"note":"[DEMO] {{code}}-RC mua rau cải (KHO-6)","listLine":[{"ingredientId":"{{rcId}}","requiredDate":"{{day}}","quantity":30,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
+{"note":"[DEMO] {{code}}-RC mua rau cải (KHO-6)","listLine":[{"ingredientId":"{{rcId}}","requiredDate":"{{day}}","quantity":30,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}],"listMerge":[{"supplierId":"{{supplierId}}","day":"{{day}}","choice":"SPLIT"}]}
 
 ###
 POST {{base}}/api/PurchaseRequest/DecideSlip

@@ -10,26 +10,33 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// KHO-2.4 (D-164 i, thay quy tắc chuông BE-3 p): <b>một hàm</b> "tồn so mức" dùng chung cho chuông (CommonService.GetAlerts / Bảng điều hành), Việc của tôi,
-    /// đầu màn Kho hôm nay, báo cáo Excel Dưới tồn tối thiểu, công cụ agent <c>get_ton_kho</c> (bản tin kho sáng) và tin báo 1 lần.
+    /// đầu màn Kho hôm nay, báo cáo Excel Dưới ngưỡng an toàn, công cụ agent <c>get_ton_kho</c> (bản tin kho sáng) và tin báo 1 lần.
     /// <list type="bullet">
     /// <item>Gom theo <b>mã gốc</b>: nguyên liệu đã sơ chế (<c>SourceIngredientId</c>) cộng vào mã thô; <b>COOKED</b> (thành phẩm đã nấu) không tính.</item>
     /// <item>Tồn = khả dụng ở Kho (mọi kho không phải kho bảo quản) + khả dụng chưa nấu ở kho bảo quản (<c>WarehouseType = KITCHEN</c>) – trong phạm vi kho người xem.</item>
     /// <item>Mức: có <c>InventoryPolicie</c> (bản mới nhất mỗi kho) của mã gốc ở Kho trong phạm vi → tối thiểu = Σ MinimumStock (MinStock cũ), tối đa = Σ MaximumStock
     /// (MaxStock cũ, thiếu ở kho nào → không có tối đa); không có → <c>Ingredient.MinimumStock</c>, không có tối đa. PROPOSED – BA/PO CONFIRM (cộng mức nhiều Kho).</item>
-    /// <item>Dưới mức: tồn &lt; tối thiểu. Có đơn mua đang chờ giao (Đã duyệt / Đã gửi NCC / Nhận một phần) chứa mã gốc hoặc dạng sơ chế → "Đã đặt, chờ về", không báo.</item>
+    /// <item>Dưới mức: tồn &lt; tối thiểu. MH-1.1 (D-217 i, l4 – thay "có đơn mở → không báo"): còn cảnh báo <b>đến khi tồn thực đạt mức</b>; đơn mua đang chờ giao
+    /// (Đã duyệt / Đã gửi NCC / Nhận một phần) chứa mã gốc / dạng sơ chế, đúng hẹn (<see cref="PurchasingRules.CountsAsIncoming"/> – đơn quá hẹn không tính)
+    /// → ghi số đang về bên cạnh (<c>IncomingQuantity</c>, <c>OrderedDetail</c>), không tắt cảnh báo.</item>
     /// <item>Đơn vị: dạng sơ chế quy về kg nhận = kg ÷ (1 − hao hụt sơ chế) khi có cấu hình (KHO-3); cùng đơn vị cơ bản của mã gốc (PROPOSED – kg / bó…).</item>
     /// </list>
     /// </summary>
     public static class MinStockRules
     {
-        public const string StatusBelow = "Dưới tối thiểu";
-        public const string StatusOrdered = "Đã đặt, chờ về";
+        public const string StatusBelow = "Dưới ngưỡng an toàn";
+
+        /// <summary>
+        /// MH-1.8 (D-217 i): <b>ngưỡng an toàn</b> – một hàm cho chuông, Việc cần làm, Việc kho hôm nay, Tình trạng kho, Tồn kho, Excel, bản tin sáng:
+        /// tồn an toàn (<c>SafetyStock</c>) &gt; 0 → dùng; chưa khai → tồn tối thiểu (<c>MinimumStock</c> / <c>MinStock</c> cũ). Định mức theo kho trước, mức chung của nguyên liệu sau.
+        /// </summary>
+        public static decimal? Threshold(decimal? safetyStock, decimal? minimumStock) => safetyStock is > 0m ? safetyStock : minimumStock is > 0m ? minimumStock : null;
         private const string Cooked = "COOKED";
         private const string Inactive = "Inactive";
         private const string ReceiptType = "RECEIPT";
 
         /// <param name="allowed">Kho trong phạm vi (WarehouseScope); null = mọi kho.</param>
-        /// <param name="onlyBelow">Chỉ trả dòng dưới tối thiểu.</param>
+        /// <param name="onlyBelow">Chỉ trả dòng dưới ngưỡng an toàn.</param>
         /// <param name="rules">KHO-3 (D-182 b, r): có cấu hình → tồn = khả dụng theo hàm lô dùng chung (<see cref="InventoryLotRules.AvailabilityAsync"/> –
         /// không tính "Đang nhập – sơ chế", Đang sơ chế, lô bị chặn); dạng sơ chế quy về kg nhận = kg ÷ (1 − hao hụt) (<see cref="WasteRules.Gross"/>, hao hụt đo
         /// TB N ngày → chuẩn của mã gốc); hàng Đang nhập của mã gốc = "đang về". Không có cấu hình → cách cũ (KHO-2.4).</param>
@@ -37,7 +44,7 @@ namespace AppDelicare.Services.Implement
             BusinessRulesOptions? rules = null, DateTime? today = null)
         {
             var ings = await db.Ingredient.AsNoTracking().Where(i => !i.IsDeleted)
-                .Select(i => new { i.Id, i.Code, i.Name, i.ProcessState, i.SourceIngredientId, i.MinimumStock, i.BaseUnitId, i.Status }).ToDictionaryAsync(i => i.Id);
+                .Select(i => new { i.Id, i.Code, i.Name, i.ProcessState, i.SourceIngredientId, i.MinimumStock, i.SafetyStock, i.BaseUnitId, i.Status }).ToDictionaryAsync(i => i.Id);
             Guid RootOf(Guid id)
             {
                 Guid cur = id;
@@ -83,7 +90,8 @@ namespace AppDelicare.Services.Implement
             }
 
             var policies = (await db.InventoryPolicy.AsNoTracking().Where(p => !p.IsDeleted)
-                    .Select(p => new { p.WarehouseId, p.IngredientId, Min = p.MinimumStock ?? p.MinStock, Max = p.MaximumStock ?? p.MaxStock, p.CreatedDate }).ToListAsync())
+                    .Select(p => new { p.WarehouseId, p.IngredientId, Safety = p.SafetyStock, Min0 = p.MinimumStock ?? p.MinStock, Max = p.MaximumStock ?? p.MaxStock, p.CreatedDate }).ToListAsync())
+                .Select(p => new { p.WarehouseId, p.IngredientId, Min = Threshold(p.Safety, p.Min0), p.Max, p.CreatedDate })
                 .Where(p => mainIds.Contains(p.WarehouseId))
                 .GroupBy(p => (p.WarehouseId, p.IngredientId)).Select(g => g.OrderByDescending(p => p.CreatedDate).First())
                 .Where(p => p.Min != null).GroupBy(p => p.IngredientId).ToDictionary(g => g.Key, g => g.ToList());
@@ -101,7 +109,7 @@ namespace AppDelicare.Services.Implement
                 }
                 else
                 {
-                    min = ing.MinimumStock; max = null;
+                    min = Threshold(ing.SafetyStock, ing.MinimumStock); max = null;
                 }
                 if (min is not > 0m) continue;
                 decimal m = main.GetValueOrDefault(root), k = kit.GetValueOrDefault(root), q = m + k;
@@ -123,7 +131,9 @@ namespace AppDelicare.Services.Implement
             var open = await (from l in db.PurchaseOrderLine.AsNoTracking()
                               join p in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals p.Id
                               where !l.IsDeleted && !p.IsDeleted && p.Status != null && receivable.Contains(p.Status) && variants.Contains(l.IngredientId)
-                              select new { l.IngredientId, No = p.PurchaseOrderNumber ?? p.PONo, Expected = p.ExpectedDeliveryDate ?? p.ExpectedDate }).ToListAsync();
+                              select new { l.IngredientId, l.PurchaseOrderId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, No = p.PurchaseOrderNumber ?? p.PONo, Expected = p.ExpectedDeliveryDate ?? p.ExpectedDate }).ToListAsync();
+            open = [.. open.Where(o => PurchasingRules.CountsAsIncoming(o.Expected, day))];
+            var received = await PurchasingRules.ReceiptTotalsAsync(db, open.Select(o => o.PurchaseOrderId).Distinct().ToList());
             var openByRoot = open.GroupBy(o => roots[o.IngredientId]).ToDictionary(g => g.Key, g => g.OrderBy(o => o.Expected).ToList());
             var unitIds = list.Where(x => x.UnitId != null).Select(x => x.UnitId!.Value).Distinct().ToList();
             var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
@@ -146,26 +156,33 @@ namespace AppDelicare.Services.Implement
                 if (openByRoot.TryGetValue(x.IngredientId, out var po))
                 {
                     x.Ordered = true;
+                    // Số đang về = đặt − đã nhận đạt, chỉ dòng cùng đơn vị cơ bản của mã gốc (khác đơn vị → chỉ ghi số đơn ở chi tiết). PROPOSED – BA/PO CONFIRM.
+                    x.IncomingQuantity = po.Where(o => o.Unit == x.UnitId)
+                        .Sum(o => Math.Max(0m, o.Quantity - (received.GetValueOrDefault(o.PurchaseOrderId)?.GetValueOrDefault(o.IngredientId).Received ?? 0m)));
+                    if (x.IncomingQuantity > 0)
+                    {
+                        parts.Add($"Đang về {Math.Round(x.IncomingQuantity, 3):0.###} {x.UnitName}".TrimEnd());
+                    }
                     parts.AddRange(po.Select(o => o.Expected != null ? $"{o.No} (giao {o.Expected:dd/MM})" : o.No ?? string.Empty).Where(t => t.Length > 0).Distinct().Take(3));
                 }
                 if (parts.Count > 0) x.OrderedDetail = string.Join(" · ", parts);
-                x.StatusText = !x.BelowMin ? null : x.Ordered ? StatusOrdered : StatusBelow;
+                x.StatusText = !x.BelowMin ? null : StatusBelow;
             }
-            list = [.. list.OrderBy(x => x.Ordered).ThenBy(x => x.Quantity / x.MinimumStock).ThenBy(x => x.IngredientName)];
+            list = [.. list.OrderBy(x => x.Quantity / x.MinimumStock).ThenBy(x => x.IngredientName)];
             int i = 0;
             list.ForEach(x => x.STT = ++i);
             return list;
         }
 
         /// <summary>
-        /// Báo <b>1 lần khi vừa chạm ngưỡng</b> (D-164 i): mỗi mã gốc dưới tối thiểu, chưa có đơn mua chờ giao → tin bot Vận hành cho nhóm <c>Inventory:MinStockAlertGroups</c>.
+        /// Báo <b>1 lần khi vừa chạm ngưỡng</b> (D-164 i): mỗi mã gốc dưới ngưỡng an toàn, chưa có đơn mua chờ giao → tin bot Vận hành cho nhóm <c>Inventory:MinStockAlertGroups</c>.
         /// Khóa chống trùng = mã gốc + lần nhập kho (RECEIPT) gần nhất của mã gốc / dạng sơ chế: còn dưới mức thì không báo lại; nhập hàng rồi lại tụt dưới mức → báo lần mới.
         /// Không thêm bảng / cột (khóa nằm ở OutboundMessage sẵn có). Gọi sau ghi sổ xuất kho và bằng job hằng ngày; chạy lại không gửi trùng. Trả số mã gốc đã báo.
         /// </summary>
         public static async Task<int> NotifyNewAsync(DatabaseContext db, INotificationService notifications, IReadOnlyCollection<string> groups, CancellationToken ct = default,
             BusinessRulesOptions? rules = null, DateTime? today = null)
         {
-            var items = (await LoadAsync(db, null, true, rules, today)).Where(x => !x.Ordered).ToList();
+            var items = await LoadAsync(db, null, true, rules, today); // MH-1.1 (D-217 i): có đơn đang về vẫn báo (1 lần / lần chạm ngưỡng)
             if (items.Count == 0 || groups.Count == 0) return 0;
             var users = await RecipientResolver.UsersInGroupsAsync(db, groups, ct);
             if (users.Count == 0) return 0;
@@ -185,7 +202,7 @@ namespace AppDelicare.Services.Implement
                     Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
                     Data = new
                     {
-                        text = $"⚠️ {x.IngredientName} dưới tồn tối thiểu: còn {x.Quantity:0.###} {x.UnitName} (Kho {x.MainQuantity:0.###} + kho bảo quản {x.KitchenQuantity:0.###}) / tối thiểu {x.MinimumStock:0.###}."
+                        text = $"⚠️ {x.IngredientName} dưới ngưỡng an toàn: còn {x.Quantity:0.###} {x.UnitName} (Kho {x.MainQuantity:0.###} + kho bảo quản {x.KitchenQuantity:0.###}) / tối thiểu {x.MinimumStock:0.###}."
                             + (x.SuggestedQuantity is { } s ? $" Gợi ý mua {s:0.###} {x.UnitName}." : string.Empty),
                     },
                     IdempotencyKey = $"MINSTOCK:{x.IngredientId:N}:{episode}",

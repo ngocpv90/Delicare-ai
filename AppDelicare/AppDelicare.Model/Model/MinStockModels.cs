@@ -19,13 +19,15 @@ namespace AppDelicare.Model.Model
         public decimal MinimumStock { get; set; }
         public decimal? MaximumStock { get; set; }
         public bool BelowMin { get; set; }
-        /// <summary>Có đơn mua đang chờ giao → "Đã đặt, chờ về" (không báo tiếp).</summary>
+        /// <summary>Có đơn mua đang chờ giao đúng hẹn / hàng đang nhập – sơ chế (MH-1.1, D-217 i: chỉ để ghi "Đang về", không tắt cảnh báo).</summary>
         public bool Ordered { get; set; }
         public string? OrderedDetail { get; set; }
+        /// <summary>MH-1.1 (D-217 i, l4): số đang về đúng hẹn (đơn quá ngày hẹn chưa giao không tính) – ghi cạnh cảnh báo, không tắt cảnh báo.</summary>
+        public decimal IncomingQuantity { get; set; }
         /// <summary>Gợi ý đề nghị mua = mức tối đa − tồn; không có mức tối đa → null (để trống).</summary>
         public decimal? SuggestedQuantity { get; set; }
         public string? PreferredSupplierName { get; set; }
-        /// <summary>"Dưới tối thiểu" / "Đã đặt, chờ về".</summary>
+        /// <summary>"Dưới ngưỡng an toàn" (MH-1.1: không còn "Đã đặt, chờ về").</summary>
         public string? StatusText { get; set; }
     }
 

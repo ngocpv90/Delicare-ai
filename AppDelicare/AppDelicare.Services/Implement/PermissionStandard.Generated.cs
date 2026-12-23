@@ -384,7 +384,6 @@ public static class PermissionStandard
             ["#/wf-inbox?type=menu-recipe"] = "1010000",
             ["#/wf-inbox?type=menu-menu"] = "1010000",
             ["#/wf-inbox?type=menu-change-request"] = "1010000",
-            ["#/wf-inbox?type=scm-pm"] = "1010000",
             ["#/wf-inbox?type=scm-stockcount"] = "1010000",
             ["#/wf-inbox?type=scm-adjustment"] = "1010000",
             ["#/wf-inbox?type=prod-plan"] = "1010000",

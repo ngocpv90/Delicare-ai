@@ -35,37 +35,31 @@
       : x.acts && x.acts.length ? `<div class="kt-acts">${x.acts.map(a => `<button class="btn ${a.primary ? 'primary' : ''}" data-kt="${esc(a.key)}">${esc(a.label)}</button>`).join('')}</div>`
       : x.label ? `<button class="btn ${x.hot ? 'primary' : ''}" data-kt="${esc(x.key)}">${esc(x.label)}</button>` : '') + '</div>';
 
-  /** KHO-2.4 (D-164 i): danh sách dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – InventoryBalance/GetBelowMin; "Đã đặt, chờ về" khi có PO;
-   *  Tạo đề nghị mua (không bắt buộc) – số điền sẵn = tối đa − tồn, không có tối đa để trống; gọi PurchaseRequest/Create (Nháp). Dùng chung: Kho hôm nay, Việc của tôi. */
+  /** KHO-2.4 (D-164 i) → MH-1.8 (D-217 i): danh sách dưới ngưỡng an toàn theo mã gốc (Kho + kho bảo quản chưa nấu) – InventoryBalance/GetBelowMin; có đơn đang về vẫn cảnh báo,
+   *  ghi "Đang về" bên cạnh. CHỈ cảnh báo – không soạn sẵn đề nghị: nút "Lập đề nghị mua" mở form của kho (APP.storeReq.form – số lượng để trống, ngày cần bắt buộc).
+   *  Dùng chung: Việc kho hôm nay, Việc của tôi. */
   APP.belowMinOpen = after => {
     Store.query('InventoryBalance/GetBelowMin').then(x => {
-      if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được danh sách dưới tồn tối thiểu'), 'err');
-      const d = x.data, list = d.listItem || [], canPr = d.canCreatePurchaseRequest, canX = Store.perm('scm-inv-balance').exp === true;
-      const row = (r, i) => `<tr><td>${canPr && !r.ordered ? `<label class="lq-ck" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center"><input type="checkbox" data-bm="${i}" ${r.suggestedQuantity ? 'checked' : ''} style="width:20px;height:20px"></label>` : ''}</td>`
-        + `<td><b>${esc(r.ingredientName || '')}</b><div class="small muted">${esc(r.ingredientCode || '')}${r.preferredSupplierName ? ' · ' + esc(r.preferredSupplierName) : ''}</div></td>`
+      if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được danh sách dưới ngưỡng an toàn'), 'err');
+      const d = x.data, list = d.listItem || [], canPr = d.canCreatePurchaseRequest && !!APP.storeReq, canX = Store.perm('scm-inv-balance').exp === true;
+      const row = (r, i) => `<tr><td>${canPr ? `<label class="lq-ck" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center"><input type="checkbox" data-bm="${i}" style="width:20px;height:20px" aria-label="Chọn ${esc(r.ingredientName || '')}"></label>` : ''}</td>`
+        + `<td><b>${esc(r.ingredientName || '')}</b><div class="small muted">${esc(r.ingredientCode || '')}</div></td>`
         + `<td class="num"><b>${U.num(r.quantity, 3)}</b> ${esc(r.unitName || '')}<div class="small muted">Kho ${U.num(r.mainQuantity, 3)}${r.kitchenQuantity ? ' · kho bảo quản ' + U.num(r.kitchenQuantity, 3) : ''}</div></td>`
-        + `<td class="num">${U.num(r.minimumStock, 3)}${r.maximumStock != null ? `<div class="small muted">tối đa ${U.num(r.maximumStock, 3)}</div>` : ''}</td>`
-        + `<td>${r.ordered ? `<span class="badge blue">Đã đặt, chờ về</span><div class="small muted">${esc(r.orderedDetail || '')}</div>` : '<span class="badge red">Dưới tối thiểu</span>'}</td>`
-        + `<td>${canPr && !r.ordered ? `<input class="input" inputmode="decimal" data-bq="${i}" style="width:110px;text-align:right" value="${r.suggestedQuantity != null ? U.num(r.suggestedQuantity, 3) : ''}" placeholder="Nhập số">` : ''}</td></tr>`;
+        + `<td class="num">${U.num(r.minimumStock, 3)}</td>`
+        + `<td><span class="badge red">Dưới ngưỡng an toàn</span>${r.orderedDetail ? `<div class="small muted">${esc(r.orderedDetail)}</div>` : ''}</td></tr>`;
       UI.modal({
-        title: 'Nguyên liệu dưới tồn tối thiểu', size: 'lg',
-        sub: `${U.num(d.belowCount || 0)} cần đặt · ${U.num(d.orderedCount || 0)} đã đặt, chờ về – tồn tính cả kho bảo quản (chưa nấu), không tính món đã nấu`,
-        body: list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th class="num">Tồn</th><th class="num">Tối thiểu</th><th>Trạng thái</th><th>${canPr ? 'Yêu cầu mua' : ''}</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
-          + (canPr ? '<div class="small muted mt">Yêu cầu mua không bắt buộc – hiện ở ô thiếu của Mua hàng › Kế hoạch mua tuần để Mua hàng đưa vào phiếu mua. Số điền sẵn = tối đa − tồn; chưa có mức tối đa thì tự nhập.</div>' : '')
-          : '<div class="muted">Không có nguyên liệu dưới tồn tối thiểu.</div>',
-        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr && list.some(r => !r.ordered) ? '<button class="btn primary" id="bmPr">Tạo yêu cầu mua</button>' : ''}`,
+        title: 'Nguyên liệu dưới ngưỡng an toàn', size: 'lg',
+        sub: `${U.num(d.belowCount || 0)} dưới ngưỡng · ${U.num(d.orderedCount || 0)} có hàng đang về – còn cảnh báo đến khi tồn thực đạt ngưỡng`,
+        body: list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th class="num">Tồn</th><th class="num">Ngưỡng an toàn</th><th>Trạng thái</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
+          + (canPr ? '<div class="small muted mt">Chỉ là cảnh báo. Cần mua thì tích mặt hàng → Lập đề nghị mua (tự nhập số lượng, ngày cần).</div>' : '')
+          : '<div class="muted">Không có nguyên liệu dưới ngưỡng an toàn.</div>',
+        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr ? '<button class="btn primary" id="bmPr">Lập đề nghị mua</button>' : ''}`,
         onMount: (m, close) => {
-          const xb = m.querySelector('#bmX'); if (xb) xb.onclick = () => Store.download('InventoryBalance/ExportBelowMin', {}).then(r => { if (r.ok) UI.toast('Đã tải file Excel dưới tồn tối thiểu', 'ok'); });
+          const xb = m.querySelector('#bmX'); if (xb) xb.onclick = () => Store.download('InventoryBalance/ExportBelowMin', {}).then(r => { if (r.ok) UI.toast('Đã tải file Excel dưới ngưỡng an toàn', 'ok'); });
           const pb = m.querySelector('#bmPr');
           if (pb) pb.onclick = () => {
-            const lines = [...m.querySelectorAll('[data-bm]')].filter(c => c.checked).map(c => {
-              const r = list[c.dataset.bm], q = parse(m.querySelector(`[data-bq="${c.dataset.bm}"]`).value);
-              return { r, q };
-            });
-            if (!lines.length) return UI.toast('Tích nguyên liệu cần yêu cầu mua', 'warn');
-            const bad = lines.find(l => !(l.q > 0)); if (bad) return UI.toast(`Nhập số yêu cầu mua cho ${esc(bad.r.ingredientName || '')}`, 'warn');
-            Store.act('PurchaseRequest/Create', { json: { note: 'Dưới tồn tối thiểu (Kho hôm nay)', submit: false, listLine: lines.map(l => ({ ingredientId: l.r.ingredientId, quantity: l.q, unitId: l.r.unitId, note: `Tồn ${U.num(l.r.quantity, 3)} / tối thiểu ${U.num(l.r.minimumStock, 3)}` })) }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] })
-              .then(r => { if (!r.ok) return; close(); const no = r.data && r.data.purchaseRequest && (r.data.purchaseRequest.requestNumber || r.data.purchaseRequest.prNo); UI.toast(`Đã tạo yêu cầu mua${no ? ' ' + esc(no) : ''} – Mua hàng đưa vào phiếu mua`, 'ok'); if (after) after(); });
+            const ings = [...m.querySelectorAll('[data-bm]')].filter(c => c.checked).map(c => list[c.dataset.bm]).map(r => ({ ingredientId: r.ingredientId, name: r.ingredientName, unitId: r.unitId, unitName: r.unitName }));
+            close(); APP.storeReq.form({ ings, done: after });
           };
         },
       });
@@ -342,7 +336,7 @@
       const minBad = (d.listMinStock || []).filter(i => i.tone !== 'ok').length;
       body.innerHTML = q(1, 'Có hàng sắp hết hạn / quá hạn giữ không?', `${U.num((d.listExpiry || []).length)} lô`, d.listExpiry, `Không có lô hết hạn trong ${U.num(d.expiryHours || 24)} giờ tới.`, { danger: 'Quá hạn', warn: 'Sắp hết hạn' })
         + q(2, 'Hàng nhập có bị kẹt không?', `${U.num((d.listStuck || []).length)} việc`, d.listStuck, 'Hàng nhập đang chạy đúng giờ.', { danger: 'Quá giờ' })
-        + q(3, 'Có đủ hàng cho ngày mai không?', `${U.num(minBad)} mặt hàng dưới tối thiểu (quy về hàng nhận)`, d.listMinStock, 'Không có mặt hàng dưới tồn tối thiểu.', { danger: 'Thiếu', warn: 'Đủ khi hàng về', ok: 'Đủ' })
+        + q(3, 'Có đủ hàng cho ngày mai không?', `${U.num(minBad)} mặt hàng dưới ngưỡng an toàn (quy về hàng nhận)`, d.listMinStock, 'Không có mặt hàng dưới ngưỡng an toàn.', { danger: 'Thiếu', warn: 'Đủ khi hàng về', ok: 'Đủ' })
         + q(4, 'Hao hụt và chất lượng NCC có bất thường?', `${U.num((d.listWaste || []).length)} phiếu sơ chế · ${U.num(d.supplierIssueCount7 || 0)} sự cố NCC (7 ngày)`, d.listWaste, 'Hao hụt trong ngưỡng.', { danger: 'Lệch cao' })
         // KHO-3.7 (D-186 d): cách ghi số cân 7 ngày theo người nhận – dòng Cân thật hay lệch mà dòng xác nhận luôn khớp → "Nghi không cân".
         + q(5, 'Người nhận hàng có cân thật không?', `${U.num((d.listWeighing || []).filter(i => i.tone === 'danger').length)} người nghi không cân (7 ngày)`, d.listWeighing, 'Chưa có lần nhận hàng cân nào trong 7 ngày.', { danger: 'Nghi không cân' });

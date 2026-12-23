@@ -33,7 +33,7 @@ namespace AppDelicare.Tests.Purchasing
                     new Ingredient { Id = rice, Code = "GAO" + k, Name = "Gạo " + k, BaseUnitId = kg });
                 db.Supplier.AddRange(new Supplier { Id = a, Code = "A" + k, Name = "NCC A " + k, Status = "Active" }, new Supplier { Id = b, Code = "B" + k, Name = "NCC B " + k, Status = "Active" },
                     new Supplier { Id = slow, Code = "S" + k, Name = "NCC chậm " + k, Status = "Active" });
-                // Bò: A ưu tiên 200k (trước đó 150k → +33%), B 180k rẻ hơn → chọn B.
+                // Bò: A ưu tiên 200k (trước đó 150k → +33%), B 180k rẻ hơn → MH-1.3 (D-217 f ④): vẫn điền A (NCC chính) kèm cảnh báo tăng giá + chênh so B.
                 db.SupplierMaterial.AddRange(
                     new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = a, IngredientId = beef, IsPreferred = true, UnitPrice = 150000, PurchaseUomId = kg, EffectiveFrom = Today.AddDays(-60), EffectiveTo = Today.AddDays(-11), Status = "Active" },
                     new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = a, IngredientId = beef, IsPreferred = true, UnitPrice = 200000, PurchaseUomId = kg, EffectiveFrom = Today.AddDays(-10), Status = "Active" },
@@ -52,8 +52,10 @@ namespace AppDelicare.Tests.Purchasing
 
             var sug = (await Post(c, "/api/PurchaseRequest/GetSupplierSuggestion", new { requiredDate = need, listLine = new object[] { new { ingredientId = beef, quantity = 10m }, new { ingredientId = fish, quantity = 12m }, new { ingredientId = rice, quantity = 50m } } }))
                 .ListData.EnumerateArray().ToList();
-            sug[0].GetProperty("supplierId").GetGuid().Should().Be(b, "NCC ưu tiên tăng giá ≥ 10% và có NCC rẻ hơn đúng hẹn");
-            sug[0].GetProperty("reason").GetString().Should().Contain("tăng giá");
+            sug[0].GetProperty("supplierId").GetGuid().Should().Be(a, "D-217 f ④: NCC chính tăng giá ≥ 10% vẫn điền");
+            sug[0].GetProperty("pickBasis").GetString().Should().Be("PREFERRED");
+            sug[0].GetProperty("priceWarning").GetString().Should().Contain("tăng giá 33,3%");
+            sug[0].GetProperty("priceOverCheapestPct").GetDecimal().Should().Be(11.1m, "200k so NCC rẻ nhất 180k");
             sug[1].GetProperty("supplierId").GetGuid().Should().Be(a);
             sug[1].GetProperty("orderQuantity").GetDecimal().Should().Be(20, "làm tròn lên mức tối thiểu");
             sug[2].GetProperty("supplierId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);

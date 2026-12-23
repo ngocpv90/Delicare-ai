@@ -106,14 +106,24 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        public async Task<(MaterialHorizonModel? Model, string? Error)> PlanHorizonAsync(MaterialHorizonRequest request, IReadOnlyCollection<Guid>? excludePurchaseRequestIds = null, DateTime? detailDate = null)
+        public async Task<(MaterialHorizonModel? Model, string? Error)> PlanHorizonAsync(MaterialHorizonRequest request, IReadOnlyCollection<Guid>? excludePurchaseRequestIds = null, DateTime? detailDate = null,
+            bool allDishUse = false)
         {
             var (run, error) = await HorizonAsync(request, excludePurchaseRequestIds);
             if (run == null)
             {
                 return (null, error);
             }
-            if (detailDate is { } dd && run.Days.TryGetValue(dd.Date, out var c))
+            if (allDishUse)
+            {
+                // MH-1.2 (D-217 b): cách ra số mọi ngày (tab Nguyên liệu – món × suất × định lượng).
+                run.Model.ListDishUse = [.. run.Days.SelectMany(kv => kv.Value.DishUse.GroupBy(u => (u.IngredientId, u.DishId)).Select(g => new MaterialHorizonDishUseModel
+                {
+                    Date = kv.Key, IngredientId = g.Key.IngredientId, DishId = g.Key.DishId, DishName = kv.Value.Dishes.FirstOrDefault(x => x.DishId == g.Key.DishId)?.DishName,
+                    Portions = Round4(g.Max(x => x.Portions)), Gross = Round4(g.Sum(x => x.Gross)),
+                }))];
+            }
+            else if (detailDate is { } dd && run.Days.TryGetValue(dd.Date, out var c))
             {
                 run.Model.ListDishUse = [.. c.DishUse.GroupBy(u => (u.IngredientId, u.DishId)).Select(g => new MaterialHorizonDishUseModel
                 {
@@ -152,13 +162,13 @@ namespace AppDelicare.Services.Implement
             var adjustOfWeek = new Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>();
             for (DateTime d = from; d <= to; d = d.AddDays(1))
             {
-                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d, adjustOfWeek);
+                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d, adjustOfWeek, request.ConfirmedOnly);
                 m.ListDay.Add(dayModel);
                 if (lines.Count == 0 && seen.Count == 0)
                 {
                     continue;
                 }
-                var (c, error) = await ComputeAsync(d, request.OrganizationUnitId, request.WarehouseId, seen, null, (lines, labels), customers);
+                var (c, error) = await ComputeAsync(d, request.OrganizationUnitId, request.WarehouseId, seen, null, (lines, labels), customers, reservedFrom: from);
                 if (c == null)
                 {
                     if (error != null)
@@ -262,6 +272,7 @@ namespace AppDelicare.Services.Implement
             var rows = await (from l in db.PurchaseRequestLine.AsNoTracking()
                               join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
                               where !l.IsDeleted && !p.IsDeleted && p.Status != null && openStatuses.Contains(p.Status) && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && !exclude.Contains(p.Id)
+                                    && (l.DecisionStatus == null || l.DecisionStatus != PurchaseSlipRules.Rejected) // MH-1.8: kinh doanh từ chối đề nghị kho
                                     // PM-1 (D-180 j): dòng phiếu mua đã quyết (duyệt → tính ở đơn mua / hàng về; từ chối → không tính) và dòng yêu cầu đã lên phiếu → không cộng hai lần.
                                     && (l.Note == null || (!l.Note.Contains("[DUYET]") && !l.Note.Contains("[TU_CHOI]") && !l.Note.Contains("[LEN_PHIEU:")))
                               select new { l.IngredientId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Date = l.RequiredDate ?? p.RequiredDate ?? p.RequestDate, PrId = p.Id, p.Status })
@@ -274,7 +285,8 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).
         /// DKT-1.5 (D-169 i): thứ tự nguồn mỗi (khách, điểm giao, loại suất) = Đã chốt → Đã xác nhận → Nháp / chờ khách xác nhận (đã gửi khách, khách sửa số) → gợi ý (dự báo Đã công bố).</summary>
-        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d, Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>? adjustOfWeek = null)
+        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d, Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>? adjustOfWeek = null,
+            bool confirmedOnly = false)
         {
             var day = new MaterialHorizonDayModel { Date = d };
             DateTime next = d.AddDays(1);
@@ -303,7 +315,7 @@ namespace AppDelicare.Services.Implement
                     lines.AddRange(confirmed);
                     day.ConfirmedMeals += confirmed.Sum(l => l.Quantity);
                 }
-                else
+                else if (!confirmedOnly) // MH-1.2 (D-217 b): bản "chỉ số đã chắc" bỏ đơn Nháp / Đã gửi khách và dự báo
                 {
                     lines.AddRange(g);
                     day.DraftMeals += g.Sum(l => l.Quantity);
@@ -312,7 +324,7 @@ namespace AppDelicare.Services.Implement
             var forecasts = (await db.Forecast.AsNoTracking().Where(f => !f.IsDeleted && f.ForecastDate >= d && f.ForecastDate < next && f.Status == ForecastStatus.Published).ToListAsync())
                 .GroupBy(f => (f.CustomerId, f.DeliveryLocationId, Meal(f.MealType))).Select(g => g.OrderByDescending(f => f.VersionNo).First())
                 .Where(f => !covered.Contains((f.CustomerId, f.DeliveryLocationId, Meal(f.MealType)))).ToList();
-            if (forecasts.Count != 0)
+            if (forecasts.Count != 0 && !confirmedOnly)
             {
                 var customerIds = forecasts.Select(f => f.CustomerId).Distinct().ToList();
                 var customers = await db.Customer.AsNoTracking().Where(x => customerIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Code ?? x.Name);

@@ -159,8 +159,8 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentToolDef
             {
                 Name = "get_ton_kho",
-                Description = "Tồn kho nguyên liệu theo kho: tồn thực, đã giữ, khả dụng, dưới tồn tối thiểu. Lọc theo từ khóa (mã / tên nguyên liệu) hoặc chỉ dòng dưới tồn tối thiểu.",
-                InputSchemaJson = """{"type":"object","properties":{"tu_khoa":{"type":"string","description":"Mã hoặc tên nguyên liệu"},"duoi_toi_thieu":{"type":"boolean","description":"Chỉ nguyên liệu dưới tồn tối thiểu"}}}""",
+                Description = "Tồn kho nguyên liệu theo kho: tồn thực, đã giữ, khả dụng, dưới ngưỡng an toàn. Lọc theo từ khóa (mã / tên nguyên liệu) hoặc chỉ dòng dưới ngưỡng an toàn.",
+                InputSchemaJson = """{"type":"object","properties":{"tu_khoa":{"type":"string","description":"Mã hoặc tên nguyên liệu"},"duoi_toi_thieu":{"type":"boolean","description":"Chỉ nguyên liệu dưới ngưỡng an toàn"}}}""",
                 ScreenId = "scm-inv-balance",
                 Agents = ["VIVI", "WH", "KITCHEN", "PROC", "PLAN"],
                 RunAsync = async (ctx, args) =>
@@ -168,7 +168,7 @@ namespace AppDelicare.Services.Implement.Agent
                     var svc = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IInventoryBalanceService>(ctx.Services);
                     if (Bool(args, "duoi_toi_thieu") == true)
                     {
-                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO chờ về thì ghi "Đã đặt, chờ về".
+                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO đúng hẹn thì ghi số đang về (MH-1.1 – vẫn là dưới mức).
                         var low = (await svc.GetBelowMin()).Data?.ListItem ?? [];
                         string? kw = Str(args, "tu_khoa");
                         if (!string.IsNullOrWhiteSpace(kw)) low = [.. low.Where(x => (x.IngredientName ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase) || (x.IngredientCode ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase))];

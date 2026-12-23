@@ -123,7 +123,7 @@ namespace AppDelicare.Tests.Security
                 F("OPS-SCM", "#/scm-gr").Should().Be("1000000", "người mua không ghi sổ nhập");
                 F("OPS-SCM", "#/wf-inbox?type=scm-pm").Should().Be("0000000", "PM-1 (D-180 d): người lập phiếu mua không duyệt");
                 F("OPS-SCM-HEAD", "#/wf-inbox?type=scm-pr-l1").Should().Be("0000000", "PM-1: mục duyệt đề nghị mua cũ ẩn + thu quyền");
-                F("COO", "#/wf-inbox?type=scm-pm").Should().Be("1010000", "PM-1: Phê duyệt › Phiếu mua mặc định COO, CEO");
+                F("COO", "#/wf-inbox?type=scm-pm").Should().Be("0000000", "MH-1.9 (D-217 k): chỉ CEO duyệt phiếu mua");
                 F("CEO", "#/wf-inbox?type=scm-pm").Should().Be("1010000");
                 F("OPS-SCM-HEAD", "#/scm-gr").Should().Be("1110110");
                 F("SAL-CON", "#/crm-contract").Should().Be("1111111");

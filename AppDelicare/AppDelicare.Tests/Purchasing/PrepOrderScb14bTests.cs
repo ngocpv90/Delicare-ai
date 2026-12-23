@@ -11,7 +11,7 @@ namespace AppDelicare.Tests.Purchasing
 {
     /// <summary>
     /// SCB-1.4b (D-162 b, c, e, f, j): lịch đo đối chứng (nguyên liệu ≥ 2 NCC, n ngày / tuần, bỏ qua phải ghi lý do); dashboard so NCC loại phiếu gộp, có dòng
-    /// mua sơ chế sẵn; quét tem lô thô để giao sơ chế; so giá mua thô ÷ (1 − hao hụt) với giá sơ chế sẵn; Excel dưới tồn tối thiểu.
+    /// mua sơ chế sẵn; quét tem lô thô để giao sơ chế; so giá mua thô ÷ (1 − hao hụt) với giá sơ chế sẵn; Excel dưới ngưỡng an toàn.
     /// </summary>
     public class PrepOrderScb14bTests
     {
@@ -222,17 +222,17 @@ namespace AppDelicare.Tests.Purchasing
             using var c = f.CreateAuthorizedClient();
             var res = await c.GetAsync("/api/InventoryBalance/ExportBelowMin");
             res.StatusCode.Should().Be(HttpStatusCode.OK);
-            res.Content.Headers.ContentDisposition!.FileNameStar.Should().StartWith("Duoi_ton_toi_thieu_");
+            res.Content.Headers.ContentDisposition!.FileNameStar.Should().StartWith("Duoi_nguong_an_toan_");
             using var wb = new ClosedXML.Excel.XLWorkbook(await res.Content.ReadAsStreamAsync());
             var ws = wb.Worksheet(1);
             ws.Cell(4, 2).GetString().Should().Be("Gà ta 14b", "Bí 20 kg ≥ tối thiểu 5 → không vào");
             ws.Cell(5, 2).IsEmpty().Should().BeTrue();
             // KHO-2.4 (D-164 i): cột theo mã gốc – Tồn Kho / kho bảo quản / tổng / tối thiểu / thiếu / tối đa / gợi ý (tối đa − tồn) / NCC / trạng thái.
             ws.Cell(4, 6).GetValue<decimal>().Should().Be(80m, "tổng tồn");
-            ws.Cell(4, 7).GetValue<decimal>().Should().Be(100m);
-            ws.Cell(4, 8).GetValue<decimal>().Should().Be(20m, "thiếu 100 − 80");
+            ws.Cell(4, 7).GetValue<decimal>().Should().Be(120m, "MH-1.8 (D-217 i): ngưỡng = tồn an toàn 120 (trước tối thiểu 100)");
+            ws.Cell(4, 8).GetValue<decimal>().Should().Be(40m, "thiếu 120 − 80");
             ws.Cell(4, 10).IsEmpty().Should().BeTrue("không có mức tối đa → không gợi ý số");
-            ws.Cell(4, 12).GetString().Should().Be("Dưới tối thiểu");
+            ws.Cell(4, 12).GetString().Should().Be("Dưới ngưỡng an toàn");
         }
     }
 }

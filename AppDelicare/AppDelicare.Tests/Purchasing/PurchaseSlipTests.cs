@@ -122,11 +122,11 @@ namespace AppDelicare.Tests.Purchasing
             board.GetProperty("listToSend").GetArrayLength().Should().Be(0);
             board.GetProperty("listSent").EnumerateArray().Single().GetProperty("sentChannelName").GetString().Should().Be("Email");
 
-            // Đã gửi → phiếu sau cùng NCC × ngày = Đơn bổ sung (đơn riêng); phiếu giảm → giảm đơn đã gửi + Báo giảm.
+            // Đã gửi → phiếu sau cùng NCC × ngày, người lập chọn Tách (MH-1.5) = đơn riêng; phiếu giảm → giảm đơn đã gửi + Báo giảm.
             await admin.CreateApprovedSlipAsync(new SlipLine(s.Ingredients[1], D2, 2m, s.Unit, s.Suppliers[0]));
             var pos = await PosAsync(f, s.Suppliers[0]);
             pos.Should().HaveCount(2);
-            pos[1].Note.Should().Contain("Đơn bổ sung cho " + po.PurchaseOrderNumber);
+            pos[1].Note.Should().Contain("Đơn tách khỏi " + po.PurchaseOrderNumber);
             await admin.CreateApprovedSlipAsync(new SlipLine(s.Ingredients[0], D2, -4m, s.Unit, s.Suppliers[0]));
             (await f.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().SingleAsync(l => l.PurchaseOrderId == po.Id && l.IngredientId == s.Ingredients[0] && !l.IsDeleted))).Quantity.Should().Be(11m);
             var kinds = (await BoardAsync(admin)).GetProperty("listToSend").EnumerateArray().Select(g => g.GetProperty("kind").GetString()).ToList();
@@ -165,7 +165,7 @@ namespace AppDelicare.Tests.Purchasing
             Guid pr = Guid.NewGuid();
             await f.SeedAsync(db =>
             {
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-PM4", RequestNo = "PH-PM4", RequestDate = Now.Date, RequiredDate = D2, Status = "Draft", Note = "[DEMO] Dưới tồn tối thiểu (Kho hôm nay)" });
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-PM4", RequestNo = "PH-PM4", RequestDate = Now.Date, RequiredDate = D2, Status = "Draft", Note = "[DEMO] Dưới ngưỡng an toàn (Kho hôm nay)" });
                 db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = s.Ingredients[0], Quantity = 10m, UnitId = s.Unit, UomId = s.Unit, RequiredDate = D2 });
                 return Task.CompletedTask;
             });

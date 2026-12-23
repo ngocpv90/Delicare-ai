@@ -88,6 +88,8 @@ namespace AppDelicare.Model.Request.Custom
         public int? Days { get; set; }
         public Guid? OrganizationUnitId { get; set; }
         public Guid? WarehouseId { get; set; }
+        /// <summary>MH-1.2 (D-217 b): chỉ tính đơn Đã chốt / Đã xác nhận (bỏ đơn Nháp, Đã gửi khách, dự báo) – để tách "phần chưa chắc".</summary>
+        public bool ConfirmedOnly { get; set; }
     }
 
     /// <summary>BIZ-1.3: lập đề nghị mua Nháp cho phần phải đặt – mỗi dòng theo NGÀY CẦN HÀNG. OnlyDue = chỉ phần có ngày phải đặt ≤ hôm nay.</summary>

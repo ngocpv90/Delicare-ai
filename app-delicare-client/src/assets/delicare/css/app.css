@@ -2429,6 +2429,7 @@ body.dc-navdrawer .dc-side-collapse{display:none}
 .rcv8 .rcv-msg:empty{display:none}
 .rcv8 .rcv-d small{display:block;font-size:12px}
 .rcv-dok{color:#1E7A3A;font-size:12.5px}.rcv-dwarn{color:#B45309;font-size:12.5px}.rcv-dbad{color:#B42318;font-size:12.5px}.rcv8 .rcv-nil{color:#B8BEB0}
+.rcv8 .rcv-wait{display:block;font-size:11.5px;color:#B45309;font-weight:500;white-space:normal}
 .rcv8 .rcv-mc{width:40px}
 .rcv8 .rcv-more{border:0;background:none;color:var(--muted);cursor:pointer;border-radius:6px;padding:4px 8px;font-size:16px;min-height:32px}
 .rcv8 .rcv-more:hover{background:#EEF1E9;color:var(--ink)}.rcv8 .rcv-more.on{color:#B45309}
@@ -3017,6 +3018,12 @@ body:has(.tl-fl) .as-fab{display:none}
 .ac-hdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-left: 10px; vertical-align: middle; background: #2E6B12; box-shadow: 0 0 0 3px #E5F0DA; }
 .ac-hdot.warn { background: #D08A00; box-shadow: 0 0 0 3px #FBEFD5; }
 .ac-hdot.bad { background: #A12B1F; box-shadow: 0 0 0 3px #F6DEDB; }
+/* MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần / Đơn hàng theo ngày */
+.mg-band{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0}.mg-pad{padding:10px 14px}.mg-short{color:#A93328}
+.mg-tog{background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.mg-table tr.mg-sub td{background:#FAFBF8;font-size:13px}.mg-table tr.mg-sub td:first-child{padding-left:30px}
+.mg-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 14px}.mg-foot .btn{margin-left:auto}
+@media(max-width:640px){.mg-band .row-flex{width:100%}.mg-band .btn{flex:1}.mg-foot .btn{width:100%;margin-left:0}}
 
 /* NOTIFY-WEB-1 (D-208): hộp Thông báo của tôi trong chuông */
 .nb-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}

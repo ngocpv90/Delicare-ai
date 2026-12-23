@@ -1,11 +1,14 @@
 ---
 screens: [hr-my, dash-exec, kpi-daily, cost-meal, ai-tasks, crm-customer, crm-contract, crm-order-week, crm-order, crm-reconciliation, log-complaint, crm-billing, sal-retail-order, sal-retail-product, menu-menu, menu-dish, log-route, log-execution, log-packaging-ledger, log-packaging-type, knowledge, knowledge?folder=20, knowledge?folder=30, knowledge?folder=55, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=20-hd, knowledge?folder=80-hdsd, crm-contact, crm-location]
 roles: [SAL-SALES, SAL-CON, SAL-HEAD, SAL-CS]
-updated: 2026-11-28
+updated: 2026-12-23
 ---
 # 02 – Kinh doanh, hợp đồng, đơn hàng
 
 ## 1. Bạn là ai
+
+> **MH-1.2 (D-217 b – 23/12/2026):** **Đăng ký suất tuần** (chi tiết tuần) và **Đơn hàng theo ngày** có thêm tab **Nguyên liệu**: Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư**; mở dòng xem cách ra số (món × suất × định lượng); phần theo suất khách chưa xác nhận ghi riêng. Tab số suất có dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua** (mở trang Lập phiếu mua đã điền sẵn phần thiếu). Sửa số suất → phần thiếu đổi theo. Phiếu mua do **CEO** duyệt (Phê duyệt › Phiếu mua).
+
 
 - Nhóm quyền: **SAL-SALES** (2.2 Bán hàng) và **SAL-CON** (2.3 Quản lý hợp đồng / đơn hàng). Cùng một bộ quyền.
 - Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
@@ -41,8 +44,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
-| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |
-| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X (IX) | — | X (IX) | — |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | S (IX) | — | S (IX) | — |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X (IX) | — | X (IX) | — |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | — | X | — |
 | Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
 | Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X | — |

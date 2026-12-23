@@ -334,6 +334,8 @@ namespace AppDelicare.Tests.Pilot
                         new { ingredientId = beef, requiredDate = D(day), quantity = 200m, unitId = kg, supplierId = supplier },
                         new { ingredientId = rice, requiredDate = D(day), quantity = 70m, unitId = kg, supplierId = supplier },
                     },
+                    // MH-1.5 (D-217 g): NCC đã nhận đơn định kỳ cùng ngày giao → người lập chọn Tách (đơn riêng, giao chuyến khác)
+                    listMerge = new[] { new { supplierId = supplier, day = D(day), choice = "SPLIT" } },
                 })).Ok();
                 slip.GetProperty("listGroup")[0].GetProperty("amount").GetDecimal().Should().Be(61_400_000m, "200 × 300.000 + 70 × 20.000");
                 (await PostJson("/api/PurchaseRequest/DecideSlip", new { id = Id(slip.GetProperty("slip")), approve = true, listGroupKey = Array.Empty<string>() })).Ok();

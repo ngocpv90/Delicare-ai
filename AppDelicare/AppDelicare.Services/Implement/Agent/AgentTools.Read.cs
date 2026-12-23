@@ -91,7 +91,7 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentToolDef
             {
                 Name = "canh_bao", ScreenId = null, Agents = ["VIVI", "WH", "KITCHEN", "QA", "SALES", "PROC", "LOG", "HR", "PLAN", "PKG", "ACC"],
-                Description = "Cảnh báo đang mở (như chuông cảnh báo): tồn dưới tối thiểu, lô cận hạn / giữ, nhiệt độ vượt ngưỡng, phản ánh quá hạn, duyệt chờ, thiếu người ca…",
+                Description = "Cảnh báo đang mở (như chuông cảnh báo): tồn dưới ngưỡng an toàn, lô cận hạn / giữ, nhiệt độ vượt ngưỡng, phản ánh quá hạn, duyệt chờ, thiếu người ca…",
                 InputSchemaJson = Schema(),
                 RunAsync = async (ctx, _) =>
                 {

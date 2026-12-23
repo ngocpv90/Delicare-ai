@@ -11,6 +11,17 @@ namespace AppDelicare.Model.Request.Custom
         public string? Note { get; set; }
     }
 
+    /// <summary>MH-1.6 (D-217 c): hẹn lại ngày giao đơn mua (form) – ngày mới + lý do bắt buộc.</summary>
+    public class PurchaseOrderRescheduleRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        public DateTime ExpectedDate { get; set; }
+        [MaxLength(500)]
+        public string? Reason { get; set; }
+    }
+
     /// <summary>T15: hủy đề nghị mua / PO / phiếu nhập (form) – lý do bắt buộc.</summary>
     public class PurchaseCancelRequest
     {

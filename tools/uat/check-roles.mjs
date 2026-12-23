@@ -18,7 +18,7 @@ const T = today();
 // ROLE-2 (D-202 h, j): việc duyệt theo 20 vai – trưởng kiểu cộng thêm nhận phần duyệt của nhóm trưởng; nhân viên không duyệt SOP / nghỉ / kiểm kê cấp 2 / công thức cấp 1.
 const APPROVE = {
   CEO: ['Hợp đồng', 'Chính sách giá', 'Phiếu mua', 'Duyệt SOP'],
-  COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'Phiếu mua', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
+  COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
   'SAL-HEAD': ['Đơn sửa sau chốt', 'Lệnh agent', 'Duyệt SOP'], 'OPS-SCM-HEAD': ['Kiểm kê cấp 1', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
   'FIN-ACC-HEAD': ['Kiểm kê cấp 2', 'Duyệt SOP'], 'FIN-HR-HEAD': ['Nghỉ / đổi ca', 'Lệnh agent (qua Nhân sự)', 'Duyệt SOP'], 'OPS-KIT-HEAD': ['Công thức cấp 1', 'Lệnh agent (qua Nhân viên bếp)', 'Duyệt SOP'],
   'FIN-ACC': ['–'], 'FIN-HR': ['Lệnh agent'], 'FIN-IT': ['Tài khoản (tạo / mở lại / đổi nhóm)'],
@@ -136,7 +136,7 @@ if (process.argv.includes('--doc')) {
   L.push('| Luồng | Người gửi | Đang chờ | Nhãn |', '|---|---|---|---|');
   L.push('| L1 đơn sau giờ chốt | uat.sal-sales | SAL-HEAD / COO (Phê duyệt › Đơn hàng) | [UAT-L1] |');
   L.push('| L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |');
-  L.push('| L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | COO · CEO (Phê duyệt › Phiếu mua) | [UAT-L3PM] |');
+  L.push('| L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | CEO (Phê duyệt › Phiếu mua – MH-1.9, D-217 k) | [UAT-L3PM] |');
   L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.sal-sales lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
   L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.sal-sales phát hành | OPS-LOG xếp xe / xuất phát | – |');
   L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR-HEAD / COO | [UAT] |');

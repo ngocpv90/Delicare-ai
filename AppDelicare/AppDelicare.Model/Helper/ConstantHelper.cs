@@ -387,6 +387,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestQuantityInvalid = "Số lượng mỗi dòng phải lớn hơn 0";
             public static readonly string PurchaseRequestLineUnitMissing = "Nguyên liệu «{0}» chưa có đơn vị kho – chọn đơn vị cho dòng";
             public static readonly string PurchaseRequestDatePast = "Ngày cần hàng không được trước hôm nay";
+            public static readonly string PurchaseRequestNeedDateRequired = "Chọn ngày cần hàng cho từng mặt hàng đề nghị mua";
+            /// <summary>MH-1.8 (D-217 j): kinh doanh từ chối đề nghị mua của kho.</summary>
+            public static readonly string StoreRequestRejectReason = "Ghi lý do từ chối (ít nhất 3 ký tự) – kho sẽ nhận được lý do này";
+            public static readonly string StoreRequestNotWaiting = "Đề nghị không còn dòng chờ kinh doanh (đã đưa vào phiếu mua hoặc đã từ chối)";
             public static readonly string PurchaseAutoPoCreated = "{0} đã duyệt → hệ thống lập {1}";
             public static readonly string PurchaseAutoPoNeedPick = "; {0} dòng cần chọn nhà cung cấp";
             public static readonly string PurchaseAutoPoFailed = "Đề nghị đã duyệt nhưng chưa tự lập được đơn mua ({0}) – vào Đơn mua hàng › Chọn nhà cung cấp hoặc bấm Lập PO";
@@ -599,6 +603,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestNeedsLine = "Đề nghị mua chưa có dòng nguyên liệu";
             // PM-1 (D-180): phiếu mua – lập tay từ kế hoạch mua tuần, một điểm duyệt, gửi NCC gộp.
             public static readonly string PurchaseRequestUseSlip = "Yêu cầu mua không gửi duyệt riêng – Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần";
+            public static readonly string PurchaseOrderRescheduleReason = "Nhập lý do hẹn lại ngày giao (ít nhất 3 ký tự)";
+            public static readonly string PurchaseOrderReschedulePast = "Ngày giao mới không được trước hôm nay";
+            public static readonly string PurchaseOrderRescheduleSame = "Ngày giao mới trùng ngày giao hiện tại";
+            public static readonly string PurchaseOrderRescheduled = "Đã hẹn lại đơn {0} giao ngày {1}";
+            public static readonly string PurchaseSlipMergeChoiceRequired = "Nhà cung cấp đã nhận đơn cho ngày giao này – chọn Gộp vào đơn đã gửi hay Tách đơn mới cho: {0}";
+            public static readonly string PurchaseSlipHandReason = "Nhập lý do lập phiếu tay (CEO sẽ đọc khi duyệt)";
             public static readonly string PurchaseSlipEmpty = "Phiếu mua chưa có dòng nào có số lượng – nhập số cần mua thêm (hoặc số âm để giảm)";
             public static readonly string PurchaseSlipNeedSupplier = "Mỗi dòng phiếu mua phải chọn nhà cung cấp";
             public static readonly string PurchaseSlipPastDay = "Ngày giao {0} đã qua – chỉ lập phiếu cho ngày giao từ ngày mai";
@@ -1033,7 +1043,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalCancelReasonRequired = "Phải ghi lý do hủy yêu cầu duyệt";
             // BE3.3 – chuông cảnh báo, tìm kiếm toàn cục, tab Liên quan.
             public static readonly string AlertBranchNotFound = "Không tìm thấy chi nhánh / đơn vị";
-            public static readonly string AlertStockBelowMinTitle = "Nguyên liệu dưới tồn tối thiểu";
+            public static readonly string AlertStockBelowMinTitle = "Nguyên liệu dưới ngưỡng an toàn";
             public static readonly string AlertStockBelowMinDetail = "{0} nguyên liệu có tồn khả dụng dưới mức tối thiểu";
             public static readonly string AlertApprovalTitle = "Yêu cầu chờ bạn duyệt";
             public static readonly string AlertApprovalDetail = "{0} yêu cầu đang chờ bạn duyệt, {1} đã quá hạn";
@@ -1390,6 +1400,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ReservationDone = "Đã giữ chỗ nguyên liệu cho lệnh {0}";
             public static readonly string MrpIncomingNoDate = "PO {0} chưa có ngày giao dự kiến – không tính vào hàng sắp về";
             public static readonly string MrpIncomingCounted = "Đã trừ hàng sắp về từ PO: {0}";
+            public static readonly string MrpIncomingOverdue = "Đơn mua quá ngày hẹn chưa giao – không tính là hàng đang về (hẹn lại ngày giao để tính lại): {0}";
             public static readonly string LotExpiryOnHoldSkipped = "Lô đang tạm giữ – xử lý riêng (không tự hủy tồn)";
             public static readonly string LotExpiryReason = "Hết hạn sử dụng {0}";
             public static readonly string LotExpiryNone = "Không có lô hết hạn cần xử lý";

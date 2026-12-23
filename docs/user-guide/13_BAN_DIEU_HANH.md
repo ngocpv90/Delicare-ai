@@ -27,7 +27,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Công thức chế biến | `wf-inbox?type=menu-recipe` | — | — | Duyệt | — |
 | Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | — | — | Duyệt | — |
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — |
-| Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | Duyệt | — |
+| Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — |
 | Phê duyệt › Phiếu điều chỉnh tồn | `wf-inbox?type=scm-adjustment` | — | — | Duyệt | — |
 | Phê duyệt › Kế hoạch sản xuất | `wf-inbox?type=prod-plan` | — | — | Duyệt | — |
@@ -48,7 +48,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X | X | X | X (IX) |
 | Khách hàng & NCC › Hợp đồng | `crm-contract` | X | X | X | X (IX) |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X (IX) |
-| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X | X | X | X (IX) |
 | Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
 | Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
 | Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | X (IX) |

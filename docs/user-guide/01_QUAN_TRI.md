@@ -164,7 +164,7 @@ Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission?g=…` mở đ�
 | Phê duyệt › Công thức chế biến (`menu-recipe`) | Phiên bản công thức |
 | Phê duyệt › Thực đơn tuần (`menu-menu`) | (có mục quyền) |
 | Phê duyệt › Yêu cầu đổi món (`menu-change-request`) | Đổi món |
-| Phê duyệt › Phiếu mua (`scm-pm`) | Phiếu mua – một cấp, duyệt cả phiếu / từng NCC × ngày giao (PM-1, mặc định COO, CEO). 4 mục cũ *Đề nghị mua cấp 1 / cấp 2*, *Đơn mua hàng (Giám đốc)* đã ẩn |
+| Phê duyệt › Phiếu mua (`scm-pm`) | Phiếu mua – một cấp, duyệt cả phiếu / từng NCC × ngày giao (PM-1; MH-1.9 D-217 k: chỉ CEO). 4 mục cũ *Đề nghị mua cấp 1 / cấp 2*, *Đơn mua hàng (Giám đốc)* đã ẩn |
 | Phê duyệt › Phiếu kiểm kê / (cấp 2 – Kế toán) | Kiểm kê lệch > 2% |
 | Phê duyệt › Phiếu điều chỉnh tồn (`scm-adjustment`) | Điều chỉnh tồn tay |
 | Phê duyệt › Kế hoạch sản xuất (`prod-plan`) | Nút **Duyệt** kế hoạch SX |

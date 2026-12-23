@@ -15,6 +15,12 @@ namespace AppDelicare.Services.Implement
     {
         private const string Inactive = "Inactive";
 
+        /// <summary>
+        /// MH-1.1 (D-217 l1): một đơn mua còn chờ giao có được tính là "hàng đang về" không – <b>một hàm</b> cho tính thiếu (MRP / kế hoạch mua / tab Nguyên liệu)
+        /// và cảnh báo ngưỡng an toàn. Không có ngày hẹn hoặc ngày hẹn &lt; hôm nay (quá hẹn chưa giao) → không tính; hẹn lại ngày giao (đổi ngày giao dự kiến) → tính lại.
+        /// </summary>
+        public static bool CountsAsIncoming(DateTime? expected, DateTime today) => expected != null && expected.Value.Date >= today.Date;
+
         // GAP-DMTC-4.10 (D-88 c – PROPOSED – BA/PO CONFIRM): số lượng / nhiệt độ trong câu máy chủ tự ghi theo kiểu Việt Nam (1.234,5) như Money.
         public static string Qty(decimal value) => value.ToString("#,0.####", CultureInfo.GetCultureInfo("vi-VN"));
 

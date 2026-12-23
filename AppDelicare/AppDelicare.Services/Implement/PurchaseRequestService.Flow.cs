@@ -66,6 +66,9 @@ namespace AppDelicare.Services.Implement
                         return Result<PurchaseRequestDetailModel>.Fail(ConstantHelper.Message.PurchaseRequestDatePast);
                     }
                     var (lines, error) = await BuildLinesAsync(id, request.RequiredDate, request.ListLine);
+                    // MH-1.1 (D-217 l3, j): đề nghị mua luôn có ngày cần – trước đây thiếu ngày → rơi vào ngày lập (hôm nay), bảng kế hoạch xem từ ngày mai nên không ai thấy.
+                    error ??= lines.Any(l => l.RequiredDate == null) ? ConstantHelper.Message.PurchaseRequestNeedDateRequired
+                        : lines.Any(l => l.RequiredDate!.Value.Date < _clock.Today) ? ConstantHelper.Message.PurchaseRequestDatePast : null;
                     if (error != null)
                     {
                         _unitOfWork.RollbackTransaction();
@@ -185,7 +188,7 @@ namespace AppDelicare.Services.Implement
                 var picks = await SupplierPick.SuggestAsync(db, _uomConversionService, _rules, _clock.Today, needs);
                 var stock = await db.InventoryBalance.AsNoTracking().Where(b => ids.Contains(b.IngredientId)).GroupBy(b => b.IngredientId)
                     .Select(g => new { g.Key, Qty = g.Sum(x => x.AvailableQuantity) }).ToDictionaryAsync(x => x.Key, x => x.Qty);
-                var list = needs.Select(n => { var p = picks[n.Key]; p.StockQuantity = stock.GetValueOrDefault(n.IngredientId); p.BelowMinimum = ings.GetValueOrDefault(n.IngredientId)?.MinimumStock is { } min && p.StockQuantity < min; return p; }).ToList();
+                var list = needs.Select(n => { var p = picks[n.Key]; p.StockQuantity = stock.GetValueOrDefault(n.IngredientId); p.BelowMinimum = ings.GetValueOrDefault(n.IngredientId) is { } ig && MinStockRules.Threshold(ig.SafetyStock, ig.MinimumStock) is { } min && p.StockQuantity < min; return p; }).ToList();
                 return new Results<SupplierPickLineModel>(list, list.Count) { ResponseCode = 200, ResponseMessage = ConstantHelper.Message.GetAllSuccessfully };
             }
             catch (Exception ex)

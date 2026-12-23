@@ -886,7 +886,7 @@ namespace AppDelicare.Services.Implement
             };
         }
 
-        /// <summary>KHO-2.4 (D-164 i): sau ghi sổ xuất – nguyên liệu vừa tụt dưới tối thiểu được báo 1 lần (MinStockRules, chống trùng). Lỗi gửi tin không làm hỏng phiếu đã ghi.</summary>
+        /// <summary>KHO-2.4 (D-164 i): sau ghi sổ xuất – nguyên liệu vừa tụt dưới ngưỡng an toàn được báo 1 lần (MinStockRules, chống trùng). Lỗi gửi tin không làm hỏng phiếu đã ghi.</summary>
         private async Task NotifyMinStockAsync()
         {
             try

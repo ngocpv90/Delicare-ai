@@ -128,6 +128,51 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>MH-1.7: đơn tách (lựa chọn TACH ở phiếu mua) – nhận riêng.</summary>
+        public static bool IsSplitOrder(AppDelicare.Model.Entity.PurchaseOrder p) => PurchaseOrderMerge.ChoiceOf(p.Note) is { Merge: false };
+
+        /// <summary>MH-1.7: số trên đơn Nháp / Chờ duyệt chọn GỘP vào đơn đã gửi (chờ CEO duyệt) – theo (đơn đã gửi, nguyên liệu).</summary>
+        public static async Task<Dictionary<(Guid Po, Guid Ing), decimal>> PendingMergeAsync(DatabaseContext db, IReadOnlyCollection<Guid> sentIds)
+        {
+            var result = new Dictionary<(Guid Po, Guid Ing), decimal>();
+            if (sentIds.Count == 0)
+            {
+                return result;
+            }
+            var drafts = await db.PurchaseOrder.AsNoTracking()
+                .Where(p => !p.IsDeleted && (p.Status == PurchaseOrderStatus.Draft || p.Status == PurchaseOrderStatus.PendingApproval) && p.Note != null && p.Note.Contains("[GOP:"))
+                .Select(p => new { p.Id, p.Note }).ToListAsync();
+            var map = drafts.Select(d => (d.Id, Choice: PurchaseOrderMerge.ChoiceOf(d.Note))).Where(x => x.Choice is { Merge: true } c && sentIds.Contains(c.SentId))
+                .ToDictionary(x => x.Id, x => x.Choice!.Value.SentId);
+            if (map.Count == 0)
+            {
+                return result;
+            }
+            var ids = map.Keys.ToList();
+            foreach (var l in await db.PurchaseOrderLine.AsNoTracking().Where(l => !l.IsDeleted && ids.Contains(l.PurchaseOrderId)).Select(l => new { l.PurchaseOrderId, l.IngredientId, l.Quantity }).ToListAsync())
+            {
+                var k = (map[l.PurchaseOrderId], l.IngredientId);
+                result[k] = result.GetValueOrDefault(k) + l.Quantity;
+            }
+            return result;
+        }
+
+        /// <summary>MH-1.7: "Đang chờ thêm 10 kg (chưa báo NCC) · 5 kg chờ CEO duyệt".</summary>
+        public static string? WaitText(decimal notNotified, decimal pendingApprove, string? unit)
+        {
+            string u = string.IsNullOrEmpty(unit) ? string.Empty : " " + unit;
+            var parts = new List<string>();
+            if (notNotified > 0)
+            {
+                parts.Add($"{PurchasingRules.Qty(notNotified)}{u} chưa báo NCC");
+            }
+            if (pendingApprove > 0)
+            {
+                parts.Add($"{PurchasingRules.Qty(pendingApprove)}{u} chờ CEO duyệt");
+            }
+            return parts.Count == 0 ? null : "Đang chờ thêm: " + string.Join(" · ", parts);
+        }
+
         public async Task<IResult<ReceivingBundleModel>> GetReceivingBundle(Guid? supplierId, Guid? purchaseOrderId, string? keyword, DateTime? date)
         {
             try
@@ -204,9 +249,21 @@ namespace AppDelicare.Services.Implement
                     ListOrder = [.. pos.Select(p => new ReceivingOrderModel
                     {
                         PurchaseOrderId = p.Id, PurchaseOrderNumber = p.PurchaseOrderNumber ?? p.PONo, ExpectedDate = Expected(p), LineCount = open.Count(l => l.PurchaseOrderId == p.Id),
-                        Due = Expected(p) == null || Expected(p) < end, Matched = p.Id == matchedPo,
+                        Due = Expected(p) == null || Expected(p) < end, Matched = p.Id == matchedPo, IsSplit = IsSplitOrder(p),
                     })],
                 };
+                // MH-1.7 (D-217 h): đơn tách nhận riêng (dòng riêng, phiếu riêng); đơn gộp = một dòng đơn mua → một phiếu, một lô, một mã tem mỗi mặt hàng.
+                // Đơn cũ (trước MH-1.5) nhiều đơn cùng NCC × ngày vẫn gộp dòng như cũ.
+                var splitIds = pos.Where(IsSplitOrder).Select(p => p.Id).ToHashSet();
+                var origIds = pos.Where(p => splitIds.Contains(p.Id) && p.SupplementOfId != null).Select(p => p.SupplementOfId!.Value).Distinct().ToList();
+                var origNo = origIds.Count == 0 ? [] : await db.PurchaseOrder.AsNoTracking().Where(p => origIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PurchaseOrderNumber ?? p.PONo);
+                foreach (var o in model.ListOrder.Where(o => o.IsSplit))
+                {
+                    var p = pos.First(x => x.Id == o.PurchaseOrderId);
+                    o.SplitOfNumber = p.SupplementOfId is { } so ? origNo.GetValueOrDefault(so) : null;
+                }
+                var posById = pos.ToDictionary(p => p.Id);
+                var pending = await PendingMergeAsync(db, pos.Select(p => p.Id).ToList());
                 var poNo2 = pos.ToDictionary(p => p.Id, p => p.PurchaseOrderNumber ?? p.PONo);
                 var duePo = pos.Where(p => Expected(p) == null || Expected(p) < end).Select(p => p.Id).ToHashSet();
                 var whByStorage = await StorageWarehousesAsync(db, _rules);
@@ -214,13 +271,19 @@ namespace AppDelicare.Services.Implement
                 var weighKeys = await ReceivingEntry.WeighKeysAsync(db, open.Select(l => (l.IngredientId, l.UnitId)), _rules.Receiving);
                 var spotKeys = await ReceivingEntry.PickOpenAsync(db, open, supplierId.Value, day, _rules.Receiving, ReceivingEntry.Key(configuration));
                 model.SpotCheckCount = _rules.Receiving.SpotCheckCount;
-                foreach (var g in open.GroupBy(l => (l.IngredientId, l.UnitId)))
+                foreach (var g in open.GroupBy(l => (l.IngredientId, l.UnitId, Split: splitIds.Contains(l.PurchaseOrderId) ? l.PurchaseOrderId : Guid.Empty)))
                 {
                     var ing = ings.GetValueOrDefault(g.Key.IngredientId);
                     var rule = PurchasingRules.ReceivingTempRuleOf(_rules, ing?.StorageType);
+                    var gPos = g.Select(l => l.PurchaseOrderId).Distinct().ToList();
+                    decimal notNotified = gPos.Sum(id => PurchaseOrderMerge.AddedQuantity(posById[id].Note, g.Key.IngredientId));
+                    decimal pend = gPos.Sum(id => pending.GetValueOrDefault((id, g.Key.IngredientId)));
+                    string? unitName = units.GetValueOrDefault(g.Key.UnitId);
                     model.ListLine.Add(new ReceivingLineModel
                     {
-                        Key = $"{g.Key.IngredientId:N}.{g.Key.UnitId:N}", IngredientId = g.Key.IngredientId, IngredientCode = ing?.Code, IngredientName = ing?.Name,
+                        SplitOrderId = g.Key.Split == Guid.Empty ? null : g.Key.Split, SplitOrderNumber = g.Key.Split == Guid.Empty ? null : poNo2[g.Key.Split],
+                        NotNotified = notNotified, PendingApprove = pend, WaitText = WaitText(notNotified, pend, unitName),
+                        Key = $"{g.Key.IngredientId:N}.{g.Key.UnitId:N}" + (g.Key.Split == Guid.Empty ? string.Empty : $".{g.Key.Split:N}"), IngredientId = g.Key.IngredientId, IngredientCode = ing?.Code, IngredientName = ing?.Name,
                         SupplierMaterialCode = codes.GetValueOrDefault(g.Key.IngredientId), UnitId = g.Key.UnitId, UnitName = units.GetValueOrDefault(g.Key.UnitId), StorageType = ing?.StorageType,
                         LotControl = ing?.LotControl == true, ExpiryControl = ing?.ExpiryControl == true || ing?.IsExpiryManaged == true, QcRequired = ing?.QcRequired != false,
                         ShelfLifeDays = ing?.ShelfLifeDays, TempAcceptMax = rule?.AcceptMax, TempConditionalMax = rule?.ConditionalMax,

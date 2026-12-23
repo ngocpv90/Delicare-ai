@@ -100,7 +100,11 @@ namespace AppDelicare.Tests.Menu
             order.Should().ContainInOrder("Khách hàng & NCC", "Kế hoạch kinh doanh", "Kho", "Sản xuất", "Chất lượng & ATTP", "Giao vận", "Kế toán", "Nhân sự", "Danh mục & tài liệu", "Quản trị hệ thống");
             var groupItems = (string name) => cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == name)
                 .GetProperty("items").EnumerateArray().Select(i => i.GetString()!).ToList();
-            groupItems("Kế hoạch kinh doanh").Should().StartWith(["menu-dish", "menu-set", "menu-menu", "crm-order-week", "crm-order", "scm-purchase", "scm-po"], "D-212 b: đúng trình tự làm của NV kinh doanh");
+            groupItems("Kế hoạch kinh doanh").Should().StartWith(["menu-dish", "menu-set", "menu-menu", "crm-order-week", "crm-order", "scm-purchase"], "D-212 b: đúng trình tự làm của NV kinh doanh");
+            // MH-1.9 (D-217 c): Đơn mua hàng là tab của Mua hàng (TabItems) – dòng menu GIỮ (IsActive = 1) để nhóm chỉ xem đơn mua (Kho, Kế toán) không mất quyền;
+            // thanh bên ẩn mục này với người đã có Mua hàng (app.js lọc theo hasBuy).
+            groupItems("Kế hoạch kinh doanh").Should().Contain("scm-po", "MH-1.9: giữ dòng quyền Đơn mua hàng (TabItems)");
+            File.ReadAllText(RepoPath("app-delicare-client", "src", "assets", "delicare", "js", "core", "app.js")).Should().Contain("i.link === 'scm-po' && hasBuy", "MH-1.9: thanh bên ẩn Đơn mua hàng khi người dùng có Mua hàng");
             groupItems("Khách hàng & NCC").Should().StartWith(["crm-customer", "crm-contract", "log-complaint", "scm-supplier", "scm-ingredient"]);
             groupItems("Kế toán").Should().StartWith(["crm-reconciliation", "crm-billing", "acc-voucher", "acc-period"]);
             groupItems("Sản xuất").Should().StartWith(["prod-plan", "prod-kitchen-today", "log-packing-order", "prod-book"]);

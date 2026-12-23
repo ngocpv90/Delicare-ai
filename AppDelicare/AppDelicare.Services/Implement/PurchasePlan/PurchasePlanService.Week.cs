@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             public PurchaseWeekPlanModel Model { get; } = new();
             /// <summary>NCC đơn đã đặt lớn nhất theo nguyên liệu × ngày (dòng giảm gợi ý đúng NCC).</summary>
             public Dictionary<(Guid, DateTime), Guid> OrderedSupplier { get; } = [];
+            /// <summary>MH-1.2: kết quả tính nhu cầu nhiều ngày (ô tương lai) – tab Nguyên liệu đọc tồn / đang về / cách ra số.</summary>
+            public MaterialHorizonModel Horizon { get; set; } = new();
         }
 
         public async Task<IResult<PurchaseWeekPlanModel>> GetWeekPlan(PurchaseWeekPlanRequest request)
@@ -61,6 +63,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                                      where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease
                                          && (p.Status == PurchaseRequestStatus.Draft || (p.Status == PurchaseRequestStatus.Converted && l.SlipRequestId != null))
                                          && p.RequestKind != PurchaseRequestKind.Slip
+                                         && (l.DecisionStatus == null || l.DecisionStatus != PurchaseSlipRules.Rejected) // MH-1.8: kinh doanh đã từ chối
                                      select new { PrId = p.Id, LineId = l.Id, Number = p.RequestNumber ?? p.RequestNo, PrKind = p.RequestKind, PrNote = p.Note, l.IngredientId, l.Quantity,
                                          Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Day = (l.RequiredDate ?? p.RequiredDate ?? p.RequestDate).Date }).ToListAsync();
             var draftIds = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft
@@ -70,7 +73,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             if (futureStart <= to)
             {
                 var (h, error) = await materialRequirementService.PlanHorizonAsync(
-                    new MaterialHorizonRequest { FromDate = futureStart, Days = (to - futureStart).Days + 1, OrganizationUnitId = request.OrganizationUnitId }, draftIds);
+                    new MaterialHorizonRequest { FromDate = futureStart, Days = (to - futureStart).Days + 1, OrganizationUnitId = request.OrganizationUnitId, ConfirmedOnly = request.ConfirmedOnly },
+                    draftIds, null, request.IncludeDishUse);
                 if (h == null)
                 {
                     return (null, error);
@@ -98,7 +102,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 }
             }
 
-            var run = new WeekRun();
+            var run = new WeekRun { Horizon = horizon };
             var m = run.Model;
             m.Today = today;
             m.FromDate = start;
@@ -250,6 +254,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 {
                     r.SupplierId = sid;
                     r.SupplierName = p.SupplierName;
+                    r.UnitPrice = p.UnitPrice;
                 }
                 else if (items.GetValueOrDefault(r.IngredientId)?.SupplierName is { } sn)
                 {
@@ -297,6 +302,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     {
                         bool chosen = scope switch
                         {
+                            "NONE" => false,
                             "ALL" => c.Short > 0,
                             "CELLS" => keys.Contains((row.IngredientId, c.Date)),
                             _ => c.Short > 0 && c.Date == tomorrow,
@@ -313,12 +319,14 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 {
                     Today = m.Today, ListDay = m.ListDay,
                     CheckRule = new() { PriceDeviationPct = _rules.PurchaseLinePriceDeviationPct, AmountMultiple = _rules.PurchaseLineAmountMultiple, AmountWarnMax = _rules.PurchaseLineAmountWarnMax },
+                    PickSeed = request.PickSeed is > 0 ? request.PickSeed.Value : Random.Shared.Next(1, int.MaxValue),
+                    ListCountUnitId = [.. countUnits],
                 };
                 var history = await PurchaseLineCheck.HistoryAsync(unitOfWork.DbContext, _rules, picked.Select(p => p.Row.IngredientId), clock.Today);
                 var keyed = picked.Select(p => (Key: Guid.NewGuid(), P: p)).ToList();
                 var picks = await SupplierPick.SuggestAsync(unitOfWork.DbContext, uomConversionService, _rules, clock.Today,
                     keyed.Where(k => k.P.Row.UnitId != Guid.Empty).Select(k => new SupplierPick.Need(k.Key, k.P.Row.IngredientId, Math.Max(0.01m, Math.Abs(k.P.Qty)), k.P.Row.UnitId, k.P.Cell.Date)).ToList(),
-                    _plan.SplitMaxCorrectionPct);
+                    _plan.SplitMaxCorrectionPct, draft.PickSeed);
                 foreach (var (key, (row, cell, qty)) in keyed)
                 {
                     var pick = picks.GetValueOrDefault(key);
@@ -344,6 +352,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     }
                     line.SupplierName = opt?.SupplierName ?? (line.SupplierId == row.SupplierId ? row.SupplierName : null);
                     line.UnitPrice = opt?.UnitPrice;
+                    if (qty > 0 && pick != null && line.SupplierId == pick.SupplierId)
+                    {
+                        line.PickBasis = pick.PickBasis; line.PickBasisText = pick.PickBasisText; line.PriceOverCheapestPct = pick.PriceOverCheapestPct; line.PriceWarning = pick.PriceWarning;
+                    }
                     if (qty > 0 && pick?.SupplierId == line.SupplierId && pick?.OrderQuantity is { } moq && moq > qty)
                     {
                         // UI-6.18: gợi ý làm tròn lên mức đặt tối thiểu của NCC (Mua hàng sửa được).
@@ -364,6 +376,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                                 Date = line.Date, IngredientId = line.IngredientId, IngredientName = line.IngredientName, UnitId = line.UnitId, UnitName = line.UnitName, Need = line.Need,
                                 Covered = line.Covered, Quantity = partQty, ListRequest = i == 0 ? line.ListRequest : [], ListSupplier = line.ListSupplier,
                                 SupplierId = o.SupplierId, SupplierName = o.SupplierName, UnitPrice = o.UnitPrice, NoPriceReason = line.NoPriceReason,
+                                PickBasis = pick!.PickBasis, PickBasisText = pick.PickBasisText,
                             });
                         }
                         continue;
@@ -380,6 +393,21 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     l.Warning = PurchaseLineCheck.Warning(l.IngredientName, l.Date, l.Quantity, l.UnitPrice, l.UnitName, r, _rules);
                 }
                 draft.ListLine = [.. draft.ListLine.OrderBy(l => l.Date).ThenBy(l => l.SupplierName).ThenBy(l => l.IngredientName)];
+                // MH-1.5 (D-217 g): đơn đã gửi NCC còn gộp được trong kỳ – trang Lập phiếu hỏi Gộp / Tách cho NCC × ngày có phần tăng.
+                if (m.ListDay.Count > 0)
+                {
+                    var dbc = unitOfWork.DbContext;
+                    var sentPos = await PurchaseOrderMerge.SentMergeableAsync(dbc, null, m.ListDay.Min(x => x.Date), m.ListDay.Max(x => x.Date));
+                    var sentIds = sentPos.Select(o => o.Id).ToList();
+                    var sentLines = await dbc.PurchaseOrderLine.AsNoTracking().Where(l => sentIds.Contains(l.PurchaseOrderId) && !l.IsDeleted).ToListAsync();
+                    var supIds = sentPos.Select(o => o.SupplierId).Distinct().ToList();
+                    var supNames = await dbc.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
+                    draft.ListSentOrder = [.. sentPos.GroupBy(o => (o.SupplierId, Day: PurchaseOrderMerge.DeliveryDay(o)!.Value)).Select(g => g.First()).Select(o => new PurchaseSlipSentOrderModel
+                    {
+                        PurchaseOrderId = o.Id, Number = o.PurchaseOrderNumber ?? o.PONo, SupplierId = o.SupplierId, SupplierName = supNames.GetValueOrDefault(o.SupplierId), Date = PurchaseOrderMerge.DeliveryDay(o)!.Value,
+                        ListLine = [.. sentLines.Where(l => l.PurchaseOrderId == o.Id).Select(l => new PurchaseSlipSentLineModel { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId })],
+                    })];
+                }
                 return Result<PurchaseSlipDraftModel>.Success(draft, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -425,7 +453,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         title = soon > 0 ? $"{soon} nguyên liệu giao ngày mai còn thiếu – lập phiếu mua trước {_plan.SupplierCutoffTime} hôm nay"
                             : $"{open.Count} ô kế hoạch mua còn thiếu chưa lên phiếu",
                         lines = open.Take(12).Select(x => $"{(x.c.Date == tomorrow ? "🔴" : "🟠")} {x.r.IngredientName}: thiếu {Qty(x.c.Short)} {x.r.UnitName} giao {Day(x.c.Date)}").ToList(),
-                        link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan",
+                        link = soon > 0 ? PurchaseSlipRules.NeedDayLink(tomorrow) : PurchaseSlipRules.NeedWeekLink(), // MH-1.6: tab Kế hoạch mua bỏ
                     }, $"{NotificationCatalog.PurchaseDueNoOrder}:{today:yyyyMMdd}:{runNo}", requireAdd: true);
                 }
             }

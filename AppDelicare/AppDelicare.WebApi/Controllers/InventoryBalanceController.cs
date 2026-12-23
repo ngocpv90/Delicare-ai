@@ -132,7 +132,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>KHO-2.4 (D-164 i): nguyên liệu dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu), có PO chờ về, gợi ý đề nghị mua. Xem Tồn kho hoặc Kho hôm nay.</summary>
+        /// <summary>KHO-2.4 (D-164 i): nguyên liệu dưới ngưỡng an toàn theo mã gốc (Kho + kho bảo quản chưa nấu), có PO chờ về, gợi ý đề nghị mua. Xem Tồn kho hoặc Kho hôm nay.</summary>
         [Security.Permission("scm-inv-balance", PermissionAction.View, OrScreens = ["scm-today"])]
         [HttpGet("GetBelowMin")]
         public async Task<IActionResult> GetBelowMin()
@@ -148,7 +148,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>SCB-1.4b (D-162 j): Excel nguyên liệu dưới tồn tối thiểu / cần đặt hàng (quyền Xuất màn Tồn kho – PermissionConvention Export*).</summary>
+        /// <summary>SCB-1.4b (D-162 j): Excel nguyên liệu dưới ngưỡng an toàn / cần đặt hàng (quyền Xuất màn Tồn kho – PermissionConvention Export*).</summary>
         [HttpGet("ExportBelowMin")]
         public async Task<IActionResult> ExportBelowMin([FromQuery] InventorySummaryRequest request)
         {

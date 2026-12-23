@@ -131,7 +131,7 @@
           <div class="ip-muted">${U.num(d.receiptCount90d || 0)} lần nhận hàng · ${U.num(d.issueCount || 0)} sự cố${d.openIssueCount ? ` (${U.num(d.openIssueCount)} đang mở)` : ''}</div></div>
       </div>
       <div class="card panel"><div class="spread"><h3>Giá trị mua 6 tháng</h3><div class="c360-legend" data-legend></div></div><div data-trend>${loading}</div></div>
-      <div class="card panel"><div class="spread"><h3>Đơn mua đang mở</h3>${can('scm-po') ? `<button class="btn xs" data-go="scm-po">Xem tất cả</button>` : ''}</div><div data-pos></div></div>
+      <div class="card panel"><div class="spread"><h3>Đơn mua đang mở</h3>${can('scm-purchase') ? `<button class="btn xs" data-go="scm-purchase">Xem ở Mua hàng</button>` : ''}</div><div data-pos></div></div>
     </div></div>`;
     UI.wireInfoPanel(box, cfg);
     bindGo(box);

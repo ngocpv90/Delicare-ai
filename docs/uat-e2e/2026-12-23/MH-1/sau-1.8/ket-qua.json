@@ -1,0 +1,22 @@
+{
+  "ok": [
+    "Việc kho hôm nay có tab \"Đề nghị mua\" – NHẬP Nhận hàng 21 Sơ chế 16 Nhập kho 2 XUẤT Xuất cho bếp 1 Nhận dư & hạn giữ 23 Cuối ngày 1 Đề nghị mua 2 Việc khác 3 Đã xong 52",
+    "Cảnh báo ghi \"dưới ngưỡng an toàn\" (không còn \"tồn tối thiểu\") –  2 mặt hàng dưới ngưỡng an toàn Cá cơm: còn 300 kg / ngưỡng 310 Cá chim bỏ đầu: còn 842,16 kg / ngưỡng 853 Chỉ cảnh báo ",
+    "Nút \"Lập đề nghị mua\" cho kho",
+    "Ô chọn mặt hàng có danh mục nguyên liệu – 40 mục",
+    "Số lượng không điền sẵn",
+    "Chưa chọn ngày cần → không gửi",
+    "Đề nghị đã gửi: 2 dòng \"Chờ kinh doanh\", có ngày cần – [[\"[DEMO] Rau cải DEMOKX5855RC\",\"Chờ kinh doanh\"],[\"[DEMO] Thịt bò DEMOKX21461BO\",\"Chờ kinh doanh\"]]",
+    "Bảng đề nghị ở tab hiện số đề nghị + \"Chờ kinh doanh\" – MH-261223-0007",
+    "Mua hàng có tab \"Đề nghị từ kho\" kèm số đếm",
+    "Thấy 2 dòng đề nghị của kho, có ô chọn",
+    "Từ chối không lý do → báo phải nhập",
+    "Dòng 1 \"Kinh doanh từ chối\" + lý do – Kinh doanh từ chối / [DEMO] Tồn đủ dùng đến thứ 5",
+    "Bảng Lập phiếu (từ đề nghị kho) có mặt hàng đề nghị – [DEMO] Thịt bò DEMOKX21461BO",
+    "Lập phiếu mua từ đề nghị",
+    "Kho thấy dòng 2 \"Chờ CEO duyệt\" + số phiếu – Chờ CEO duyệt PM-261223-0192",
+    "Kho thấy lý do từ chối trên bảng",
+    "Không lỗi JS"
+  ],
+  "bad": []
+}

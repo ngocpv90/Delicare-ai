@@ -1,11 +1,17 @@
 ---
 screens: [hr-my, dash-exec, kpi-daily, ai-tasks, menu-menu, menu-recipe, scm-purchase, scm-po, scm-supplier, scm-supplier-material, scm-ingredient, scm-gr, scm-supplier-return, scm-issue, scm-inv-balance, scm-stockcount, prod-plan, qc-inspection, qc-supplier-issue, log-packaging-norm, scm-uom, scm-warehouse, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=45, knowledge?folder=60, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=40-hd, knowledge?folder=80-hdsd]
 roles: [OPS-WH, OPS-SCM-HEAD]
-updated: 2026-11-28
+updated: 2026-12-23
 ---
 # 05 – Kho (nhận hàng, tồn kho, lô, xuất kho, kiểm kê)
 
 ## 1. Bạn là ai
+
+> **MH-1 (D-217 h, i, j – 23/12/2026):**
+> - **Cảnh báo dưới ngưỡng an toàn:** ngưỡng = **tồn an toàn** (định mức theo kho trước, mức chung của nguyên liệu sau); chưa khai → tồn tối thiểu. Hệ thống **chỉ cảnh báo** (không soạn sẵn đề nghị), còn cảnh báo **đến khi tồn thực đạt ngưỡng**; có đơn đang về thì ghi bên cạnh (đơn trễ hẹn không tính). Hiện ở Việc kho hôm nay, Tình trạng kho, file Excel "Dưới ngưỡng an toàn".
+> - **Đề nghị mua hàng:** Việc kho hôm nay › **Đề nghị mua** → **Lập đề nghị mua**: mặt hàng (chọn từ danh mục), số lượng (không điền sẵn), **ngày cần (bắt buộc)**, ghi chú – không NCC, không giá. Bảng trạng thái từng dòng: **Chờ kinh doanh → Chờ CEO duyệt → CEO đã duyệt → Đang về → Đã nhận**, hoặc **Kinh doanh từ chối / CEO từ chối** kèm lý do + số phiếu.
+> - **Nhận hàng đơn gộp / tách:** đơn gộp = **1 dòng, 1 phiếu nhận** mỗi mặt hàng (ghi "Đang chờ thêm: … chưa báo NCC" cho phần chưa duyệt / chưa báo NCC – không phải nhận); đơn tách = dòng riêng nhãn **"Đơn tách – giao riêng"**, nhận riêng.
+
 > **BIZ-2.5 – Phiếu xuất theo ca:** phát hành lệnh SX → hệ thống tạo sẵn **phiếu xuất Nháp** cho mọi lệnh của ca (số = số đã giữ chỗ, lô FEFO phân bổ sẵn), nhân viên kho nhận thông báo "Phiếu xuất ca … sẵn sàng". **Chứng từ kho › tab Xuất kho** (người có quyền Sửa xuất kho – KHO-5.0) có khối **Phiếu xuất theo ca** (ca chưa ghi sổ trong 7 ngày): quét lô / ghi sổ / hủy từng phiếu Nháp ở bảng dưới rồi bấm **Ghi sổ cả ca** một lần; người chỉ Xem không thấy các nút này. Kho xuất = kho có nhiều tồn nhất cho nguyên liệu của lệnh.
 
 
@@ -38,8 +44,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | — | — | X |
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | — | — | X |
-| Kế hoạch kinh doanh › Kế hoạch & phiếu mua | `scm-purchase` | — | — | X (IX) |
-| Kế hoạch kinh doanh › Đơn mua hàng | `scm-po` | X | — | X (IX) |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | — | — | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X | — | X (IX) |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | — | — | X |
 | Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
 | Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | S | S | S |

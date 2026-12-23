@@ -44,7 +44,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>KHO-3.2 (D-182 i): Tình trạng kho – 4 câu hỏi (sắp hết hạn · hàng nhập kẹt · dưới tối thiểu · hao hụt / sự cố NCC). Quyền Xem màn scm-wh-status.</summary>
+        /// <summary>KHO-3.2 (D-182 i): Tình trạng kho – 4 câu hỏi (sắp hết hạn · hàng nhập kẹt · dưới ngưỡng an toàn · hao hụt / sự cố NCC). Quyền Xem màn scm-wh-status.</summary>
         [HttpGet("GetStatus")]
         [Permission("scm-wh-status", PermissionAction.View)]
         public async Task<IActionResult> GetStatus()

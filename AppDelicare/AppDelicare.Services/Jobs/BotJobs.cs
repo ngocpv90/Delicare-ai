@@ -142,20 +142,20 @@ namespace AppDelicare.Services.Jobs
     }
 
     /// <summary>
-    /// KHO-2.4 (D-164 i): quét dưới tồn tối thiểu hằng ngày (bổ sung cho lần báo ngay sau ghi sổ xuất kho) – mỗi nguyên liệu vừa tụt dưới mức, chưa có đơn mua chờ về,
+    /// KHO-2.4 (D-164 i): quét dưới ngưỡng an toàn hằng ngày (bổ sung cho lần báo ngay sau ghi sổ xuất kho) – mỗi nguyên liệu vừa tụt dưới mức, chưa có đơn mua chờ về,
     /// báo 1 lần cho nhóm <c>Inventory:MinStockAlertGroups</c> (MinStockRules.NotifyNewAsync – chống trùng, chạy lại không gửi lại).
     /// </summary>
     public sealed class MinStockAlertJob(IUnitOfWork unitOfWork, INotificationService notifications, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
     {
         public string Code => "MinStockAlert";
-        public string Name => "Báo nguyên liệu dưới tồn tối thiểu";
-        public string Description => "Nguyên liệu (Kho + kho bảo quản chưa nấu) vừa dưới tồn tối thiểu, chưa đặt mua → báo 1 lần cho Kho / Mua hàng / Kinh doanh (thông báo web).";
+        public string Name => "Báo nguyên liệu dưới ngưỡng an toàn";
+        public string Description => "Nguyên liệu (Kho + kho bảo quản chưa nấu) vừa dưới ngưỡng an toàn, chưa đặt mua → báo 1 lần cho Kho / Mua hàng / Kinh doanh (thông báo web).";
         public string DefaultAt => "05:20";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
         {
             int sent = await AppDelicare.Services.Implement.MinStockRules.NotifyNewAsync(unitOfWork.DbContext, notifications, rules.Value.Inventory.MinStockAlertGroups, cancellationToken, rules.Value, now.Date);
-            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"{sent} nguyên liệu mới dưới tối thiểu đã báo");
+            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"{sent} nguyên liệu mới dưới ngưỡng an toàn đã báo");
         }
     }
 

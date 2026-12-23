@@ -28,8 +28,12 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Mục quyền duyệt "Phê duyệt › Phiếu mua" (ObjectMenu.MetaLink = <c>#/wf-inbox?type=scm-pm</c>).</summary>
         public const string ApprovalScreenId = "scm-pm";
-        /// <summary>Màn "Mua hàng" (3 tab: Kế hoạch mua tuần · Phiếu mua · Gửi NCC).</summary>
+        /// <summary>Màn "Mua hàng" (MH-1.6, D-217 c: tab Tất cả · Chờ duyệt · Cần gửi NCC · NCC trễ hẹn; chi tiết phiếu = gửi / xác nhận / hẹn lại / đóng đơn).</summary>
         public const string ScreenId = "scm-purchase";
+        /// <summary>MH-1.6 (D-217 b): "Xem kế hoạch mua" – tab Nguyên liệu của Đơn hàng theo ngày (một ngày giao). FE chuyển về Mua hàng khi người mở không có quyền màn đó.</summary>
+        public static string NeedDayLink(DateTime day) => $"#/crm-order?date={day:yyyy-MM-dd}&tab=nl";
+        /// <summary>MH-1.6 (D-217 b): tab Nguyên liệu của Đăng ký suất tuần (chi tiết tuần bắt đầu thứ Hai <paramref name="monday"/>; null = tuần sau).</summary>
+        public static string NeedWeekLink(DateTime? monday = null) => monday is { } m ? $"#/crm-order-week?week={m:yyyy-MM-dd}&tab=nl" : "#/crm-order-week?tab=nl";
 
         public const string Pending = "PENDING";
         public const string Approved = "APPROVED";
@@ -120,7 +124,7 @@ namespace AppDelicare.Services.Implement
                 : requestKind == PurchaseRequestKind.Packaging ? "Bao bì thiếu"
                 : n.Contains("bao bì", StringComparison.OrdinalIgnoreCase) ? "Bao bì thiếu"
                 : n.Contains("thay thế", StringComparison.OrdinalIgnoreCase) ? "Thay thế nguyên liệu"
-                : n.Contains("tồn tối thiểu", StringComparison.OrdinalIgnoreCase) ? "Dưới tồn tối thiểu"
+                : n.Contains("tồn tối thiểu", StringComparison.OrdinalIgnoreCase) ? "Dưới ngưỡng an toàn"
                 : n.Contains("nhu cầu", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Kế hoạch mua theo ngày", StringComparison.Ordinal) ? "Kế hoạch nguyên liệu"
                 : "Yêu cầu lập tay";
         }

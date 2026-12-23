@@ -77,10 +77,20 @@ namespace AppDelicare.WebApi.Controllers
         [Permission(SlipScreen, PermissionAction.View)]
         public Task<IActionResult> GetWeekPlan([FromQuery] AppDelicare.Model.Request.Custom.PurchaseWeekPlanRequest request) => Call(nameof(GetWeekPlan), () => _service.GetWeekPlan(request ?? new()));
 
+        /// <summary>MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần / Đơn hàng theo ngày – xem theo quyền màn đang mở (hoặc Mua hàng).</summary>
+        [HttpGet("GetMaterialShortage")]
+        [Permission("crm-order-week", PermissionAction.View, OrScreens = ["crm-order", SlipScreen])]
+        public Task<IActionResult> GetMaterialShortage([FromQuery] AppDelicare.Model.Request.Custom.MaterialGapRequest request) => Call(nameof(GetMaterialShortage), () => _service.GetMaterialShortage(request ?? new()));
+
         /// <summary>PM-1.1: gợi ý dòng trang Lập phiếu (ngày mai / mọi ô thiếu / ô chọn) + NCC gợi ý, giá. [FromBody] vì có danh sách ô.</summary>
         [HttpPost("GetSlipDraft")]
         [Permission(SlipScreen, PermissionAction.View)]
         public Task<IActionResult> GetSlipDraft([FromBody] AppDelicare.Model.Request.Custom.PurchaseSlipDraftRequest request) => Call(nameof(GetSlipDraft), () => _service.GetSlipDraft(request ?? new()));
+
+        /// <summary>MH-1.4 (D-217 e): dòng "+ Thêm nguyên liệu" của trang Lập phiếu. [FromBody] vì có danh sách.</summary>
+        [HttpPost("GetSlipRows")]
+        [Permission(SlipScreen, PermissionAction.View)]
+        public Task<IActionResult> GetSlipRows([FromBody] AppDelicare.Model.Request.Custom.PurchaseSlipRowsRequest request) => Call(nameof(GetSlipRows), () => _service.GetSlipRows(request ?? new()));
 
         /// <summary>SCB-3.2: Excel đơn tuần – mỗi NCC một trang.</summary>
         [HttpGet("ExportWeek")]

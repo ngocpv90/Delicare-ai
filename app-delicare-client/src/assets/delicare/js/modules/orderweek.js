@@ -26,7 +26,7 @@
   const TABS = [['NEED', 'Chưa có số', s => s === 'NEW', 1], ['UNSENT', 'Chưa gửi', s => s === 'UNSENT', 1], ['EDIT', 'Khách sửa số', s => s === 'EDIT', 1],
     ['WAIT', 'Chờ khách', s => s === 'WAIT', 0], ['CONFIRMED', 'Đã xác nhận', s => s === 'CONFIRMED', 0], ['all', 'Tất cả', () => true, 0]];
   // Tham số mở tab từ thẻ việc / bot (?tab=): nhận cả mã cũ của chip (new / unsent / edit / wait / ok).
-  const TAB_ALIAS = { NEW: 'NEED', NEED: 'NEED', UNSENT: 'UNSENT', EDIT: 'EDIT', WAIT: 'WAIT', OK: 'CONFIRMED', CONFIRMED: 'CONFIRMED', ALL: 'all' };
+  const TAB_ALIAS = { NL: 'NL', NEW: 'NEED', NEED: 'NEED', UNSENT: 'UNSENT', EDIT: 'EDIT', WAIT: 'WAIT', OK: 'CONFIRMED', CONFIRMED: 'CONFIRMED', ALL: 'all' };
   const tabOf = k => TABS.find(t => t[0] === k) || TABS[TABS.length - 1];
   const CH_VI = { ZALO: 'Zalo', EXCEL: 'phiếu Excel', PHONE: 'điện thoại', EMAIL: 'email', SYSTEM: 'hệ thống' };
   // Trạng thái màn giữ khi vẽ lại (Store tải bảng xong gọi APP.refresh) và khi đi danh sách ⇄ chi tiết.
@@ -237,7 +237,7 @@
     const btns = ws === 'PAST' ? `<button class="btn" id="owRecon">${I('check')} Đối soát suất ăn tuần này</button>` + btnDay
       : ws === 'CLOSED' ? btnMain + btnDay + btnSend + btnUp : btnMain + btnSend + btnUp;
     el.innerHTML = APP.header(f, btns, { noNote: true, noSub: true, title: `Tuần ${isoWeek(st.week)} · ${rangeText(st.week)}` }) + `
-      <div class="ow5-top" id="owTop"></div><div id="owBand"></div><div id="owNote"></div>
+      <div class="ow5-top" id="owTop"></div><div id="owBand"></div><div id="owNote"></div><div id="owGap"></div>
       <input type="file" id="owFiles" accept=".xlsx,.xlsm" multiple hidden>
       <div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" id="owTabs" role="tablist"></div><div id="owBody"></div></div>`;
     const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="owSt"></span><span id="owCut" class="ow4-cut"></span>');
@@ -406,7 +406,15 @@
     if (!st.ov) { el.querySelector('#owTabs').innerHTML = ''; box.innerHTML = `${toolbar()}<div class="muted small ow4-pad">Đang tải…</div>`; bindTool(el, f, box); return; }
     drawOv(el, f, box);
   }
+  // MH-1.2: nguyên liệu cả tuần – một lần mỗi tuần / lần tải lại số (lưu số suất → tải lại → phần thiếu đổi theo).
+  function gapLoad(el, f, box) {
+    const key = st.week + '|' + (Store.ctx.branch || '') + '|' + (st.gapRev || 0);
+    if (st.gapKey === key) return;
+    st.gapKey = key; st.gap = null;
+    APP.materialGap.load(st.week, U.addDays(st.week, 6), !!st.gapRev).then(g => { if (st.gapKey !== key) return; st.gap = g; if (!st.det && box.isConnected && APP.current === 'crm-order-week') drawOv(el, f, box); });
+  }
   function loadOv(el, f, force) {
+    if (force) st.gapRev = (st.gapRev || 0) + 1;
     const key = st.week + '|' + (Store.ctx.branch || '');
     if (!force && st.ovKey === key && st.ov) return draw(el, f);
     st.ovKey = key;
@@ -561,7 +569,17 @@
     if (st.tab === 'NEED' && !flat.some(p => p.confirmState === 'NEW')) st.tab = 'UNSENT';
     if (d.weekState === 'PAST') st.tab = 'all'; // tuần đã qua: không có việc – bỏ tab việc
     el.querySelector('#owTabs').innerHTML = d.weekState === 'PAST' ? '' : TABS.map(t => { const n = cntT(t); if (t[0] === 'NEED' && !n && st.tab !== 'NEED') return ''; return `<button type="button" class="tab ${st.tab === t[0] ? 'active' : ''}" data-owt="${t[0]}" role="tab" aria-selected="${st.tab === t[0]}">${t[1]}<span class="dl-c ${t[3] && n ? 'w' : ''}">${U.num(n)}</span></button>`; }).join('');
+    // MH-1.2 (D-217 b): tab Nguyên liệu (tải riêng – không làm chậm tab số suất) + dải báo "Thiếu n nguyên liệu" ở các tab số suất.
+    const MG = APP.materialGap, gapOn = MG && d.weekState !== 'PAST';
+    if (!gapOn && st.tab === 'NL') st.tab = 'all';
+    if (gapOn) {
+      el.querySelector('#owTabs').insertAdjacentHTML('beforeend', `<button type="button" class="tab ${st.tab === 'NL' ? 'active' : ''}" data-owt="NL" role="tab" aria-selected="${st.tab === 'NL'}">Nguyên liệu${MG.tabLabel(st.gap)}</button>`);
+      gapLoad(el, f, box);
+    }
+    const gapBox = el.querySelector('#owGap');
+    if (gapBox) { gapBox.innerHTML = gapOn && st.tab !== 'NL' ? MG.band(st.gap) : ''; if (gapOn) MG.bind(gapBox, st.gap, () => drawOv(el, f, box), () => { st.tab = 'NL'; drawOv(el, f, box); }); }
     el.querySelectorAll('[data-owt]').forEach(b => b.onclick = () => { st.tab = b.dataset.owt; st.sel = new Set(); drawOv(el, f, box); });
+    if (st.tab === 'NL') { box.innerHTML = MG.table(st.gap); MG.bind(box, st.gap, () => drawOv(el, f, box)); return; }
     const rows = flat.filter(p => pass(p)), byCus = [];
     rows.forEach(p => { let c = byCus.find(x => x.id === p.customerId); if (!c) byCus.push(c = { id: p.customerId, name: p.customerName || p.customerCode || '', pts: [] }); c.pts.push(p); });
     const idxOf = p => flat.findIndex(x => x.deliveryLocationId === p.deliveryLocationId);
