@@ -3195,3 +3195,6 @@ body:has(.tl-fl) .as-fab{display:none}
 @media (max-width:820px){.hm-root.hm-root .hm-g2{display:contents}}
 /* UAT-M1: hàng tab "Tất cả · Quá hạn · Trong 2 giờ" – số lớn (26 / 25) làm tab cuối bị cắt ở màn 390 → chia đều 3 tab, thu khoảng đệm. */
 @media (max-width:820px){.hm-root .hm-tabs{display:flex;gap:0}.hm-root .hm-tabs .tab{flex:1 1 0;min-width:0;justify-content:center;padding-inline:4px;white-space:nowrap;font-size:13px}}
+/* UAT-M1: trang Chấm công trên điện thoại – 5 ô số chia 3 + 2 cân (trước hàng dưới hụt một ô), ô lịch cao hơn để đọc được số ngày. */
+@media (max-width:820px){.ckp-modal .hm-kp.k5{grid-template-columns:repeat(6,minmax(0,1fr))}.ckp-modal .hm-kp.k5 .hm-k{grid-column:span 2}.ckp-modal .hm-kp.k5 .hm-k:nth-child(n+4){grid-column:span 3}
+  .ckp-modal .hm-cal .hm-cd{height:32px;font-size:12.5px;border-radius:8px}}
