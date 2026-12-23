@@ -1,0 +1,419 @@
+/* NET-1 (D-219) – giao diện nét hơn trên khung hiện tại.
+   Nạp SAU app.css (theme.service.ts) và chỉ có tác dụng khi <html class="net"> (bật ở đúng một chỗ: ThemeService.NET).
+   Bỏ lớp net = về đúng giao diện cũ. Không sửa app.css / clinic.css / style.css / custom.css.
+   D-219 c (anh chốt 20:55): KHÔNG đổi cỡ chữ, KHÔNG đổi chiều cao / lề trong / bo góc của nút, ô nhập, ô chọn, nhãn bấm.
+   → tệp này không có font-size; không khai height / min-height / padding / border-radius cho nút và ô nhập.
+   Chỉ đổi: màu, độ đậm chữ, khoảng cách (lề ô bảng, khoảng giữa khối), thứ tự khối.
+   Phạm vi: html.net body.dc-body = màn nghiệp vụ (engine) · html.net .dc-login = trang đăng nhập. Cổng bán lẻ (portal) không bị ảnh hưởng.
+   Tên lớp mới có tiền tố net-. !important chỉ dùng khi quy tắc gốc đã có !important (ghi lý do cạnh dòng). */
+
+/* ===== 1. Biến màu (D-219 b). --primary (#91AF42) GIỮ NGUYÊN – còn dùng cho logo, gạch chân tab, biểu đồ, viền, nền nhạt. ===== */
+html.net body.dc-body,html.net .dc-login{
+  --net-btn:#4F6B1F;--net-btn-h:#3F5718;              /* nền nút chính: chữ trắng 6,1:1 / 7,7:1 */
+  --net-orange:#B84F06;--net-orange-h:#9A4205;        /* nền nút cam: chữ trắng 4,9:1 */
+  --net-muted:#55625A;--net-muted2:#45514A;           /* chữ phụ / tiêu đề cột: 6,2:1 / 8,1:1 trên trắng */
+  --net-ink:#263238;--net-ink-strong:#1C2414;
+  --net-green-t:#3F5A17;--net-orange-t:#A84A06;--net-orange-bg:#FFF1E3;--net-red-t:#A12B1F;--net-blue-t:#2F5F8C;
+  --net-line:#D5DCCB;--net-input-line:#B9C2AE;--net-placeholder:#5F6B63;--net-head-bg:#F3F6EE;
+  /* biến cũ chỉ dùng cho CHỮ phụ / chữ xanh đậm → đổi giá trị (không đổi --primary) */
+  --muted:#55625A;--dc-muted:#55625A;--green-dark:#4F6B1F;--primary-dark:#4F6B1F;--primary-hover:#3F5718;--dc-green-dark:#4F6B1F;
+  --kpi-label:#55625A;--kpi-sub:#55625A;
+}
+
+/* ===== NET-1.1 Nền: nút, nhãn, ô nhập, tab, phân trang, menu trái, hộp thoại, thông báo, đăng nhập ===== */
+/* Nút: chỉ đổi màu nền / chữ / viền, giữ cỡ */
+html.net body.dc-body .btn.primary,html.net body.dc-body .btn-primary,html.net .dc-login .btn-primary{background:var(--net-btn);border-color:var(--net-btn);color:#fff}
+html.net body.dc-body .btn.primary:hover,html.net body.dc-body .btn.primary:focus,html.net body.dc-body .btn-primary:hover,html.net body.dc-body .btn-primary:focus,html.net body.dc-body .btn-primary:active,
+html.net .dc-login .btn-primary:hover,html.net .dc-login .btn-primary:focus{background:var(--net-btn-h);border-color:var(--net-btn-h);color:#fff}
+html.net body.dc-body .btn.orange{background:var(--net-orange);border-color:var(--net-orange);color:#fff}
+html.net body.dc-body .btn.orange:hover{background:var(--net-orange-h);border-color:var(--net-orange-h)}
+html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger){color:#36402B;border-color:#C9D1BF}
+/* Lỗi lệch D-219 c: label.btn (vd "Tự in tem khi lưu") thừa lề dưới 8 px của W3CRM (label{margin-bottom:.5rem}) kéo nút cùng hàng 36 → 44 px.
+   Bỏ lề → cả hàng về 36 px chuẩn cũ (không đặt cỡ mới). */
+html.net body.dc-body label.btn{margin-bottom:0}
+/* Nhãn trạng thái: chữ đậm cùng sắc (màu chữ sinh ở khối NET-1.2), nhãn cam đổi nền */
+html.net body.dc-body .badge.orange,html.net body.dc-body .tag.orange{background:var(--net-orange-bg)}
+html.net body.dc-body .tag.green{color:var(--net-green-t)}html.net body.dc-body .tag.red{color:var(--net-red-t)}html.net body.dc-body .tag.blue{color:var(--net-blue-t)}
+html.net body.dc-body .tag:not(.green):not(.orange):not(.red):not(.blue):not(.purple){color:var(--net-muted)}
+html.net body.dc-body .badge:not([class*="badge-"]):not(.green):not(.orange):not(.red):not(.blue):not(.purple):not(.gray){color:var(--net-muted)}
+/* Ô nhập, ô chọn: viền rõ hơn, chữ gợi ý đủ tương phản */
+html.net body.dc-body .input,html.net body.dc-body .select,html.net body.dc-body .dl-dd,html.net body.dc-body .form-control,html.net body.dc-body .form-select{border-color:var(--net-input-line);color:var(--net-ink)}
+html.net body.dc-body .input::placeholder,html.net body.dc-body .form-control::placeholder,html.net body.dc-body textarea::placeholder,html.net body.dc-body input::placeholder,
+html.net .dc-login .form-control::placeholder{color:var(--net-placeholder);opacity:1}
+/* Tab: gạch chân giữ xanh #91AF42, chữ đậm */
+html.net body.dc-body .tab{color:var(--net-muted2)}
+html.net body.dc-body .tab.active{color:var(--net-btn-h)}
+html.net body.dc-body .dl-tabs .tab .dl-c{color:var(--net-btn-h)}
+html.net body.dc-body .dl-tabs .tab .dl-c.w{color:var(--net-orange-t)}
+/* Phân trang: nút đang chọn nền đậm */
+html.net body.dc-body .pager .pages button.active,html.net body.dc-body .dc-app .pages button.active{background:var(--net-btn);border-color:var(--net-btn);color:#fff}
+html.net body.dc-body .pager,html.net body.dc-body .dl-pager,html.net body.dc-body .dl-res,html.net body.dc-body .dl-left{color:var(--net-muted2)}
+/* Menu trái + thanh trên: chữ nhóm / mục đang mở đậm cùng sắc; logo giữ #91AF42, chữ tên đậm */
+html.net body.dc-body .deznav .metismenu>li.mm-active>a,html.net body.dc-body .deznav .metismenu>li.mm-active>a .nav-text,
+html.net body.dc-body .deznav .metismenu ul a.mm-active,html.net body.dc-body .deznav .metismenu>li:hover>a,html.net body.dc-body .deznav .metismenu ul a:hover{color:var(--net-green-t)}
+html.net body.dc-body .deznav .metismenu ul a{color:#4A555B}
+html.net body.dc-body .dc-brand-title,html.net body.dc-body .brand-title{color:var(--net-btn)}
+html.net body.dc-body .dc-avatar{color:var(--net-green-t)}
+html.net body.dc-body .breadcrumb,html.net body.dc-body .breadcrumb a,html.net body.dc-body .breadcrumb span{color:var(--net-muted)}
+html.net body.dc-body .footer .copyright p,html.net body.dc-body .footer .copyright b,html.net body.dc-body .footer .copyright a{color:var(--net-muted)}
+/* Thông báo: nền đậm hơn cho chữ trắng */
+html.net body.dc-body .dc-toast.warn{background:#8F4A12}
+/* Đăng nhập (không nạp app.css) */
+html.net .dc-login .title,html.net .dc-login h3{color:var(--net-btn)}
+html.net .dc-login .dc-login-legal,html.net .dc-login .text-muted{color:var(--net-muted)}
+html.net .dc-login .form-control{border-color:var(--net-input-line);color:var(--net-ink)}
+html.net .dc-login a:not(.btn){color:var(--net-btn)}
+
+/* --- Viết tay (bộ sinh NET-1.2 không xét: chữ trên nền màu, màu viết thẳng trong JS, CSS ngoài app.css) --- */
+html.net body.dc-body .badge.blue,html.net body.dc-body .tag.blue{color:var(--net-blue-t)}
+html.net body.dc-body .badge.red,html.net body.dc-body .tag.red{color:var(--net-red-t)}
+/* Bước tiến trình (hợp đồng, chứng từ): số bước đang làm chữ trắng trên #91AF42 (2,5:1) → nền nút chính */
+html.net body.dc-body .d360-steps li.cur .n{background:var(--net-btn);border-color:var(--net-btn)}
+/* Màu viết thẳng trong JS (style="color:var(--red…)" – 10 chỗ): style nội tuyến thắng mọi bộ chọn → bắt buộc !important để đổi sang biến tương phản đủ */
+html.net body.dc-body [style*="color:var(--red"]:not(.btn){color:var(--net-red-t)!important}
+/* Mã trong dòng chữ (thẻ code – #FF5E5E của style.css, 2,99:1) */
+html.net body.dc-body code{color:var(--net-red-t)}
+/* Bảng kiểu cũ (clinic.css .content-body .table – tiêu đề cột #7E887F 3,57:1) */
+html.net body.dc-body .content-body .table thead th{color:var(--net-muted2)}
+
+/* ==== NET-1.2 – SINH BẰNG tools/ui-check/net-colors.mjs, KHÔNG SỬA TAY ==== */
+/* 199 quy tắc màu chữ của app.css có tỷ lệ < 4,5:1 (hoặc chữ dùng biến màu xanh / cam / đỏ / xanh dương) → màu đậm cùng sắc.
+   Chỉ đổi color. !important chỉ ở chỗ quy tắc gốc đã có !important (không thì bản ghi đè không thắng). */
+/* Khung W3CRM: phần engine gắn thêm */
+html.net body.dc-body .header-right .notification_dropdown .nav-link:hover{color:var(--net-green-t)}
+html.net body.dc-body .demo-ribbon.static{color:var(--net-muted)}
+/* Vùng nội dung: tiêu đề trang (giống shared/page-header) */
+html.net body.dc-body .content .breadcrumb{color:var(--net-muted)}
+html.net body.dc-body .content .breadcrumb a{color:var(--net-muted)}
+html.net body.dc-body .content .breadcrumb a:hover{color:var(--net-green-t)}
+/* Nút: class .btn của theme + biến thể của engine (primary / orange / danger / ghost / sm / xs) */
+html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):hover{color:var(--net-green-t)}
+html.net body.dc-body .btn.danger:not([class*="btn-"]){color:var(--net-red-t)}
+html.net body.dc-body .icon-btn:hover{color:var(--net-green-t)}
+/* Thẻ: .card của theme (theme đặt height / margin cho lưới .row – engine dùng lưới riêng nên trả về tự nhiên) */
+html.net body.dc-body .panel-desc{color:var(--net-muted)}
+html.net body.dc-body .kpi-foot{color:var(--net-muted)}
+html.net body.dc-body .up{color:var(--net-green-t)}
+html.net body.dc-body .warn{color:var(--net-orange-t)}
+html.net body.dc-body .bad{color:var(--net-red-t)}
+/* Bảng: .table của theme (clinic.css định kiểu trong .content-body; lặp lại cho ngăn kéo / modal) */
+html.net body.dc-body table.dt thead th{color:var(--net-muted)}
+html.net body.dc-body table.dt th.sortable:hover{color:var(--net-green-t)}
+html.net body.dc-body table.dt th small{color:var(--net-muted)}
+html.net body.dc-body table.dt td .sub{color:var(--net-muted)}
+html.net body.dc-body .pager button:hover:not([disabled]){color:var(--net-green-t)}
+/* Nhãn trạng thái: cùng kiểu shared/status-badge (.dc-badge trong clinic.css) */
+html.net body.dc-body .badge:not([class*="badge-"]){color:var(--net-muted)}
+html.net body.dc-body .badge.green{color:var(--net-green-t)}
+html.net body.dc-body .badge.orange{color:var(--net-orange-t)}
+html.net body.dc-body .badge.gray{color:var(--net-muted)}
+/* Badges */
+html.net body.dc-body .tag{color:var(--net-muted)}
+html.net body.dc-body .tag.green{color:var(--net-green-t)}
+html.net body.dc-body .tag.orange{color:var(--net-orange-t)}
+/* Alerts */
+html.net body.dc-body .alert-copy small{color:var(--net-muted)}
+/* Progress & charts */
+html.net body.dc-body .chart-legend{color:var(--net-muted)}
+/* Modal & drawer */
+html.net body.dc-body .tab{color:var(--net-muted)}
+html.net body.dc-body .tab.active{color:var(--net-green-t)}
+html.net body.dc-body .kv label{color:var(--net-muted)}
+html.net body.dc-body .kv label code{color:var(--net-muted)}
+/* Form */
+html.net body.dc-body .field label .req{color:var(--net-red-t)}
+html.net body.dc-body .field label code{color:var(--net-muted)}
+html.net body.dc-body .field .hint{color:var(--net-muted)}
+html.net body.dc-body .field .err{color:var(--net-red-t)}
+html.net body.dc-body .ss-it.sel{color:var(--net-green-t)}
+html.net body.dc-body .ss-it.dis{color:var(--net-muted)}
+/* Kanban / board */
+html.net body.dc-body .kcard small{color:var(--net-muted)}
+html.net body.dc-body .board .bh{color:var(--net-muted)}
+html.net body.dc-body .batch small{color:var(--net-muted)}
+/* Stepper / timeline */
+html.net body.dc-body .step .dot{color:var(--net-muted)}
+html.net body.dc-body .step.current .dot{color:var(--net-orange-t)}
+html.net body.dc-body .step small{color:var(--net-muted)}
+html.net body.dc-body .tl small{color:var(--net-muted)}
+/* Trace panel */
+html.net body.dc-body .trace .chain i{color:var(--net-muted)}
+html.net body.dc-body .trace th{color:var(--net-muted)}
+/* Matrix */
+html.net body.dc-body table.matrix th{color:var(--net-muted)}
+/* Explorer */
+html.net body.dc-body .titem small{color:var(--net-muted)}
+html.net body.dc-body .titem .n{color:var(--net-muted)}
+html.net body.dc-body .cal .h{color:var(--net-muted)}
+html.net body.dc-body .scode.CA1{color:var(--net-blue-t)}
+html.net body.dc-body .scode.CA2{color:var(--net-green-t)}
+html.net body.dc-body .scode.CA3{color:var(--net-orange-t)}
+html.net body.dc-body .scode.off{color:var(--net-muted)}
+html.net body.dc-body .msg small{color:var(--net-muted)}
+/* Responsive */
+html.net body.dc-body .ip-copy{color:var(--net-muted)}
+html.net body.dc-body .ip-copy.done{color:var(--net-green-t)}
+html.net body.dc-body .dc-sub{color:var(--net-muted)}
+html.net body.dc-body .dc-warn{color:var(--net-orange-t)}
+html.net body.dc-body .ow-grid tr.ow-extra .ow-first{color:var(--net-green-t)}
+html.net body.dc-body .od-mxb{color:var(--net-green-t)}
+html.net body.dc-body .ow-grid .ow-lock .ow-qty{color:var(--net-muted)}
+/* APR-UI-2 (D-145, thay bố cục APR-UI-1 / D-81) – màn Phê duyệt (modules/approval.js) – mockup docs/frontend-handoff/assets/apr-ui-2/ */
+html.net body.dc-body .apr-tabs button.on{color:var(--net-green-t)}
+html.net body.dc-body .apr-why .apr-cap{color:var(--net-green-t)}
+html.net body.dc-body .apr-changes .apr-cap{color:var(--net-green-t)}
+/* UI-6 (D-80) – trang chi tiết toàn màn: thanh tiến trình trạng thái của chứng từ (modules/detail-page.js) */
+html.net body.dc-body .d360-steps li.done{color:var(--net-green-t)}
+html.net body.dc-body .dc-chart-empty{color:var(--net-muted)}
+html.net body.dc-body .dc-chart-tbl{color:var(--net-green-t)}
+html.net body.dc-body .fw-legend{color:var(--net-muted)}
+html.net body.dc-body .fw-table th{color:var(--net-muted)}
+html.net body.dc-body .fw-chev{color:var(--net-muted)}
+html.net body.dc-body .fw-q.miss{color:var(--net-muted)}
+html.net body.dc-body .fw-q.lock{color:var(--net-muted)}
+html.net body.dc-body .fw-hint{color:var(--net-muted)}
+html.net body.dc-body .fw-q.open{color:var(--net-orange-t)}
+html.net body.dc-body .ow-chip.none{color:var(--net-muted)}
+html.net body.dc-body .ow-chip.nc{color:var(--net-muted)}
+html.net body.dc-body .ow-warn{color:var(--net-orange-t)}
+html.net body.dc-body .rc-grid .rc-in.pre{color:var(--net-muted)}
+html.net body.dc-body .rc-chev{color:var(--net-muted)}
+html.net body.dc-body .rc-st b.z{color:var(--net-muted)}
+html.net body.dc-body .rc-loss.bad b{color:var(--net-orange-t)}
+html.net body.dc-body .mw-table th{color:var(--net-muted)}
+html.net body.dc-body .tl-ref{color:var(--net-blue-t)}
+html.net body.dc-body .tl-ch s{color:var(--net-muted)}
+html.net body.dc-body .tl-more{color:var(--net-blue-t)}
+html.net body.dc-body .tl-ri a{color:var(--net-blue-t)}
+html.net body.dc-body .od-row.od-x td{color:var(--net-muted)}
+html.net body.dc-body .od-warn{color:var(--net-orange-t)}
+html.net body.dc-body .od-cancel{color:var(--net-red-t)}
+html.net body.dc-body .grp-line{color:var(--net-muted)}
+html.net body.dc-body .grp-line.warn{color:var(--net-orange-t)}
+html.net body.dc-body .grp-it.off .nm{color:var(--net-muted)}
+html.net body.dc-body .grp-menu button[disabled]{color:var(--net-muted)}
+html.net body.dc-body .seg-b{color:var(--net-muted)}
+html.net body.dc-body .bb-tl-hour{color:var(--net-muted)}
+html.net body.dc-body .acc-nav-i:hover{color:var(--net-green-t)}
+html.net body.dc-body .kn-link.missing{color:var(--net-muted)}
+html.net body.dc-body .rp-kv.none{color:var(--net-muted)}
+html.net body.dc-body .rp-kh{color:var(--net-muted)}
+html.net body.dc-body .kn-img-miss{color:var(--net-blue-t)}
+html.net body.dc-body .mc-search span{color:var(--net-green-t)}
+html.net body.dc-body .mc-head{color:var(--net-green-t)}
+html.net body.dc-body .mc-row.off .mc-name{color:var(--net-blue-t)}
+html.net body.dc-body .mc-grip{color:var(--net-muted)}
+html.net body.dc-body .mc-cnt{color:var(--net-green-t)}
+html.net body.dc-body .mc-link{color:var(--net-blue-t)}
+html.net body.dc-body .mc-empty{color:var(--net-green-t)}
+html.net body.dc-body .bm .bm-bad{color:var(--net-red-t)}
+html.net body.dc-body .bm .bm-ok{color:var(--net-green-t)}
+html.net body.dc-body .bm .bm-wn{color:var(--net-orange-t)}
+html.net body.dc-body .bm .lk,html.net body.dc-body .bm-dlg .lk{color:var(--net-green-t)}
+/* RPT-3 (D-155): hộp thoại "Nhập sổ AMIS" – một cột, bảng 9 sổ, điện thoại = thẻ + nút ghim đáy */
+html.net body.dc-body .ai3-ln{color:var(--net-green-t)}
+html.net body.dc-body .ai3-tag.t-org{color:var(--net-orange-t)}
+html.net body.dc-body .ai3-dup h4{color:var(--net-orange-t)}
+html.net body.dc-body .acts-open>.acts-menu>.danger,html.net body.dc-body .acts-open>.acts-menu>.btn.danger{color:var(--net-red-t)!important}
+@media(max-width:767.98px){
+  html.net body.dc-body .f-btn.on{color:var(--net-green-t)!important}
+}
+html.net body.dc-body .og-slip-co{color:var(--net-green-t)}
+html.net body.dc-body .og-slip-d{color:var(--net-muted)}
+html.net body.dc-body .gp-or{color:var(--net-muted)}
+html.net body.dc-body .if-fc-h{color:var(--net-green-t)}
+html.net body.dc-body #navGroups > li.dc-nav-label{color:var(--net-muted)}
+html.net body.dc-body #navGroups .nav-eye{color:var(--net-muted)}
+html.net body.dc-body .ow3-tag{color:var(--net-orange-t)}
+html.net body.dc-body .ow3-prog li{color:var(--net-muted)}
+html.net body.dc-body .ow3-stat{color:var(--net-muted)}
+html.net body.dc-body .ow3-chip.warn .c{color:var(--net-orange-t)}
+html.net body.dc-body .ow3-v.sug{color:var(--net-muted)}
+html.net body.dc-body .ow3-v.new{color:var(--net-orange-t)}
+html.net body.dc-body .ow3-v.off{color:var(--net-muted)}
+html.net body.dc-body .ow3-old{color:var(--net-muted)}
+html.net body.dc-body .ow3-st .m{color:var(--net-muted)}
+html.net body.dc-body .ow4-pt:hover{color:var(--net-green-t)}
+html.net body.dc-body .od-sug{color:var(--net-muted)}
+html.net body.dc-body .od-sugtxt{color:var(--net-muted)}
+html.net body.dc-body .od-dev{color:var(--net-orange-t)}
+html.net body.dc-body .od2-day svg{color:var(--net-green-t)}
+html.net body.dc-body .ow3-tag.od-x2{color:var(--net-muted)}
+html.net body.dc-body .dl-tok b{color:var(--net-green-t)}
+html.net body.dc-body .lk{color:var(--net-green-t)}
+html.net body.dc-body .dl-pl label.dis{color:var(--net-muted)}
+html.net body.dc-body .dp-stitle{color:var(--net-muted)}
+html.net body.dc-body .dp-stats label{color:var(--net-muted)}
+html.net body.dc-body .dp-stats small{color:var(--net-muted)}
+html.net body.dc-body .sg-empty{color:var(--net-muted)}
+html.net body.dc-body .sg-empty{color:var(--net-muted)}
+html.net body.dc-body .dc-side-collapse{color:var(--net-muted)}
+html.net body.dc-body .rt-table tr.rt-rem td{color:var(--net-muted)}
+html.net body.dc-body .rt-cv{color:var(--net-muted)}
+html.net body.dc-body .rt-was{color:var(--net-muted)}
+/* KHO-3.7 (D-186): form nhận hàng "nhận theo ngoại lệ" – mockup form-nhan-hang bản 8 */
+html.net body.dc-body .rcv8 .rcv-txt{color:var(--net-green-t)}
+html.net body.dc-body .rcv8 .rcv-qty.pre input{color:var(--net-muted)}
+html.net body.dc-body .rcv8 .rcv-mini{color:var(--net-green-t)}
+html.net body.dc-body .rcv8 .rcv-nil{color:var(--net-muted)}
+html.net body.dc-body .hm-dot.red{color:var(--net-red-t)}
+html.net body.dc-body .hm-dot.orange{color:var(--net-orange-t)}
+html.net body.dc-body .hm-dot.green{color:var(--net-green-t)}
+html.net body.dc-body .hm-ar.bad .hm-an b{color:var(--net-red-t)}
+html.net body.dc-body .hm-ar.warn .hm-an b{color:var(--net-orange-t)}
+html.net body.dc-body .hm-ms.g b{color:var(--net-green-t)}
+html.net body.dc-body .hm-ms.o b{color:var(--net-orange-t)}
+html.net body.dc-body .hm-link{color:var(--net-green-t)}
+html.net body.dc-body .hm-late{color:var(--net-red-t)}
+html.net body.dc-body .acx-sect{color:var(--net-green-t)}
+html.net body.dc-body .cf-cerr{color:var(--net-red-t)}
+html.net body.dc-body .ci-steps li{color:var(--net-muted)}
+html.net body.dc-body .ci-steps li.done{color:var(--net-green-t)}
+@media (max-width:820px){
+  html.net body.dc-body .hm-qt .i{color:var(--net-green-t)}
+  html.net body.dc-body .dc-tabbar .tb-i.on{color:var(--net-green-t)}
+  html.net body.dc-body .dc-tabbar .tb-mid{color:var(--net-green-t)}
+}
+html.net body.dc-body .ag-sect{color:var(--net-green-t)}
+html.net body.dc-body .ag-lv button.on.IX{color:var(--net-blue-t)}
+html.net body.dc-body .mws-st{color:var(--net-muted)}
+html.net body.dc-body .mws-st.done{color:var(--net-green-t)}
+html.net body.dc-body .mws-sep{color:var(--net-muted)}
+html.net body.dc-body .mws-cell .ds{color:var(--net-muted)}
+html.net body.dc-body .mws-cell.empty{color:var(--net-muted)}
+html.net body.dc-body .mws-ml{color:var(--net-muted)}
+html.net body.dc-body .ow3-v.lk{color:var(--net-muted)}
+html.net body.dc-body .ow5-dh:hover{color:var(--net-green-t)}
+html.net body.dc-body .dl-more{color:var(--net-green-t)}
+html.net body.dc-body .tl-box textarea:disabled{color:var(--net-muted)}
+html.net body.dc-body .tl-nt{color:var(--net-muted)}
+html.net body.dc-body .tl-ps{color:var(--net-muted)}
+html.net body.dc-body .af-cell{color:var(--net-muted)}
+html.net body.dc-body .nb-item .nb-time{color:var(--net-muted)}
+html.net body.dc-body .nb-item .alert-ico.gray{color:var(--net-muted)}
+html.net body.dc-body .nb-invite-ico{color:var(--net-green-t)}
+@media (max-width:820px){
+  html.net body.dc-body .hm-qt .i{color:var(--net-green-t)}
+  html.net body.dc-body .hm-qt:nth-child(3n+2) .i{color:var(--net-orange-t)}
+}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-link{color:var(--net-green-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-late{color:var(--net-red-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-pi .pn b{color:var(--net-orange-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-pi.s-bad .pn b{color:var(--net-red-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-k.r b{color:var(--net-red-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-k.o b{color:var(--net-orange-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-k.b b{color:var(--net-blue-t)}
+html.net body.dc-body :is(.hm-root,html.net body.dc-body .ckp-modal) .hm-c-ok{color:var(--net-green-t)}
+@media (max-width:820px){
+  html.net body.dc-body .dc-tabbar .tb-i.on .i{color:var(--net-green-t)}
+}
+/* ==== HẾT NET-1.2 ==== */
+
+/* ===== NET-1.3 Khuôn danh sách (genericList list2 / UI.table – .dl-card) – D-219 d ===== */
+/* Chữ bảng: giữ cỡ 13 px (D-219 c), chỉ đậm vừa + màu đậm; tiêu đề cột màu đậm trên nền nhạt; số đều cột; mã cùng phông bảng */
+html.net body.dc-body table.dt thead th{color:var(--net-muted2);background:var(--net-head-bg);border-bottom-color:var(--net-line)}
+/* giữ độ đậm chữ ô như cũ (đậm hơn → chữ rộng ra, bảng vừa khung ở máy tính bảng thành tràn); chỉ tên in đậm */
+html.net body.dc-body table.dt tbody td{color:var(--net-ink);border-color:#E4E9DC}
+html.net body.dc-body table.dt td .muted.small,html.net body.dc-body table.dt td .sub,html.net body.dc-body table.dt td .muted{font-weight:400}
+html.net body.dc-body table.dt td,html.net body.dc-body table.dt th{font-variant-numeric:tabular-nums}
+html.net body.dc-body .dl-card table.dt td.dt-ti,html.net body.dc-body .dl-nm{color:var(--net-ink-strong)}
+html.net body.dc-body .dl-card table.dt td.dt-ti>b,html.net body.dc-body .dl-card table.dt td.dt-ti>strong,html.net body.dc-body .dl-nm{font-weight:700}
+html.net body.dc-body .dl-code{font-family:inherit;color:var(--net-ink);font-variant-numeric:tabular-nums}
+/* Máy tính, máy tính bảng: mỗi bản ghi tối đa 2 hàng chữ (dòng 46 px / ≥ 52 px), cắt bằng dấu ba chấm – chữ đầy đủ ở title (ui.js gắn khi bị cắt) */
+@media(min-width:768px){
+  html.net body.dc-body .dl-card table.dt tbody td:not(.empty){height:46px;padding-top:4px;padding-bottom:4px;line-height:18px}
+  html.net body.dc-body .dl-card table.dt td>div.small,html.net body.dc-body .dl-card table.dt td>.muted.small{line-height:18px}
+  html.net body.dc-body .dl-card table.dt thead th{padding-top:6px;padding-bottom:6px;line-height:16px}
+
+  /* Trạng thái bình thường (nhãn xanh) chỉ còn chấm + chữ; trạng thái khác giữ nhãn màu (D-219 d). Không chỉ dùng màu: chữ vẫn hiện. */
+  html.net body.dc-body .dl-card table.dt td.dt-st .badge.green{background:none;padding-left:0;padding-right:0;color:var(--net-muted2);font-weight:500}
+  html.net body.dc-body .dl-card table.dt td.dt-st .badge.green:before{background:#6F9131}
+  /* Cột phụ khai ở cấu hình cột (c.hide: 'md' | 'lg') – UI.table sinh lớp net-hide-*; xem đủ ở hồ sơ (D-156 c) */
+}
+@media(min-width:768px) and (max-width:1199.98px){html.net body.dc-body .dl-card table.dt tbody td{height:52px}}
+@media(min-width:768px) and (max-width:1339.98px){html.net body.dc-body table.dt .net-hide-lg{display:none}}
+@media(min-width:768px) and (max-width:1023.98px){html.net body.dc-body table.dt .net-hide-md,html.net body.dc-body table.dt .net-hide-lg{display:none}}
+/* Nút trên dòng: giữ cỡ cũ (D-219 c). Máy tính dùng chuột: viền mờ, rõ khi rê dòng / có tiêu điểm (nút vẫn hiện, không chỉ hiện khi rê) */
+@media(min-width:1200px) and (pointer:fine){
+  /* chỉ nút viền (nút chính / màu giữ nền để chữ trắng không mất) */
+  html.net body.dc-body .dl-card table.dt td.actions .btn.xs:not(.primary):not(.orange):not(.danger):not(.red),html.net body.dc-body .dl-card table.dt td.dt-act .btn.xs:not(.primary):not(.orange):not(.danger):not(.red){border-color:transparent;background:transparent}
+  html.net body.dc-body .dl-card table.dt tr:hover td.actions .btn.xs,html.net body.dc-body .dl-card table.dt td.actions .btn.xs:focus-visible,
+  html.net body.dc-body .dl-card table.dt tr:hover td.dt-act .btn.xs,html.net body.dc-body .dl-card table.dt td.dt-act .btn.xs:focus-visible{border-color:#C9D1BF;background:#fff}
+}
+/* Tiêu đề cột đứng yên khi cuộn trang (máy tính): bảng vừa khung → ui.js gắn net-fit, bỏ khung cuộn, tiêu đề dính dưới thanh trên
+   (--net-top = chiều cao thật của thanh trên, ui.js đo). Bảng rộng hơn khung → giữ khung cuộn ngang như cũ (không gắn net-fit). */
+/* Máy tính: mỗi ô một dòng (tên + dòng phụ = tối đa 2 dòng), chữ dài cắt «…» (di chuột thấy đủ – UI.netFit). Cột tên (dt-sub / dt-ti)
+   giữ tối thiểu 14em / 10em để cột chữ khác không ép tên; bảng rộng hơn khung → cuộn ngang như cũ. Máy tính bảng: chữ xuống dòng như cũ. */
+@media(min-width:1200px){
+  html.net body.dc-body .dl-card table.dt tbody td:not(.empty){white-space:nowrap}
+  html.net body.dc-body .dl-card table.dt td.dt-sub{max-width:0;width:40%;min-width:14em}
+  html.net body.dc-body .dl-card table.dt td.dt-ti{min-width:10em}
+  html.net body.dc-body .dl-card table.dt td.dt-sub>*,html.net body.dc-body .dl-card table.dt td.dt-ti>*{overflow:hidden;text-overflow:ellipsis}
+  html.net body.dc-body .dl-card table.dt td.dt-sub>div,html.net body.dc-body .dl-card table.dt td.dt-sub>span:not(.tag):not(.badge){display:block}
+}
+@media(min-width:1200px){
+  html.net body.dc-body .dl-card .table-wrap.net-fit{overflow:visible;max-height:none}
+  html.net body.dc-body .dl-card .table-wrap.net-fit table.dt thead th{top:var(--net-top,0px)}
+}
+/* Điện thoại: thẻ theo vai trò cột (dt-ti tên · dt-sub dòng phụ · dt-st trạng thái · num số · dt-act nút) – không theo thứ tự cột */
+@media(max-width:767.98px){
+  html.net body.dc-body table.dt-card tr>td[data-label]:not(.dt-ti):not(.dt-sub):not(.dt-st):not(.dt-act)::before{color:var(--net-muted);font-weight:400}
+  html.net body.dc-body .dl-card table.dt-card tr{grid-template-columns:minmax(0,1fr) auto 44px;column-gap:10px}
+  html.net body.dc-body .dl-card table.dt-card tr>td.dt-ti{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  html.net body.dc-body .dl-card table.dt-card tr>td.dt-st{grid-column:2/4;justify-self:end}
+  html.net body.dc-body .dl-card table.dt-card tr>td.dt-sub{grid-column:1/3}
+  /* màn hẹp ẩn cột phụ (D-219 d) – cột khai `hide` ở cấu hình cột; vẫn xem đủ ở trang chi tiết */
+  html.net body.dc-body .dl-card table.dt-card tr>td.net-hide-md,html.net body.dc-body .dl-card table.dt-card tr>td.net-hide-lg{display:none}
+  html.net body.dc-body .dl-card table.dt-card tr>td[data-label]:not(.dt-ti):not(.dt-sub):not(.dt-st):not(.dt-act):not(.num){grid-column:1/3}
+  html.net body.dc-body .dl-card table.dt-card tr>td.num{grid-column:1/3}
+  html.net body.dc-body .dl-card table.dt-card tr>td.dt-act{grid-column:3;grid-row:2/span 3;align-self:center;margin:0}
+}
+
+/* ===== NET-1.4 Trang chi tiết 360 (khách hàng, NCC, nhân viên, trang chi tiết chung) – D-219 e ===== */
+/* Đường dẫn trên cùng trùng nút "‹ Danh sách" và mã → ẩn (nút quay lại vẫn ở khung đầu) */
+html.net body.dc-body .page-head.net-dup{display:none}
+/* trang chi tiết chung: đường dẫn trùng nút «Danh sách» (chỉ khi có nút – mở từ liên kết ngoài danh sách thì giữ đường dẫn để quay lại) */
+html.net body.dc-body .breadcrumb.net-dup{display:none}
+html.net body.dc-body .card.d360-top{margin-bottom:8px}
+html.net body.dc-body .d360-top h1,html.net body.dc-body .d360-top .c360-id h1{color:var(--net-ink-strong)}
+html.net body.dc-body .c360-meta{color:var(--net-muted2)}
+/* 4 chỉ số thành một dải liền, không biểu tượng, số không bị cắt */
+html.net body.dc-body .d360-top .kpis.compact{gap:0;margin-top:12px}
+html.net body.dc-body .d360-top .kpis.compact .card.kpi{border:0;border-radius:0;border-left:1px solid #DDE3D3;box-shadow:none;background:none}
+html.net body.dc-body .d360-top .kpis.compact .card.kpi:first-child{border-left:0;padding-left:0}
+html.net body.dc-body .d360-top .kpis.compact .kpi-icon{display:none}
+html.net body.dc-body .d360-top .kpis.compact .kpi-label{color:var(--net-muted2)}
+html.net body.dc-body .d360-top .kpis.compact .kpi-value{color:var(--net-ink-strong);overflow:visible;font-variant-numeric:tabular-nums}
+html.net body.dc-body .d360-top .kpis.compact .kpi-sub{color:var(--net-muted);overflow:visible}
+html.net body.dc-body .c360-tabs .tab{color:var(--net-muted2)}html.net body.dc-body .c360-tabs .tab.active{color:var(--net-btn-h)}
+html.net body.dc-body .dc-two h3{color:var(--net-ink-strong)}
+html.net body.dc-body .c360-alert{border-color:#EFB98C;background:var(--net-orange-bg);color:#8A3D05}
+html.net body.dc-body .ip-row,html.net body.dc-body .ip-r{color:var(--net-ink)}
+html.net body.dc-body .ip-muted,html.net body.dc-body .ip-row .ip-muted,html.net body.dc-body .ip-copy{color:var(--net-muted)}
+html.net body.dc-body .dc-it .top a{color:var(--net-green-t)}html.net body.dc-body .dc-it .sub{color:var(--net-muted2)}
+html.net body.dc-body .dc-sub{color:var(--net-muted);text-transform:none;letter-spacing:0}
+/* Xếp khối (HTML đã đúng thứ tự đọc – detail360 vẽ: cảnh báo · thông tin · điểm giao + liên hệ · hợp đồng · biểu đồ · đơn hàng):
+   .dc-two.net-360 là lưới; cột phụ (.dc-col / .dc-pair) dùng display:contents để khối con xếp thẳng vào lưới. Thiếu khối → ô tự co. */
+@media(min-width:768px){
+  html.net body.dc-body .dc-two.net-360{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+  html.net body.dc-body .dc-two.net-360>.dc-col,html.net body.dc-body .dc-two.net-360 .dc-pair{display:contents}
+  html.net body.dc-body .dc-two.net-360>.ip{position:static;grid-row:span 2}
+  html.net body.dc-body .dc-two.net-360 .net-wide{grid-column:1/-1}
+}
+@media(min-width:1200px){
+  html.net body.dc-body .dc-two.net-360{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(0,1fr)}
+  html.net body.dc-body .dc-two.net-360>.ip{grid-row:span 2}
+  html.net body.dc-body .dc-two.net-360 .net-c2{grid-column:2;grid-row:1/span 2}
+  html.net body.dc-body .dc-two.net-360 .net-c3{grid-column:3}
+}
+/* Dải KPI hồ sơ 360 (D-219 e – một dải, không biểu tượng): bỏ biểu tượng nên 4 ô vừa một hàng từ 768 px.
+   app.css (RESP (f)) xếp thẻ ≥ 190 px bằng !important (tính cho thẻ CÓ biểu tượng → iPad dọc 3 + 1) → bắt buộc !important để thắng. */
+@media(min-width:768px) and (max-width:1199.98px){
+  html.net body.dc-body .d360-top .kpis.compact[data-n]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+/* Điện thoại: 2 × 2 (D-88 b), kẻ ngăn trên / trái thay viền thẻ */
+@media(max-width:767.98px){
+  html.net body.dc-body .d360-top .kpis.compact .card.kpi:nth-child(odd){border-left:0;padding-left:0}
+  html.net body.dc-body .d360-top .kpis.compact .card.kpi:nth-child(n+3){border-top:1px solid #DDE3D3}
+  html.net body.dc-body .d360-top .kpis.compact .kpi-value{white-space:nowrap}
+}
