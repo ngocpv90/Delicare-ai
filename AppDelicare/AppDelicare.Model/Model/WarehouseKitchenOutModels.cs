@@ -40,6 +40,91 @@ namespace AppDelicare.Model.Model
         public List<IssueExtraRequestModel> ListExtraRequest { get; set; } = [];
         /// <summary>XK-1: phiếu xuất Bổ sung / Khác lập trong ngày (đã ghi sổ / nháp kho tự lập / không xuất).</summary>
         public List<IssueExtraRequestModel> ListExtraToday { get; set; } = [];
+        /// <summary>XNK-1.2 (D-218 e): ca đang chọn theo tổng nguyên liệu cả ca (mặc định của tab) – mỗi nguyên liệu một dòng, xếp vào khối kho đang giữ phiếu.</summary>
+        public List<WarehouseKitchenOutItemModel> ListItem { get; set; } = [];
+        /// <summary>XNK-1.2 (D-218 d): kho có phiếu xuất ca Nháp của ca đang chọn – mỗi kho một khối, nút "Ghi sổ xuất" theo kho (MaterialIssue/PostShiftByWarehouse).</summary>
+        public List<WarehouseKitchenOutStoreModel> ListStore { get; set; } = [];
+        /// <summary>XNK-1.1 (D-218 c): dòng phiếu do hệ thống tự thêm khi hàng vào kho (ca đang chọn).</summary>
+        public List<WarehouseKitchenOutNoteModel> ListAutoAdded { get; set; } = [];
+        /// <summary>XNK-1.1 (D-218 f): ca đã giảm suất sau chốt mà phiếu Nháp còn nhiều hơn số bếp cần (chưa chọn Lấy số mới / Giữ số cũ sau lần giảm mới nhất).</summary>
+        public List<WarehouseKitchenOutDecreaseModel> ListDecrease { get; set; } = [];
+        /// <summary>Kế hoạch SX của ca đang chọn (nút Lấy số mới / Giữ số cũ – MaterialIssue/ResolveShiftDecrease).</summary>
+        public Guid? ProductionPlanId { get; set; }
+        /// <summary>Số suất đã giảm sau chốt của ca đang chọn (0 = không giảm).</summary>
+        public decimal DecreasedPortions { get; set; }
+    }
+
+    /// <summary>XNK-1.2 (D-218 e): một nguyên liệu của ca – Cần cả ca · Đã xuất · Xuất lần này · Lô · Còn thiếu + đang ở đâu.</summary>
+    public sealed class WarehouseKitchenOutItemModel
+    {
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public string? UnitName { get; set; }
+        /// <summary>Kho chính của dòng (kho giữ phần phiếu lớn nhất); null = chưa có phiếu ở kho nào (còn thiếu cả).</summary>
+        public Guid? WarehouseId { get; set; }
+        public string? WarehouseName { get; set; }
+        /// <summary>Cần cả ca = công thức × suất (hàm mẻ, đơn vị tồn) − kho bảo quản đã cấp.</summary>
+        public decimal NeedQuantity { get; set; }
+        /// <summary>Kho bảo quản đã cấp cho mẻ của ca (đã trừ khỏi Cần cả ca).</summary>
+        public decimal SuppliedQuantity { get; set; }
+        /// <summary>Đã xuất (phiếu đã ghi sổ của lệnh, mọi loại).</summary>
+        public decimal IssuedQuantity { get; set; }
+        /// <summary>Xuất lần này (phiếu Nháp của lệnh).</summary>
+        public decimal DraftQuantity { get; set; }
+        /// <summary>Còn thiếu = Cần cả ca − Đã xuất − Xuất lần này (≥ 0).</summary>
+        public decimal ShortQuantity { get; set; }
+        /// <summary>Đã xuất dư so với Cần cả ca (nhận lại qua Giao dư).</summary>
+        public decimal OverQuantity { get; set; }
+        /// <summary>Công thức có nguyên liệu nhưng không quy được về đơn vị tồn – Cần cả ca lấy theo phiếu.</summary>
+        public bool UnitMissing { get; set; }
+        public string? LotNumber { get; set; }
+        public bool LotConfirmed { get; set; }
+        /// <summary>Phần chia nhiều kho, vd "Kho khô 2 · Kho mát 1" (rỗng = một kho).</summary>
+        public string? PartText { get; set; }
+        /// <summary>Phiếu Nháp chứa dòng (nút Quét tem / Sửa phiếu).</summary>
+        public List<WarehouseKitchenOutIssueRefModel> ListDraftIssue { get; set; } = [];
+        /// <summary>Phần còn thiếu đang ở đâu (Chờ NCC giao, hẹn … / Đang sơ chế / Chờ nhập kho / Chờ giao bù / Chưa có nguồn).</summary>
+        public List<WarehouseKitchenOutWhereModel> ListWhere { get; set; } = [];
+    }
+
+    public sealed class WarehouseKitchenOutIssueRefModel
+    {
+        public Guid Id { get; set; }
+        public string? IssueNumber { get; set; }
+    }
+
+    public sealed class WarehouseKitchenOutWhereModel
+    {
+        public string? Text { get; set; }
+        /// <summary>Màu nhãn: orange · purple · blue · red.</summary>
+        public string? Tone { get; set; }
+    }
+
+    public sealed class WarehouseKitchenOutStoreModel
+    {
+        public Guid WarehouseId { get; set; }
+        public string? WarehouseName { get; set; }
+        /// <summary>Khóa nhóm kế hoạch × ca cho MaterialIssue/PostShiftByWarehouse.</summary>
+        public string? Tag { get; set; }
+        public int DraftCount { get; set; }
+        public int DraftLineCount { get; set; }
+        public int UnconfirmedLineCount { get; set; }
+    }
+
+    public sealed class WarehouseKitchenOutNoteModel
+    {
+        public string? IngredientName { get; set; }
+        public string? Text { get; set; }
+    }
+
+    public sealed class WarehouseKitchenOutDecreaseModel
+    {
+        public string? IngredientName { get; set; }
+        public string? UnitName { get; set; }
+        /// <summary>Bếp cần (sau giảm suất, đã trừ kho bảo quản cấp và đã xuất).</summary>
+        public decimal NeedQuantity { get; set; }
+        /// <summary>Phiếu Nháp đang.</summary>
+        public decimal OnIssueQuantity { get; set; }
     }
 
     public sealed class WarehouseKitchenOutShiftModel

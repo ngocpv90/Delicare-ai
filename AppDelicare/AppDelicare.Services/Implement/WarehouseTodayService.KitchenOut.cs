@@ -46,9 +46,10 @@ namespace AppDelicare.Services.Implement
                         from i in db.MaterialIssue.AsNoTracking()
                         join l in db.MaterialIssueLine.AsNoTracking() on i.Id equals l.MaterialIssueId
                         where !i.IsDeleted && !l.IsDeleted && i.Status == MaterialIssueStatus.Issued && l.ReceivedQuantity != null && i.IssueDate >= today.AddDays(-1)
-                        select new { i.WarehouseId, l.Quantity, l.ReceivedQuantity }, allowed, x => x.WarehouseId)
+                        select new { i.WarehouseId, l.Id, l.Quantity, l.ReceivedQuantity }, allowed, x => x.WarehouseId)
                     .ToListAsync();
-                model.KitchenDeviationCount = received.Count(x => IsKitchenDeviation(x.Quantity, x.ReceivedQuantity));
+                var resolved = await KitchenDiffResolvedAsync(db, [.. received.Select(x => x.Id)]);
+                model.KitchenDeviationCount = received.Count(x => !resolved.Contains(x.Id) && IsKitchenDeviation(x.Quantity, x.ReceivedQuantity));
                 return new Result<WarehouseTodaySetupModel> { ResponseCode = 200, Data = model };
             }
             catch (Exception ex)
@@ -57,6 +58,16 @@ namespace AppDelicare.Services.Implement
                 return new Result<WarehouseTodaySetupModel> { ResponseCode = 500, ResponseMessage = ConstantHelper.Message.InternalServer };
             }
         }
+
+        /// <summary>XNK-1.3 (làn B – yêu cầu chéo): dòng bếp nhận lệch kho đã xử lý (Hao hụt / Kho xuất sai) ghi 1 dòng AuditChange
+        /// (EntityName "MaterialIssueLine", IdChange = dòng phiếu, Action "KitchenDiffResolved" – MaterialIssueService.DiffEntity / DiffResolvedAction ở nhánh làn B) → không còn đếm là lệch.</summary>
+        private const string KitchenDiffEntity = "MaterialIssueLine";
+        private const string KitchenDiffResolvedAction = "KitchenDiffResolved";
+
+        private static async Task<HashSet<Guid>> KitchenDiffResolvedAsync(AppDelicare.Data.Connection.DatabaseContext db, List<Guid> lineIds)
+            => lineIds.Count == 0 ? [] : [.. await db.AuditChange.AsNoTracking()
+                .Where(a => !a.IsDeleted && a.EntityName == KitchenDiffEntity && a.Action == KitchenDiffResolvedAction && a.IdChange != null && lineIds.Contains(a.IdChange.Value))
+                .Select(a => a.IdChange!.Value).Distinct().ToListAsync()];
 
         private bool IsKitchenDeviation(decimal issued, decimal? received)
             => received is { } r && issued > 0 && Math.Abs(r - issued) / issued * 100m > Math.Max(0m, _rules.Prep.KitchenReceiveTolerancePercent);
@@ -79,7 +90,8 @@ namespace AppDelicare.Services.Implement
                     HasKitchenStore = await WarehouseScope.Apply(db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && w.WarehouseType == KitchenStoreType), allowed, w => w.Id).AnyAsync(),
                 };
 
-                // Mẻ của ngày, thuộc lệnh có phiếu xuất ở kho trong phạm vi.
+                // Mẻ của ngày, thuộc lệnh có phiếu xuất ở kho trong phạm vi. XNK-1.2: người xem mọi kho thấy cả lệnh chưa có phiếu nào (hàng chưa về) – phần đó vẫn cần cả ca.
+                bool allStores = allowed == null;
                 var scopedOrders = WarehouseScope.Apply(db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted), allowed, i => i.WarehouseId).Select(i => i.ProductionOrderId);
                 var batches = await (from b in db.ProductionBatch.AsNoTracking()
                                      join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
@@ -88,7 +100,7 @@ namespace AppDelicare.Services.Implement
                                      join s in db.Shift.AsNoTracking() on o.ShiftId equals s.Id into sj
                                      from s in sj.DefaultIfEmpty()
                                      where !b.IsDeleted && !o.IsDeleted && b.Status != ProductionBatchStatus.Cancelled && b.StartDate >= day && b.StartDate < end
-                                           && scopedOrders.Contains(o.Id)
+                                           && (allStores || scopedOrders.Contains(o.Id))
                                      select new
                                      {
                                          b.Id, No = b.BatchNumber ?? b.BatchNo, b.ProductionOrderId, OrderNo = o.ProductionOrderNumber ?? o.ProductionOrderNo, o.ProductionPlanId,
@@ -106,16 +118,19 @@ namespace AppDelicare.Services.Implement
                         select new
                         {
                             i.WarehouseId, i.ProductionOrderId, i.ProductionPlanId, i.IssueKind, i.ShiftCode, IssueId = i.Id, IssueNo = i.IssueNumber ?? i.IssueNo, i.Status,
-                            l.IngredientId, l.Quantity, l.UnitId, LotId = l.MaterialLotId ?? l.LotId, l.LotConfirmed, l.FefoDeviationReason, l.ReceivedQuantity,
+                            l.IngredientId, l.Quantity, l.UnitId, LotId = l.MaterialLotId ?? l.LotId, l.LotConfirmed, l.FefoDeviationReason, l.ReceivedQuantity, LineNote = l.Note, IssueNote = i.Note, LineId = l.Id,
                         }, allowed, x => x.WarehouseId).ToListAsync();
                 var batchIds = batches.Select(b => b.Id).ToList();
+                var diffResolved = await KitchenDiffResolvedAsync(db, [.. lines.Where(l => l.ReceivedQuantity != null).Select(l => l.LineId)]);
                 var supplied = batchIds.Count == 0 ? [] : await db.InventoryTransaction.AsNoTracking()
                     .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value))
                     .GroupBy(t => new { Batch = t.ReferenceId!.Value, t.IngredientId, t.UnitId })
                     .Select(g => new { g.Key.Batch, g.Key.IngredientId, g.Key.UnitId, Qty = g.Sum(x => x.QuantityOut - x.QuantityIn) }).ToListAsync();
-                var ingIds = lines.Select(l => l.IngredientId).Concat(supplied.Select(s => s.IngredientId)).Distinct().ToList();
+                // XNK-1.2 (D-218 e): "Cần" = công thức × suất theo đúng hàm mẻ đang dùng (ShiftNeedRules → ReservationRules.OrderNeedsAsync), không còn = phiếu + đã cấp.
+                var needs = orderIds.Count == 0 ? [] : await issues.XnkOrderNeedsAsync(orderIds);
+                var ingIds = lines.Select(l => l.IngredientId).Concat(supplied.Select(s => s.IngredientId)).Concat(needs.Select(n => n.IngredientId)).Distinct().ToList();
                 var ings = await db.Ingredient.AsNoTracking().Where(g => ingIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => new { g.Name, g.SourceIngredientId });
-                var unitIds = lines.Select(l => l.UnitId).Concat(supplied.Select(s => s.UnitId)).Distinct().ToList();
+                var unitIds = lines.Select(l => l.UnitId).Concat(supplied.Select(s => s.UnitId)).Concat(needs.Select(n => n.UnitId)).Distinct().ToList();
                 var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
                 var lotIds = lines.Where(l => l.LotId != null).Select(l => l.LotId!.Value).Distinct().ToList();
                 var lotNos = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.LotNumber ?? m.LotNo);
@@ -159,17 +174,25 @@ namespace AppDelicare.Services.Implement
                     decimal Part(decimal qty, string kind, Guid unit)
                         => kind != MaterialIssueKind.Shift || share >= 1m ? qty
                             : countUnits.Contains(unit) ? Math.Round(qty * share, 0, MidpointRounding.AwayFromZero) : ProductionRules.Round4(qty * share);
+                    // Phần cần của mẻ = cần của lệnh × tỷ lệ suất mẻ (như phiếu ca chia cho mẻ); không có số cần theo công thức → giữ cách cũ (phiếu + đã cấp).
+                    var orderNeeds = needs.Where(n => n.ProductionOrderId == b.ProductionOrderId && !n.UnitMissing && n.NeedQuantity > 0).ToList();
+                    decimal? NeedOf(Guid ingredientId)
+                    {
+                        var rows = orderNeeds.Where(n => n.IngredientId == ingredientId).ToList();
+                        return rows.Count == 0 ? null : rows.Sum(n => Part(n.NeedQuantity, MaterialIssueKind.Shift, n.UnitId));
+                    }
                     foreach (var g in own.GroupBy(l => l.IngredientId))
                     {
                         var f = g.OrderBy(x => x.Status == MaterialIssueStatus.Draft ? 0 : 1).First();
                         decimal issue = g.Sum(x => Part(x.Quantity, x.IssueKind, x.UnitId));
                         decimal sq = sup.Where(s => s.IngredientId == g.Key).Sum(s => s.Qty);
+                        bool resolvedDiff = g.Any(x => diffResolved.Contains(x.LineId));
                         decimal? recv = g.All(x => x.ReceivedQuantity != null) ? g.Sum(x => Part(x.ReceivedQuantity!.Value, x.IssueKind, x.UnitId)) : null;
                         decimal issuedQty = g.Where(x => x.Status == MaterialIssueStatus.Issued).Sum(x => Part(x.Quantity, x.IssueKind, x.UnitId));
                         var lm = new WarehouseKitchenOutLineModel
                         {
                             IngredientId = g.Key, IngredientName = ings.GetValueOrDefault(g.Key)?.Name, UnitName = units.GetValueOrDefault(f.UnitId),
-                            IssueQuantity = issue, SuppliedQuantity = sq, NeedQuantity = issue + sq,
+                            IssueQuantity = issue, SuppliedQuantity = sq, NeedQuantity = NeedOf(g.Key) ?? issue + sq,
                             MaterialIssueId = f.IssueId, MaterialIssueNumber = f.IssueNo, IssueStatus = g.Any(x => x.Status == MaterialIssueStatus.Draft) ? MaterialIssueStatus.Draft : MaterialIssueStatus.Issued,
                             LotNumber = string.Join(", ", g.Where(x => x.LotId != null).Select(x => lotNos.GetValueOrDefault(x.LotId!.Value)).Where(x => x != null).Distinct()),
                             LotConfirmed = g.All(x => x.LotId == null || x.LotConfirmed), FefoDeviationReason = g.Select(x => x.FefoDeviationReason).FirstOrDefault(x => x != null),
@@ -179,7 +202,7 @@ namespace AppDelicare.Services.Implement
                         if (recv is { } r && issuedQty > 0)
                         {
                             lm.DeviationPercent = Math.Round((r - issuedQty) / issuedQty * 100m, 1);
-                            lm.Deviation = IsKitchenDeviation(issuedQty, r);
+                            lm.Deviation = !resolvedDiff && IsKitchenDeviation(issuedQty, r);
                         }
                         bm.ListLine.Add(lm);
                     }
@@ -189,7 +212,15 @@ namespace AppDelicare.Services.Implement
                         bm.ListLine.Add(new WarehouseKitchenOutLineModel
                         {
                             IngredientId = s.IngredientId, IngredientName = ings.GetValueOrDefault(s.IngredientId)?.Name, UnitName = units.GetValueOrDefault(s.UnitId),
-                            SuppliedQuantity = s.Qty, NeedQuantity = s.Qty,
+                            SuppliedQuantity = s.Qty, NeedQuantity = NeedOf(s.IngredientId) ?? s.Qty,
+                        });
+                    }
+                    // XNK-1.2: nguyên liệu công thức chưa có phiếu nào (hàng chưa về / chưa giữ chỗ) vẫn hiện với số cần.
+                    foreach (var n in orderNeeds.Where(n => !bm.ListLine.Any(l => l.IngredientId == n.IngredientId)).GroupBy(n => n.IngredientId))
+                    {
+                        bm.ListLine.Add(new WarehouseKitchenOutLineModel
+                        {
+                            IngredientId = n.Key, IngredientName = ings.GetValueOrDefault(n.Key)?.Name, UnitName = units.GetValueOrDefault(n.First().UnitId), NeedQuantity = NeedOf(n.Key) ?? 0m,
                         });
                     }
                     bm.ListLine = [.. bm.ListLine.OrderBy(l => l.IngredientName)];
@@ -211,6 +242,11 @@ namespace AppDelicare.Services.Implement
                             DraftLineCount = g.Count(), UnconfirmedLineCount = g.Count(x => x.LotId != null && !x.LotConfirmed),
                         };
                     }).Where(p => p.Tag != null)];
+                await FillShiftItemsAsync(db, model, [.. pick.Select(b => (b.Id, b.ProductionOrderId, b.ProductionPlanId))],
+                    [.. lines.Select(l => new KitchenOutLineRow(l.WarehouseId, l.ProductionOrderId, l.ProductionPlanId, l.IssueKind, l.ShiftCode, l.IssueId, l.IssueNo, l.Status,
+                        l.IngredientId, l.Quantity, l.UnitId, l.LotId, l.LotConfirmed, l.LineNote, l.IssueNote))],
+                    [.. supplied.Select(x => (x.Batch, x.IngredientId, x.UnitId, x.Qty))], needs, planNos,
+                    id => ings.GetValueOrDefault(id)?.Name, id => units.GetValueOrDefault(id), id => lotNos.GetValueOrDefault(id));
                 // XK-1 (D-195 e): bếp xin xuất thêm còn chờ kho + phiếu Bổ sung / Khác lập trong ngày (phạm vi kho).
                 var scopedIssues = WarehouseScope.Apply(db.MaterialIssue.AsNoTracking(), allowed, i => i.WarehouseId);
                 // Khối "Bếp xin xuất thêm" chỉ lấy phiếu Nháp do bếp xin (Ghi chú có "Bếp xin xuất thêm"); phiếu Bổ sung kho tự lập (kể cả Nháp) vào "Phiếu xuất bổ sung / khác hôm nay".

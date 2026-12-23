@@ -355,5 +355,71 @@ namespace AppDelicare.Tests.Inventory
             (await c.PostFormAsync("/api/MaterialIssue/ResolveShiftDecrease", ("ProductionPlanId", plan), ("ShiftCode", "TRUAXA8"), ("Keep", false))).Ok();
             (await c.PostFormAsync("/api/MaterialIssue/ResolveShiftDecrease", ("ProductionPlanId", plan), ("ShiftCode", "TRUAXA8"), ("Keep", false))).Fail("không có phiếu xuất Nháp");
         }
+        // ------------------------------------------------------------------ XNK-1.2: Xuất cho bếp theo nguyên liệu cả ca (D-218 d, e)
+        [Fact]
+        public async Task Kitchen_out_lists_whole_shift_by_ingredient_with_need_short_source_and_store_blocks()
+        {
+            using var f = New();
+            var x = await SeedAsync(f, "XA9", [new("gao", 10), new("dau", 2), new("ga", 15, "CHILLED")], [new("gao", "A", 30), new("dau", "B", 5)]);
+            using var c = f.CreateAuthorizedClient();
+            await LockAsync(f, c);
+            f.Clock.FixedNow = Day.AddHours(6);
+            async Task<JsonElement> OutAsync() => (await c.GetResultAsync($"/api/WarehouseToday/GetKitchenOut?date={Day:yyyy-MM-dd}")).Ok();
+            JsonElement Item(JsonElement m, string key) => m.GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == x.Ing[key]);
+
+            var m1 = await OutAsync();
+            Item(m1, "gao").GetProperty("needQuantity").GetDecimal().Should().Be(10m, "cần cả ca = công thức × suất");
+            Item(m1, "gao").GetProperty("draftQuantity").GetDecimal().Should().Be(10m);
+            Item(m1, "gao").GetProperty("warehouseId").GetGuid().Should().Be(x.Wh["A"]);
+            Item(m1, "dau").GetProperty("warehouseId").GetGuid().Should().Be(x.Wh["B"]);
+            var ga = Item(m1, "ga");
+            ga.GetProperty("needQuantity").GetDecimal().Should().Be(15m, "gà chưa có phiếu vẫn hiện số cần");
+            ga.GetProperty("shortQuantity").GetDecimal().Should().Be(15m);
+            ga.GetProperty("warehouseId").ValueKind.Should().Be(JsonValueKind.Null);
+            ga.GetProperty("listWhere").EnumerateArray().Select(w => w.GetProperty("text").GetString()).Should().Contain(t => t!.Contains("Chưa có nguồn"));
+            m1.GetProperty("listStore").GetArrayLength().Should().Be(2, "mỗi kho một khối");
+
+            // Hàng về → màn chạy bù khi mở → gà vào phiếu, có dòng "Phiếu tự thêm".
+            await ReceiveAsync(f, x, "ga", "B", 20, "GA-XA9");
+            var sync = (await c.PostFormAsync("/api/MaterialIssue/SyncShiftIssues", ("Date", Day))).Ok();
+            sync.GetProperty("addedLineCount").GetInt32().Should().BeGreaterThan(0);
+            var m2 = await OutAsync();
+            Item(m2, "ga").GetProperty("draftQuantity").GetDecimal().Should().Be(15m);
+            Item(m2, "ga").GetProperty("shortQuantity").GetDecimal().Should().Be(0m);
+            m2.GetProperty("listAutoAdded").GetArrayLength().Should().BeGreaterThan(0);
+
+            // Ghi sổ theo kho: chỉ kho khô.
+            string tag = m2.GetProperty("listStore").EnumerateArray().Single(s => s.GetProperty("warehouseId").GetGuid() == x.Wh["A"]).GetProperty("tag").GetString()!;
+            (await c.PostFormAsync("/api/MaterialIssue/PostShiftByWarehouse", ("Tag", tag), ("WarehouseId", x.Wh["A"]))).Ok();
+            var lines = await ShiftLinesAsync(f);
+            lines.Where(l => l.WarehouseId == x.Wh["A"]).Should().OnlyContain(l => l.Status == MaterialIssueStatus.Issued);
+            lines.Where(l => l.WarehouseId == x.Wh["B"]).Should().OnlyContain(l => l.Status == MaterialIssueStatus.Draft);
+            var m3 = await OutAsync();
+            Item(m3, "gao").GetProperty("issuedQuantity").GetDecimal().Should().Be(10m);
+            Item(m3, "gao").GetProperty("draftQuantity").GetDecimal().Should().Be(0m);
+        }
+
+        [Fact]
+        public async Task Kitchen_out_shows_decrease_banner_until_resolved()
+        {
+            using var f = New();
+            var x = await SeedAsync(f, "XB1", [new("gao", 10)], [new("gao", "A", 30)]);
+            using var c = f.CreateAuthorizedClient();
+            await LockAsync(f, c);
+            f.Clock.FixedNow = Day.AddDays(-1).AddHours(21);
+            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Order/RequestChange",
+                new { id = x.Order, reasonCode = "KHACH_BAO_MUON", listLine = new[] { new { id = x.OrderLine["TRUA"], quantity = 80m } } }))).Ok();
+            Guid req = await f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().Where(a => a.BusinessId == x.Order && a.RequestStatus == "Pending").Select(a => a.Id).SingleAsync());
+            (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req), ("Approve", true), ("Note", "đồng ý"))).Ok();
+            var m = (await c.GetResultAsync($"/api/WarehouseToday/GetKitchenOut?date={Day:yyyy-MM-dd}")).Ok();
+            var d = m.GetProperty("listDecrease").EnumerateArray().Single();
+            d.GetProperty("needQuantity").GetDecimal().Should().Be(8m);
+            d.GetProperty("onIssueQuantity").GetDecimal().Should().Be(10m);
+            m.GetProperty("decreasedPortions").GetDecimal().Should().Be(20m);
+            Guid plan = m.GetProperty("productionPlanId").GetGuid();
+            string shift = m.GetProperty("shiftCode").GetString()!;
+            (await c.PostFormAsync("/api/MaterialIssue/ResolveShiftDecrease", ("ProductionPlanId", plan), ("ShiftCode", shift), ("Keep", true))).Ok();
+            (await c.GetResultAsync($"/api/WarehouseToday/GetKitchenOut?date={Day:yyyy-MM-dd}")).Ok().GetProperty("listDecrease").GetArrayLength().Should().Be(0, "đã chọn Giữ số cũ");
+        }
     }
 }
