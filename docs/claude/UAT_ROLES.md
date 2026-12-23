@@ -50,7 +50,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Menu thấy (13 nhóm, 81 màn):** Trang chủ · Phê duyệt · Ban điều hành · Khách hàng & NCC · Kế hoạch kinh doanh · Kho · Sản xuất · Chất lượng & ATTP · Giao vận · Kế toán · Nhân sự · Danh mục & tài liệu · Quản trị hệ thống
 - **Không thấy nhóm:** –
 - **Việc duyệt:** Hợp đồng · Chính sách giá · Phiếu mua · Duyệt SOP
-- **Chứng từ đang chờ (lúc sinh tài liệu):** Đề nghị mua PM-261210-0012 – cần ngày 12/12/2026 – 1 dòng – ước tính 0 đ · Đề nghị mua PM-261212-0007 – cần ngày 17/12/2026 – 1 dòng – ước tính 0 đ · Đề nghị mua PM-261212-0022 – cần ngày 14/12/2026 – 4 dòng – ước tính 110.070 đ · Hợp đồng HD-261220-001 – [DEMO] Khách toàn luồng DEMOSQCNQ0 – hiệu lực 19/12/2026 · Đề nghị mua PM-261220-0002 – cần ngày 09/01/2027 – 2 dòng – ước tính 61.400.000 đ · Đề nghị mua PM-261220-0001 – cần ngày 09/01/2027 – 1 dòng – ước tính 1.000.000 đ · Đề nghị mua PM-261220-0003 – cần ngày 09/01/2027 – 1 dòng – ước tính 450.000 đ · Hợp đồng HD-261221-003 – [DEMO] Khách toàn luồng DEMOSQDCS9 – hiệu lực 20/12/2026 … (+5)
+- **Chứng từ đang chờ (lúc sinh tài liệu):** Đề nghị mua PM-261210-0012 – cần ngày 12/12/2026 – 1 dòng – ước tính 0 đ · Đề nghị mua PM-261212-0007 – cần ngày 17/12/2026 – 1 dòng – ước tính 0 đ · Đề nghị mua PM-261212-0022 – cần ngày 14/12/2026 – 4 dòng – ước tính 110.070 đ · Hợp đồng HD-261220-001 – [DEMO] Khách toàn luồng DEMOSQCNQ0 – hiệu lực 19/12/2026 · Đề nghị mua PM-261220-0002 – cần ngày 09/01/2027 – 2 dòng – ước tính 61.400.000 đ · Đề nghị mua PM-261220-0001 – cần ngày 09/01/2027 – 1 dòng – ước tính 1.000.000 đ · Đề nghị mua PM-261220-0003 – cần ngày 09/01/2027 – 1 dòng – ước tính 450.000 đ · Hợp đồng HD-261221-003 – [DEMO] Khách toàn luồng DEMOSQDCS9 – hiệu lực 20/12/2026 … (+7)
 - **Luồng cần thử:** Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua) · Bảng điều hành, Trợ lý (mục trên Phê duyệt) › ⋯ Báo cáo sử dụng ngày – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### CEO-PMO · `uat.ceo-pmo`
@@ -141,7 +141,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Khách hàng & NCC · Giao vận · Kế toán
 - **Việc duyệt:** Công thức cấp 1 · Lệnh agent (qua Nhân viên bếp) · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Duyệt công thức cấp 1 (lập công thức chính mình → bỏ qua cấp 1, chuyển COO – D-202 j) · Món ăn, Định mức bao bì, Dây chuyền & trạm bếp, bảo trì thiết bị · Giao việc cho tổ bếp – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** XNK-1 (D-218): nhận hàng cả ca cho bếp (như Nhân viên bếp) · Duyệt công thức cấp 1 (lập công thức chính mình → bỏ qua cấp 1, chuyển COO – D-202 j) · Món ăn, Định mức bao bì, Dây chuyền & trạm bếp, bảo trì thiết bị · Giao việc cho tổ bếp – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-KIT · `uat.ops-kit`
 
@@ -150,7 +150,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Khách hàng & NCC · Giao vận · Kế toán
 - **Việc duyệt:** Lệnh agent
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Bếp hôm nay, mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · XK-1 (D-195): Bếp hôm nay › Xin xuất thêm · Đơn nghỉ của mình đang chờ TP nhân sự – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Bếp hôm nay, mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · XK-1 (D-195): Bếp hôm nay › Xin xuất thêm · XNK-1 (D-218): Bếp hôm nay › nhận hàng một lần cho cả ca (chỉ sửa dòng lệch); không tự xử lý lệch · Đơn nghỉ của mình đang chờ TP nhân sự – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-SCM-HEAD · `uat.ops-scm-head`
 
@@ -159,7 +159,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Giao vận · Kế toán · Nhân sự
 - **Việc duyệt:** Kiểm kê cấp 1 · Xếp xe thiếu thực đơn · Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Việc kho hôm nay, Tình trạng kho, duyệt kiểm kê cấp 1, thiếu hàng lên xe · Kế hoạch & phiếu mua, NCC chỉ xem (mua hàng sang Nhân viên kinh doanh – D-202 e) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Việc kho hôm nay, Tình trạng kho, duyệt kiểm kê cấp 1, thiếu hàng lên xe · XNK-1 (D-218): sửa số nhận (lý do, lịch sử cũ → mới) · xử lý lệch bếp nhận · xem Người làm trên chi tiết / bản in phiếu nhận, phiếu xuất · Kế hoạch & phiếu mua, NCC chỉ xem (mua hàng sang Nhân viên kinh doanh – D-202 e) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-WH · `uat.ops-wh`
 
@@ -167,8 +167,8 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Menu thấy (10 nhóm, 30 màn):** Trang chủ · Phê duyệt · Ban điều hành · Khách hàng & NCC · Kế hoạch kinh doanh · Kho · Sản xuất · Chất lượng & ATTP · Danh mục & tài liệu · Quản trị hệ thống
 - **Không thấy nhóm:** Giao vận · Kế toán · Nhân sự
 - **Việc duyệt:** Lệnh agent
-- **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) · PO chờ nhận PO-261214-0004 (quá hạn) · PO chờ nhận PO-261214-0005 (quá hạn) · PO chờ nhận PO-261214-0006 (quá hạn) … (+75)
-- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất) · Xuất kho, tồn kho, lô · Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) · PO chờ nhận PO-261214-0004 (quá hạn) · PO chờ nhận PO-261214-0005 (quá hạn) · PO chờ nhận PO-261214-0006 (quá hạn) … (+89)
+- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất) · Xuất kho, tồn kho, lô · Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2) · XNK-1 (D-218): nhận 2 loại hàng (khô vào tồn ngay · tươi qua sơ chế rồi Nhập kho) · phiếu xuất ca tự thêm khi hàng vào tồn · xử lý lệch bếp nhận > 2 % (Kho xuất sai / Hao hụt) · hủy phiếu chưa bếp nhận · cột Người làm ở Chứng từ kho – kịch bản tools/uat/xnk-1-e2e.mjs – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-LOG · `uat.ops-log`
 
@@ -176,7 +176,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Menu thấy (10 nhóm, 27 màn):** Trang chủ · Phê duyệt · Khách hàng & NCC · Kế hoạch kinh doanh · Sản xuất · Chất lượng & ATTP · Giao vận · Kế toán · Danh mục & tài liệu · Quản trị hệ thống
 - **Không thấy nhóm:** Ban điều hành · Kho · Nhân sự
 - **Việc duyệt:** Xếp xe thiếu thực đơn · Lệnh agent · Duyệt SOP
-- **Chứng từ đang chờ (lúc sinh tài liệu):** Chuyến CX-270317-XE00323-01 (2027-03-17) · Chuyến CX-270127-XE00322-01 (2027-01-27) · Chuyến CX-270224-XE00318-01 (2027-02-24) · Chuyến CX-261223-XE00111-02 (2026-12-23) · Chuyến CX-261223-XE00111-01 (2026-12-23) · Chuyến CX-270203-XE00309-01 (2027-02-03) · Chuyến CX-270121-XE00308-01 (2027-01-21) · Chuyến CX-270201-XE00305-01 (2027-02-01) … (+3)
+- **Chứng từ đang chờ (lúc sinh tài liệu):** Chuyến CX-270511-XE00348-01 (2027-05-11) · Chuyến CX-270414-XE00332-01 (2027-04-14) · Chuyến CX-270317-XE00323-01 (2027-03-17) · Chuyến CX-270127-XE00322-01 (2027-01-27) · Chuyến CX-270224-XE00318-01 (2027-02-24) · Chuyến CX-261223-XE00111-02 (2026-12-23) · Chuyến CX-261223-XE00111-01 (2026-12-23) · Chuyến CX-270203-XE00309-01 (2027-02-03) … (+4)
 - **Luồng cần thử:** Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát · Điểm phát (gộp từ Điểm phát suất – ROLE-2), đối soát chỉ xem – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-DRV · `uat.ops-drv`
@@ -223,6 +223,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 | L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |
 | L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | CEO (Phê duyệt › Phiếu mua – MH-1.9, D-217 k) | [UAT-L3PM] |
 | L4 PO đã gửi NCC · phiếu nhận | uat.sal-sales lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |
+| L6 nhập – xuất kho theo ca (XNK-1, D-218) | uat.ops-wh nhận / nhập kho / xuất · uat.ops-scm-head xử lý lệch | uat.ops-kit / uat.ops-kit-head nhận cả ca | XD (ngày từ 2027-04-22) |
 | L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.sal-sales phát hành | OPS-LOG xếp xe / xuất phát | – |
 | Đơn nghỉ | uat.ops-kit | FIN-HR-HEAD / COO | [UAT] |
 | Yêu cầu tài khoản | uat.fin-hr | FIN-IT | [UAT] Ứng viên chờ tài khoản |

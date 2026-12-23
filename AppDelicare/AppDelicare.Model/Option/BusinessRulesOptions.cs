@@ -481,6 +481,13 @@ namespace AppDelicare.Model.Option
         public int FefoToleranceDaysFresh { get; set; } = 1;
         /// <summary>LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động.</summary>
         public bool RequireScanFresh { get; set; } = true;
+        /// <summary>XNK-1 (D-218 c, f): hàng vào tồn (nhận hàng khô, nhập kho sau sơ chế) / tăng suất → phần còn thiếu của ca tự giữ chỗ + tự thêm vào phiếu xuất ca Nháp (đã ghi sổ → phiếu Nháp mới). Tắt = như cũ (D-77 C4).</summary>
+        public bool ShiftAutoTopUp { get; set; } = true;
+        /// <summary>XNK-1.8 (D-218 c): số ngày tới (tính từ hôm nay) mà hàng vào tồn / chạy bù màn Xuất cho bếp còn tự giữ chỗ + tự thêm vào phiếu ca – mặc định 1 = hôm nay + ngày mai (như XNK-1.1).
+        /// Ngưỡng nghiệp vụ đọc từ cấu hình (CLAUDE.md §3.3). PROPOSED – BA/PO CONFIRM. Môi trường đóng vai (UAT) đặt lớn để thử ngày ăn ở xa.</summary>
+        public int ShiftTopUpDaysAhead { get; set; } = 1;
+        /// <summary>XNK-1 (D-218 h): bếp nhận lệch quá <c>Prep:KitchenReceiveTolerancePercent</c> → báo các nhóm này xử lý (Kho xuất sai / Hao hụt). Mặc định Nhân viên kho + Quản lý kho.</summary>
+        public string[] KitchenDiffAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM-HEAD"];
     }
 
     public sealed class PrepRulesOptions
@@ -584,6 +591,8 @@ namespace AppDelicare.Model.Option
     /// <summary>KHO-3.7 (D-186 a – d): nhận hàng theo ngoại lệ.</summary>
     public sealed class ReceivingRulesOptions
     {
+        /// <summary>XNK-1.5 (D-218 l): hạn dùng còn dưới số ngày này khi nhận → cảnh báo, không chặn (đã quá hạn → chặn cứng). Mặt hàng có hạn dùng ngắn hơn số này không cảnh báo. Mặc định 30.</summary>
+        public int NearExpiryWarnDays { get; set; } = 30;
         /// <summary>D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt.</summary>
         public int SpotCheckCount { get; set; } = 2;
         /// <summary>D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân.</summary>

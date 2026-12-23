@@ -799,7 +799,7 @@ namespace AppDelicare.Services.Implement
                     // MH-1.1 (D-217 l1): đơn quá ngày hẹn chưa nhận đủ không phải hàng đang về – một hàm chung với cảnh báo ngưỡng an toàn.
                     if (!PurchasingRules.CountsAsIncoming(expected, _clock.Today))
                     {
-                        if (poLines.Any(l => l.PurchaseOrderId == po.Id && l.Quantity - (totals.TryGetValue(l.IngredientId, out var r0) ? r0.Received : 0m) > 0))
+                        if (poLines.Any(l => l.PurchaseOrderId == po.Id && l.Quantity - PurchaseLineShortClose.ClosedQuantity(l.Note) - (totals.TryGetValue(l.IngredientId, out var r0) ? r0.Received : 0m) > 0))
                         {
                             overduePos.Add(poNo);
                         }
@@ -808,7 +808,8 @@ namespace AppDelicare.Services.Implement
                     bool counted = false;
                     foreach (var line in poLines.Where(l => l.PurchaseOrderId == po.Id))
                     {
-                        decimal remaining = line.Quantity - (totals.TryGetValue(line.IngredientId, out var t) ? t.Received : 0m);
+                        // XNK-1.8 (yêu cầu chéo làn C – D-218 l): phần "Đóng phần thiếu" theo món không còn là hàng đang về.
+                        decimal remaining = line.Quantity - PurchaseLineShortClose.ClosedQuantity(line.Note) - (totals.TryGetValue(line.IngredientId, out var t) ? t.Received : 0m);
                         if (remaining <= 0)
                         {
                             continue;

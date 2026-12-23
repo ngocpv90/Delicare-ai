@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **471 khóa** trong 17 section.
+Tổng: **475 khóa** trong 17 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -196,6 +196,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Prep:UnsentAlertHours` | decimal | 2m | KHO-3 (D-182 c): hàng cần sơ chế để lại quá số giờ này chưa giao → cảnh báo "Nhận &gt; n giờ chưa giao sơ chế". | D-182 |
 | `BusinessRules:Prep:CheckAlertGroups` | string[] | ["OPS-SCM-HEAD"] | KHO-3 (D-182 g): nhóm nhận tin khi phải cân kiểm sơ chế (mặc định Trưởng mua hàng &amp; kho); ngưỡng lệch / số ngày dùng Waste:AlertDeltaPct / AvgDays. | D-182 |
 | `BusinessRules:Prep:NoHistoryMaxWastePercent` | decimal | 25m | PREP-2.1 (WH-E13-3, PROPOSED – BA/PO CONFIRM): nguyên liệu chưa có phiếu sơ chế trong Waste:AvgDays ngày và chưa cài hao hụt định mức → hao hụt &gt; % này phải cân kiểm. | – |
+| `BusinessRules:Receiving:NearExpiryWarnDays` | int | 30 | XNK-1.5 (D-218 l): hạn dùng còn dưới số ngày này khi nhận → cảnh báo, không chặn (đã quá hạn → chặn cứng). Mặt hàng có hạn dùng ngắn hơn số này không cảnh báo. Mặc định 30. | D-218 |
 | `BusinessRules:Receiving:SpotCheckCount` | int | 2 | D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt. | D-186 |
 | `BusinessRules:Receiving:WeighUnitCodes` | List<string> | ["kg", "g", "gam", "gram", "lang", "tan", "yen"] | D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân. | D-186 |
 | `BusinessRules:Receiving:SuspectSpotDiffPct` | decimal | 2m | D-186 d (PROPOSED – BA/PO CONFIRM): cảnh báo "nghi không cân" khi 7 ngày dòng Cân thật lệch TB ≥ % này … | D-186 |
@@ -255,6 +256,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Issue:FefoToleranceDaysDry` | int | 30 | LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30). | D-197 |
 | `BusinessRules:Issue:FefoToleranceDaysFresh` | int | 1 | LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1). | D-197 |
 | `BusinessRules:Issue:RequireScanFresh` | bool | true | LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động. | D-197 |
+| `BusinessRules:Issue:ShiftAutoTopUp` | bool | true | XNK-1 (D-218 c, f): hàng vào tồn (nhận hàng khô, nhập kho sau sơ chế) / tăng suất → phần còn thiếu của ca tự giữ chỗ + tự thêm vào phiếu xuất ca Nháp (đã ghi sổ → phiếu Nháp mới). Tắt = như cũ (D-77 C4). | D-218 |
+| `BusinessRules:Issue:ShiftTopUpDaysAhead` | int | 1 | XNK-1.8 (D-218 c): số ngày tới (tính từ hôm nay) mà hàng vào tồn / chạy bù màn Xuất cho bếp còn tự giữ chỗ + tự thêm vào phiếu ca – mặc định 1 = hôm nay + ngày mai (như XNK-1.1). Ngưỡng nghiệp vụ đọc từ cấu hình (CLAU… | D-218 |
+| `BusinessRules:Issue:KitchenDiffAlertGroups` | string[] | ["OPS-WH", "OPS-SCM-HEAD"] | XNK-1 (D-218 h): bếp nhận lệch quá Prep:KitchenReceiveTolerancePercent → báo các nhóm này xử lý (Kho xuất sai / Hao hụt). Mặc định Nhân viên kho + Quản lý kho. | D-218 |
 | `BusinessRules:OrderCutoffHourPreviousDay` | int | 20 | – | – |
 | `BusinessRules:OrderLockJobTime` | string | "20:00" | – | – |
 | `BusinessRules:MrpJobTime` | string | "20:30" | – | – |

@@ -7,6 +7,11 @@ namespace AppDelicare.Model.Model
         public List<LotLabelItemRequest> ListItem { get; set; } = [];
         /// <summary>Địa chỉ web đang mở (vd https://app.delicare.vn) – dùng khi chưa cấu hình BusinessRules:LotLabel:BaseUrl.</summary>
         public string? BaseUrl { get; set; }
+        /// <summary>
+        /// XNK-1.6 (D-218 n): <c>false</c> = chỉ tạo PDF, <b>chưa</b> ghi "Đã in" – giao diện hỏi "tem đã ra đủ?" rồi gọi <c>MaterialLot/ConfirmLabelsPrinted</c>.
+        /// Trống / <c>true</c> = ghi luôn như cũ (bot / màn chưa chuyển – yêu cầu chéo).
+        /// </summary>
+        public bool? MarkPrinted { get; set; }
     }
 
     public class LotLabelItemRequest

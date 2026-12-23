@@ -506,3 +506,54 @@ Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi *
 **Kho › Tình trạng kho** (`scm-wh-status` – COO, Trưởng kho) có câu hỏi **"Người nhận hàng có cân thật không?"**: 7 ngày gần nhất, mỗi người nhận một dòng – *số dòng hàng cân · % xác nhận theo đặt · Cân thật lệch trung bình x % (n dòng)*.
 - Nhãn đỏ **Nghi không cân** khi: có ít nhất 3 dòng Cân thật, lệch trung bình ≥ 2 % **và** ≥ 80 % dòng hàng cân bấm "khớp" theo số đặt (cân thật thường lệch nhưng lại xác nhận gần hết theo số đặt). Ngưỡng ở cấu hình `BusinessRules:Receiving` (SuspectMinSpot / SuspectSpotDiffPct / SuspectConfirmPct).
 - Phiếu đã hủy / Hoàn tác không tính.
+
+## 19. Nhập kho và xuất kho theo ca (XNK-1, D-218 – 23/12/2026)
+
+> Đã chạy thật trọn một ngày ăn theo đúng vai (UAT XNK-1.9, 23/12/2026 – biên bản `docs/uat-e2e/2026-12-23/XNK-1.md`). Ngưỡng và khóa cấu hình: BUSINESS_RULES mục 5 (khối XNK-1).
+
+### 19.1 Hai loại hàng khi nhận
+- **Không cần sơ chế** (gạo, mì chính, nước mắm, bột canh, muối…): lưu phiếu nhận là **vào tồn ngay**.
+- **Cần sơ chế** (gà, cá, thịt, rau…): nhận → Tổ sơ chế → cân lại sau sơ chế → kho bấm **Nhập kho** → **lúc đó mới vào tồn**. Người nhập kho phải khác người cân sau sơ chế (D-192).
+- Hàng tươi khai thiếu cờ "cần sơ chế" hoặc thiếu mã đã sơ chế: dòng nhận **báo ngay**, mặc định vẫn cho qua sơ chế – không lặng lẽ vào kho. Form nhận hàng ghi rõ từng dòng **Cần sơ chế** / **Không cần sơ chế**; dòng cần sơ chế có ô **Giao sơ chế** mặc định tích.
+
+### 19.2 Chặn và quy đổi khi nhận
+- **Đã quá hạn dùng** vào ngày nhận → máy chủ **không cho lưu** (*… hạn dùng … đã qua ngày nhận … – không nhận, để số nhận 0 và trả lại NCC*). Còn dưới 30 ngày (`Receiving:NearExpiryWarnDays`) → chỉ cảnh báo.
+- **Đơn vị mua khác đơn vị kho** (vd mua thùng, kho tính kg) → hệ thống tự quy đổi và hiện cả hai số. Mặt hàng chưa khai quy đổi → bắt buộc gõ số theo đơn vị kho.
+- **Giao thiếu**: khi lưu, hộp **Nhận thiếu so với đơn mua** hiện các món thiếu – chọn **từng món** *Chờ NCC giao bù* hoặc *Đóng phần thiếu* (có nút *Đóng phần thiếu tất cả*); không đóng cả đơn. Hệ thống lập sự cố NCC "Giao thiếu"; đơn mua thành **Nhận một phần**. NCC giao bù → nhận trên chính đơn đó (phiếu nhận mới), phiếu xuất ca tự thêm phần còn thiếu.
+
+### 19.3 Sửa số đã nhận
+- Nút **Sửa số nhận** trên dòng ở **Việc kho hôm nay** (cần quyền Sửa Nhận hàng). NV kho và quản lý kho sửa được, **bắt buộc lý do**; hệ thống giữ lịch sử số cũ → số mới và người sửa.
+- Hàng cần sơ chế: sửa được **đến khi** Tổ sơ chế ghi số cân sau sơ chế. Hàng khô: sửa được đến khi lô đã xuất; sau đó dùng **Kiểm kê**.
+- Sửa ghi bằng bút toán điều chỉnh, không xóa bút toán cũ.
+
+### 19.4 Phiếu xuất theo ca tự cập nhật
+- Hàng vào tồn (nhận hàng khô, nhập kho sau sơ chế) → phần còn thiếu của ca **tự giữ chỗ và tự thêm vào phiếu Nháp** của ca (dòng vết *Phiếu tự thêm … (vừa nhập kho)*). Phiếu của ca đã ghi sổ → hệ thống lập **phiếu Nháp mới** cho phần thiếu. Không đủ cho mọi ca → ca nấu sớm hơn được trước. Không ai phải bấm thêm; mở màn Xuất cho bếp chỉ chạy bù, không cộng trùng. Áp cho ngày ăn hôm nay + ngày mai (`Issue:ShiftTopUpDaysAhead`).
+- **Nhiều kho**: mỗi kho một phiếu cho ca. Thiếu một món chỉ báo món đó, các món khác vẫn xuất.
+- **Đổi suất sau chốt**: tăng → phiếu tự thêm; giảm → kho thấy *bếp cần 143 kg, phiếu đang 156 kg* → bấm **Lấy số mới** hoặc **Giữ số cũ**. Đã xuất dư → bếp trả qua Giao dư.
+- Kho vẫn là người kiểm và **ghi sổ**.
+
+### 19.5 Màn Xuất cho bếp
+- **Việc kho hôm nay › Xuất cho bếp**. Mặc định xem **Theo nguyên liệu** (tổng cả ca); chuyển được sang **Theo mẻ**. Mỗi kho một khối, nút ghi sổ theo từng kho (ghi sổ cả ca của kho đó). NV bếp không ghi sổ được.
+- Cột: **Cần cả ca** (công thức × suất, đã trừ phần kho bảo quản cấp) · Đã xuất · Xuất lần này · Lô · **Còn thiếu + đang ở đâu** (Chờ NCC giao, hẹn … / Đang sơ chế / Chờ nhập kho / Chờ giao bù / Chưa có nguồn).
+- Hàng tươi vẫn quét tem theo lô (D-197).
+
+### 19.6 Bếp nhận và xử lý lệch
+- Bếp nhận **một lần cho cả ca** (xem HDSD 07 mục 9). Kho xem số bếp nhận ở chi tiết phiếu xuất, cột **Bếp nhận** (19.8).
+- Lệch **> 2 %** → kho **bắt buộc xử lý**: **Kho xuất sai** (sửa số xuất, tồn đổi theo) hoặc **Hao hụt** (ghi lý do). Lệch ≤ 2 % chỉ ghi nhận. Dòng cần xử lý hiện ở khối **Bếp nhận lệch** của màn Xuất cho bếp (NV kho + quản lý kho được báo – `Issue:KitchenDiffAlertGroups`). *Kho xuất sai* đưa phần dư về tồn bằng bút toán điều chỉnh, giá vốn tính lại.
+
+### 19.7 Xuất thêm và hủy phiếu đã xuất
+- Xuất thêm: bếp xin theo mẻ → kho **Lập phiếu xuất** hoặc **Không xuất** (lý do) – như mục 4.8. Phần hàng tươi chưa quét bị tách sang phiếu mới **giữ nguyên loại, số mẻ, lý do, người xin**.
+- **Hủy phiếu đã xuất**: bếp **chưa nhận** → hủy được (bắt buộc lý do), hàng về tồn, giữ chỗ lại cho ca. Bếp **đã nhận** hoặc mẻ đã nấu → không hủy, dùng **Giao dư**.
+
+### 19.8 Ai làm bước nào – Người làm (XNK-1.7, đã chạy)
+Hệ thống tự lấy theo tài khoản đăng nhập, **không gõ tay**. Mỗi người hiện dạng *Tên – Vai trò – giờ:phút ngày*. Phiếu cũ chưa có dữ liệu hiện **–**, hệ thống không đoán.
+
+| Chỗ xem | Phiếu nhận hàng | Phiếu xuất kho |
+|---|---|---|
+| **Chứng từ kho** › tab Nhận hàng / Xuất kho – cột **Người làm** (ẩn trên điện thoại; tìm được theo tên; có trong file Excel) | Nhận: người nhận từ NCC · Nhập kho: người ghi tồn | Xuất: người ghi sổ xuất · Bếp nhận |
+| **Trang chi tiết phiếu nhận** – khối **Người làm** + chữ nhỏ ở từng dòng | Nhận hàng từ NCC · Sửa số nhận (số cũ → mới, số lần sửa) · Cân sau sơ chế · Nhập kho · Nhập kho sau sơ chế | – |
+| **Hộp chi tiết phiếu xuất** (bấm dòng ở tab Xuất kho) | – | Lập phiếu · Người xuất · Bếp nhận · Hủy phiếu (nếu có); bảng dòng có cột **Bếp nhận** (tô màu khi khác số xuất); nút **In phiếu** (phiếu Đã xuất, cần quyền In) |
+| **Bản in** | Mục thông tin có các bước trên; ghi chú từng lần sửa số nhận | Mục thông tin có các bước trên; cột **Bếp nhận** sau **Số lượng xuất**; chân phiếu có người xuất / bếp nhận |
+
+- Phiếu bao bì không có bước **Bếp nhận**.
+- Người sửa số nhận chỉ hiện khi dòng **có** sửa sau lúc lập phiếu.

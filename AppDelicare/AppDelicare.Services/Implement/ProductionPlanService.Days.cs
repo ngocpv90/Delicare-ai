@@ -466,6 +466,7 @@ namespace AppDelicare.Services.Implement
                         {
                             Id = Guid.NewGuid(), ProductionOrderNumber = $"{part.Shift.Code} · {dishNames.GetValueOrDefault(line.DishId)}", DishId = line.DishId, RecipeId = recipe.Id,
                             ShiftId = part.Shift.Id, PlannedQty = qty, RecipeSnapshotJson = Newtonsoft.Json.JsonConvert.SerializeObject(snapshot),
+                            PlannedStartDate = date, // XNK-1.9: lệnh giả để tính thiếu – thiếu ngày làm GetShortage lỗi 500 (SqlDateTime overflow) khi công thức có mã sơ chế
                         });
                     }
                 }

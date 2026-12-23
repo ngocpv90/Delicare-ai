@@ -174,7 +174,7 @@ namespace AppDelicare.Model.Model
     }
 
     /// <summary>T16: chi tiết phiếu xuất kho + dòng + thao tác được phép + cảnh báo (FEFO).</summary>
-    public class MaterialIssueDetailModel
+    public partial class MaterialIssueDetailModel
     {
         public MaterialIssue? MaterialIssue { get; set; }
         public string? StatusName { get; set; }
@@ -188,7 +188,7 @@ namespace AppDelicare.Model.Model
         public List<string> ListWarning { get; set; } = [];
     }
 
-    public class MaterialIssueLineDetailModel
+    public partial class MaterialIssueLineDetailModel
     {
         public Guid Id { get; set; }
         public Guid IngredientId { get; set; }

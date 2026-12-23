@@ -15,7 +15,7 @@ namespace AppDelicare.Services.Implement
     /// BIZ-2.5 (D-77 – C4): phát hành lệnh → tự tạo phiếu xuất kho <b>Nháp</b> cho mọi lệnh của ca (số = giữ chỗ, lô FEFO phân bổ sẵn khi tạo phiếu).
     /// Phiếu xuất chỉ gắn 1 lệnh SX (giữ chỗ trừ theo lệnh) → "phiếu xuất ca" = nhóm phiếu Nháp cùng kế hoạch × ca
     /// (GAP-COL-1 P2: cột MaterialIssue.IssueKind = SHIFT, ProductionPlanId, ShiftCode – trước là thẻ [XUAT_CA:] trong Note); kho <b>Ghi sổ cả ca</b> một lần (<c>MaterialIssue/PostShift</c>), vẫn sửa số / lô từng phiếu được trước khi ghi.
-    /// Kho xuất = kho có nhiều tồn khả dụng nhất cho nguyên liệu của lệnh. Lỗi không làm hỏng việc phát hành – ghi cảnh báo.
+    /// XNK-1.1 (D-218 d): mỗi kho đang có hàng một phiếu Nháp cho lệnh (ShiftIssueSyncService.CreateShiftDraftsAsync). Lỗi không làm hỏng việc phát hành – ghi cảnh báo.
     /// </summary>
     public partial class ProductionPlanService
     {
@@ -30,55 +30,37 @@ namespace AppDelicare.Services.Implement
                 return warnings;
             }
             var db = _unitOfWork.DbContext;
-            var issues = _services.GetRequiredService<IMaterialIssueService>();
-            var created = new Dictionary<string, int>();
-            // SALES3-EV-1: chữ người đọc dùng tên ca (Trưa), không in mã ca (TRUA) – D-88 c; mã vẫn giữ ở ShiftCode / khóa chống trùng.
+            // XNK-1.1 (D-218 d): mỗi lệnh × kho đang có hàng một phiếu Nháp (trước: một phiếu cho cả lệnh ở kho nhiều tồn nhất – thiếu một món ở kho đó làm mất cả phiếu);
+            // món không đặt được chỉ báo món đó, phần còn lại vẫn lên phiếu.
             var shiftIds = orders.Select(o => o.ShiftId).Distinct().ToList();
             var shiftNames = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
             string ShiftText(Guid id, string? code) => shiftNames.GetValueOrDefault(id) ?? code ?? string.Empty;
+            var created = new Dictionary<string, int>();
             var createdName = new Dictionary<string, string>();
-            foreach (var order in orders)
+            try
             {
-                try
+                var sync = await _services.GetRequiredService<IShiftIssueSyncService>().CreateShiftDraftsAsync([.. orders.Select(o => o.OrderId)]);
+                warnings.AddRange(sync.ListWarning);
+                var orderIds = orders.Select(o => o.OrderId).ToList();
+                var drafts = await db.MaterialIssue.AsNoTracking()
+                    .Where(i => !i.IsDeleted && orderIds.Contains(i.ProductionOrderId) && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Shift)
+                    .Select(i => new { i.ProductionOrderId, i.ShiftCode }).ToListAsync();
+                foreach (var order in orders)
                 {
-                    var reservations = await ReservationRules.Open(db).AsNoTracking().Where(r => r.ProductionOrderId == order.OrderId && r.ReservedQuantity > 0).ToListAsync();
-                    if (reservations.Count == 0)
+                    int count = drafts.Count(d => d.ProductionOrderId == order.OrderId);
+                    if (count == 0)
                     {
                         continue;
                     }
-                    var ingredientIds = reservations.Select(r => r.IngredientId).Distinct().ToList();
-                    var warehouseId = await db.InventoryBalance.AsNoTracking().Where(b => ingredientIds.Contains(b.IngredientId) && b.AvailableQuantity > 0)
-                        .GroupBy(b => b.WarehouseId).OrderByDescending(g => g.Sum(b => b.AvailableQuantity)).Select(g => (Guid?)g.Key).FirstOrDefaultAsync();
-                    if (warehouseId == null)
-                    {
-                        continue;
-                    }
-                    var result = await issues.Create(new MaterialIssueCreateRequest
-                    {
-                        WarehouseId = warehouseId.Value, ProductionOrderId = order.OrderId, IssueDate = _clock.Now,
-                        Note = $"Phiếu xuất ca {ShiftText(order.ShiftId, order.ShiftCode)} – lệnh {order.OrderNumber} – hệ thống tạo nháp khi phát hành, kho kiểm rồi Ghi sổ cả ca",
-                        ListLine = [.. reservations.GroupBy(r => (r.IngredientId, r.UnitId)).Select(g => new MaterialIssueCreateLineRequest { IngredientId = g.Key.IngredientId, UnitId = g.Key.UnitId, Quantity = g.Sum(r => r.ReservedQuantity) })],
-                    });
-                    if (result.ResponseCode != 200)
-                    {
-                        warnings.Add(string.Format(ConstantHelper.Message.ShiftIssueDraftFailed, order.OrderNumber, result.ResponseMessage));
-                        continue;
-                    }
-                    if (result.Data?.MaterialIssue?.Id is { } issueId && await db.MaterialIssue.FirstOrDefaultAsync(i => i.Id == issueId) is { } issue)
-                    {
-                        issue.IssueKind = MaterialIssueKind.Shift;
-                        issue.ShiftCode = order.ShiftCode;
-                        issue.ProductionPlanId = await db.ProductionOrder.AsNoTracking().Where(o => o.Id == order.OrderId).Select(o => (Guid?)o.ProductionPlanId).FirstOrDefaultAsync();
-                        await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
-                    }
-                    created[order.ShiftCode ?? string.Empty] = created.GetValueOrDefault(order.ShiftCode ?? string.Empty) + 1;
-                    createdName[order.ShiftCode ?? string.Empty] = ShiftText(order.ShiftId, order.ShiftCode);
+                    string key = order.ShiftCode ?? string.Empty;
+                    created[key] = created.GetValueOrDefault(key) + count;
+                    createdName[key] = ShiftText(order.ShiftId, order.ShiftCode);
                 }
-                catch (Exception ex)
-                {
-                    Log.Warning(ex, "[ProductionPlanService] phiếu xuất nháp cho lệnh {Order}", order.OrderNumber);
-                    warnings.Add(string.Format(ConstantHelper.Message.ShiftIssueDraftFailed, order.OrderNumber, ex.Message));
-                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[ProductionPlanService] phiếu xuất nháp theo ca – kế hoạch {Plan}", planNumber);
+                warnings.Add(string.Format(ConstantHelper.Message.ShiftIssueDraftFailed, string.Join(", ", orders.Select(o => o.OrderNumber)), ex.Message));
             }
             foreach (var (shiftCode, count) in created)
             {

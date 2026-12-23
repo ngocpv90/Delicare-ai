@@ -176,6 +176,30 @@ namespace AppDelicare.Services.Implement
                     r.PurchaseOrderNumber ??= r.PurchaseOrderId is { } pid ? poNos.GetValueOrDefault(pid) : null;
                     r.StageName = StageLabel(r.Stage);
                 }
+                // XNK-1.5 / 1.6 (D-218 i, m, b): người làm từng bước + còn sửa số nhận được + lô giữ chờ danh mục.
+                {
+                    var grIds = rows.Where(r => r.GoodsReceiptId != null).Select(r => r.GoodsReceiptId!.Value).Distinct().ToList();
+                    var actors = grIds.Count == 0 ? [] : (await XnkActors.LineActorsAsync(db, grIds)).ToDictionary(a => a.GoodsReceiptLineId);
+                    var postedIds = lines.Where(x => x.Status == GoodsReceiptStatus.Posted).Select(x => x.Line.Id).ToHashSet();
+                    var heldLots = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id) && m.Status == MaterialLotStatus.OnHold && m.Note != null && m.Note.Contains(ReceivingCatalogRules.HoldTag))
+                        .Select(m => m.Id).ToListAsync();
+                    foreach (var r in rows.Where(r => r.GoodsReceiptLineId != null))
+                    {
+                        if (actors.TryGetValue(r.GoodsReceiptLineId!.Value, out var a))
+                        {
+                            (r.ReceivedBy, r.AdjustedBy, r.WeighedBy, r.PostedBy) = (a.ReceivedBy, a.AdjustedBy, a.WeighedBy, a.PostedBy);
+                            r.WeighedByName ??= a.WeighedBy?.FullName;
+                        }
+                        var ln = lines.First(x => x.Line.Id == r.GoodsReceiptLineId).Line;
+                        r.CanAdjust = postedIds.Contains(ln.Id) && ln.LotId != null && IncomingQcResult.Normalize(ln.QualityStatus) != IncomingQcResult.KhongDat
+                            && (r.PrepOrderId == null || (r.OutputQuantity == null && r.Stage == WarehouseIntakeModel.InPrep) || r.Stage == WarehouseIntakeModel.WaitGive);
+                        r.CatalogHeld = ln.LotId is { } hl && heldLots.Contains(hl);
+                        if (r.CatalogHeld)
+                        {
+                            r.ListAttention.Add(ConstantHelper.Message.XnkCatalogHeldShort);
+                        }
+                    }
+                }
                 foreach (var g in rows.GroupBy(r => r.SupplierId))
                 {
                     var wait = g.Where(r => r.Stage == WarehouseIntakeModel.WaitReceive).ToList();

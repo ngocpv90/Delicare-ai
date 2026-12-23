@@ -94,6 +94,18 @@
         public decimal PendingApprove { get; set; }
         /// <summary>MH-1.7: dòng giải thích "Đang chờ thêm …" (null = không có).</summary>
         public string? WaitText { get; set; }
+        /// <summary>XNK-1.5 (D-218 b): loại hàng ghi rõ trên dòng – <c>PREP</c> Cần sơ chế (nhận → sơ chế → cân lại → kho Nhập kho mới vào tồn) / <c>DRY</c> Không cần sơ chế (lưu phiếu là vào tồn).</summary>
+        public string PrepKind { get; set; } = "DRY";
+        public string? PrepKindName { get; set; }
+        /// <summary>XNK-1.5 (D-218 b): hàng tươi khai thiếu cờ Cần sơ chế / thiếu mã đã sơ chế – câu báo trên dòng (null = khai đúng).</summary>
+        public string? CatalogProblem { get; set; }
+        /// <summary>XNK-1.5 (D-218 l): đơn vị kho (đơn vị tồn của nguyên liệu) – khác đơn vị mua thì máy chủ quy đổi khi nhập kho.</summary>
+        public Guid? StockUnitId { get; set; }
+        public string? StockUnitName { get; set; }
+        /// <summary>1 đơn vị mua = <c>StockFactor</c> đơn vị kho (null = cùng đơn vị hoặc chưa khai quy đổi).</summary>
+        public decimal? StockFactor { get; set; }
+        /// <summary>Đơn vị mua khác đơn vị kho và chưa khai quy đổi → bắt buộc nhập số theo đơn vị kho (<c>ReceivingLineInput.StockQuantity</c>).</summary>
+        public bool NeedsStockQuantity { get; set; }
     }
 
     public sealed class ReceivingBundleModel
@@ -127,6 +139,10 @@
         /// <summary>SCB-1.3: bản cài bật sơ chế (Prep:Mode ≠ OFF) và có dòng Cần sơ chế đã nhập kho → FE gợi ý "Giao sơ chế".</summary>
         public bool PrepSuggested { get; set; }
         public List<string> ListWarning { get; set; } = [];
+        /// <summary>XNK-1.5 (D-218 b): mặt hàng khai sai danh mục (hàng giữ lại, chưa vào tồn dùng được – đã giao việc người quản danh mục).</summary>
+        public List<string> ListCatalogProblem { get; set; } = [];
+        /// <summary>XNK-1.5 (D-218 c): số phiếu xuất ca được tự cập nhật sau khi hàng vào tồn.</summary>
+        public List<string> ListShiftIssueNumber { get; set; } = [];
     }
 
     public sealed class ReceivingIssueModel
@@ -193,6 +209,10 @@ namespace AppDelicare.Model.Request.Custom
         /// Dòng "Cân thật" gửi <c>CONFIRMED</c> → máy chủ từ chối. Ghi vào nhật ký (AuditChange).
         /// </summary>
         public string? EntryMethod { get; set; }
+        /// <summary>XNK-1.5 (D-218 l): số theo đơn vị kho – bắt buộc khi đơn vị mua khác đơn vị kho mà chưa khai quy đổi (có quy đổi → máy chủ tự tính, bỏ qua số này).</summary>
+        public decimal? StockQuantity { get; set; }
+        /// <summary>XNK-1.5 (D-218 l): giao thiếu – chọn <b>từng món</b> <c>TOP_UP</c> (chờ giao bù) / <c>CLOSE</c> (đóng phần thiếu của món này). Trống = theo <c>GoodsReceiptCreateManyRequest.ShortDecision</c> (mặc định TOP_UP).</summary>
+        public string? ShortDecision { get; set; }
     }
 
     public sealed class GoodsReceiptCreateManyRequest

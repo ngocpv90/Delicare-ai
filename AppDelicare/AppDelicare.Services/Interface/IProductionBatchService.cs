@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace AppDelicare.Services.Interface
 {
-    public interface IProductionBatchService
+    public partial interface IProductionBatchService
     {
         public Task<IResults<ProductionBatchViewModel>> GetAll(ProductionBatchSearchRequest request);
         public Task<IResult<bool>> Save(ProductionBatchRequest request, string typeSave);

@@ -35,5 +35,10 @@ namespace AppDelicare.Model.Entity
         /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Số suất đạt mà phiếu xuất bao bì đã tính.</summary>
         [Column(TypeName = "decimal(18,2)")]
         public decimal? Portions { get; set; }
+        /// <summary>GAP-XNK-01 (D-218 g, i – anh duyệt 23/12/2026, migration 20261223_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Người bếp bấm Nhận cả ca (User.Id); trống = bếp chưa nhận / phiếu cũ.</summary>
+        public Guid? KitchenReceivedBy { get; set; }
+        /// <summary>GAP-XNK-01 (D-218 g, i – migration 20261223_01). Giờ bếp bấm Nhận (giờ Việt Nam).</summary>
+        [Column(TypeName = "datetime")]
+        public DateTime? KitchenReceivedDate { get; set; }
     }
 }

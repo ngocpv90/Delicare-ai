@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
 using AppDelicare.Model.Request;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Model.SearchRequest;
@@ -9,7 +10,7 @@ using System.Net;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    public class MaterialIssueController(IMaterialIssueService service, IPrintService printService) : BaseController
+    public partial class MaterialIssueController(IMaterialIssueService service, IPrintService printService) : BaseController
     {
         private readonly IMaterialIssueService _service = service;
         private readonly IPrintService _printService = printService;
@@ -310,6 +311,78 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " PostShift: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>XNK-1.3 (D-218 g): Bếp hôm nay – các ca của ngày, phiếu đã ghi sổ chờ nhận / đã nhận. Nhân viên bếp, bếp trưởng (Xem Bếp hôm nay); kho xem được.</summary>
+        [HttpGet("GetKitchenShifts")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.View, OrGrants = ["scm-issue:View"])]
+        public async Task<IActionResult> GetKitchenShifts(DateTime date)
+        {
+            try
+            {
+                return Ok(await _service.GetKitchenShifts(date));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenShifts: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>XNK-1.3 (D-218 g, i): bếp nhận một lần cho cả ca. [FromBody] vì có danh sách dòng lồng nhau. Quyền Sửa Bếp hôm nay (OPS-KIT; bếp trưởng cộng thêm OPS-KIT).</summary>
+        [HttpPost("KitchenReceiveShift")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.Edit)]
+        public async Task<IActionResult> KitchenReceiveShift([FromBody] KitchenShiftReceiveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.KitchenReceiveShift(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " KitchenReceiveShift: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>XNK-1.3 (D-218 h): khối "Bếp nhận lệch" ở màn kho. Quyền Xem Xuất kho.</summary>
+        [HttpGet("GetKitchenDiffs")]
+        [AppDelicare.WebApi.Security.Permission("scm-issue", PermissionAction.View)]
+        public async Task<IActionResult> GetKitchenDiffs(DateTime? fromDate, bool onlyOpen = true)
+        {
+            try
+            {
+                return Ok(await _service.GetKitchenDiffs(fromDate, onlyOpen));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenDiffs: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>XNK-1.3 (D-218 h): kho xử lý dòng lệch – Kho xuất sai / Hao hụt. Quyền Sửa Xuất kho (Nhân viên kho, Quản lý kho).</summary>
+        [HttpPost("ResolveKitchenDiff")]
+        [AppDelicare.WebApi.Security.Permission("scm-issue", PermissionAction.Edit)]
+        public async Task<IActionResult> ResolveKitchenDiff([FromForm] KitchenIssueDiffResolveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ResolveKitchenDiff(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ResolveKitchenDiff: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
