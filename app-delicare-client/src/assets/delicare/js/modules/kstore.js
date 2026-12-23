@@ -8,7 +8,7 @@
   if (!window.APP || !window.Store) return;
   const U = UTIL, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-kstore', TABLES = ['InventoryBalance', 'InventoryTransaction', 'MaterialLot', 'MaterialIssue', 'MaterialIssueLine', 'StockCount'];
-  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho bảo quản trong ngày', id: ID, name: 'Kho bảo quản hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Việc kho bảo quản trong ngày', id: ID, name: 'Kho bảo quản hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const st = { tab: null, wh: null };
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
   const dhm = v => (v ? `${hm(v)} ${U.date(v).slice(0, 5)}` : '');

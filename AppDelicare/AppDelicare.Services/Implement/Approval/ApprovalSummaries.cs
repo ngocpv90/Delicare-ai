@@ -48,6 +48,7 @@ namespace AppDelicare.Services.Implement.Approval
                 ShiftSwapStatus.BusinessType => ("Đơn đổi ca", "Nhân sự", "hr-leave"), // UI-6.39 / 6.46: màn Nghỉ & đổi ca
                 PlanBusinessType => ("Kế hoạch sản xuất", "Sản xuất", "prod-plan"),
                 DeliveryRules.LoadShortBusinessType => ("Xếp xe chưa đủ hàng", "Giao hàng", "log-route"), // LOG2-E19-1 (UAT-FULL-2); UF2-Y: id màn Giao hàng hôm nay = log-route
+                DeliveryPlanStatus.BusinessType => ("Kế hoạch giao vận", "Giao hàng", "log-plan"), // GV-2.3 (D-213 b)
                 // HR-ACC-1.6 (D-82 f–h): vòng đời tài khoản – người duyệt FIN-IT.
                 PriceAdjustmentStatus.BusinessType => ("Phụ lục điều chỉnh giá", "Kinh doanh", "crm-contract"),
                 OrderReconciliationService.ReopenBusinessType => ("Mở lại đối soát", "Kế toán", "crm-reconciliation"), // ACC-3 (D-131 g)
@@ -110,7 +111,7 @@ namespace AppDelicare.Services.Implement.Approval
                 MainValue = Money(total),
                 Title = $"NCC {supplier ?? "–"} · {Money(total)} · {lines.Count} dòng",
                 Reason = director ? $"Đơn mua ≥ {Money(ctx.Rules.PurchaseOrderDirectorApprovalAmount)} – Giám đốc duyệt" : "Đơn mua cần duyệt trước khi gửi nhà cung cấp",
-                OpenLink = "scm-po?id=" + id,
+                OpenLink = "scm-po-detail?id=" + id, // MH-1.6: bỏ danh sách Đơn mua – mở thẳng trang đơn
                 LineHeaders = ["Nguyên liệu", "Số lượng", "Đơn giá"],
             };
             if (po.PurchaseRequestId == null)
@@ -192,7 +193,7 @@ namespace AppDelicare.Services.Implement.Approval
                 MainValue = $"{lines.Count} nguyên liệu",
                 Title = $"{lines.Count} nguyên liệu · cần {Day(pr.RequiredDate ?? lines.Min(l => l.RequiredDate))}",
                 Reason = ctx.StepCount > 1 && ctx.StepNo > 1 ? $"Đề nghị mua 2 cấp – cấp 1 đã duyệt, chờ cấp {ctx.StepNo}" : "Đề nghị mua 2 cấp – cấp 1",
-                OpenLink = "scm-purchase?tab=slips",
+                OpenLink = "scm-purchase",
                 LineHeaders = ["Nguyên liệu", "Số lượng", "Tồn hiện có", "Nhà cung cấp", "Đơn giá", "Thành tiền", "Ngày cần"],
             };
             var rows = new List<ApprovalLineModel>();

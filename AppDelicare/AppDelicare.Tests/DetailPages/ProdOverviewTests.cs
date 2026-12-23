@@ -13,7 +13,7 @@ namespace AppDelicare.Tests.DetailPages
     /// </summary>
     public class ProdOverviewTests(InMemoryApiFactory factory) : IClassFixture<InMemoryApiFactory>
     {
-        private static readonly DateTime Day = new(2026, 12, 21);
+        private static readonly DateTime Day = new(2030, 6, 10); // ngày xa trong tương lai: kế hoạch chờ COO (Day + 1) không bị rời hộp duyệt khi qua giờ nấu (FIX-E2E-1.2)
 
         private async Task<Guid> UserAsync(params string[] viewLinks)
         {

@@ -34,7 +34,7 @@ namespace AppDelicare.Model.Option
         public bool CriticalFailHoldsBatchNow => FoodSafetyCriticalFailHoldsBatch && !Qc.IsPostReview;
         /// <summary>QA-1.1 (D-190 b ④): mẻ đủ điều kiện tự Đạt – POST_REVIEW luôn bật (không chờ QA).</summary>
         public bool BatchAutoPassNow => BatchAutoPass || Qc.IsPostReview;
-        /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
+        /// <summary>KHO-2 (D-164 i): cảnh báo dưới ngưỡng an toàn – nhóm nhận.</summary>
         public InventoryRulesOptions Inventory { get; set; } = new();
         /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
         public KitchenStoreRulesOptions KitchenStore { get; set; } = new();
@@ -186,6 +186,11 @@ namespace AppDelicare.Model.Option
         public bool PackingManualCreate { get; set; }
         /// <summary>UI-6.34: tự lập chuyến theo khu vực cho ngày giao sau khi chốt đơn.</summary>
         public bool DeliveryAutoPlanAfterLock { get; set; } = true;
+        /// <summary>
+        /// GV-3 (GAP-GV-03 – anh chốt 22/12): Vehicle.Capacity là tải trọng KG → số kg trung bình của 1 suất (kể cả khay / hộp) để quy ra số suất chở được.
+        /// 0 = coi Capacity là số suất như trước (chưa có số thật). PROPOSED – BA/PO CONFIRM (anh cho số thật).
+        /// </summary>
+        public decimal DeliveryKgPerMeal { get; set; }
         /// <summary>UI-6.34: còn N phút tới giờ xuất bến mà chuyến chưa đủ thực đơn → cảnh báo điều phối.</summary>
         public int DispatchShortWarnMinutes { get; set; } = 30;
         /// <summary>UI-6.35 (D-116): còn N phút tới cuối khung nhận mà chưa giao → bot "sắp trễ".</summary>
@@ -518,7 +523,7 @@ namespace AppDelicare.Model.Option
         public bool IsFull => Mode == Full;
     }
 
-    /// <summary>KHO-2 (D-164 i): dưới tồn tối thiểu – báo 1 lần khi vừa chạm ngưỡng cho các nhóm quyền (mã UserGroup.Code) này.</summary>
+    /// <summary>KHO-2 (D-164 i): dưới ngưỡng an toàn – báo 1 lần khi vừa chạm ngưỡng cho các nhóm quyền (mã UserGroup.Code) này.</summary>
     public sealed class InventoryRulesOptions
     {
         /// <summary>Mặc định (ROLE-2, D-202 l): Nhân viên kho, Quản lý kho + Nhân viên kinh doanh (mua hàng), TP kinh doanh (D-164 i).</summary>

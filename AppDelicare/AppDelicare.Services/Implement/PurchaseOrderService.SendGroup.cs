@@ -25,8 +25,10 @@ namespace AppDelicare.Services.Implement
         public const string KindNew = "NEW";
         public const string KindSupplement = "SUPPLEMENT";
         public const string KindDecrease = "DECREASE";
+        /// <summary>MH-1.5 (D-217 g): đơn đã gửi được gộp thêm – "Cần báo bổ sung".</summary>
+        public const string KindAdd = "ADD";
 
-        public static string KindName(string kind) => kind switch { KindSupplement => "Đơn bổ sung", KindDecrease => "Báo giảm", _ => "Đơn mới" };
+        public static string KindName(string kind) => kind switch { KindSupplement => "Đơn bổ sung", KindDecrease => "Báo giảm", KindAdd => "Báo bổ sung", _ => "Đơn mới" };
 
         private sealed record SendPo(PurchaseOrder Po, string Kind, DateTime Day);
 
@@ -39,8 +41,12 @@ namespace AppDelicare.Services.Implement
             var received = (await db.GoodsReceipt.AsNoTracking().Where(g => g.PurchaseOrderId != null && ids.Contains(g.PurchaseOrderId.Value) && !g.IsDeleted && g.Status != GoodsReceiptStatus.Cancelled)
                 .Select(g => g.PurchaseOrderId!.Value).Distinct().ToListAsync()).ToHashSet();
             return [.. pos.Where(o => !received.Contains(o.Id)).Select(o => new SendPo(o,
-                o.Status == PurchaseOrderStatus.Sent ? KindDecrease : PurchaseOrderMerge.IsSupplement(o) ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value))];
+                o.Status == PurchaseOrderStatus.Sent ? (PurchaseOrderMerge.HasPendingAdd(o.Note) ? KindAdd : KindDecrease) : PurchaseOrderMerge.IsSupplement(o) ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value))];
         }
+
+        /// <summary>MH-1.6: đơn cần gửi / báo NCC → loại (NEW / SUPPLEMENT / ADD / DECREASE) – tab "Cần gửi NCC" + nút trên chi tiết phiếu.</summary>
+        public static async Task<Dictionary<Guid, string>> ToSendKindsAsync(DatabaseContext db, DateTime today)
+            => (await ToSendAsync(db, today)).GroupBy(x => x.Po.Id).ToDictionary(g => g.Key, g => g.First().Kind);
 
         /// <summary>Số nhóm NCC × ngày × loại chờ gửi (số trên tab Gửi NCC).</summary>
         public static async Task<int> ToSendCountAsync(DatabaseContext db, DateTime today)
@@ -93,7 +99,8 @@ namespace AppDelicare.Services.Implement
                         {
                             PurchaseOrderLineId = l.Id, PurchaseOrderId = l.PurchaseOrderId, IngredientId = l.IngredientId, IngredientName = ings.GetValueOrDefault(l.IngredientId), Quantity = l.Quantity,
                             UnitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId), UnitPrice = l.UnitPrice, Amount = l.LineAmount,
-                            ChangeText = g.Key.Kind == KindDecrease ? DecreaseText(g.First(x => x.Po.Id == l.PurchaseOrderId).Po.Note, ings.GetValueOrDefault(l.IngredientId)) : null,
+                            ChangeText = g.Key.Kind == KindDecrease ? DecreaseText(g.First(x => x.Po.Id == l.PurchaseOrderId).Po.Note, ings.GetValueOrDefault(l.IngredientId))
+                                : g.Key.Kind == KindAdd ? PurchaseOrderMerge.AddedText(g.First(x => x.Po.Id == l.PurchaseOrderId).Po.Note, l.IngredientId, l.Quantity, units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId)) : null,
                         })],
                     };
                 }
@@ -139,11 +146,12 @@ namespace AppDelicare.Services.Implement
                 var first = details[0];
                 var po = first.PurchaseOrder;
                 DateTime? day = po.ExpectedDeliveryDate ?? po.ExpectedDate;
-                bool decrease = details.Any(d => d.PurchaseOrder.Status == PurchaseOrderStatus.Sent && d.PurchaseOrder.DecreasePending);
+                bool added = details.Any(d => d.PurchaseOrder.Status == PurchaseOrderStatus.Sent && d.PurchaseOrder.DecreasePending && PurchaseOrderMerge.HasPendingAdd(d.PurchaseOrder.Note));
+                bool decrease = !added && details.Any(d => d.PurchaseOrder.Status == PurchaseOrderStatus.Sent && d.PurchaseOrder.DecreasePending);
                 bool supplement = details.Any(d => PurchaseOrderMerge.IsSupplement(d.PurchaseOrder));
                 var sb = new StringBuilder();
                 sb.Append("Kính gửi ").Append(first.SupplierName ?? "Quý nhà cung cấp").AppendLine(",");
-                sb.Append("DELI-CARE ").Append(decrease ? "BÁO GIẢM đơn" : supplement ? "đặt BỔ SUNG theo đơn" : "đặt hàng theo đơn").Append(' ').Append(string.Join(", ", details.Select(d => Number(d.PurchaseOrder))));
+                sb.Append("DELI-CARE ").Append(added ? "BÁO BỔ SUNG đơn" : decrease ? "BÁO GIẢM đơn" : supplement ? "đặt BỔ SUNG theo đơn" : "đặt hàng theo đơn").Append(' ').Append(string.Join(", ", details.Select(d => Number(d.PurchaseOrder))));
                 if (day is { } dd)
                 {
                     sb.Append(" – giao ").Append(WeekdayVi[(int)dd.DayOfWeek]).Append(' ').Append(dd.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
@@ -161,6 +169,10 @@ namespace AppDelicare.Services.Implement
                     if (decrease && DecreaseText(string.Join("\n", details.Select(d => d.PurchaseOrder.Note)), l.First().IngredientName) is { } ch)
                     {
                         sb.Append(" (").Append(ch).Append(')');
+                    }
+                    if (added && PurchaseOrderMerge.AddedText(string.Join("\n", details.Select(d => d.PurchaseOrder.Note)), l.Key.IngredientId, q, l.First().UnitName) is { } add)
+                    {
+                        sb.Append(" (").Append(add).Append(')');
                     }
                     sb.AppendLine();
                 }
@@ -190,6 +202,13 @@ namespace AppDelicare.Services.Implement
                 if (details.Count == 0 || details.All(d => d.ListLine.Count == 0))
                 {
                     return Result<(byte[], string)>.Fail(ConstantHelper.Message.PurchaseSendGroupEmpty);
+                }
+                foreach (var d in details.Where(d => d.PurchaseOrder.DecreasePending && PurchaseOrderMerge.HasPendingAdd(d.PurchaseOrder.Note)))
+                {
+                    foreach (var l in d.ListLine)
+                    {
+                        l.Note = PurchaseOrderMerge.AddedText(d.PurchaseOrder.Note, l.IngredientId, l.Quantity, l.UnitName) ?? l.Note; // MH-1.5: "thêm x, tổng y"
+                    }
                 }
                 byte[] file = await BuildOrderWorkbookAsync(details);
                 var po = details[0].PurchaseOrder;
@@ -235,8 +254,9 @@ namespace AppDelicare.Services.Implement
                 var po = await db.PurchaseOrder.FirstOrDefaultAsync(o => o.Id == id);
                 if (po?.DecreasePending == true)
                 {
+                    bool wasAdd = PurchaseOrderMerge.HasPendingAdd(po.Note);
                     po.DecreasePending = false;
-                    po.Note = PurchasingRules.AppendNote(po.Note, $"Đã báo NCC phần giảm ({_clock.Now:HH:mm dd/MM})");
+                    po.Note = PurchasingRules.AppendNote(PurchaseOrderMerge.ClearAdded(po.Note), $"Đã báo NCC phần {(wasAdd ? "bổ sung" : "giảm")} ({_clock.Now:HH:mm dd/MM})");
                     await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                 }
                 done++;

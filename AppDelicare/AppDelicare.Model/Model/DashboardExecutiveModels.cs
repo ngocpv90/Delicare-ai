@@ -35,7 +35,7 @@ namespace AppDelicare.Model.Model
         public DashboardOrderCountModel Orders { get; set; } = new();
         public DashboardProductionProgressModel ProductionProgress { get; set; } = new();
         public DashboardDeliveryModel Delivery { get; set; } = new();
-        /// <summary>Số nguyên liệu dưới tồn tối thiểu (cùng quy tắc chuông STOCK_BELOW_MIN).</summary>
+        /// <summary>Số nguyên liệu dưới ngưỡng an toàn (cùng quy tắc chuông STOCK_BELOW_MIN).</summary>
         public int StockAlerts { get; set; }
         /// <summary>= mẻ trong ngày QC HOLD + REJECT + lô còn tồn đang tạm giữ.</summary>
         public int QcHoldReject { get; set; }

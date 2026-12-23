@@ -82,7 +82,7 @@
   APP.disposalList = (after, tab) => APP.go('scm-disposal' + (tab ? '?tab=' + encodeURIComponent(tab) : ''));
 
   const FN = APP.FN || (APP.FN = {}), SID = 'scm-disposal';
-  if (!FN[SID]) FN[SID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Hủy hàng', id: SID, name: 'Hủy hàng', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[SID]) FN[SID] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Hủy hàng', id: SID, name: 'Hủy hàng', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const hmd = v => (v ? `${new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${U.date(v).slice(0, 5)}` : '');
   APP.register(SID, (el, f, p) => {
     f = f || FN[SID];

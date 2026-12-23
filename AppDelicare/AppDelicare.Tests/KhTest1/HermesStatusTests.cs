@@ -22,7 +22,7 @@ namespace AppDelicare.Tests.KhTest1
         [Fact]
         public async Task Disabled_is_off_with_message()
         {
-            var s = await AgentHermesStatus.GetAsync(new AgentOptions { Enabled = false, HermesApiUrl = "http://h:8642/v1" }, ["VIVI"], Now);
+            var s = await AgentHermesStatus.GetAsync(new AgentOptions { ChatBackend = AgentChatBackend.Hermes, Enabled = false, HermesApiUrl = "http://h:8642/v1" }, ["VIVI"], Now);
             s.State.Should().Be("off");
             s.Message.Should().Be(AgentHermesStatus.OffMessage);
             s.Agents["VIVI"].Should().Be("off");
@@ -32,8 +32,8 @@ namespace AppDelicare.Tests.KhTest1
         public async Task No_url_is_off_and_unreachable_is_down()
         {
             AgentHermesStatus.Prober = _ => Task.FromResult(false);
-            (await AgentHermesStatus.GetAsync(new AgentOptions { Enabled = true }, ["VIVI"], Now)).State.Should().Be("off");
-            var down = await AgentHermesStatus.GetAsync(new AgentOptions { Enabled = true, HermesApiUrl = "http://h:8642/v1" }, ["VIVI"], Now);
+            (await AgentHermesStatus.GetAsync(new AgentOptions { ChatBackend = AgentChatBackend.Hermes, Enabled = true }, ["VIVI"], Now)).State.Should().Be("off");
+            var down = await AgentHermesStatus.GetAsync(new AgentOptions { ChatBackend = AgentChatBackend.Hermes, Enabled = true, HermesApiUrl = "http://h:8642/v1" }, ["VIVI"], Now);
             down.State.Should().Be("down");
             down.Message.Should().Be(AgentHermesStatus.DownMessage);
         }
@@ -43,7 +43,7 @@ namespace AppDelicare.Tests.KhTest1
         {
             int calls = 0;
             AgentHermesStatus.Prober = u => { calls++; return Task.FromResult(u.Contains("sales")); };
-            var o = new AgentOptions { Enabled = true, HermesApiUrl = "http://vivi:8642/v1" };
+            var o = new AgentOptions { ChatBackend = AgentChatBackend.Hermes, Enabled = true, HermesApiUrl = "http://vivi:8642/v1" };
             o.HermesApiUrlByAgent["SALES"] = "http://sales:8642/v1/";
             var s = await AgentHermesStatus.GetAsync(o, ["VIVI", "SALES"], Now);
             s.State.Should().Be("on", "còn agent hỏi được");

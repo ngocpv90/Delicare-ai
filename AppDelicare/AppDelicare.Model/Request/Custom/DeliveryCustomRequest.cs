@@ -310,6 +310,16 @@ namespace AppDelicare.Model.Request.Custom
         public string? PackagingType { get; set; }
         /// <summary>UI-6.35 (D-116): thu khay kỳ trước tại cùng điểm khi bàn giao (một giao dịch).</summary>
         public List<AppDelicare.Model.Model.DeliveryReturnItem>? ListReturn { get; set; }
+        /// <summary>GV-1.6 (D-213 h): "Đếm trên xe khác số này?" – số suất đếm thật trên xe cho điểm này (trống = đúng số đã nhận). Khác → <c>CountReason</c> bắt buộc.</summary>
+        public decimal? CountedQuantity { get; set; }
+        [MaxLength(500)]
+        public string? CountReason { get; set; }
+        /// <summary>GAP-GV-04: mã thao tác máy tài xế sinh khi lưu tạm lúc mất sóng – gửi lại cùng mã không ghi trùng.</summary>
+        [MaxLength(64)]
+        public string? ClientEventId { get; set; }
+        /// <summary>GV-3 (GAP-GV-03): vị trí máy tài xế lúc giao (nếu lấy được) – để đề xuất tọa độ điểm giao.</summary>
+        public decimal? Latitude { get; set; }
+        public decimal? Longitude { get; set; }
     }
 
     /// <summary>T19: giao thất bại tại điểm (form) – lý do bắt buộc.</summary>

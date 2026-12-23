@@ -46,7 +46,7 @@ namespace AppDelicare.Services.Implement.Knowledge
             sb.Append($"- Đơn hàng: {k.Orders.Total}" + (k.Orders.ListStatus.Count > 0 ? " (" + string.Join(", ", k.Orders.ListStatus.Select(x => $"{x.StatusName} {x.Count}")) + ")" : string.Empty) + "\n");
             sb.Append($"- Sản xuất: {k.ProductionProgress.DonePortions:0.##} / {k.ProductionProgress.PlannedPortions:0.##} suất" + (k.ProductionProgress.Percent is { } pct ? $" ({pct:0.#} %)" : string.Empty) + $" · {k.ProductionProgress.BatchCount} mẻ\n");
             sb.Append($"- Giao hàng: {k.Delivery.Delivered} / {k.Delivery.Total} đơn giao đã giao\n");
-            sb.Append($"- Nguyên liệu dưới tồn tối thiểu: {k.StockAlerts}\n");
+            sb.Append($"- Nguyên liệu dưới ngưỡng an toàn: {k.StockAlerts}\n");
             sb.Append($"- QC giữ / loại: {k.QcHoldReject} (mẻ giữ {k.QcDetail.BatchHold}, mẻ loại {k.QcDetail.BatchReject}, lô tạm giữ {k.QcDetail.LotOnHold})\n");
             sb.Append($"- Nhân sự vào ca: {k.Staffing.CheckedIn} / {k.Staffing.Assigned}\n");
             sb.Append($"- Phản ánh đang mở: {k.OpenComplaints}\n");

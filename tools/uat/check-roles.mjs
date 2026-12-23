@@ -18,7 +18,7 @@ const T = today();
 // ROLE-2 (D-202 h, j): việc duyệt theo 20 vai – trưởng kiểu cộng thêm nhận phần duyệt của nhóm trưởng; nhân viên không duyệt SOP / nghỉ / kiểm kê cấp 2 / công thức cấp 1.
 const APPROVE = {
   CEO: ['Hợp đồng', 'Chính sách giá', 'Phiếu mua', 'Duyệt SOP'],
-  COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'Phiếu mua', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
+  COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
   'SAL-HEAD': ['Đơn sửa sau chốt', 'Lệnh agent', 'Duyệt SOP'], 'OPS-SCM-HEAD': ['Kiểm kê cấp 1', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
   'FIN-ACC-HEAD': ['Kiểm kê cấp 2', 'Duyệt SOP'], 'FIN-HR-HEAD': ['Nghỉ / đổi ca', 'Lệnh agent (qua Nhân sự)', 'Duyệt SOP'], 'OPS-KIT-HEAD': ['Công thức cấp 1', 'Lệnh agent (qua Nhân viên bếp)', 'Duyệt SOP'],
   'FIN-ACC': ['–'], 'FIN-HR': ['Lệnh agent'], 'FIN-IT': ['Tài khoản (tạo / mở lại / đổi nhóm)'],
@@ -27,7 +27,7 @@ const APPROVE = {
 };
 // Luồng cần thử (UAT_CHECKLIST.md) + chứng từ [UAT] chờ sẵn (tools/uat/seed-pending.mjs).
 const FLOW = {
-  CEO: ['Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua)', 'Bảng điều hành, Trung tâm Agent'],
+  CEO: ['Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua)', 'Bảng điều hành, Trợ lý (mục trên Phê duyệt) › ⋯ Báo cáo sử dụng ngày'], // AI-28.9b (D-215 h)
   'CEO-PMO': ['Xem Bảng điều hành / báo cáo (chỉ xem)', 'Giao việc toàn công ty'],
   COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt từng phần / từ chối phiếu mua [UAT-L3PM]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng TP kinh doanh)', 'Duyệt / từ chối đơn nghỉ (cùng TP nhân sự)'],
   'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất)', 'Xuất kho, tồn kho, lô', 'Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2)'],
@@ -41,7 +41,7 @@ const FLOW = {
   'FIN-ACC-HEAD': ['Chốt sổ tháng › Khóa kỳ', 'Duyệt kiểm kê cấp 2'], 'FIN-ACC': ['Chứng từ kế toán, đối soát, Khóa kỳ chỉ xem'],
   'FIN-HR-HEAD': ['Duyệt đơn nghỉ của uat.ops-kit', 'Giao việc cho phòng'], 'FIN-HR': ['Nhân viên, phân ca, chấm công'],
   'SEC-HEAD': ['Trang chủ: công, nghỉ, việc được giao; Giao việc cho đội bảo vệ', 'Kho tri thức'], SEC: ['Trang chủ: công, nghỉ, việc được giao', 'Kho tri thức'],
-  'FIN-IT': ['Duyệt yêu cầu tài khoản "[UAT] Ứng viên chờ tài khoản"', 'Tài khoản, nhóm quyền (khối Bảo vệ / Hệ thống; nhóm ngừng ẩn), cấu hình menu'], QA: ['Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC])', 'QC mẻ, nhiệt độ, vệ sinh khay'],
+  'FIN-IT': ['Duyệt yêu cầu tài khoản "[UAT] Ứng viên chờ tài khoản"', 'Tài khoản, nhóm quyền (khối Bảo vệ / Hệ thống; nhóm ngừng ẩn), cấu hình menu', 'Quản trị hệ thống › Vận hành trợ lý (AI-28.9b)'], QA: ['Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC])', 'QC mẻ, nhiệt độ, vệ sinh khay'],
 };
 const CHECK_LINK = 'docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN';
 
@@ -136,7 +136,7 @@ if (process.argv.includes('--doc')) {
   L.push('| Luồng | Người gửi | Đang chờ | Nhãn |', '|---|---|---|---|');
   L.push('| L1 đơn sau giờ chốt | uat.sal-sales | SAL-HEAD / COO (Phê duyệt › Đơn hàng) | [UAT-L1] |');
   L.push('| L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |');
-  L.push('| L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | COO · CEO (Phê duyệt › Phiếu mua) | [UAT-L3PM] |');
+  L.push('| L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | CEO (Phê duyệt › Phiếu mua – MH-1.9, D-217 k) | [UAT-L3PM] |');
   L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.sal-sales lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
   L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.sal-sales phát hành | OPS-LOG xếp xe / xuất phát | – |');
   L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR-HEAD / COO | [UAT] |');

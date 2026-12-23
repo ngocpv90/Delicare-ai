@@ -137,7 +137,7 @@ namespace AppDelicare.Services.Implement.Knowledge
             }
             string head = text ?? KnowledgeVault.Frontmatter([("id", $"so-viec-{day:yyyyMMdd}"), ("type", "nhat-ky"), ("source", "agent:vivi"), ("owner", "KNOW"), ("status", "hiệu lực"),
                     ("valid_from", day.ToString("yyyy-MM-dd")), ("review_by", day.AddDays(90).ToString("yyyy-MM-dd")), ("confidentiality", "nội bộ"), ("refs", "[]")])
-                + $"\n# Sổ việc Trung tâm Agent {day:dd/MM/yyyy}\n\nViệc agent phát hiện (cảnh báo, bước luồng kẹt): mở / tự đóng khi nguồn đã xử lý / người xử lý ghi chú. Tệp do hệ thống ghi – không sửa tay.\n\n";
+                + $"\n# Sổ việc trợ lý {day:dd/MM/yyyy}\n\nViệc agent phát hiện (cảnh báo, bước luồng kẹt): mở / tự đóng khi nguồn đã xử lý / người xử lý ghi chú. Tệp do hệ thống ghi – không sửa tay.\n\n";
             string body = head.Replace("\r\n", "\n").TrimEnd('\n') + "\n" + string.Join("\n", add) + "\n";
             var res = await WriteAsync(path, body, null, currentActor.Actor?.UserId, guardGenerated: false, note: done != null ? "việc: đã xử lý " + done.Key : "sổ việc");
             return res.ResponseCode == 200 ? ParseLedger(body, day) : map;

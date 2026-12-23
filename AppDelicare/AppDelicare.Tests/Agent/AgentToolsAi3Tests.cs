@@ -66,7 +66,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args ?? new { }),
+                AgentCode = agent, AgentKey = Key, OnBehalfOf = AgentTestTicket.Job(), Tool = tool, Arguments = JsonSerializer.SerializeToElement(args ?? new { }),
             });
         }
 
@@ -74,7 +74,7 @@ namespace AppDelicare.Tests.Agent
         public async Task Every_read_tool_returns_json_for_its_agents()
         {
             using var f = await FactoryAsync();
-            var readTools = AgentToolRegistry.All.Where(t => t.Name != "ping" && !t.Name.StartsWith("khach_", StringComparison.Ordinal)).ToList(); // AI-19: công cụ của khách cần người hỏi Zalo – kiểm ở CustomerZaloAi19Tests
+            var readTools = AgentToolRegistry.All.Where(t => t.Name != "ping" && !t.Name.StartsWith("khach_", StringComparison.Ordinal) && !AssistantTools.FileTool(t)).ToList(); // AI-29: công cụ tệp cần người hỏi (chủ tệp) – kiểm ở AssistantFileAi29Tests // AI-19: công cụ của khách cần người hỏi Zalo – kiểm ở CustomerZaloAi19Tests
             readTools.Select(t => t.Name).Should().Contain(["bao_cao_dieu_hanh", "kpi_khoang", "su_co_ngay", "ds_cho_duyet", "canh_bao", "get_ton_kho", "get_lo_can_date", "du_bao_thieu_hut",
                 "truy_xuat_lo", "truy_xuat_me", "tien_do_bep", "tien_do_bep_chi_tiet", "ke_hoach_ngay", "thuc_don_tuan", "hao_hut_khoang", "nhiet_do_ngay", "phan_anh_khach"]);
             var failures = new List<string>();
@@ -119,7 +119,7 @@ namespace AppDelicare.Tests.Agent
             var logs = await f.QueryAsync(db => db.IntegrationLog.AsNoTracking().Where(l => l.LogStatus == "Denied").ToListAsync());
             logs.Select(l => l.OperationCode).Should().Contain(["tien_do_bep_chi_tiet", "truy_xuat_lo"]);
             using var scope = f.Services.CreateScope();
-            var (_, tools) = await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().ListToolsAsync(new AgentCallRequest { AgentCode = "WH", AgentKey = Key });
+            var (_, tools) = await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().ListToolsAsync(new AgentCallRequest { AgentCode = "WH", AgentKey = Key, OnBehalfOf = AgentTestTicket.Job() });
             tools.Select(t => t.Name).Should().Contain("get_lo_can_date").And.NotContain("tien_do_bep_chi_tiet").And.NotContain("thuc_don_tuan");
         }
 

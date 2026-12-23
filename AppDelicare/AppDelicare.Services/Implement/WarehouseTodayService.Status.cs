@@ -64,7 +64,7 @@ namespace AppDelicare.Services.Implement
                     }
                 }
 
-                // 3. Dưới tồn tối thiểu (quy về mã gốc như MinStockRules) + hẹn giao (đơn mua còn mở) + đang nhập – sơ chế.
+                // 3. Dưới ngưỡng an toàn (quy về mã gốc như MinStockRules) + hẹn giao (đơn mua còn mở) + đang nhập – sơ chế.
                 var below = await MinStockRules.LoadAsync(db, allowed, true, _rules, clock.Today);
                 if (below.Count != 0)
                 {

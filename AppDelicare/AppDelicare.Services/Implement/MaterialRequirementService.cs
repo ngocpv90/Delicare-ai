@@ -451,7 +451,7 @@ namespace AppDelicare.Services.Implement
         /// Trống = tính chính thức: chỉ đơn Đã chốt của ngày (A9).</param>
         private async Task<(Computation? Data, string? Error)> ComputeAsync(DateTime date, Guid? unitId, Guid? warehouseId, IReadOnlyDictionary<Guid, Guid>? extraIngredients = null,
             IReadOnlyCollection<Guid>? excludePurchaseRequestIds = null, (List<OrderLine> Lines, Dictionary<Guid, string> Labels)? demand = null,
-            IReadOnlyDictionary<Guid, Guid>? demandCustomers = null)
+            IReadOnlyDictionary<Guid, Guid>? demandCustomers = null, DateTime? reservedFrom = null)
         {
             var db = _unitOfWork.DbContext;
             // 2) Đơn đã chốt × thực đơn → món × suất.
@@ -686,6 +686,7 @@ namespace AppDelicare.Services.Implement
             var stockRows = (await InventoryLotRules.LoadAsync(db, stockDay, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue))
                 .Where(r => (items.ContainsKey(r.IngredientId) || prepForms.TryGetValue(r.IngredientId, out var pf) && items.ContainsKey(pf.RootId))
                     && (warehouseIds == null || warehouseIds.Contains(r.WarehouseId))).ToList();
+            var reservedUsable = new Dictionary<Guid, decimal>();
             foreach (var row in stockRows)
             {
                 var rowForm = items.ContainsKey(row.IngredientId) ? null : prepForms[row.IngredientId];
@@ -697,6 +698,12 @@ namespace AppDelicare.Services.Implement
                 if (rowForm != null)
                 {
                     quantity = WasteRules.Gross(quantity, PrepDemandRules.LossPct(rowForm, null), null); // tồn sơ chế → lượng thô tương đương
+                }
+                if (usable && row.ReservedQuantity > 0)
+                {
+                    // MH-1.1 (D-217 l2): phần đang giữ chỗ trên tồn dùng được – trần để cộng lại phần giữ cho lệnh của chính ngày đang tính.
+                    decimal reserved = rowForm != null ? WasteRules.Gross(row.ReservedQuantity, PrepDemandRules.LossPct(rowForm, null), null) : row.ReservedQuantity;
+                    reservedUsable[item.IngredientId] = reservedUsable.GetValueOrDefault(item.IngredientId) + (await converter.ConvertAsync(reserved, row.UnitId, item.UnitId) ?? 0m);
                 }
                 if (quantity == 0)
                 {
@@ -726,6 +733,37 @@ namespace AppDelicare.Services.Implement
                     item.Blocked += converted.Value;
                 }
             }
+            // MH-1.1 (D-217 l2): sau chốt 20:00 lệnh SX của ngày đang tính đã giữ chỗ tồn – nhu cầu của ngày đó vẫn tính đủ ở trên, nên cộng lại phần giữ này vào
+            // tồn dùng được (không trừ hai lần). Chỉ lệnh có ngày SX trong [reservedFrom, date] (mặc định = chính ngày; kế hoạch nhiều ngày = từ ngày đầu kỳ – lũy kế);
+            // giữ chỗ cho ngày khác vẫn trừ. Không vượt phần đang giữ trên tồn dùng được.
+            if (reservedUsable.Count != 0)
+            {
+                DateTime holdFrom = (reservedFrom ?? date).Date;
+                var holdOrders = await db.ProductionOrder.AsNoTracking()
+                    .Where(o => !o.IsDeleted && o.PlannedStartDate >= holdFrom && o.PlannedStartDate < next).Select(o => o.Id).ToListAsync();
+                if (holdOrders.Count != 0)
+                {
+                    var holdIngredients = reservedUsable.Keys.Concat(prepForms.Where(f => reservedUsable.ContainsKey(f.Value.RootId)).Select(f => f.Key)).Distinct().ToList();
+                    var holds = await ReservationRules.Open(db).AsNoTracking()
+                        .Where(r => holdOrders.Contains(r.ProductionOrderId) && holdIngredients.Contains(r.IngredientId) && r.ReservedQuantity > 0).ToListAsync();
+                    var back = new Dictionary<Guid, decimal>();
+                    foreach (var h in holds)
+                    {
+                        var form = items.ContainsKey(h.IngredientId) ? null : prepForms.GetValueOrDefault(h.IngredientId);
+                        Guid root = form?.RootId ?? h.IngredientId;
+                        if (!items.TryGetValue(root, out var holdItem))
+                        {
+                            continue;
+                        }
+                        decimal qty = form != null ? WasteRules.Gross(h.ReservedQuantity, PrepDemandRules.LossPct(form, null), null) : h.ReservedQuantity;
+                        back[root] = back.GetValueOrDefault(root) + (await converter.ConvertAsync(qty, h.UnitId, holdItem.UnitId) ?? 0m);
+                    }
+                    foreach (var (root, qty) in back)
+                    {
+                        items[root].Available += Math.Min(qty, reservedUsable.GetValueOrDefault(root));
+                    }
+                }
+            }
             // BE2.4 (spec 7.1 bước 5): hàng sắp về = Σ dòng PO Đã duyệt / Đã gửi / Nhận một phần có ngày giao dự kiến ≤ ngày sản xuất, trừ phần đã nhận đạt
             // (phiếu nhập đã ghi sổ – đã nằm trong tồn). PO chưa có ngày giao dự kiến → không tính, cảnh báo. PO lập từ đề nghị mua của chính kế hoạch (tính bổ sung) bỏ qua
             // vì đã tính trong "đã đề nghị" (GAP-MRP-08). PROPOSED – BA/PO CONFIRM (D-53 b).
@@ -741,6 +779,7 @@ namespace AppDelicare.Services.Implement
                 var poLines = (await db.PurchaseOrderLine.AsNoTracking().Where(l => poIds.Contains(l.PurchaseOrderId) && !l.IsDeleted && itemIds.Contains(l.IngredientId)).ToListAsync())
                     .Where(l => exclude.Count == 0 || !PurchaseOrderMerge.SourcesOf(l, headerOf[l.PurchaseOrderId]).Any(exclude.Contains)).ToList();
                 var incomingPos = new List<string>();
+                var overduePos = new List<string>();
                 // G2-HN-1: số đã nhận của mọi PO trong 1 truy vấn (trước: 1 truy vấn / PO / ngày khi tính nhu cầu nhiều ngày).
                 var receiptTotals = await PurchasingRules.ReceiptTotalsAsync(db, pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).Select(p => p.Id).ToList());
                 foreach (var po in pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).OrderBy(p => p.PurchaseOrderNumber ?? p.PONo))
@@ -757,6 +796,15 @@ namespace AppDelicare.Services.Implement
                         continue;
                     }
                     var totals = receiptTotals.GetValueOrDefault(po.Id) ?? [];
+                    // MH-1.1 (D-217 l1): đơn quá ngày hẹn chưa nhận đủ không phải hàng đang về – một hàm chung với cảnh báo ngưỡng an toàn.
+                    if (!PurchasingRules.CountsAsIncoming(expected, _clock.Today))
+                    {
+                        if (poLines.Any(l => l.PurchaseOrderId == po.Id && l.Quantity - (totals.TryGetValue(l.IngredientId, out var r0) ? r0.Received : 0m) > 0))
+                        {
+                            overduePos.Add(poNo);
+                        }
+                        continue;
+                    }
                     bool counted = false;
                     foreach (var line in poLines.Where(l => l.PurchaseOrderId == po.Id))
                     {
@@ -793,6 +841,10 @@ namespace AppDelicare.Services.Implement
                 if (incomingPos.Count != 0)
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.MrpIncomingCounted, string.Join(", ", incomingPos)));
+                }
+                if (overduePos.Count != 0)
+                {
+                    warnings.Add(string.Format(ConstantHelper.Message.MrpIncomingOverdue, string.Join(", ", overduePos)));
                 }
             }
             if (_rules.MrpIncludeSafetyStock)

@@ -1,11 +1,14 @@
 ---
 screens: [hr-my, dash-exec, kpi-daily, cost-meal, ai-tasks, crm-customer, crm-contract, crm-order-week, crm-order, crm-reconciliation, log-complaint, crm-billing, sal-retail-order, sal-retail-product, menu-menu, menu-dish, log-route, log-execution, log-packaging-ledger, log-packaging-type, knowledge, knowledge?folder=20, knowledge?folder=30, knowledge?folder=55, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=20-hd, knowledge?folder=80-hdsd, crm-contact, crm-location]
 roles: [SAL-SALES, SAL-CON, SAL-HEAD, SAL-CS]
-updated: 2026-11-28
+updated: 2026-12-23
 ---
 # 02 – Kinh doanh, hợp đồng, đơn hàng
 
 ## 1. Bạn là ai
+
+> **MH-1.2 (D-217 b – 23/12/2026):** **Đăng ký suất tuần** (chi tiết tuần) và **Đơn hàng theo ngày** có thêm tab **Nguyên liệu**: Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư**; mở dòng xem cách ra số (món × suất × định lượng); phần theo suất khách chưa xác nhận ghi riêng. Tab số suất có dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua** (mở trang Lập phiếu mua đã điền sẵn phần thiếu). Sửa số suất → phần thiếu đổi theo. Phiếu mua do **CEO** duyệt (Phê duyệt › Phiếu mua).
+
 
 - Nhóm quyền: **SAL-SALES** (2.2 Bán hàng) và **SAL-CON** (2.3 Quản lý hợp đồng / đơn hàng). Cùng một bộ quyền.
 - Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
@@ -20,42 +23,39 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X | X | X |
 | Trang chủ › Giao việc | `wf-task` | X | X | X + Thêm | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X | — | X | — |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt | — |
-| Điều hành › Bảng điều hành | `dash-exec` | X | — | X | — |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
-| Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | — | X (IX) | — |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
-| Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
-| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
-| Điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — | X | — |
-| Kinh doanh › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
-| Kinh doanh › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | S | X | S | X |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
-| Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
-| Thực đơn & Món ăn › Danh sách menu | `menu-set` | S (Xuất) | — | S (Xuất) | — |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — | X | — |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | X |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |
-| Mua hàng › Đơn mua hàng | `scm-po` | X (IX) | — | X (IX) | — |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | Q | — | Q | — |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | — | Q | — |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | Q | — | Q | — |
-| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
-| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X | — |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | — | X (IX) | — |
-| Quản lý Kho › Chứng từ kho | `scm-docs` | X | — | X | — |
-| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | — | X | — |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — | X | — |
-| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | — | Sửa | — |
-| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | — | X | — |
+| Ban điều hành › Bảng điều hành | `dash-exec` | X | — | X | — |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
+| Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | — | X (IX) | — |
+| Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
+| Ban điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
+| Khách hàng & NCC › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
+| Khách hàng & NCC › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
+| Khách hàng & NCC › Nhà cung cấp & báo giá | `scm-supplier` | Q | — | Q | — |
+| Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | Q | — | Q | — |
+| Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | — | Q | — |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | S | X | S | X |
+| Kế hoạch kinh doanh › Menu món ăn | `menu-set` | S (Xuất) | — | S (Xuất) | — |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | S (IX) | — | S (IX) | — |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X (IX) | — | X (IX) | — |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | — | X | — |
+| Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
+| Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X | — |
+| Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | — | X (IX) | — |
+| Kho › Chứng từ kho | `scm-docs` | X | — | X | — |
+| Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | — | X | — |
+| Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — | X | — |
+| Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | — | Sửa | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S | — | S | — |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | — | X | — |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — | X (IX) | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X | — | X | — |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | — | X | — |
@@ -66,28 +66,32 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X | — | X | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X | — | X | — |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X | — | X | — |
-| Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — |
-| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X |
-| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X | X | — |
-| Danh mục hệ thống › Đơn vị tính | `scm-uom` | Q | — | Q | — |
-| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | X | — | X | — |
-| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — | X | — |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
-| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | — | X | — |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X | — | X | — |
-| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | X | — | X | — |
-| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | X | — | X | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
-| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | S (IX) | S (IX) | S (IX) | — |
-| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | — | X (IX) | — |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
+| Giao vận › Kế hoạch giao vận | `log-plan` | X | — | X | — |
+| Giao vận › Giao hàng hôm nay | `log-route` | X | X | X | — |
+| Giao vận › Sổ giao hàng | `log-execution` | X | X | X | X |
+| Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — |
+| Kế toán › Đối soát suất ăn | `crm-reconciliation` | S | X | S | X |
+| Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X | X | X | — |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X | X | X |
+| Danh mục & tài liệu › Đơn vị tính | `scm-uom` | Q | — | Q | — |
+| Danh mục & tài liệu › Kho & vị trí | `scm-warehouse` | X | — | X | — |
+| Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | — | X | — |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
+| Danh mục & tài liệu › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | — | X | — |
+| Danh mục & tài liệu › 40 Kho & Truy xuất | `knowledge?folder=40` | X | — | X | — |
+| Danh mục & tài liệu › 50 Sản xuất | `knowledge?folder=50` | X | — | X | — |
+| Danh mục & tài liệu › 55 Giao vận | `knowledge?folder=55` | X | — | X | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
+| Danh mục & tài liệu › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | S (IX) | S (IX) | S (IX) | — |
+| Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | — | X (IX) | — |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | — | S | — |
 <!-- MENU5:END -->
 
 Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơn sau giờ chốt, hợp đồng do Ban điều hành duyệt – xem `12_QUAN_LY_DUYET.md`).
@@ -199,6 +203,8 @@ Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử l�
 
 **Đầu màn (DNG-2):** tên màn + **?** (giải thích quy tắc đổi số theo giờ) + nhãn giờ chốt: *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (xám, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Bên phải: nút chính **+ Thêm đơn phát sinh** · *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính); quá 3 nút thì vào **⋯**.
 
+**Xem cả tuần (DKT-3):** dưới tên mỗi điểm giao có link **Xem cả tuần** → Đăng ký suất tuần của tuần chứa ngày đang xem, mở đúng điểm giao. Ngược lại, bấm ô đã khóa ở Đăng ký suất tuần mở màn này **lọc 1 điểm giao** (nút **✕ 1 điểm giao** trên thanh công cụ để bỏ lọc).
+
 **Khung bảng**
 - **Mở màn luôn là ngày hôm nay**, tab Tất cả (không nhớ ngày lần trước). Thẻ việc / liên kết mở thẳng đúng ngày + tab (vd *Cần xử lý* ngày mai).
 - **Tab = việc**, có số đếm (cam khi còn việc): **Cần xử lý** · **Chờ duyệt** (sửa sau giờ chốt chờ Trưởng KD / COO) · **Đơn phát sinh** · **Đã hủy** · **Tất cả**.
@@ -251,15 +257,22 @@ Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử l�
 
 - **Chốt đơn theo ngày** (đầu màn `crm-order`, cần quyền Sửa): chọn ngày ăn → **Chốt đơn** → xác nhận → khóa mọi đơn **Đã xác nhận** của ngày (chỉ khi đã tới giờ chốt 20:00 hôm trước; bình thường job 20:00 tự chốt). Màn báo số đơn đã chốt và số đơn còn chưa xác nhận / đang chờ duyệt.
 
-### 4.5b Đăng ký suất tuần – `crm-order-week` (DKT-1, D-169 · DKT-2, D-177)
+### 4.5b Đăng ký suất tuần – `crm-order-week` (DKT-1, D-169 · DKT-2, D-177 · DKT-3, D-211)
 Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → Chốt tuần**. Số đã xác nhận đi thẳng vào đơn hàng (mỗi ngày 1 đơn); **20:00 hôm trước** hệ thống tự chốt từng ngày.
 
-**Đầu màn (DKT-2):** tên màn + **?** + nhãn đếm ngược **Chốt tuần sau … ngày … giờ** (rê chuột xem mốc 20:00 Thứ 6; qua mốc: **Đã chốt tuần**) · bên phải **1 nút chính đổi theo bước** – *Gửi khách N điểm giao* → *Nhập số N điểm khách mới* → *Xem N điểm khách sửa số* → *Xem N điểm chờ khách* → *Đã xác nhận đủ cả tuần* – và các nút *Tải phiếu gửi khách* (Excel), *Tải phiếu khách gửi lại* (nhiều tệp), *Về tuần sau* (khi đang xem tuần khác); quá 3 nút thì vào **⋯**.
+**Danh sách các tuần (DKT-3):** mở menu **Đăng ký suất tuần** = danh sách tuần (tuần sau + mọi tuần đã có đơn, mới nhất trên cùng). Link có `?week=` (Việc của tôi, Đơn hàng theo ngày, thông báo) vẫn mở thẳng chi tiết tuần.
+- **Tab:** *Tất cả* · *Đang lập* (gồm *Chưa bắt đầu*) · *Đã chốt* · *Đã qua*. **4 trạng thái tuần:** **Chưa bắt đầu** (chưa ai lưu số – chỉ có số gợi ý) → **Đang lập** (đã có đơn, trước 20:00 Thứ 6) → **Đã chốt** (qua mốc chốt tuần, tuần chưa hết) → **Đã qua** (Chủ nhật của tuần đã qua – **chỉ xem để tra soát**, máy chủ chặn mọi lệnh ghi).
+- **Thanh lọc:** ô tìm (tên / mã khách, điểm giao, "tuần 52", ngày dd/MM – gõ không dấu được; khi tìm hiện cột **Khớp tìm**: *khách · số điểm giao · số suất*) · **Khách phụ trách** (*Khách tôi phụ trách* là mặc định của NV kinh doanh có khách; Trưởng KD / COO mặc định *Mọi khách*, chọn được từng KD) · **Năm**.
+- **Cột:** Tuần (nhãn *Tuần này* / *Tuần sau*, khoảng ngày) · Trạng thái · Điểm giao (thanh tiến độ + *n / N đã xác nhận*) · Tổng suất (thành tiền, % so tuần trước, suất phát sinh) · Còn việc (chưa có số / chưa gửi / khách sửa / chờ khách; tuần đã chốt: sửa sau chốt chờ duyệt; tuần đã qua: số đã giao) · Cập nhật gần nhất · Lập (ai, lúc nào; *Hệ thống* khi đơn do job tạo) · Chốt tuần (mốc / lúc chốt, số điểm hệ thống tự xác nhận). Bấm dòng hoặc 👁 mở tuần; tuần này / đã qua có nút **Đối soát suất ăn**.
+- **Nút đầu trang:** **Làm tuần sau (dd/MM)** (người có quyền sửa) · **Lập tuần khác** – chọn 1 trong 8 tuần xa hơn rồi **Mở tuần**: tuần mở ở trạng thái *Chưa bắt đầu* với số gợi ý; **không ghi gì** cho tới khi sửa số / gửi khách. Tài khoản chỉ xem có nút **Xem tuần sau**.
+
+**Chi tiết tuần – đầu màn (DKT-2 → DKT-3):** tên **Tuần N · khoảng ngày** + **?** + nhãn trạng thái tuần + nhãn đếm ngược **Chốt tuần sau … ngày … giờ** (rê chuột xem mốc 20:00 Thứ 6; qua mốc: **Đã chốt tuần**) · bên phải **1 nút chính đổi theo bước** – *Gửi khách N điểm giao* → *Nhập số N điểm khách mới* → *Xem N điểm khách sửa số* → *Xem N điểm chờ khách* → *Đã xác nhận đủ cả tuần* – và các nút *Tải phiếu gửi khách* (Excel), *Tải phiếu khách gửi lại* (nhiều tệp), *Đơn hàng theo ngày* (tuần đã chốt); quá 3 nút thì vào **⋯**. Tuần **Đã qua** chỉ còn *Đối soát suất ăn tuần này* · *Đơn hàng theo ngày*.
+- Dưới nút: **‹ Danh sách** (về danh sách đúng tab, ô tìm) · **‹ n / N ›** (tuần trên / dưới trong danh sách đang lọc). Đổi tuần bằng danh sách – thanh công cụ không còn ô **Tuần ‹ ›**.
+- **Dải 4 ô:** *Tổng suất · thành tiền* (% so tuần trước) · *Lập · người* (ngày, giờ) · *Cập nhật · người* (ngày, giờ, số người sửa) · *Chốt tuần* (mốc / lúc chốt, còn bao lâu). Dưới dải: ghi chú theo trạng thái (tuần chưa bắt đầu / đã chốt / đã qua) và số **suất phát sinh** của tuần.
 
 **Khung bảng:**
 - **Tab = việc cần làm**, có số đếm (cam khi còn việc): **Chưa có số** (khách mới – chỉ hiện khi có) · **Chưa gửi** · **Khách sửa số** · **Chờ khách** · **Đã xác nhận** · **Tất cả**. Số trên tab thay cho dòng tiến độ 4 bước cũ. Thẻ việc ở **Việc của tôi** mở thẳng đúng tab.
-- **Thanh công cụ một hàng:** ô **tìm khách, điểm giao** (gõ không dấu được) → **Tuần ‹ ›** (mặc định tuần sau) → **Khách hàng** (chọn nhiều) → **Buổi** (Sáng / Trưa / Tối / Đêm, chọn nhiều – chỉ hiện khi tuần có từ 2 buổi) → bên phải **tổng suất tuần** (rê chuột: thành tiền chưa VAT các ô đã có đơn + số điểm giao; màn hẹp dưới 1180 px ẩn tổng).
-  - **Lọc Buổi:** mỗi ô, cột *Cả tuần* và tổng chỉ tính **các buổi đã chọn** (số đơn của buổi đó; ngày chưa có đơn lấy số gợi ý của buổi); điểm giao không có buổi đó bị ẩn. Khi đang lọc Buổi **không sửa số tại ô được** (số sửa tại ô là số cả ngày) – bỏ lọc Buổi để sửa, hoặc bấm tên điểm giao → trang chi tiết sửa từng buổi. Gửi khách / Xác nhận vẫn tính cả ngày của điểm giao.
+- **Thanh công cụ một hàng:** ô **tìm khách, điểm giao** (gõ không dấu được) → **Tuần ‹ ›** (mặc định tuần sau) → **Khách hàng** (chọn nhiều) → **Bữa** (Sáng / Trưa / Tối / Đêm, chọn nhiều – chỉ hiện khi tuần có từ 2 bữa; chỉ hiện các dòng bữa đã chọn, vẫn sửa số tại ô) → bên phải **tổng suất · thành tiền** (màn hẹp dưới 1180 px ẩn tổng). Gửi khách / Xác nhận vẫn tính cả ngày của điểm giao.
 - **Tích chọn điểm giao** (hoặc ô đầu bảng = chọn cả bảng) → thanh thao tác **Gửi khách n điểm** (chỉ điểm Chưa gửi đã có số) · **Xác nhận thay khách** (điểm Chờ khách / Khách sửa số – chọn *Khách báo qua* một lần cho cả nhóm) · **Bỏ chọn**.
 - Chân khung: chú giải màu ô + **Mở tất cả / Thu gọn**. Không phân trang (trên 80 điểm giao các khách mặc định thu gọn).
 
@@ -272,8 +285,8 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
    - Khách gọi điện / gửi email / gửi phiếu → KD bấm **Xác nhận thay khách** trên dòng, chọn **Khách báo qua** (Điện thoại / Zalo / Email / Phiếu Excel) → *KD xác nhận · tên KD · qua … · giờ*.
 4. **Chốt tuần 20:00 Thứ 6** – dòng **đã gửi mà khách im lặng** → hệ thống **tự xác nhận theo số đã gửi** (*Hệ thống tự xác nhận*), báo KD phụ trách danh sách (công tắc `BusinessRules:OrderWeekAutoConfirm`). Dòng chưa gửi / khách mới **không tự xác nhận**; dòng khách sửa số đang chờ KD giữ số khách. Chốt tuần là mốc lập đơn mua tuần – **không khóa sửa**: vẫn sửa được tới giờ chốt từng ngày (20:00 hôm trước).
 
-**Bảng tuần:**
-- Mọi khách có hợp đồng hiệu lực → điểm giao × 7 ngày, **mỗi ô một số**:
+**Bảng tuần – số theo BỮA (DKT-3, D-211 l):**
+- Mọi khách có hợp đồng hiệu lực → điểm giao → **mỗi bữa trong hợp đồng một dòng** (*Trưa · 35.000 đ/suất* – mỗi bữa giá riêng) × 7 ngày, cột **Cả tuần**, **Thành tiền** (số × giá bữa). Điểm giao có 1 bữa: một dòng gộp (tên bữa · giá ghi dưới tên điểm). Điểm có nhiều bữa: **dòng điểm giao (chữ đậm) = tổng các bữa, chỉ xem**; sửa ở dòng bữa. **Mỗi ô một số**:
 
 | Ô | Ý nghĩa |
 |---|---|
@@ -281,15 +294,20 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 | Cam (+ số gợi ý gạch ngang dưới ô) | Khác số gợi ý (khách sửa / KD sửa) hoặc số mới không có gợi ý |
 | Xanh lá | Đã xác nhận / đã chốt |
 | **?** cam viền đứt | Khách mới – chưa có số |
-| — | Ngoài hợp đồng / chưa có số |
+| — | Ngoài hợp đồng / chưa có số (tuần đã qua: không có đơn) |
 | ⏳ | Đã chốt, có yêu cầu sửa sau chốt chờ Trưởng phòng KD / COO duyệt (rê chuột xem số, hạn) |
 
-- **Bấm số để sửa tại ô** (Enter lưu, Esc bỏ): số cả ngày của điểm, hệ thống chia cho các buổi theo tỉ lệ đang có; trong mỗi bữa **giữ số menu thêm**, phần còn lại vào **Mặc định** (chưa có thì dồn vào dòng đầu).
+| Xám đặc (bấm được) | Ngày đã qua giờ chốt ngày (20:00 hôm trước), đơn đã chốt / đang sản xuất hoặc đang chờ duyệt – **bấm ô → Đơn hàng theo ngày đúng ngày + điểm giao** để đổi số (mục 4.6) |
+| **+n** (tím, dưới ô) | Đơn **phát sinh** của ngày đó (tạo ở Đơn hàng theo ngày) – hiện riêng, **không cộng** vào số đăng ký với khách |
+
+- **Bấm số ở ô bữa × ngày để sửa** (Enter lưu, Esc bỏ): chỉ đổi đúng bữa đó; trong bữa **giữ số menu thêm**, phần còn lại vào **Mặc định**. Hệ thống **không còn chia số tổng của ngày cho các bữa**. Bấm tiêu đề cột ngày → Đơn hàng theo ngày của ngày đó.
+- **Số tổng ngày ở nơi khác** (Việc của tôi – Đổi số, bot Zalo *"sửa T3 300"*): chỉ áp được khi điểm giao **có 1 bữa** ngày đó. Điểm **nhiều bữa** → Việc của tôi báo *"Điểm giao có nhiều bữa – nhập số theo từng bữa…"* và mở Đăng ký suất tuần đúng điểm giao; khách nhắn sửa qua Zalo → **không đổi số**, điểm sang **Khách sửa số** kèm nội dung khách nhắn để KD nhập theo bữa.
+- **Tuần đã qua:** chỉ hiện điểm giao có đơn / có giao; cột **Đã giao** (biên bản giao nhận) và **Chênh**; không có tab việc, không sửa được – chênh lệch chi tiết xem ở **Đối soát suất ăn**.
 - Cạnh tên điểm giao: nhãn **+n menu** (rê chuột: *T2 Trưa: tên menu số suất*) và **Vượt FC**; nút lọc **Menu** (Có menu thêm · Vượt FC theo giá khách). Ngày đã qua giờ chốt không sửa được (sửa qua mục 4.6).
 - Cột **Cả tuần**; cột **Xác nhận** = trạng thái (chấm màu) + ai · kênh · giờ (dòng Chờ khách ghi thêm *Im lặng → tự xác nhận 20:00 T6*); nút trên dòng: **Gửi khách** (chưa gửi) · **Nhập số** (khách mới) · **Xác nhận thay khách** (chờ khách) · **Xem & xác nhận** (khách sửa số) · **Sửa** (đã xác nhận – mở trang chi tiết điểm giao).
 - Bấm dòng khách để mở / thu gọn. **Bấm tên điểm giao** → trang chi tiết. Điện thoại: mỗi khách một thẻ, mỗi điểm giao một lưới 7 ô + ô tích + nút cao ≥ 44 px.
 
-**Trang chi tiết điểm giao** (bấm tên điểm giao): **‹ Danh sách** (về đúng tab, bộ lọc, tuần) · tên điểm + khách · tuần · trạng thái xác nhận · tổng suất · **‹ n / N ›** (đi điểm trước / sau trong danh sách đang lọc) · nút theo tình huống (Gửi khách / Xác nhận thay khách / Xem & xác nhận). Hai tab:
+**Trang chi tiết điểm giao** (bấm tên điểm giao): **‹ Danh sách** (về đúng tab, bộ lọc, tuần) · tên điểm + khách · tuần · trạng thái xác nhận · tổng suất · **‹ n / N ›** (đi điểm trước / sau trong danh sách đang lọc) · **nút thao tác ở đầu trang, bên phải ngang tên điểm** (UI-HEAD-1): ở tab Số theo menu là **Xác nhận điểm này** · **Lưu nháp các ô đã điền** (khi có ô vừa điền) · **Chép số tuần trước** · **In phiếu**, rồi nút theo tình huống (Gửi khách / Xác nhận thay khách / Xem & xác nhận); tối đa 3 nút, còn lại trong **⋯** (điện thoại: nút chính + ⋯). Hai tab:
 
 **Tab Số theo menu (MENU-SET-3, D-207 f):** nhóm **bữa** (bấm để mở / gập; dòng bữa có tổng từng ngày, giá, số menu) → dòng **Mặc định** (menu của Thực đơn tuần) và các dòng **Menu thêm** × ngày: ô số suất, nhãn **FC n %** (giá nguyên liệu suất ÷ giá khách – đỏ khi vượt mục tiêu 55 %, chỉ cảnh báo), **tên menu + món là chữ nhỏ dưới ô** (rê chuột xem đủ + TB 4 tuần).
 - **+ Thêm menu** (ở dòng bữa, trước giờ chốt): chọn **Ngày** (ghi số suất mặc định còn) → **Menu** (danh sách menu Đang dùng của bữa, kèm món + FC; menu điểm đã có thì *cộng thêm suất*) → **Số suất** → **Thêm menu**. Số suất **chuyển từ Mặc định** – tổng bữa không đổi. Tối đa **3 menu / bữa / điểm giao** (mặc định + 2). Không đủ suất mặc định → báo lỗi.

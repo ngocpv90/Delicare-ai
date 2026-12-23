@@ -623,9 +623,9 @@ namespace AppDelicare.Services.Implement
                 await _unitOfWork.DeliveryOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 var vehicle = target.VehicleId is { } vid ? await db.Vehicle.AsNoTracking().FirstOrDefaultAsync(v => v.Id == vid) : null;
                 decimal load = await db.DeliveryStop.Where(s => s.DeliveryRouteId == target.Id && !s.IsDeleted).SumAsync(s => s.PlannedMealQty ?? 0m);
-                if (vehicle?.Capacity is > 0 && load > vehicle.Capacity.Value)
+                if (DeliveryRules.MealCapacity(vehicle?.Capacity, _rules) is { } mealCap && load > mealCap)
                 {
-                    warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicle.Code ?? vehicle.LicensePlate, DeliveryRules.Num(vehicle.Capacity.Value)));
+                    warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicle!.Code ?? vehicle.LicensePlate, DeliveryRules.Num(mealCap)));
                 }
                 _unitOfWork.CommitTransaction();
                 return Result<DeliveryOrderActionModel>.Success(await ActionModelAsync([deliveryOrder.Id], [target.Id, sourceRouteId], warnings), ConstantHelper.Message.SaveSuccess);

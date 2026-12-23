@@ -73,7 +73,7 @@ questions:
       cot: ["Nguyên liệu", "Ngày cần", "Cần", "Tồn lũy kế", "Thiếu", "Phải đặt trước"]
       sap_xep: "Phải đặt trước tăng dần"
       rong: "7 ngày tới đủ nguyên liệu theo kế hoạch."
-    mo_man: "#/scm-requirement"
+    mo_man: "#/crm-order-week?tab=nl" # MH-1.6 (D-217 b): nguyên liệu cần mua ở tab Nguyên liệu của Đăng ký suất tuần
     phan_tich: "Rủi ro thiếu hàng ảnh hưởng ca nào; phương án món thay."
     kenh: ["web", "DH"]
   - id: vivi-kpi-7

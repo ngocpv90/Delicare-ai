@@ -1,0 +1,90 @@
+{
+  "at": "2026-12-23T03:14:06.931Z",
+  "rows": [
+    {
+      "id": "s-dat-hang",
+      "g": "mot-phong",
+      "user": "uat.ops-scm-head",
+      "q": "Hôm nay phải đặt những gì?",
+      "ms": 37811,
+      "code": 200,
+      "result": "ok",
+      "tools": [
+        "ke_hoach_mua",
+        "du_bao_thieu_hut"
+      ],
+      "reply": "## 🛒 Hôm nay (23/12) phải đặt gì · ⚠ Cần chú ý\n\n```kpi\nPhải đặt hôm nay (giao 24/12) | 2 mặt hàng | chưa có NCC\nNCC cần gửi đơn | 53 NCC · 42.140.000 đ | 15:00 nhắc gửi, 20:00 chốt\nĐơn chờ duyệt | 2 · 169.395.910 đ | vượt ngưỡng tự duyệt 50 triệu\nĐến hạn / trễ | 2 / 0 | không trễ\n```\n\n**Nguyên liệu phải đặt hôm nay (giao 24/12, chưa có NCC)**\n- 🔴 NL-00400 [DEMO] Thịt bò DEMOSPTM97BO: 1.399,6 kg theo màn Kế hoạch mua, 1.199,6 kg theo nhu cầu 7 ngày\n- 🔴 NL-00401 [DEMO] Gạo DEMOSPTM97GAO: 839,76 kg theo Kế hoạch mua, 719,76 kg theo nhu cầu 7 ngày\n\n**Giao 25/12 (đặt theo T−2 là hôm nay 14:00)**\n- 🟡 NL-00374 [DEMO] Thịt bò DEMOK17ABO: 60 kg, đã duyệt, chờ chọn NCC\n- 🟡 NL-00874 [DEMO] Gạo DEMOSQDCUMGAO: 60 kg, đã duyệt, chờ chọn NCC\n\n**Giao 24/12 khác**\n- 🟡 NL-00978 [DEMO] Gạo DEMOA28GAO: 1 kg, đơn mua đang chờ duyệt\n\n**Đơn NCC đã có mã, cần gửi hôm nay**\n- 🧾 PO-261223-0139 · Thành Huân · giao 25/12 · 4.980.000 đ\n- 🧾 PO-261223-0167 · [DEMO] NCC toàn luồng DEMOSQDCUM · giao 25/12 · 1.200.000 đ\n- 🧾 PO-261223-0141 · HHK Việt Nam · giao 26/12 · 960.000 đ\n\n**Không cần đặt hôm nay**\n- 📦 20 NCC bao bì (70 bìa mỗi mã, khoảng 700.000 đ mỗi NCC) giao 28/12, hạn gửi là 26/12 (T−2).\n- 📦 NL-00687 Thịt bò DEMOKPCZSEBO 200 kg giao 26/12, hạn đặt là 24/12.\n\n```callout warn\nHai mặt hàng giao 24/12 (NL-00400, NL-00401) chưa có NCC, và hạn chót đặt là 20:00 tối nay. Quá giờ này, bếp trưởng và Mua hàng phải dùng tồn, hàng thay thế hoặc mua ngoài.\n```\n\n```callout tip\nSố lượng hai mặt hàng này lệch giữa màn Kế hoạch mua và màn Nhu cầu 7 ngày (chênh 200 kg thịt và 120 kg gạo). Anh/chị nên kiểm lại trước khi chốt đơn.\n```\n\n```followups\nCòn 61 dòng chưa gửi NCC, xem theo ngày 24/12 hoặc 25/12?\nHai đơn 169 triệu đang chờ duyệt là đơn nào?\nTồn kho hiện tại của thịt bò và gạo SPTM97?\n```\n\n```sources\nKế hoạch mua (7 ngày, 24/12–30/12), Nhu cầu nguyên liệu 7 ngày · cập nhật 10:12 23/12/2026\n```",
+      "toolOk": true,
+      "quick": [
+        {
+          "id": "proc-dat-hom-nay",
+          "code": 200,
+          "tieuDe": "Phải đặt hôm nay",
+          "tomTat": "2 nguyên liệu – 0 đã quá hạn đặt",
+          "cot": [
+            "Nguyên liệu",
+            "Ngày cần",
+            "Số lượng",
+            "NCC gợi ý",
+            "Trạng thái"
+          ],
+          "dong": [
+            [
+              "[DEMO] Gạo DEMOSPTM97GAO",
+              "24/12/2026",
+              "839,76 [DEMO] kg SPTM97",
+              "chưa có NCC",
+              "Đặt hôm nay"
+            ],
+            [
+              "[DEMO] Thịt bò DEMOSPTM97BO",
+              "24/12/2026",
+              "1.399,6 [DEMO] kg SPTM97",
+              "chưa có NCC",
+              "Đặt hôm nay"
+            ]
+          ],
+          "tongDong": 2
+        }
+      ]
+    },
+    {
+      "id": "f-kiem-loi",
+      "g": "tep-excel",
+      "user": "uat.ceo",
+      "q": "Kiểm tra giúp tệp này có lỗi gì không, dòng tổng có bỏ sót dòng nào không?",
+      "upload": "ok 0cbe8bb123ce8c8c9e1600a3d2f98ce4",
+      "ms": 13967,
+      "code": 200,
+      "result": "ok",
+      "tools": [
+        "tep_kiem_loi",
+        "tep_mo_ta"
+      ],
+      "reply": "## 🔍 Kiểm tra tệp «Doanh thu T11 [DEMO].xlsx» ⚠ Cần chú ý\n\nTệp có **4 lỗi chắc chắn**, làm tổng **thiếu 8.740.433 đ**. Dòng tổng **có bỏ sót dòng**.\n\n```kpi\nDòng dữ liệu | 20 | sheet T11, 21 dòng gồm tiêu đề\nLỗi chắc chắn | 4 | thiếu 8.740.433 đ\nNghi vấn | 3 | cần anh/chị xem lại\nCần hỏi thêm | 2 | số gõ tay đè công thức\n```\n\n### 🔴 Lỗi chắc chắn\n- 🔴 **Ô F22 (dòng tổng) bỏ sót 1 dòng:** công thức `=SUM(F2:F20)` chỉ cộng dòng 2–20, trong khi dữ liệu chạy tới dòng 21. Tổng đang ghi 81.552.067, đúng ra là 87.394.567 (thiếu 5.842.500 đ).\n- 🔴 **Ô F9 sai thành tiền:** đang ghi 1.234.567, nhưng 145 suất × 28.500 đ = 4.132.500 (thiếu 2.897.933 đ).\n- 🔴 **Ô G19 báo lỗi #DIV/0!:** công thức `=F19/0` chia cho 0.\n- 🔴 **Ô D13 là số lưu dạng chữ (\"165\"):** Excel không cộng ô này vào tổng. Cần đổi sang số 165.\n\n### 🟡 Nghi vấn\n- 🟡 **F11:** công thức `=D11*E11+0` khác 17/18 dòng còn lại. Nên đưa về `=D11*E11`.\n- 🟡 **Dòng 15 giống hệt dòng 14:** có thể bị nhập trùng, nên bỏ 1 dòng nếu đúng.\n- 🟡 **A17 ngày 31/10/2026:** nằm ngoài tháng 11. Cần kiểm lại ngày.\n\n### ℹ️ Cần hỏi thêm\n- ℹ️ **F7 (3.982.500) và F9 (1.234.567):** là số gõ tay đè lên công thức, trong khi các dòng khác dùng công thức. Anh/chị cho biết có chủ ý không. Nếu không, nên lấy lại công thức.\n\n```callout warn\nSố thiếu 8.740.433 đ là 5.842.500 đ (F22) cộng 2.897.933 đ (F9). Dòng trùng (dòng 15) và số gõ tay ở F7 chưa tính vào số này. Anh/chị chốt các điểm đó rồi em mới tính lại được tổng.\n```\n\nEm đã tạo sẵn bản Excel có đánh dấu các ô trên để anh/chị mở sửa.\n\n```followups\nĐối soát doanh thu tệp này với hệ thống theo từng khách\nDòng 15 trùng dòng 14 thì tổng sau khi bỏ sẽ là bao nhiêu?\nXem lại đơn giá trong tệp có khớp đơn hàng không\n```\n\n```sources\nTệp Doanh thu T11 [DEMO].xlsx (sheet T11), Đối soát suất ăn (đơn giá trên đơn hàng) · cập nhật 10:13\n```",
+      "toolOk": true,
+      "expect": "tổng bỏ sót ở T11!F22, thiếu 5.842.500 (dòng 21: 205 suất × 28.500)",
+      "quick": []
+    },
+    {
+      "id": "f-doi-soat",
+      "g": "tep-excel",
+      "user": "uat.ceo",
+      "q": "Dòng \"Tổng cộng\" trong tệp có khớp tổng cột Thành tiền của các dòng không? Lệch bao nhiêu?",
+      "upload": "ok 14852438e84ee2f161052d771cf295e2",
+      "ms": 15401,
+      "code": 200,
+      "result": "ok",
+      "tools": [
+        "tep_lay_dong",
+        "tep_kiem_loi",
+        "tep_tong_nhom",
+        "tep_mo_ta"
+      ],
+      "reply": "## 🧾 Kiểm tổng cột Thành tiền – Doi soat T11 ⚠ Cần chú ý\n\n**Không khớp.** Dòng \"Tổng cộng\" trong tệp thấp hơn tổng các dòng chi tiết **1.000.000 đ**.\n\n```kpi\nTổng ghi trong tệp (ô E29) | 75.100.000 đ | dòng \"Tổng cộng\"\nTổng 27 dòng chi tiết | 76.100.000 đ | máy chủ cộng lại\nLệch | −1.000.000 đ | tệp ghi thiếu\n```\n\n- 🔴 Tệp không có công thức nào (0 công thức). Dòng tổng là số gõ tay, nên không tự cập nhật khi dòng chi tiết thay đổi.\n- 🧾 Tổng chi tiết theo khách:\n\n| Khách | Số dòng | Thành tiền |\n|---|---|---|\n| Khách A [MẪU] | 10 | 30.000.000 |\n| Khách C [MẪU] | 10 | 28.600.000 |\n| Khách B [MẪU] | 7 | 17.500.000 |\n\n- ℹ️ Mức \"Chắc chắn\" (do máy chủ gán). Em chưa chỉ ra được dòng nào gây lệch, vì lệch nằm ở ô tổng chứ không phải ở một dòng chi tiết. Phần kiểm lỗi không báo thêm lỗi nào khác trong tệp.\n\n```callout tip\nNên sửa ô E29 thành 76.100.000, hoặc dùng công thức SUM cho cột E để khỏi lệch lại. Em đã tạo bản Excel đánh dấu chỗ lệch để anh/chị đối chiếu.\n```\n\n```followups\nĐối soát doanh thu tệp này với hệ thống tháng 11\nDòng nào có đơn giá khác đơn hàng?\nTháng 11 còn chứng từ nào chưa xuất AMIS?\n```\n\n```sources\nTệp \"Doi soat T11 [DEMO].xlsx\" (sheet Doanh thu, 28 dòng) · Đối soát suất ăn (đơn giá trên đơn hàng) · cập nhật 10:13\n```",
+      "toolOk": true,
+      "expect": "tổng các dòng 76.100.000, dòng Tổng cộng 75.100.000 → lệch 1.000.000",
+      "quick": []
+    }
+  ]
+}

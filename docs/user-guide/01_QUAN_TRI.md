@@ -21,22 +21,19 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Menu › Mục | screen-id | FIN-IT |
 |---|---|---|
 | Phê duyệt › Tài khoản | `wf-inbox?type=adm-user` | Duyệt |
-| Điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) |
-| Điều hành › Trung tâm Agent | `ai-agents` | S |
-| Điều hành › Giao việc | `ai-tasks` | S |
-| Điều hành › Lịch chạy | `ai-schedule` | S |
-| Điều hành › Sử dụng & chi phí | `ai-cost` | S |
+| Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
-| Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
-| Danh mục hệ thống › Danh mục dùng chung | `adm-reference` | Q (IX) |
-| Danh mục hệ thống › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
-| Danh mục hệ thống › Danh mục chỉ số | `kpi-definition` | S (IX) |
-| Tài liệu & Tri thức › 95 Nguồn BOT | `knowledge?folder=95` | S |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | S |
+| Danh mục & tài liệu › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
+| Danh mục & tài liệu › Danh mục dùng chung | `adm-reference` | Q (IX) |
+| Danh mục & tài liệu › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
+| Danh mục & tài liệu › Danh mục chỉ số | `kpi-definition` | S (IX) |
+| Danh mục & tài liệu › 95 Nguồn BOT | `knowledge?folder=95` | S |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | S |
 | Quản trị hệ thống › Tài khoản | `adm-user` | Q (IX) |
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | Q (IX) |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | Q (IX) |
+| Quản trị hệ thống › Vận hành trợ lý | `ai-agents` | S |
 | Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | Q (IX) |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | Q (IX) |
 | Quản trị hệ thống › Job tự động | `adm-job` | Q (IX) |
@@ -50,6 +47,9 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Kênh nhắn tin (tab của Kênh tin nhắn, không lên menu) | `int-channel` | S (IX) |
 | Quản trị hệ thống › Bot (tab của Kênh tin nhắn, không lên menu) | `int-bot` | S (IX) |
 | Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | S (IX) |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S |
+| Quản trị hệ thống › Lịch chạy | `ai-schedule` | S |
+| Quản trị hệ thống › Chi phí & hạn mức | `ai-cost` | S |
 <!-- MENU5:END -->
 
 | `adm-reference` | Danh mục dùng chung | **Chỉ xem** các giá trị chọn sẵn (loại suất, loại kho, kênh phản ánh…) và màn / cột đang dùng. Thêm / sửa giá trị = sửa cấu hình máy chủ (liên hệ quản trị hệ thống) |
@@ -164,7 +164,7 @@ Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission?g=…` mở đ�
 | Phê duyệt › Công thức chế biến (`menu-recipe`) | Phiên bản công thức |
 | Phê duyệt › Thực đơn tuần (`menu-menu`) | (có mục quyền) |
 | Phê duyệt › Yêu cầu đổi món (`menu-change-request`) | Đổi món |
-| Phê duyệt › Phiếu mua (`scm-pm`) | Phiếu mua – một cấp, duyệt cả phiếu / từng NCC × ngày giao (PM-1, mặc định COO, CEO). 4 mục cũ *Đề nghị mua cấp 1 / cấp 2*, *Đơn mua hàng (Giám đốc)* đã ẩn |
+| Phê duyệt › Phiếu mua (`scm-pm`) | Phiếu mua – một cấp, duyệt cả phiếu / từng NCC × ngày giao (PM-1; MH-1.9 D-217 k: chỉ CEO). 4 mục cũ *Đề nghị mua cấp 1 / cấp 2*, *Đơn mua hàng (Giám đốc)* đã ẩn |
 | Phê duyệt › Phiếu kiểm kê / (cấp 2 – Kế toán) | Kiểm kê lệch > 2% |
 | Phê duyệt › Phiếu điều chỉnh tồn (`scm-adjustment`) | Điều chỉnh tồn tay |
 | Phê duyệt › Kế hoạch sản xuất (`prod-plan`) | Nút **Duyệt** kế hoạch SX |
@@ -304,7 +304,7 @@ Chỉ xem / lọc / xuất. Audit log ghi mọi thêm / sửa / xóa; tab **Lị
 
 Kiểm nhanh một quy đổi trước khi dùng trong công thức / phiếu nhập.
 
-1. **Mở Thử quy đổi** – Danh mục hệ thống › Đơn vị tính → nút **Thử quy đổi** trên đầu màn. {target: uom-try}
+1. **Mở Thử quy đổi** – Danh mục & tài liệu › Đơn vị tính → nút **Thử quy đổi** trên đầu màn. {target: uom-try}
 2. **Nhập số lượng, chọn Từ đơn vị / Sang đơn vị** → bấm **Quy đổi**.
 3. **Đọc kết quả** – theo quy đổi đang hiệu lực (vd 1 kg = 1.000 g; thùng 10 kg → kg). Chưa có quy đổi giữa 2 đơn vị → báo "Chưa có quy đổi" – thêm quy đổi ở cột trái của màn. {target: uom-list}
 

@@ -24,7 +24,7 @@ namespace AppDelicare.Tests.Agent
             using var scope = f.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<IAgentGatewayService>().CallAsync(new AgentCallRequest
             {
-                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = onBehalfOf, CorrelationId = correlation,
+                AgentCode = agent, AgentKey = AgentToolsAi3Tests.Key, Tool = tool, Arguments = JsonSerializer.SerializeToElement(args), OnBehalfOf = onBehalfOf ?? (correlation.StartsWith("sched:", StringComparison.Ordinal) ? AgentTestTicket.Job("wh-morning-stock") : AgentWebTicket.Issue(scope.ServiceProvider.GetRequiredService<IConfiguration>(), InMemoryApiFactory.UserId, DateTime.UtcNow)), CorrelationId = correlation,
             });
         }
 
@@ -103,14 +103,15 @@ namespace AppDelicare.Tests.Agent
                 db.User.Add(new User { Id = ceo, UserName = "ceo-a257", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = g, Name = "CEO-A257", Code = "CEO-A257" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = ceo, UserGroupId = g });
-                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/ai-agents");
+                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/ai-cost"); // AI-28.9b: cảnh báo chi phí gửi người có quyền Chi phí & hạn mức
                 if (menu == null)
                 {
-                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Trung tâm agent", MetaLink = "#/ai-agents", LevelShow = 2, IsActive = true };
+                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Chi phí & hạn mức", MetaLink = "#/ai-cost", LevelShow = 2, IsActive = true };
                     db.ObjectMenu.Add(menu);
                 }
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = g, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
             });
+            await AssistantEvalAi2810Tests.GrantAssistantAsync(f, ceo); // AI-28.10: hỏi AI cần quyền mục Trợ lý
             int Alerts() => f.QueryAsync(db => db.OutboundMessage.CountAsync(m => m.MessageType == NotificationCatalog.AgentCostAlert)).GetAwaiter().GetResult();
 
             (await CallAsync(f, "WH", "get_ton_kho", new { })).Status.Should().Be(200, "chưa tới ngưỡng");

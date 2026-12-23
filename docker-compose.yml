@@ -83,19 +83,9 @@ services:
       AGENT_KEY_HR: ${AGENT_KEY_HR:-}
       AGENT_KEY_ACC: ${AGENT_KEY_ACC:-}
       AGENT_KEY_CSKH: ${AGENT_KEY_CSKH:-}
-      # AI-14 / AI-15 (D-133): chat web – API gọi API server của container Hermes chứa agent (mạng Docker). Khóa chung HERMES_API_KEY (= API_SERVER_KEY của Hermes).
-      # CICD-3: mỗi container một cổng – vivi 8642 · van-hanh 8643 · van-phong 8644 (khớp API_SERVER_PORT ở service Hermes bên dưới).
-      Agent__HermesApiUrl: ${HERMES_API_URL:-http://hermes-vivi:8642/v1}
-      Agent__HermesApiUrlByAgent__KITCHEN: http://hermes-van-hanh:8643/v1
-      Agent__HermesApiUrlByAgent__QA: http://hermes-van-hanh:8643/v1
-      Agent__HermesApiUrlByAgent__LOG: http://hermes-van-hanh:8643/v1
-      Agent__HermesApiUrlByAgent__PKG: http://hermes-van-hanh:8643/v1
-      Agent__HermesApiUrlByAgent__WH: http://hermes-van-hanh:8643/v1
-      Agent__HermesApiUrlByAgent__SALES: http://hermes-van-phong:8644/v1
-      Agent__HermesApiUrlByAgent__PLAN: http://hermes-van-phong:8644/v1
-      Agent__HermesApiUrlByAgent__PROC: http://hermes-van-phong:8644/v1
-      Agent__HermesApiUrlByAgent__HR: http://hermes-van-phong:8644/v1
-      Agent__HermesApiUrlByAgent__ACC: http://hermes-van-phong:8644/v1
+      # AI-28.11 (D-214): câu hỏi AI trên web / bản tin / cảnh báo → lõi trợ lý trong toolgateway | Hermes | Off. Zalo (CSKH) luôn qua Hermes.
+      Agent__ChatBackend: ${AGENT_CHAT_BACKEND:-ToolGateway}
+      Agent__Assistant__Url: http://toolgateway:8080
       Agent__HermesApiUrlByAgent__CSKH: http://hermes-van-phong:8644/v1
       HERMES_API_KEY: ${HERMES_API_KEY:-}
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}   # AI-24: ngân sách AI / tháng (VND) – trống = không cảnh báo
@@ -146,6 +136,10 @@ services:
       # PUSH-1: container job là nơi GỬI thông báo đẩy – BÍ MẬT khóa tài khoản dịch vụ Firebase (base64 một dòng) chỉ nằm trong .env.
       Firebase__ServiceAccountJson: ${FIREBASE_SERVICE_ACCOUNT_B64:-}
       Agent__SchedulesFile: /app/app-delicare-agents/schedules.json  # AI-25: bản tin (ban-tin.yaml) + cảnh báo theo mẫu (vivi-events)
+      # AI-28.7 (D-214 f1): 4 việc AI theo lịch – Job ký vé job:<việc> (cùng JWT_SIGNING_KEY với toolgateway) rồi gọi lõi trợ lý; HERMES_API_KEY = Bearer nội bộ.
+      Agent__Assistant__Url: http://toolgateway:8080
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY (>= 32 ký tự) trong .env}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
     volumes:
       - api-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge          # AI-1 (D-133): kho tri thức (exporter AI-5)
@@ -239,6 +233,10 @@ services:
       Knowledge__VaultPath: /app/App_Data/Knowledge
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}            # AI-25.7: ToolGateway chặn chat AI khi hết ngân sách
       Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY – ToolGateway ký / kiểm vé người hỏi (AI-28.1, D-214 f1)}
+      # AI-28.2 (D-214 b): lõi trợ lý gọi thẳng Claude – khóa Claude CHỈ ở toolgateway; HERMES_API_KEY = Bearer nội bộ api → toolgateway (trống = không đòi, vé người hỏi vẫn bắt buộc).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
       # AI-2 / AI-7 / AI-15 (D-133): khóa từng agent (đủ 13) – tên biến ghi ở BotConfiguration.SecretReference; giá trị chỉ ở .env của server.
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}
@@ -256,54 +254,14 @@ services:
     volumes:
       - api-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge
+      - ./app-delicare-agents:/app/app-delicare-agents:ro   # AI-28.4: chỉ dẫn trợ lý (TRO_LY/SOUL.md + SOUL từng mảng) – chỉ đọc
     expose:
       - "8080"
     restart: unless-stopped
 
-  # AI-15 (D-133): Hermes Agent (Nous Research) tách 3 container theo nhóm – lỗi / quá tải một nhóm không kéo đổ nhóm khác, mỗi container chỉ giữ khóa agent của mình:
-  #   hermes-vivi      : VIVI, KNOW                          – chat web mặc định (Trợ lý AI trên web; D-208: bỏ bot Trợ lý Telegram)
-  #   hermes-van-hanh  : KITCHEN, QA, LOG, PKG, WH          – việc theo lịch vận hành
-  #   hermes-van-phong : SALES, PLAN, PROC, HR, ACC, CSKH   – việc theo lịch văn phòng
-  # CHỈ bật khi gọi profile "hermes" (lệnh "up" thường không đụng tới):
-  #   1) Cấu hình 1 lần MỖI container (mô hình, khóa – lưu trong volume riêng, KHÔNG nằm trong repo / .env):
-  #        docker compose --profile hermes run --rm hermes-vivi setup        (tương tự hermes-van-hanh, hermes-van-phong)
-  #      config.yaml chép từ app-delicare-agents/hermes/<nhóm>.config.example.yaml; lịch: node tools/agent-eval/gen-cron.mjs --group <nhóm>
-  #   2) Chạy nền:   docker compose --profile hermes up -d        Xem log:   docker compose logs -f hermes-vivi
-  # Không chuỗi kết nối DB (D-62): Hermes chỉ gọi Tool Gateway qua mạng Docker. API server Hermes (8642) chỉ mạng nội bộ – api gọi để chat web (AI-14).
-  # Dùng volume có tên (không gắn thư mục máy): Docker Desktop trên Windows gắn thư mục làm hỏng SQLite của Hermes. MỖI container ĐÚNG 1 volume, không dùng chung.
-  # Nâng cấp từ 1 container (trước AI-15): hermes-vivi giữ volume cũ hermes-data → lịch sử hội thoại còn nguyên; 2 container mới cấu hình từ đầu.
-  hermes-vivi:
-    <<: *hermes
-    container_name: delicare-hermes-vivi
-    expose: ["8642"]                                 # CICD-3: API server Hermes – chỉ mạng nội bộ Docker
-    environment:
-      <<: *hermes-env
-      HERMES_GROUP: vivi                       # app-delicare-agents/hermes/vivi.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group vivi
-      API_SERVER_PORT: "8642"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-vivi:8642/v1)
-      GATEWAY_ALLOW_ALL_USERS: "true"                   # Hermes không tự chặn người lạ – ai được hỏi do DELI-CARE quyết (liên kết + quyền "Dùng bot Trợ lý", AI-23)
-      AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
-      AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}
-    volumes:
-      - hermes-data:/opt/data                     # volume cũ (trước AI-15) – .env, config.yaml, SOUL, skills, sessions
-      - ./app-delicare-agents:/opt/app-delicare-agents:ro
-
-  hermes-van-hanh:
-    <<: *hermes
-    container_name: delicare-hermes-van-hanh
-    expose: ["8643"]                                 # CICD-3: API server Hermes – chỉ mạng nội bộ Docker
-    environment:
-      <<: *hermes-env
-      HERMES_GROUP: van-hanh                       # app-delicare-agents/hermes/van-hanh.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group van-hanh
-      API_SERVER_PORT: "8643"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-van-hanh:8643/v1)
-      AGENT_KEY_KITCHEN: ${AGENT_KEY_KITCHEN:-}
-      AGENT_KEY_QA: ${AGENT_KEY_QA:-}
-      AGENT_KEY_LOG: ${AGENT_KEY_LOG:-}
-      AGENT_KEY_PKG: ${AGENT_KEY_PKG:-}
-      AGENT_KEY_WH: ${AGENT_KEY_WH:-}
-    volumes:
-      - hermes-van-hanh-data:/opt/data                     # dữ liệu riêng nhóm vận hành
-      - ./app-delicare-agents:/opt/app-delicare-agents:ro
-
+  # AI-28.11 (go-hermes, D-214): trợ lý nội bộ (web, bản tin, cảnh báo, việc AI theo lịch) chạy ở lõi trợ lý trong toolgateway – đã gỡ hermes-vivi, hermes-van-hanh.
+  # Còn 1 container Hermes CHỈ cho CSKH (trả lời khách Zalo – D-214 e, Zalo không đổi). Bật bằng profile "hermes"; cài: deploy/README.md mục 13.
+  # Volume cũ hermes-data / hermes-van-hanh-data GIỮ nguyên (không xóa dữ liệu) – xóa tay khi anh đồng ý: docker volume rm <tiền tố>_hermes-data <tiền tố>_hermes-van-hanh-data
   hermes-van-phong:
     <<: *hermes
     container_name: delicare-hermes-van-phong
@@ -312,11 +270,6 @@ services:
       <<: *hermes-env
       HERMES_GROUP: van-phong                       # app-delicare-agents/hermes/van-phong.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group van-phong
       API_SERVER_PORT: "8644"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-van-phong:8644/v1)
-      AGENT_KEY_SALES: ${AGENT_KEY_SALES:-}
-      AGENT_KEY_PLAN: ${AGENT_KEY_PLAN:-}
-      AGENT_KEY_PROC: ${AGENT_KEY_PROC:-}
-      AGENT_KEY_HR: ${AGENT_KEY_HR:-}
-      AGENT_KEY_ACC: ${AGENT_KEY_ACC:-}
       AGENT_KEY_CSKH: ${AGENT_KEY_CSKH:-}
     volumes:
       - hermes-van-phong-data:/opt/data                     # dữ liệu riêng nhóm văn phòng
@@ -326,7 +279,7 @@ volumes:
   delicare-sql:       # dữ liệu SQL Server (service db, profile "db") – "down -v" sẽ xóa
   api-import:
   api-docs:
-  hermes-data:        # hermes-vivi (giữ tên cũ)
-  hermes-van-hanh-data:
+  hermes-data:        # AI-28.11: giữ dữ liệu cũ của hermes-vivi (container đã gỡ) – không xóa
+  hermes-van-hanh-data:   # AI-28.11: giữ dữ liệu cũ (container đã gỡ) – không xóa
   hermes-van-phong-data:
   knowledge:          # AI-1 (D-133): kho tri thức – api / job / toolgateway

@@ -381,8 +381,10 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 // PM-1 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt → agent đề xuất LẬP PHIẾU MUA (giữ mã lệnh cũ cho tools.txt / Hermes).
                 Code = "propose_purchase_order", Title = "Lập phiếu mua", Agents = ["PROC"], Screen = PurchaseSlipRules.ScreenId, Action = PermissionAction.Add,
-                Description = "Đề xuất LẬP PHIẾU MUA cho 1 NCC (nguyên liệu, số lượng, ngày giao – trống = ngày mai) – người mua hàng xác nhận → phiếu chờ duyệt ở Phê duyệt › Phiếu mua; đơn giá theo Bảng giá NCC.",
+                Description = "Đề xuất LẬP PHIẾU MUA cho 1 NCC (nguyên liệu, số lượng, ngày giao – trống = ngày mai) – người mua hàng xác nhận → phiếu chờ duyệt ở Phê duyệt › Phiếu mua; đơn giá theo Bảng giá NCC. "
+                    + "NCC đã nhận đơn cho ngày giao đó → bắt buộc hỏi người dùng gop_tach (GOP: gộp vào đơn đã gửi, NCC giao chung · TACH: đơn mới, giao chuyến khác) – không tự chọn.",
                 InputSchemaJson = "{\"type\":\"object\",\"properties\":{\"ma_ncc\":{\"type\":\"string\",\"description\":\"Mã NCC\"},\"ngay_giao\":{\"type\":\"string\",\"description\":\"Ngày giao yyyy-MM-dd\"},"
+                    + "\"gop_tach\":{\"type\":\"string\",\"enum\":[\"GOP\",\"TACH\"],\"description\":\"Chỉ khi NCC đã nhận đơn cho ngày giao này: GOP = gộp vào đơn đã gửi, TACH = đơn mới giao chuyến khác (hỏi người dùng)\"},"
                     + "\"dong\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ma_nl\":{\"type\":\"string\"},\"so_luong\":{\"type\":\"number\"},\"don_gia\":{\"type\":\"number\"}},\"required\":[\"ma_nl\",\"so_luong\"]}}," + Common + "},"
                     + "\"required\":[\"ma_ncc\",\"dong\",\"ly_do\"]}",
                 PrepareAsync = async (sp, a) =>
@@ -421,9 +423,19 @@ namespace AppDelicare.Services.Implement.Agent
                     {
                         throw new AgentToolException($"Đã qua giờ chốt đặt NCC {plan.SupplierCutoffTime} ngày {dv.AddDays(-1):dd/MM} – không lập đơn mua giao {dv:dd/MM}; phần thiếu báo Bếp trưởng + Mua hàng xử lý (tồn / thay thế / mua ngoài)");
                     }
-                    pv.Summary = $"Phiếu mua {sup.Name} giao {delivery:dd/MM}: {pv.Lines.Count} dòng, {total:#,0} đ";
+                    // MH-1.5 (D-217 g): NCC đã nhận đơn cho ngày giao này → người dùng chọn Gộp / Tách (không chọn sẵn).
+                    string? mergeChoice = null;
+                    var sentPo = delivery is { } dv2 ? (await PurchaseOrderMerge.SentMergeableAsync(db, [sup.Id], dv2, dv2)).FirstOrDefault() : null;
+                    if (sentPo != null)
+                    {
+                        string? gt = AgentToolRegistry.Str(a, "gop_tach")?.Trim().ToUpperInvariant();
+                        mergeChoice = gt switch { "GOP" or "MERGE" => PurchaseOrderMerge.MergeChoice, "TACH" or "SPLIT" => PurchaseOrderMerge.SplitChoice, _ => null }
+                            ?? throw new AgentToolException($"{sup.Name} đã nhận đơn {sentPo.PurchaseOrderNumber ?? sentPo.PONo} giao {delivery:dd/MM} – hỏi người dùng: gộp vào đơn đã gửi (gop_tach = GOP) hay tách đơn mới giao chuyến khác (gop_tach = TACH)");
+                    }
+                    pv.Summary = $"Phiếu mua {sup.Name} giao {delivery:dd/MM}: {pv.Lines.Count} dòng, {total:#,0} đ"
+                        + (sentPo == null ? string.Empty : mergeChoice == PurchaseOrderMerge.MergeChoice ? $" – gộp vào đơn {sentPo.PurchaseOrderNumber ?? sentPo.PONo} đã gửi NCC" : $" – tách đơn mới (đơn {sentPo.PurchaseOrderNumber ?? sentPo.PONo} đã gửi NCC)");
                     pv.MainValue = $"{total:#,0} đ";
-                    pv.Payload = new JsonObject { ["supplierId"] = sup.Id.ToString(), ["expected"] = delivery?.ToString("yyyy-MM-dd"), ["lines"] = outLines, ["reason"] = AgentToolRegistry.Str(a, "ly_do") };
+                    pv.Payload = new JsonObject { ["supplierId"] = sup.Id.ToString(), ["expected"] = delivery?.ToString("yyyy-MM-dd"), ["lines"] = outLines, ["reason"] = AgentToolRegistry.Str(a, "ly_do"), ["merge"] = mergeChoice };
                     return pv;
                 },
                 ExecuteAsync = async (sp, p, approver, note) =>
@@ -438,6 +450,7 @@ namespace AppDelicare.Services.Implement.Agent
                             IngredientId = Guid.Parse(l["ingredientId"]!.GetValue<string>()), Quantity = l["quantity"]!.GetValue<decimal>(), RequiredDate = day,
                             UnitId = l["unitId"]?.GetValue<string?>() is { } u ? Guid.Parse(u) : null, SupplierId = supplierId,
                         })],
+                        ListMerge = p["merge"]?.GetValue<string?>() is { } mc ? [new AppDelicare.Model.Request.Custom.PurchaseSlipMergeChoiceInput { SupplierId = supplierId, Day = day, Choice = mc }] : [],
                     });
                     return slip.ResponseCode == 200 ? (null, $"Đã lập phiếu mua {slip.Data?.Slip?.Number} – chờ duyệt ở Phê duyệt › Phiếu mua") : (slip.ResponseMessage ?? "Không lập được phiếu mua", null);
                 },

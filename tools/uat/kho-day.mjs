@@ -201,12 +201,12 @@ if (run('G')) {
 if (run('H')) {
   const bm = (await C.wh.get('/InventoryBalance/GetBelowMin')).data || {};
   const rows = (bm.listItem || bm.listData || []).filter(x => !x.ordered);
-  step('wh', 'Xem dưới tồn tối thiểu', 'Danh sách mặt hàng dưới mức (Kho + kho bảo quản), không có nút đề nghị mua (KHO-2.4-Q1)', `${(bm.listItem || bm.listData || []).length} mặt hàng, ${rows.length} chưa đặt: ${rows.slice(0, 3).map(x => `${x.ingredientName} ${n3(x.quantity)}/${n3(x.minimumStock)}`).join(', ')} · nút Tạo đề nghị mua: ${bm.canCreatePurchaseRequest ? 'có' : 'không'}`, !bm.canCreatePurchaseRequest);
+  step('wh', 'Xem dưới tồn tối thiểu', 'Danh sách mặt hàng dưới mức (Kho + kho bảo quản); Nhân viên kho có nút lập yêu cầu mua Nháp (KHO-4.6 – thay KHO-2.4-Q1)', `${(bm.listItem || bm.listData || []).length} mặt hàng, ${rows.length} chưa đặt: ${rows.slice(0, 3).map(x => `${x.ingredientName} ${n3(x.quantity)}/${n3(x.minimumStock)}`).join(', ')} · nút Tạo đề nghị mua: ${bm.canCreatePurchaseRequest ? 'có' : 'không'}`, !!bm.canCreatePurchaseRequest);
   const al = list(await C.wh.get('/Common/GetAlerts')).find(a => a.code === 'STOCK_BELOW_MIN');
   step('wh', 'Cảnh báo dưới tồn tối thiểu (chuông + bot 1 lần)', 'Chuông có mục Dưới tồn tối thiểu; bot báo 1 lần / đợt (MinStockTests: gà 7 / 10 kg báo 1 lần, lần 2 = 0)', al ? `Chuông: ${al.title} – ${al.count} mặt hàng · bot: tài khoản UAT chưa liên kết Telegram nên không có tin` : 'Không có mục chuông', !!al);
   const bs = (await C.scm.get('/InventoryBalance/GetBelowMin')).data || {};
   if (rows.length && bs.canCreatePurchaseRequest) {
-    const r = await C.scm.json('/PurchaseRequest/Create', { note: '[UAT] Dưới tồn tối thiểu (Kho hôm nay)', submit: false, listLine: rows.slice(0, 2).map(x => ({ ingredientId: x.ingredientId, quantity: n3(x.suggestedQuantity || (x.minimumStock - x.quantity)), unitId: x.unitId, note: `Tồn ${n3(x.quantity)} / tối thiểu ${n3(x.minimumStock)}` })) });
+    const r = await C.scm.json('/PurchaseRequest/Create', { note: '[UAT] Dưới tồn tối thiểu (Kho hôm nay)', submit: false, requiredDate: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10) /* MH-1.1: bắt buộc ngày cần */, listLine: rows.slice(0, 2).map(x => ({ ingredientId: x.ingredientId, quantity: n3(x.suggestedQuantity || (x.minimumStock - x.quantity)), unitId: x.unitId, note: `Tồn ${n3(x.quantity)} / tối thiểu ${n3(x.minimumStock)}` })) });
     const again = ((await C.scm.get('/InventoryBalance/GetBelowMin')).data?.listItem || []).filter(x => !x.ordered).length;
     step('scm', `Mua hàng tạo đề nghị mua ${rows.slice(0, 2).map(x => x.ingredientName).join(', ')}`, 'Đề nghị mua Nháp (Mua hàng gửi duyệt / đặt; "Đã đặt, chờ về" chỉ khi có đơn mua)', `${msg(r)} · chưa đặt ${rows.length} → ${again}`, ok(r));
     ctx.belowIds = rows.slice(0, 2).map(x => x.ingredientId);

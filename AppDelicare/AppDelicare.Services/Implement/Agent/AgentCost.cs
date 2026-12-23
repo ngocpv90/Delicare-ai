@@ -141,7 +141,7 @@ namespace AppDelicare.Services.Implement.Agent
         Task<IResult<AgentCostModel>> SetBudget(AgentBudgetRequest request);
     }
 
-    public sealed class AgentCostService(IUnitOfWork unitOfWork, IClock clock, IOptionsMonitor<AgentOptions> options, INotificationService notifications, IMemoryCache cache, ICurrentActor currentActor) : IAgentCostService
+    public sealed class AgentCostService(IUnitOfWork unitOfWork, IClock clock, IOptionsMonitor<AgentOptions> options, INotificationService notifications, IMemoryCache cache, ICurrentActor currentActor, IAgentQuotaService quota) : IAgentCostService
     {
         public const string Operation = "agent_cost";
         public const string BudgetOperation = "agent_budget";
@@ -157,6 +157,7 @@ namespace AppDelicare.Services.Implement.Agent
             string ob = onBehalfOf?.Trim() ?? string.Empty;
             return ob.StartsWith(AgentWebTicket.Prefix, StringComparison.Ordinal) ? "WEB"
                 : ob.StartsWith(AgentGatewayService.ZaloAskerPrefix, StringComparison.Ordinal) ? "ZALO"
+                : ob.StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal) ? "LICH" // AI-28.1: việc nền có vé job:
                 : ob.Length > 0 ? "TELEGRAM"
                 : correlationId != null && correlationId.StartsWith("sched:", StringComparison.Ordinal) ? "LICH"
                 : "KHAC";
@@ -192,6 +193,9 @@ namespace AppDelicare.Services.Implement.Agent
             public string? Ch { get; init; }
             /// <summary>PRICE = token × Agent:Pricing · HERMES = chi_phi Hermes báo.</summary>
             public string? Src { get; init; }
+            /// <summary>AI-28.5 (D-214 h): token ghi đệm / đọc đệm (nằm trong In) – dòng cũ không có = 0.</summary>
+            public long? Cw { get; init; }
+            public long? Cr { get; init; }
         }
 
         private sealed record BudgetRow(decimal Budget, decimal? Prev, string? Note);
@@ -211,6 +215,8 @@ namespace AppDelicare.Services.Implement.Agent
                 throw new AgentToolException("don_vi phải là USD hoặc VND");
             }
             long tin = Math.Max(0, AgentToolRegistry.Int(a, "token_vao") ?? 0), tout = Math.Max(0, AgentToolRegistry.Int(a, "token_ra") ?? 0);
+            // AI-28.5: token_vao = vào thường + ghi đệm + đọc đệm (usage thật của lõi trợ lý); mỗi loại một đơn giá.
+            long cw = Math.Clamp(AgentToolRegistry.Int(a, "token_ghi_dem") ?? 0, 0, tin), cr = Math.Clamp(AgentToolRegistry.Int(a, "token_doc_dem") ?? 0, 0, tin - cw);
             string? model = Cut(AgentToolRegistry.Str(a, "mo_hinh"), 60);
             decimal vnd;
             string src;
@@ -222,7 +228,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
             else if (PriceOf(o, model) is { } price && tin + tout > 0)
             {
-                vnd = Math.Round((tin * price.InputPerMTok + tout * price.OutputPerMTok) / 1_000_000m * o.UsdToVnd, 0);
+                vnd = Math.Round(((tin - cw - cr) * price.InputPerMTok + cw * price.CacheWrite + cr * price.CacheRead + tout * price.OutputPerMTok) / 1_000_000m * o.UsdToVnd, 0);
                 src = "PRICE";
             }
             else if (raw is { } r)
@@ -246,14 +252,20 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 Id = Guid.NewGuid(), DirectionCode = Direction, OperationCode = Operation, CorrelationId = Cut(correlationId, 100), IdempotencyKey = Cut(key, 100),
                 RequestAt = now, ResponseAt = now, HttpStatus = 200, LogStatus = "Succeeded", ErrorCode = Cut("COST:" + agent, 100),
-                ErrorMessage = JsonSerializer.Serialize(new CostRow(agent, model, tin, tout, vnd) { User = askingUserId, Ch = channel ?? ChannelOf(null, correlationId), Src = src }),
+                ErrorMessage = JsonSerializer.Serialize(new CostRow(agent, model, tin, tout, vnd) { User = askingUserId, Ch = channel ?? ChannelOf(null, correlationId), Src = src, Cw = cw > 0 ? cw : null, Cr = cr > 0 ? cr : null }, CostJson),
                 CreatedDate = now, IsDeleted = false,
             });
             await db.SaveChangesAsync();
             cache.Remove(StateKey);
             await AlertAsync(now);
+            if (askingUserId is { } asked && vnd > 0)
+            {
+                await quota.AfterUsageAsync(asked); // AI-28.8: hạn mức người hỏi / phòng ban – báo 1 lần / mức / tháng
+            }
             return new { daGhi = true, chiPhiVnd = vnd, nguon = src switch { "PRICE" => "don_gia_cau_hinh", "SUB" => "subscription", _ => "hermes_bao" } };
         }
+
+        private static readonly JsonSerializerOptions CostJson = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
         private static string? Cut(string? s, int n) => s == null ? null : s.Length <= n ? s : s[..n];
 
@@ -456,13 +468,13 @@ namespace AppDelicare.Services.Implement.Agent
                     continue;
                 }
                 bool stop = o.BudgetHardStopPct > 0 && level == o.BudgetHardStopPct;
-                await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.AgentCostAlert, ["#/ai-agents"], new
+                await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.AgentCostAlert, ["#/ai-cost"], new
                 {
                     title = stop
                         ? $"Chi phí Trợ lý AI tháng {now:MM/yyyy} đã {cost.Pct:0.#}% ngân sách – ĐÃ DỪNG chat AI"
                         : $"Chi phí Trợ lý AI tháng {now:MM/yyyy} đã {cost.Pct:0.#}% ngân sách",
                     detail = $"{cost.TotalVnd:#,0} / {cost.Budget:#,0} đ · ước cả tháng {cost.ForecastVnd:#,0} đ"
-                        + (stop ? " · Hỏi nhanh, bản tin, job vẫn chạy · mở lại: Trung tâm Agent › Sử dụng & chi phí › Đổi ngân sách" : string.Empty),
+                        + (stop ? " · Hỏi nhanh, bản tin, job vẫn chạy · mở lại: Vận hành trợ lý › Chi phí & hạn mức › Đổi ngân sách" : string.Empty),
                     lines = cost.ListAgent.Take(5).Select(x => $"🤖 {x.Agent}: {x.CostVnd:#,0} đ ({x.Turns} lượt)").ToList(),
                 }, stop ? $"{NotificationCatalog.AgentCostAlert}:{now:yyyyMM}:{level:0}:B{cost.Budget:0}" : $"{NotificationCatalog.AgentCostAlert}:{now:yyyyMM}:{level:0}",
                 requireAdd: true, botCode: MessagingCode.BotDieuHanh);

@@ -147,7 +147,7 @@ namespace AppDelicare.Services.Implement
             }
             if (menus.Count == 0)
             {
-                return ($"Chưa có thực đơn tuần cho ngày {day:dd/MM}", "Kế hoạch lập thực đơn ở Thực đơn & Món ăn › Thực đơn tuần → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại");
+                return ($"Chưa có thực đơn tuần cho ngày {day:dd/MM}", "Kế hoạch lập thực đơn ở Kế hoạch kinh doanh › Thực đơn tuần → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại");
             }
             // PLAN-E07-4b: màn Thực đơn tuần không hiện mã NU-… → gọi theo tuần + nói rõ ai bấm gì.
             var m0 = menus[0];
@@ -155,8 +155,8 @@ namespace AppDelicare.Services.Implement
             bool approved = m0.Status == MenuStatus.Approved;
             string state = approved ? "đã duyệt nhưng chưa công bố" : "còn " + MenuStatus.Label(m0.Status).ToLowerInvariant();
             return ($"Thực đơn {week} {state} – kế hoạch chỉ dùng thực đơn đã công bố",
-                approved ? $"COO bấm Công bố ở Thực đơn & Món ăn › Thực đơn tuần ({week}) → bấm Lập lại"
-                         : $"Kế hoạch xử lý hết ô Cần xử lý ở Thực đơn & Món ăn › Thực đơn tuần ({week}) → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại");
+                approved ? $"COO bấm Công bố ở Kế hoạch kinh doanh › Thực đơn tuần ({week}) → bấm Lập lại"
+                         : $"Kế hoạch xử lý hết ô Cần xử lý ở Kế hoạch kinh doanh › Thực đơn tuần ({week}) → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại");
         }
 
         /// <summary>BE2.2: yêu cầu đổi món Đã duyệt (MenuChangeRequest.RequestStatus = Approved) của ngày ăn, theo thứ tự duyệt.</summary>

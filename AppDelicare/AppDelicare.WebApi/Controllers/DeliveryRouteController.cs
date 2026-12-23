@@ -522,5 +522,97 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>GV-1.1: tài xế nhận suất lên xe – JSON vì có danh sách đơn giao.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GV-1: tài xế – service chặn chuyến không phải của mình
+        [HttpPost("Pick")]
+        public async Task<IActionResult> Pick([FromBody] DeliveryRoutePickRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.Pick(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Pick: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GV-1.1: kết thúc chuyến.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GV-1: tài xế – service chặn chuyến không phải của mình
+        [HttpPost("Finish")]
+        public async Task<IActionResult> Finish([FromForm] DeliveryRouteFinishRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.Finish(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Finish: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GV-1.3: khay chờ thu theo điểm giao.</summary>
+        [Security.Permission("log-route", PermissionAction.View)]
+        [HttpGet("GetTrayPending")]
+        public async Task<IActionResult> GetTrayPending(Guid? driverId)
+        {
+            try
+            {
+                return Ok(await _service.GetTrayPending(driverId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetTrayPending: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GV-1.3: khay cần lấy của tôi.</summary>
+        [Security.SkipPermission] // GV-1.3: chỉ trả khay giao cho chính tài xế đăng nhập
+        [HttpGet("GetMyTrayPending")]
+        public async Task<IActionResult> GetMyTrayPending()
+        {
+            try
+            {
+                return Ok(await _service.GetMyTrayPending());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetMyTrayPending: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GV-1.3: giao việc thu khay cho tài xế.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit)]
+        [HttpPost("AssignTrayPending")]
+        public async Task<IActionResult> AssignTrayPending([FromForm] TrayPendingAssignRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.AssignTrayPending(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " AssignTrayPending: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

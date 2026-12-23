@@ -266,15 +266,17 @@ namespace AppDelicare.Services.Implement
                         model.CategoryName = ing.CategoryId is { } c ? info.Category.GetValueOrDefault(c) : null;
                         model.ProcessState = ing.ProcessState;
                         // Kho không đặt mức riêng → mức chung của nguyên liệu (cùng nguồn với MinStockRules); kho bảo quản không áp mức chung.
-                        if (model.MinimumStock == null && ing.MinimumStock is > 0m && !string.Equals(model.WarehouseType, WarehouseTodayService.KitchenStoreType, StringComparison.OrdinalIgnoreCase))
+                        if (model.MinimumStock == null && model.SafetyStock == null && (ing.MinimumStock is > 0m || ing.SafetyStock is > 0m) && !string.Equals(model.WarehouseType, WarehouseTodayService.KitchenStoreType, StringComparison.OrdinalIgnoreCase))
                         {
                             model.MinimumStock = ing.MinimumStock;
                             model.SafetyStock ??= ing.SafetyStock;
                             model.MinimumIsGeneral = true;
                         }
                     }
-                    model.Level = (model.CriticalLevel != null && usable <= model.CriticalLevel) || (model.MinimumStock != null && usable < model.MinimumStock) ? "critical"
-                        : (model.ReorderPoint != null && usable <= model.ReorderPoint) || (model.SafetyStock != null && usable <= model.SafetyStock) ? "reorder"
+                    // MH-1.8 (D-217 i): "Dưới ngưỡng an toàn" = cùng hàm MinStockRules.Threshold (tồn an toàn, chưa khai → tồn tối thiểu).
+                    decimal? threshold = MinStockRules.Threshold(model.SafetyStock, model.MinimumStock);
+                    model.Level = (model.CriticalLevel != null && usable <= model.CriticalLevel) || (threshold != null && usable < threshold) ? "critical"
+                        : (model.ReorderPoint != null && usable <= model.ReorderPoint) || (model.MinimumStock != null && usable < model.MinimumStock) ? "reorder"
                         : "ok";
                     list.Add(model);
                 }

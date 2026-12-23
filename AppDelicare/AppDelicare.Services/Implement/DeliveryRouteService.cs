@@ -45,7 +45,7 @@ namespace AppDelicare.Services.Implement
         private readonly BusinessRulesOptions _rules = rules.Value;
 
         /// <summary>Trạng thái xe không được xếp chuyến (Vehicle.Status – PROPOSED).</summary>
-        private static readonly string[] VehicleBlockedStatus = ["MAINTENANCE", "INACTIVE"];
+        internal static readonly string[] VehicleBlockedStatus = ["MAINTENANCE", "INACTIVE"];
 
         public async Task<IResults<DeliveryRouteViewModel>> GetAll(DeliveryRouteSearchRequest request)
         {
@@ -364,9 +364,9 @@ namespace AppDelicare.Services.Implement
             .ToList();
 
             decimal load = plannedStops.Sum(s => s.Item.Quantity);
-            if (vehicle.Capacity is > 0 && load > vehicle.Capacity.Value)
+            if (DeliveryRules.MealCapacity(vehicle.Capacity, _rules) is { } mealCap && load > mealCap)
             {
-                warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicleCode, DeliveryRules.Num(vehicle.Capacity.Value)));
+                warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicleCode, DeliveryRules.Num(mealCap)));
             }
             DateTime next = date.AddDays(1);
             var busyRoutes = await db.DeliveryRoute.AsNoTracking()
@@ -701,7 +701,7 @@ namespace AppDelicare.Services.Implement
                         .Select(g => (Area: g.Key, Items: g.OrderByDescending(i => i.Quantity).ToList(), Total: g.Sum(i => i.Quantity)))
                         .OrderByDescending(a => a.Total).ThenBy(a => a.Area, StringComparer.Ordinal).ToList();
                     var assigned = vehicles.ToDictionary(v => v.Vehicle.Id, _ => new List<RouteItem>());
-                    decimal Free(Vehicle v) => v.Capacity is > 0 ? v.Capacity.Value - assigned[v.Id].Sum(i => i.Quantity) : decimal.MaxValue;
+                    decimal Free(Vehicle v) => DeliveryRules.MealCapacity(v.Capacity, _rules) is { } cap ? cap - assigned[v.Id].Sum(i => i.Quantity) : decimal.MaxValue;
                     var groupAreas = new List<DeliveryPlanAreaModel>();
                     foreach (var area in areas)
                     {
@@ -891,7 +891,7 @@ namespace AppDelicare.Services.Implement
                         return Fail(string.Format(ConstantHelper.Message.LoadMenuIncomplete, string.Join("; ", lacks)));
                     }
                     // LOG2-E19-1 (UAT-FULL-2): người không có quyền duyệt bấm "Xếp có điều kiện" → gửi yêu cầu vào Phê duyệt › Xếp xe chưa đủ hàng
-                    // (COO / Trưởng mua hàng & kho); duyệt xong, người điều phối bấm Xếp lên xe lại là xếp được (yêu cầu đã duyệt của chuyến = quyền một lần).
+                    // (người có quyền Duyệt mục "Xếp xe chưa đủ hàng" – theo ma trận quyền, không theo tên nhóm); duyệt xong, người điều phối bấm Xếp lên xe lại là xếp được (yêu cầu đã duyệt của chuyến = quyền một lần).
                     bool right = _permissions.IsAllowed(await _permissions.GetAsync(actor.UserId), DeliveryRules.LoadShortApproveScreen, PermissionAction.Approve);
                     bool approved = !right && await db.ApprovalRequest.AsNoTracking().AnyAsync(a => !a.IsDeleted && a.BusinessType == DeliveryRules.LoadShortBusinessType
                         && a.BusinessId == route.Id && a.RequestStatus == ApprovalRequestService.Approved);
@@ -908,7 +908,7 @@ namespace AppDelicare.Services.Implement
                         _unitOfWork.CommitTransaction();
                         return Result<DeliveryLoadModel>.Fail(string.Format(ConstantHelper.Message.LoadOverrideSent, DeliveryRules.RouteNumber(route), sent.RequestNo));
                     }
-                    string note = $"Xếp có điều kiện {ProductionRules.Time(now)}: {reason} ({string.Join("; ", lacks)})";
+                    string note = $"{DeliveryRules.ConditionalLoadMark} {ProductionRules.Time(now)}: {reason} ({string.Join("; ", lacks)})";
                     route.Description = string.IsNullOrWhiteSpace(route.Description) ? note : route.Description + " | " + note;
                     if (route.Description.Length > 2000)
                     {

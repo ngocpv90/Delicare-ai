@@ -22,6 +22,9 @@ namespace AppDelicare.Services.Implement
             public decimal? Accepted { get; set; }
             /// <summary>SCB-1.3: đơn đã đến hẹn (ngày hẹn ≤ ngày nhận hoặc chưa hẹn) – chỉ đơn đến hẹn mới tính giao thiếu.</summary>
             public bool Due { get; set; }
+            /// <summary>MH-1.7 (D-217 h): phần đã gộp vào đơn nhưng chưa báo NCC – không tính giao thiếu (NCC chưa biết để giao).</summary>
+            public decimal Waiting { get; set; }
+            public decimal Expected => Math.Max(0m, Remaining - Waiting);
             public decimal? Declared { get; set; }
             public Guid WarehouseId { get; set; }
         }
@@ -119,6 +122,7 @@ namespace AppDelicare.Services.Implement
                             .Select(l => new Part(l.PurchaseOrderId, pos[l.PurchaseOrderId].PurchaseOrderNumber ?? pos[l.PurchaseOrderId].PONo, orderIdx[l.PurchaseOrderId], l, remaining.GetValueOrDefault(l.Id))
                             {
                                 Due = (pos[l.PurchaseOrderId].ExpectedDeliveryDate ?? pos[l.PurchaseOrderId].ExpectedDate) is not { } exp || exp < dueEnd, WarehouseId = wh,
+                                Waiting = Math.Min(remaining.GetValueOrDefault(l.Id), PurchaseOrderMerge.AddedQuantity(pos[l.PurchaseOrderId].Note, l.IngredientId)),
                             })
                             .OrderBy(p => p.PoOrder).ToList();
                         expectedOf[input] = parts.Sum(p => p.Remaining);
@@ -146,7 +150,7 @@ namespace AppDelicare.Services.Implement
                         }
                         // SCB-1.3 (#24): đơn đã đến hẹn còn thiếu sau khi chia → giao thiếu.
                         // PREP-2.1 (QA-E14-3): thiếu dưới ngưỡng (số lẻ cân / quy đổi) không lập sự cố.
-                        shortParts.AddRange(parts.Where(p => p.Due && _rules.Receiving.IsShortIncident(p.Remaining, p.Qty)).Select(p => (p, input)));
+                        shortParts.AddRange(parts.Where(p => p.Due && _rules.Receiving.IsShortIncident(p.Expected, p.Qty)).Select(p => (p, input)));
                         // Kết luận: Không đạt cả dòng / Đạt một phần – số không đạt trừ đơn mới nhất trước.
                         string result = IncomingQcResult.Normalize(input.Result) ?? IncomingQcResult.Dat;
                         if (request.Conclude && result == IncomingQcResult.DatMotPhan)
@@ -234,7 +238,7 @@ namespace AppDelicare.Services.Implement
                         string items = string.Join("; ", g.Select(x =>
                         {
                             var ing = ings.GetValueOrDefault(x.Input.IngredientId);
-                            return $"{ing?.Name}: còn phải nhận {PurchasingRules.Qty(x.Part.Remaining)}, nhận {PurchasingRules.Qty(x.Part.Qty)}, thiếu {PurchasingRules.Qty(x.Part.Remaining - x.Part.Qty)}";
+                            return $"{ing?.Name}: còn phải nhận {PurchasingRules.Qty(x.Part.Expected)}, nhận {PurchasingRules.Qty(x.Part.Qty)}, thiếu {PurchasingRules.Qty(x.Part.Expected - x.Part.Qty)}";
                         }));
                         string description = string.Format(ConstantHelper.Message.ReceivingShortIssue, po.PurchaseOrderNumber ?? po.PONo, items, string.Empty,
                             close ? ConstantHelper.Message.ReceivingShortClose : ConstantHelper.Message.ReceivingShortTopUp);

@@ -249,8 +249,8 @@
 
   // UI-6: trang chi tiết <screen>-detail dùng quyền màn gốc – thêm qua Store.permAlias (modules/detail-page.js).
   const DASH_TABS = ['kpi-daily', 'cost-meal', 'dash-pl']; // UI-6.52 / RPT-1: mục quyền các tab của Bảng điều hành
-  const BRIEF_TABS = ['ai-bot-tro-ly', 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd'];
-  const AGENT_TABS = ['ai-tasks', 'ai-flow', 'ai-agent-log', 'ai-schedule', 'ai-cost']; // AI-21: mục quyền các tab của Trung tâm Agent
+  const BRIEF_TABS = ['ai-tasks' /* AI-28.9b: Giao xử lý câu hỏi trợ lý – mục quyền, không mở màn */, 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd'];
+  const AGENT_TABS = ['ai-flow', 'ai-agent-log', 'ai-schedule', 'ai-cost', 'ai-bao-cao-ngay']; // AI-21 → AI-28.9b (D-215 g): mục quyền các tab của Vận hành trợ lý (tab Giao việc bỏ; Trợ lý ai-bot-tro-ly là màn riêng)
   // MENU-TAB (anh 2026-11-28): mục quyền là TAB của 1 màn (không phải menu) – màn quản trị (phân quyền, xem trước menu, cây menu) hiện lồng dưới màn cha.
   // Khớp máy chủ MenuTabs.ParentOf (đếm số màn, tìm kiếm toàn cục).
   const TAB_OF = {};
@@ -265,8 +265,9 @@
   TAB_OF['qc-inspection'] = 'qc-book'; // QA-1.5: Kiểm tra hàng nhập = tab của Sổ ATTP
   TAB_OF['log-packaging-ledger'] = 'log-execution'; // GH-2 (D-198 b): quyền Khay hộp = tab của Sổ giao hàng (khớp MenuTabs)
   // MENU-6 (D-201 c, d): tab của Chốt sổ tháng / Nhật ký hệ thống / Kênh tin nhắn (khớp MenuTabs).
-  const MENU6_TABS = { 'acc-period': ['acc-amis-recon'], 'adm-audit': ['adm-access-log', 'int-log', 'kpi-refresh'], 'int-outbound': ['int-inbound', 'int-channel', 'int-bot', 'int-identity'] };
+  const MENU6_TABS = { 'acc-period': ['acc-amis-recon', 'acc-amis-code' /* MENU-7 (D-212 h) */], 'adm-audit': ['adm-access-log', 'int-log', 'kpi-refresh'], 'int-outbound': ['int-inbound', 'int-channel', 'int-bot', 'int-identity'] };
   Object.entries(MENU6_TABS).forEach(([h, l]) => l.forEach(t => TAB_OF[t] = h));
+  TAB_OF['scm-po'] = 'scm-purchase'; // MH-1.6 (D-217 c): bỏ mục Đơn mua hàng – quyền Xem đơn mua = Mua hàng chế độ chỉ xem đơn (khớp MenuTabs)
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
@@ -496,6 +497,8 @@
     permAlias(alias, screen) { PERM_ALIAS[alias] = screen; },
     /** MENU-TAB: màn cha nếu id / MetaLink là tab của màn khác (dash-exec, ai-agents), ngược lại null. */
     tabOf(idOrLink) { return TAB_OF[idOfLink(idOrLink)] || null; },
+    /** MENU-7 (D-212 d): màn chủ của một tab / màn gộp (để thanh bên mở đúng nhóm khi đang xem tab con). */
+    hostOf(idOrLink) { const id = idOfLink(idOrLink); return TAB_OF[id] || PERM_ALIAS[id] || null; },
     /** MENU-TAB: xếp lại danh sách mục menu – tab đứng ngay sau màn cha (đánh dấu _tab = id màn cha); tab không có màn cha trong danh sách giữ chỗ cũ. */
     nestTabs(list, linkOf) {
       const id = x => idOfLink(linkOf(x)), tabs = list.filter(x => TAB_OF[id(x)]), out = [];
@@ -527,7 +530,9 @@
         if (MENU6_TABS[screen] && !hp.access && MENU6_TABS[screen].some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
         // MENU-6 (D-201 h): tab Chia suất của Sổ sản xuất theo quyền Chia suất & đóng gói / Sổ giao hàng (PackingOrder/GetList) – vai không có Sổ sản xuất chỉ thấy tab đó.
         if (screen === 'prod-book' && !hp.access && (HOST.perm('log-packing-order').access || HOST.perm('log-execution').access)) return { access: true, tabsOnly: true };
-        if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
+        if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
+        // MH-1.6 (D-217 c): không có quyền Mua hàng nhưng có Xem đơn mua (scm-po) → vào Mua hàng chế độ chỉ xem đơn mua (không lập / gửi / duyệt).
+        if (screen === 'scm-purchase' && !hp.access && HOST.perm('scm-po').access) return { access: true, poOnly: true, add: false, edit: false, del: false, exp: HOST.perm('scm-po').exp === true, print: HOST.perm('scm-po').print === true, imp: false }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
         return hp;
       }
       const g = Store.one('UserGroup', 'Name', Store.user.group);

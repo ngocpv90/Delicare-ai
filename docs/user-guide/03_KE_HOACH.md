@@ -20,23 +20,23 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
 | Trang chủ › Giao việc | `wf-task` | X |
-| Điều hành › Bảng điều hành | `dash-exec` | X |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
-| Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X |
-| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X |
-| Kinh doanh › Khách hàng | `crm-customer` | X |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | S |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
-| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | X |
+| Ban điều hành › Bảng điều hành | `dash-exec` | X |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
+| Ban điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |
+| Ban điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X |
+| Khách hàng & NCC › Khách hàng | `crm-customer` | X |
+| Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | S |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | Q |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | Q |
+| Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | X |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X |
+| Kho › Tình trạng kho | `scm-inv-balance` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X |
@@ -47,18 +47,18 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
-| Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | S |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X |
-| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X |
+| Danh mục & tài liệu › Dây chuyền & trạm bếp | `prod-line` | Q |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | S |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |
+| Danh mục & tài liệu › 40 Kho & Truy xuất | `knowledge?folder=40` | X |
+| Danh mục & tài liệu › 50 Sản xuất | `knowledge?folder=50` | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 <!-- MENU5:END -->
 
 Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & áp dụng** công thức, **duyệt thực đơn**, **duyệt kế hoạch sản xuất** do COO / CEO (mục "Phê duyệt › …"). Bấm các nút này khi chưa được cấp → *"Bạn không có quyền …"*.
@@ -120,7 +120,7 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 - **Tính lại** trên từng dòng Đang dùng: chỉ món đó.
 - Kết quả: "Đã tính lại giá thành chuẩn cho N món" / "Không có món nào có công thức đang áp dụng để tính lại".
 
-### 4.3b Danh sách menu – `menu-set` (MENU-SET-1, D-207 a, b)
+### 4.3b Menu món ăn – `menu-set` (MENU-SET-1, D-207 a, b)
 **Menu** = bộ món cho **một bữa** (vd Cơm gà rang gừng: món chính · món phụ · rau · canh · cơm · tráng miệng), gắn **một hoặc nhiều bữa** (Sáng · Trưa · Tối · Đêm). Thực đơn tuần chọn menu theo ô, NV kinh doanh thêm menu theo khách ở Đăng ký suất tuần.
 - Danh sách: tab **Đang dùng · Ngừng · Tất cả** (số trên tab); ô tìm tên / mã / món; lọc **Bữa**; thẻ chỉ số **Menu đang dùng · Menu Trưa + Tối · Menu Sáng + Đêm · FC theo bữa**. Cột: menu (mã `MS-NNNNN` máy cấp), bữa gắn, món, **Giá NL / suất** (= Σ giá thành chuẩn món × số phần), FC so với trần, **Dùng gần nhất**, trạng thái.
 - **+ Tạo menu** (NV kinh doanh / TP kinh doanh): tên* → bữa gắn* → **Thêm món** (chỉ món có **công thức đã khóa**; dòng gợi ý nhóm món theo bữa chỉ là nhãn) → số phần / suất (trống = 1) → xem Giá NL / suất và FC ngay → **Lưu menu**. Không cần duyệt.
@@ -128,22 +128,26 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 - Trên dòng / trong chi tiết: **Sửa**, **Sao chép thành menu mới**, **Ngừng dùng / Dùng lại**. Sửa menu **không đổi** các ô đã chọn ở Thực đơn tuần (ô giữ món tại lúc chọn) – muốn cập nhật: chọn lại menu cho ô (tuần chưa gửi duyệt) hoặc Đổi món (tuần đã công bố).
 - Quyền: NV kinh doanh, TP kinh doanh sửa; Bếp trưởng, COO, QA chỉ xem.
 
-### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1)
-Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa Sáng / Trưa / Tối / Đêm × 7 ngày = **28 ô**) chọn **một menu** từ **Danh sách menu** (`menu-set`) – không chọn từng món. Menu đặt ở ô là **menu mặc định (LC1)**; menu thêm theo khách làm ở Đăng ký suất tuần (MENU-SET-3).
+### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1; danh sách tuần MENU-SET-6, D-209)
+**Mở màn = danh sách các tuần** (mỗi dòng một tuần; mặc định xếp theo **ngày tạo sớm nhất lên trước**, cùng ngày tạo thì ngày cập nhật sớm nhất – cột **Tạo / cập nhật**, bấm tiêu đề cột để đảo). Tab **Tất cả · Đang lập · Đang áp dụng · Đã qua** (kèm số tuần); ô **Tìm** theo tên / mã menu hoặc **tên món** (gõ không dấu được) – khi tìm có thêm cột **Khớp tìm** cho biết ô nào dùng (vd "T3 Trưa: Cá kho tộ"); lọc **Năm**, **Trạng thái**. Cột: Tuần · Trạng thái · Ô đã chọn (n/28) · FC TB · Menu thêm theo khách (số điểm giao) · Đổi món · Suất đã đặt · Duyệt (người · ngày). Dải chip đầu bảng nhắc tuần sau / tuần đang lập cần làm. Nút **+ Lập tuần dd/MM** (quyền Thêm) tạo tuần trống kế tiếp. Trên dòng: **Xem** · **Tải Excel** · **In cho khách** (tuần đã duyệt) · **Đối soát** (tuần đã qua / tuần này, mở Đối soát suất ăn đến Chủ nhật tuần đó).
+- Bấm dòng → **chi tiết tuần** (bên dưới) có **‹ Danh sách** (quay lại đúng tab / ô tìm / trang) và **‹ n/N ›** sang tuần kế trong danh sách. Link cũ `#/menu-menu?week=yyyy-mm-dd` vẫn mở thẳng chi tiết.
+- **Tuần đã qua – chỉ xem để tra soát:** mở được cả thực đơn đã **Hết hiệu lực** (đủ 28 ô như lúc áp dụng); không sửa ô, không đổi món, không gửi / duyệt. Ô có nhãn **đã đổi món** là món thực tế đã thay so với bản công bố. Gợi ý cả tuần của tuần mới vẫn **tránh menu tuần trước**.
+
+Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa Sáng / Trưa / Tối / Đêm × 7 ngày = **28 ô**) chọn **một menu** từ **Menu món ăn** (`menu-set`) – không chọn từng món. Menu đặt ở ô là **menu mặc định (LC1)**; menu thêm theo khách làm ở Đăng ký suất tuần (MENU-SET-3).
 
 **Vòng tuần:** Nháp → **Chờ COO duyệt** → **Đã công bố** (COO duyệt và công bố **một bước**); COO có thể **Trả lại** (bắt buộc lý do) → về Nháp có nhãn **Bị trả lại**. Hạn duyệt: thứ Năm tuần trước. Hết Chủ nhật thực đơn tự hết hiệu lực.
-1. Thứ Hai 06:00 hệ thống tự tạo bản Nháp tuần sau và **gợi ý cả 28 ô** từ Danh sách menu (như nút Gợi ý cả tuần).
+1. Thứ Hai 06:00 hệ thống tự tạo bản Nháp tuần sau và **gợi ý cả 28 ô** từ Menu món ăn (như nút Gợi ý cả tuần).
 2. NV kinh doanh / kế hoạch xem, đổi ô nếu cần → **Gửi duyệt** (cần đủ 28 ô và mọi món có công thức khóa; FC vượt mục tiêu **chỉ cảnh báo**). Đã gửi thì **khóa sửa**; muốn sửa bấm **Rút lại để sửa**.
 3. COO nhận việc **Duyệt thực đơn chung tuần dd/mm** ở Việc của tôi → **Duyệt & công bố** hoặc **Trả lại…**. Bị trả lại: người lập thấy việc **Sửa thực đơn tuần dd/mm – COO trả lại** kèm lý do.
 4. Đã công bố → nút **Mở Đăng ký suất tuần**. Đổi món sau công bố: mục 4.6.
 
-**Đầu trang:** nút theo trạng thái và quyền (tối đa 3 nút, còn lại trong **⋯**): Tạo thực đơn tuần · Gửi duyệt · Gợi ý cả tuần · Duyệt & công bố · Trả lại… · Rút lại để sửa · Mở Đăng ký suất tuần · Xuất thực đơn tuần (Excel) · Nhập từ Excel (theo mã menu) · Xóa trắng tuần · Mở Danh sách menu.
+**Đầu trang:** nút theo trạng thái và quyền (tối đa 3 nút, còn lại trong **⋯**): Tạo thực đơn tuần · Gửi duyệt · Gợi ý cả tuần · Duyệt & công bố · Trả lại… · Rút lại để sửa · Mở Đăng ký suất tuần · Xuất thực đơn tuần (Excel) · Nhập từ Excel (theo mã menu) · Xóa trắng tuần · Mở Menu món ăn.
 
 **Dải trạng thái:** tuần ‹ › (mặc định tuần sau; **Về tuần sau**) · nhãn trạng thái · số thực đơn · các bước Nháp › Chờ COO duyệt › Đã công bố · hạn duyệt · nhãn **Đủ 28 ô / n ô trống** · **n ô lặp menu** · **n ô món chính trùng** · **FC TB** (trung bình 28 ô / mục tiêu ≤ 55 %) · người lập.
 
-**Tạo thực đơn tuần** (tuần chưa có): **Gợi ý cả tuần từ Danh sách menu** (mặc định) · **Khung trống** · **Nhân bản tuần chọn**.
+**Tạo thực đơn tuần** (tuần chưa có): **Gợi ý cả tuần từ Menu món ăn** (mặc định) · **Khung trống** · **Nhân bản tuần chọn**.
 
-**Gợi ý cả tuần:** điền 28 ô, mỗi ngày Trưa và Tối khác menu, ưu tiên menu chưa dùng trong tuần và lâu chưa dùng nhất; chỉ lấy menu **Đang hoạt động**, gắn đúng bữa, mọi món có công thức khóa và còn hoạt động. Danh sách menu không đủ cho 1 tuần không lặp → ô **lặp menu** tô vàng + thông báo "tạo thêm menu ở Danh sách menu hoặc chọn tay".
+**Gợi ý cả tuần:** điền 28 ô, mỗi ngày Trưa và Tối khác menu, ưu tiên menu chưa dùng trong tuần và lâu chưa dùng nhất; chỉ lấy menu **Đang hoạt động**, gắn đúng bữa, mọi món có công thức khóa và còn hoạt động. Menu món ăn không đủ cho 1 tuần không lặp → ô **lặp menu** tô vàng + thông báo "tạo thêm menu ở Menu món ăn hoặc chọn tay".
 
 **Tab Lịch tuần:** bảng 4 bữa × 7 ngày (điện thoại: thẻ theo ngày). Mỗi ô: tên menu · các món · giá NL / suất · FC % · nhãn (lặp menu, món chính trùng, chờ duyệt đổi, đã đổi). Cột bữa ghi giá suất chuẩn (chưa đặt: "chưa đặt giá chuẩn" – FC tính theo giá bình quân hợp đồng).
 - **Nháp, có quyền Sửa:** bấm ô → hộp **Chọn menu** (tìm theo mã / tên; mỗi dòng: giá NL, FC %, lần dùng gần nhất; xếp menu chưa dùng lên trước; menu vượt giới hạn / đã dùng ở bữa khác cùng ngày bị chặn có lý do) → chọn là lưu. Có nút **Bỏ menu của ô**.
@@ -151,7 +155,7 @@ Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa 
 
 **Tab Menu thêm theo khách:** danh sách menu LC2 trở lên khách đã đăng ký trong tuần (chỉ xem – thêm ở Đăng ký suất tuần). Bữa có **hơn 3 menu** (mặc định + menu thêm của các khách) hiện cảnh báo vàng đầu màn – bếp nấu nhiều loại. **Tab Giá vốn & biên (MENU-SET-4, D-207 j):** 4 thẻ Suất đặt · Doanh thu (suất × đơn giá dòng đơn, chưa VAT) · Giá vốn NL (giá nguyên liệu chuẩn của menu) · Biên (+ FC); bảng **Theo menu** và **Theo khách** (suất, doanh thu, giá vốn, biên, FC – đỏ khi vượt mục tiêu). Đơn chưa chọn menu tính theo menu mặc định. **Tab Đổi món:** mục 4.6. **Tab Lịch sử:** gợi ý, gửi duyệt, rút lại, trả lại (lý do), duyệt & công bố – ai, lúc nào.
 
-**Excel (theo mã menu):** **Xuất thực đơn tuần (Excel)** = mẫu sheet "1. Menu" (Bữa · Mã bữa · T2…CN, mỗi ô "MS-xxxxx · Tên menu") + sheet "2. Danh sách menu" (menu dùng được). **Nhập từ Excel** → hộp xem trước: ô khớp mã (hoặc đúng tên duy nhất) màu xanh; lỗi đỏ có lý do (không tìm thấy / không dùng được / không gắn bữa / vượt giới hạn / trùng menu trong ngày) → **Ghi n ô** chỉ ghi ô hợp lệ. Mẫu cũ theo từng món bị từ chối ("mẫu cũ – tải mẫu mới").
+**Excel (theo mã menu):** **Xuất thực đơn tuần (Excel)** = mẫu sheet "1. Menu" (Bữa · Mã bữa · T2…CN, mỗi ô "MS-xxxxx · Tên menu") + sheet "2. Menu món ăn" (menu dùng được). **Nhập từ Excel** → hộp xem trước: ô khớp mã (hoặc đúng tên duy nhất) màu xanh; lỗi đỏ có lý do (không tìm thấy / không dùng được / không gắn bữa / vượt giới hạn / trùng menu trong ngày) → **Ghi n ô** chỉ ghi ô hợp lệ. Mẫu cũ theo từng món bị từ chối ("mẫu cũ – tải mẫu mới").
 
 **Quyền:** Sửa màn Thực đơn tuần (NV kinh doanh, kế hoạch) lập / sửa / gửi / rút lại; **Duyệt** (COO) duyệt & công bố / trả lại; bếp và các vai trò khác xem.
 

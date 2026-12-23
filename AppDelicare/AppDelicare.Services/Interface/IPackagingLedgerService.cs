@@ -19,6 +19,8 @@ namespace AppDelicare.Services.Interface
 
         /// <summary>BE2.5 (Catalog 196): số khay / hộp còn ở khách + tỷ lệ thất thoát.</summary>
         public Task<IResult<PackagingBalanceModel>> GetBalance(PackagingBalanceRequest request);
+        /// <summary>GV-1.8 (D-213 k): khay theo điểm giao × loại của một ngày (Sổ giao hàng › Khay hộp).</summary>
+        public Task<IResult<List<AppDelicare.Model.Model.PackagingLocationRowModel>>> GetLocationBalance(DateTime? date);
         /// <summary>BE2.5: ghi tay 1 dòng sổ bao bì (OUT / IN / LOSS) có lý do.</summary>
         public Task<IResult<PackagingRecordModel>> Record(PackagingRecordRequest request);
         /// <summary>UI-6.35 (D-116): khay quá hạn thu – 1 tin gộp / ngày.</summary>

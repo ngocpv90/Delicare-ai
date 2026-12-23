@@ -27,6 +27,16 @@ namespace AppDelicare.Tests.Common
         }
 
         [Fact]
+        public void Purchase_order_menu_is_a_tab_of_mua_hang()
+        {
+            // MH-1.6 (D-217 c): bỏ mục Đơn mua hàng – đơn mua xem ở Mua hàng; dòng quyền scm-po giữ (vai chỉ có Xem đơn mua vào Mua hàng chế độ chỉ xem), không tính là màn.
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-po").Should().BeTrue();
+            AppDelicare.Model.Helper.MenuTabs.ParentOf["#/scm-po"].Parent.Should().Be("#/scm-purchase");
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-po-detail").Should().BeFalse();
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-purchase").Should().BeFalse();
+        }
+
+        [Fact]
         public void Menu6_merged_codes_are_tabs_of_their_host_screen()
         {
             // MENU-6 (D-201 c, d, f): mã rời menu giữ dòng quyền (IsActive = 1) – là tab của màn chủ (đếm màn + tìm kiếm "Màn chủ › Tab").
@@ -60,7 +70,7 @@ namespace AppDelicare.Tests.Common
             {
                 db.UserGroup.Add(new UserGroup { Id = group, Name = "Tab test", Code = "TABTEST" });
                 db.ObjectMenu.Add(new ObjectMenu { Id = root, Name = "Điều hành (tab test)", MetaLink = "#/group/tabtest", LevelShow = 1, OrderShow = 1, IsActive = true });
-                foreach (var (link, name) in new[] { ("#/ai-agents", "Trung tâm Agent"), ("#/ai-cost", "Sử dụng & chi phí"), ("#/ai-agent-log", "Nhật ký agent"), ("#/kb-tabtest", "Màn thường") })
+                foreach (var (link, name) in new[] { ("#/ai-agents", "Vận hành trợ lý"), ("#/ai-cost", "Chi phí & hạn mức"), ("#/ai-agent-log", "Nhật ký trợ lý"), ("#/kb-tabtest", "Màn thường") })
                 {
                     var m = await db.ObjectMenu.FirstOrDefaultAsync(x => x.MetaLink == link);
                     if (m == null)
@@ -73,13 +83,13 @@ namespace AppDelicare.Tests.Common
             });
             using var c = _factory.CreateAuthorizedClient();
             var pv = JsonDocument.Parse(await c.GetStringAsync($"/api/UserRole/GetPreview?userGroupId={group}")).RootElement.GetProperty("data");
-            pv.GetProperty("screenCount").GetInt32().Should().Be(2, "Trung tâm Agent + Màn thường; 2 tab không tính là màn");
+            pv.GetProperty("screenCount").GetInt32().Should().Be(2, "Vận hành trợ lý + Màn thường; 2 tab không tính là màn");
             static IEnumerable<JsonElement> All(JsonElement n) => new[] { n }.Concat(n.TryGetProperty("children", out var ch) && ch.ValueKind == JsonValueKind.Array ? ch.EnumerateArray().SelectMany(All) : []);
             var links = pv.GetProperty("listMenu").EnumerateArray().SelectMany(All).Select(x => x.GetProperty("metaLink").GetString()).ToList();
             links.Should().Contain(["#/ai-cost", "#/ai-agent-log"], "dòng quyền của tab vẫn còn (tab chi phí chỉ CEO / COO / FIN-IT)");
 
-            var s = JsonDocument.Parse(await c.GetStringAsync("/api/Common/GlobalSearch?q=" + Uri.EscapeDataString("Sử dụng & chi phí"))).RootElement.GetProperty("data");
-            s.GetProperty("screens").EnumerateArray().Select(x => x.GetProperty("title").GetString()).Should().Contain("Trung tâm Agent › Sử dụng & chi phí");
+            var s = JsonDocument.Parse(await c.GetStringAsync("/api/Common/GlobalSearch?q=" + Uri.EscapeDataString("Chi phí & hạn mức"))).RootElement.GetProperty("data");
+            s.GetProperty("screens").EnumerateArray().Select(x => x.GetProperty("title").GetString()).Should().Contain("Vận hành trợ lý › Chi phí & hạn mức") /* AI-28.9b (D-215 a, g) */;
         }
     }
 }

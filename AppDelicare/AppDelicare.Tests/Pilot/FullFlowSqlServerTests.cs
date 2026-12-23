@@ -334,6 +334,8 @@ namespace AppDelicare.Tests.Pilot
                         new { ingredientId = beef, requiredDate = D(day), quantity = 200m, unitId = kg, supplierId = supplier },
                         new { ingredientId = rice, requiredDate = D(day), quantity = 70m, unitId = kg, supplierId = supplier },
                     },
+                    // MH-1.5 (D-217 g): NCC đã nhận đơn định kỳ cùng ngày giao → người lập chọn Tách (đơn riêng, giao chuyến khác)
+                    listMerge = new[] { new { supplierId = supplier, day = D(day), choice = "SPLIT" } },
                 })).Ok();
                 slip.GetProperty("listGroup")[0].GetProperty("amount").GetDecimal().Should().Be(61_400_000m, "200 × 300.000 + 70 × 20.000");
                 (await PostJson("/api/PurchaseRequest/DecideSlip", new { id = Id(slip.GetProperty("slip")), approve = true, listGroupKey = Array.Empty<string>() })).Ok();
@@ -501,12 +503,13 @@ namespace AppDelicare.Tests.Pilot
                 (await Post("/api/ProductionBatch/RecordSampleRetained", ("Id", batchRice), ("ActualValue", "[DEMO] tủ mẫu 150 g"))).Ok();
                 (await Post("/api/DeliveryRoute/Dispatch", ("Id", routeId), ("TemperatureC", 65m), ("DeviceCode", "[DEMO]-NK"))).Fail(); // chưa xếp hàng
                 (await PostJson("/api/DeliveryRoute/Load", new { id = routeId, note = "[DEMO]" })).Ok();
+                (await http.PickAsync(routeId)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
                 (await Post("/api/DeliveryRoute/Dispatch", ("Id", routeId), ("TemperatureC", 65m), ("DeviceCode", "[DEMO]-NK"), ("Note", "[DEMO]"))).Ok();
                 (await Post("/api/DeliveryStop/Arrive", ("Id", stopId))).Ok();
-                (await Post("/api/DeliveryStop/Deliver", ("Id", stopId), ("TemperatureC", 58m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
+                (await Post("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopId), ("TemperatureC", 58m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
                     ("ReceiverName", "[DEMO] Chị Lan"))).Fail("60");
-                var delivered = (await Post("/api/DeliveryStop/Deliver", ("Id", stopId), ("TemperatureC", 63m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
-                    ("ReceiverName", "[DEMO] Chị Lan"), ("Remark", "[DEMO] 2 suất móp hộp"))).Ok();
+                var delivered = (await Post("/api/DeliveryStop/Deliver", ("PhotoUrl", LegacyHttp.TestPhoto), ("Id", stopId), ("TemperatureC", 63m), ("DeliveredQuantity", 1000m), ("AcceptedQuantity", 998m),
+                    ("ReceiverName", "[DEMO] Chị Lan"), ("RejectReasonCode", "PACKAGING"), ("Remark", "[DEMO] 2 suất móp hộp"))).Ok();
                 delivered.GetProperty("route").GetProperty("status").GetString().Should().Be("Completed");
                 db.ChangeTracker.Clear();
                 Guid podId = await db.ProofOfDelivery.AsNoTracking().Where(p => p.DeliveryOrderId == deliveryOrderId && !p.IsDeleted).Select(p => p.Id).SingleAsync();

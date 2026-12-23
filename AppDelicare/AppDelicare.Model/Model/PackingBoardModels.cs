@@ -55,6 +55,8 @@ namespace AppDelicare.Model.Model
         public string? RouteVehicle { get; set; }
         /// <summary>GH-2 (mockup cột "Suất ca"): số suất của đơn trong ca (đơn giao theo ca – DeliveryOrder.MealQuantity); null = chưa tách ca.</summary>
         public decimal? Meals { get; set; }
+        /// <summary>GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở của đơn giao trong ca.</summary>
+        public string? OrderChange { get; set; }
         public int DishesDone { get; set; }
         public int DishesTotal { get; set; }
         public bool Complete { get; set; }

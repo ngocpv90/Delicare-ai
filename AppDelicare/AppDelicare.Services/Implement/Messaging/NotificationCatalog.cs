@@ -91,6 +91,10 @@ namespace AppDelicare.Services.Implement.Messaging
         public const string AgentAlert = "AGENT_ALERT";
         /// <summary>AI-13 (D-133): chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng – CEO / COO / FIN-IT.</summary>
         public const string AgentCostAlert = "AGENT_COST_ALERT";
+        /// <summary>AI-28.8 (D-214 i): người hỏi chạm mức báo / 100 % hạn mức Trợ lý AI tháng – chính người đó, 1 lần / mức / tháng.</summary>
+        public const string AgentQuotaAlert = "AGENT_QUOTA_ALERT";
+        /// <summary>AI-28.8 (D-215 h): báo cáo sử dụng trợ lý ngày trước (07:00) – người có quyền "Báo cáo sử dụng trợ lý".</summary>
+        public const string AgentUsageDaily = "AGENT_USAGE_DAILY";
         /// <summary>AI-26 (D-153 h): agent lỗi / phản hồi chậm vượt ngưỡng – người có quyền Thêm Nhật ký tích hợp (FIN-IT); 1 lần / sự cố.</summary>
         public const string AgentMonitorAlert = "AGENT_MONITOR_ALERT";
         /// <summary>AI-25.4 (D-143): bản tin dựng bằng mẫu (ban-tin.yaml) – người có quyền mục ai-ban-tin-*.</summary>
@@ -100,6 +104,8 @@ namespace AppDelicare.Services.Implement.Messaging
         /// <summary>AI-22.4: việc theo dõi (công văn, biên bản họp) sắp / quá hạn – người được giao.</summary>
         public const string KnowledgeTaskDue = "KNOWLEDGE_TASK_DUE";
         public const string PurchaseDueNoOrder = "PURCHASE_DUE_NO_ORDER";
+        /// <summary>MH-1.8 (D-217 j): kinh doanh trả lời đề nghị mua của kho (đưa vào phiếu / từ chối + lý do) – người gửi đề nghị.</summary>
+        public const string StoreRequestReply = "STORE_REQUEST_REPLY";
         /// <summary>HOME-1 (D-200 h): việc được giao (WorkTask MANUAL / QA_ASK) – người nhận (đích danh hoặc thành viên vai trong phạm vi).</summary>
         public const string WorkTaskAssigned = "WORK_TASK_ASSIGNED";
         /// <summary>HOME-1 (D-200 h): người giao bấm Nhắc (≤ 1 lần / 2 giờ) – người nhận.</summary>
@@ -135,8 +141,11 @@ namespace AppDelicare.Services.Implement.Messaging
             new(KnowledgeTaskDue, P, Normal, "Việc được giao (sổ công văn, biên bản họp) sắp / quá hạn – người được giao, 07:00"),
             new(AgentBriefing, P, Normal, "Bản tin dựng bằng mẫu từ câu hỏi nhanh (không AI) – sáng / chiều Ban GĐ, kho, bếp, nhắc chốt suất; người có quyền mục ai-ban-tin-*"),
             new(AgentCostAlert, X, Urgent, "Chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng (Agent:MonthlyBudget) – CEO, COO, FIN-IT"),
+            new(AgentQuotaAlert, P, Normal, "Người hỏi đã dùng ≥ Agent:Quota:WarnPct % / 100 % hạn mức Trợ lý AI tháng (phòng ban hoặc cá nhân) – chính người đó, 1 lần / mức / tháng"),
+            new(AgentUsageDaily, X, Digest, "Báo cáo sử dụng Trợ lý AI ngày trước (07:00): số lượt, chi phí, câu cần xem – người có quyền mục Báo cáo sử dụng trợ lý (mặc định CEO)"),
             new(AgentMonitorAlert, X, Urgent, "Agent lỗi ≥ Agent:AlertErrorCount lượt / Agent:AlertErrorWindowMinutes hoặc phản hồi chậm > Agent:AlertSlowSeconds – FIN-IT (quyền Thêm Nhật ký tích hợp), 1 lần / sự cố"),
             new(AgentAlert, D, Normal, "Trợ lý AI cảnh báo chủ động (nhận xét + phương án) – người phụ trách màn liên quan; mỗi sự kiện 1 tin"),
+            new(StoreRequestReply, P, Normal, "Đề nghị mua của kho: kinh doanh đưa vào phiếu mua / từ chối kèm lý do – người gửi đề nghị"),
             new(PurchaseDueNoOrder, D, Normal, "Kế hoạch mua: nguyên liệu tới hạn / quá hạn đặt chưa có đơn mua sau lần chạy 14:00 – Mua hàng"),
             new(PurchaseSendFailed, D, Normal, "Nhắc gửi đơn mua đã duyệt cho NCC (sao chép tin + ghi đã gửi)"),
             new(PurchaseSupplierUnconfirmed, D, Normal, "Đơn đã gửi sắp tới giờ giao chưa nhận hàng – Mua hàng gọi NCC xác nhận"),
@@ -146,7 +155,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(ChecklistDue, D, Normal, "Kiểm tra ATTP theo ca quá hạn – trưởng ca, QA"),
             new(PlanReady, X, Normal, "Khóa đơn → kế hoạch / lịch xe chờ duyệt"),
             new(ShortageMrp, X, Normal, "Thiếu nguyên liệu sau MRP – mua hàng, nhân viên kho"),
-            new(StockLow, D, Normal, "Dưới tồn tối thiểu – nhân viên kho"),
+            new(StockLow, D, Normal, "Dưới ngưỡng an toàn – nhân viên kho"),
             new(LotExpiring, D, Normal, "Lô cận / hết hạn – nhân viên kho"),
             new(PoLate, X, Normal, "PO trễ hẹn giao – nhân viên kho, mua hàng"),
             new(QcIncomingFail, X, Urgent, "QC đầu vào không đạt – nhân viên kho, QA, mua hàng"),

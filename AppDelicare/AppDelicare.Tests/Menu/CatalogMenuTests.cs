@@ -31,15 +31,12 @@ namespace AppDelicare.Tests.Menu
             var rows = rx.Matches(sql).Select(m => new Row(m.Groups["link"].Value, int.Parse(m.Groups["lvl"].Value), m.Groups["parent"].Value,
                 int.Parse(m.Groups["ord"].Value), m.Groups["name"].Value.Replace("''", "'"), m.Groups["act"].Value == "NULL" ? null : m.Groups["act"].Value)).ToList();
             rows.Should().NotBeEmpty("script D79_menu_regroup.sql phải có bảng @P");
-            var result = new List<(string, List<string>)>();
-            foreach (var g in rows.Where(r => r.Level == 1 && r.Link != "#/group/approve").OrderBy(r => r.Order))
+            // MENU-7 (D-212 a, b): "Phê duyệt" = một mục đơn đầu thanh bên; nhóm Trang chủ (#/group/00) không lên thanh bên.
+            var result = new List<(string, List<string>)> { ("Phê duyệt", ["wf-inbox"]) };
+            foreach (var g in rows.Where(r => r.Level == 1 && r.Link != "#/group/approve" && r.Link != "#/group/00").OrderBy(r => r.Order))
             {
                 var items = rows.Where(r => r.Level == 2 && r.Parent == g.Link && r.Active != "0").OrderBy(r => r.Order)
                     .Select(r => r.Link[2..]).Where(i => i != "wf-inbox" && !i.StartsWith("bot-", StringComparison.Ordinal) && !i.StartsWith("knowledge?", StringComparison.Ordinal)).ToList(); // AI-6: mục quyền thư mục kho không lên sidebar
-                if (g.Link == "#/group/01")
-                {
-                    items.Add("wf-inbox"); // UI-6.28 (D-109): Phê duyệt cuối nhóm Điều hành
-                }
                 result.Add((g.Name, items));
             }
             return result;
@@ -69,16 +66,20 @@ namespace AppDelicare.Tests.Menu
             }
         }
 
-        /// <summary>HDSD-1 (anh 2026-11-29): nhóm "Tri thức" đổi tên "Tài liệu & Tri thức"; "Hướng dẫn sử dụng" (user-guide) là màn riêng ngay sau Kho tri thức, mọi nhóm nội bộ được Xem.</summary>
+        /// <summary>HDSD-1 (anh 2026-11-29) → MENU-7 (D-212 b, c): Kho tri thức ("Tài liệu & Tri thức") nằm trong nhóm "Danh mục & tài liệu" ngay sau Danh mục;
+        /// "Hướng dẫn sử dụng" (user-guide) vẫn là màn riêng (nút ? mọi màn), mọi nhóm nội bộ được Xem.</summary>
         [Fact]
         public void Knowledge_group_is_renamed_and_user_guide_is_its_own_screen()
         {
             var cat = Catalog();
             var order = cat.GetProperty("menuOrder").EnumerateArray().Select(x => x.GetString()!).ToList();
-            order.Should().Contain("Tài liệu & Tri thức").And.NotContain("Tri thức");
-            var items = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Tài liệu & Tri thức")
+            order.Should().Contain("Danh mục & tài liệu").And.NotContain("Tri thức").And.NotContain("Danh mục hệ thống");
+            var items = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Danh mục & tài liệu")
                 .GetProperty("items").EnumerateArray().Select(i => i.GetString()!).ToList();
-            items.Should().StartWith(["knowledge", "user-guide"], "Hướng dẫn sử dụng ngang hàng, ngay sau Kho tri thức");
+            items.Should().StartWith(["sys-catalog", "knowledge"], "D-212 b: Danh mục · Tài liệu & Tri thức");
+            items.Should().Contain("user-guide");
+            cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Tài liệu & Tri thức")
+                .GetProperty("items").GetArrayLength().Should().Be(0, "nhóm cũ gộp vào Danh mục & tài liệu – dòng nhóm giữ, tắt");
             string seed = File.ReadAllText(RepoPath("DB", "seed", "UserRole_seed.sql"));
             foreach (string role in AppDelicareCodeGenRoles)
             {
@@ -89,17 +90,30 @@ namespace AppDelicare.Tests.Menu
         private static readonly string[] AppDelicareCodeGenRoles = ["CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-HR", "FIN-IT", "QA"];
 
         [Fact]
-        public void Catalog_has_no_legacy_groups_and_approval_sits_under_dashboard()
+        public void Catalog_has_no_legacy_groups_and_approval_is_first_group()
         {
             var cat = Catalog();
             var order = cat.GetProperty("menuOrder").EnumerateArray().Select(x => x.GetString()!).ToList();
-            order.Should().NotContain(["Mua hàng & Kho", "Sản xuất & Giá thành", "Tích hợp & Chỉ số", "Database Architecture", "Phê duyệt"]);
-            order.Should().StartWith(["Trang chủ", "Điều hành"]); // HOME-1 (D-200 a)
-            order.Should().ContainInOrder("Mua hàng", "Quản lý Kho");
-            var exec = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Điều hành")
+            order.Should().NotContain(["Mua hàng & Kho", "Sản xuất & Giá thành", "Tích hợp & Chỉ số", "Database Architecture"]);
+            order.Should().NotContain(["Trang chủ", "Điều hành", "Kinh doanh", "Thực đơn & Món ăn", "Quản lý Kho", "Giao hàng"]); // MENU-7 (D-212 a, c)
+            order.Should().StartWith(["Phê duyệt", "Ban điều hành", "Khách hàng & NCC"]); // MENU-7 (D-212 b): Phê duyệt mục 1
+            order.Should().ContainInOrder("Khách hàng & NCC", "Kế hoạch kinh doanh", "Kho", "Sản xuất", "Chất lượng & ATTP", "Giao vận", "Kế toán", "Nhân sự", "Danh mục & tài liệu", "Quản trị hệ thống");
+            var groupItems = (string name) => cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == name)
+                .GetProperty("items").EnumerateArray().Select(i => i.GetString()!).ToList();
+            groupItems("Kế hoạch kinh doanh").Should().StartWith(["menu-dish", "menu-set", "menu-menu", "crm-order-week", "crm-order", "scm-purchase"], "D-212 b: đúng trình tự làm của NV kinh doanh");
+            // MH-1.9 (D-217 c): Đơn mua hàng là tab của Mua hàng (TabItems) – dòng menu GIỮ (IsActive = 1) để nhóm chỉ xem đơn mua (Kho, Kế toán) không mất quyền;
+            // thanh bên ẩn mục này với người đã có Mua hàng (app.js lọc theo hasBuy).
+            groupItems("Kế hoạch kinh doanh").Should().Contain("scm-po", "MH-1.9: giữ dòng quyền Đơn mua hàng (TabItems)");
+            File.ReadAllText(RepoPath("app-delicare-client", "src", "assets", "delicare", "js", "core", "app.js")).Should().Contain("i.link === 'scm-po' && hasBuy", "MH-1.9: thanh bên ẩn Đơn mua hàng khi người dùng có Mua hàng");
+            groupItems("Khách hàng & NCC").Should().StartWith(["crm-customer", "crm-contract", "log-complaint", "scm-supplier", "scm-ingredient"]);
+            groupItems("Kế toán").Should().StartWith(["crm-reconciliation", "crm-billing", "acc-voucher", "acc-period"]);
+            groupItems("Sản xuất").Should().StartWith(["prod-plan", "prod-kitchen-today", "log-packing-order", "prod-book"]);
+            var exec = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Ban điều hành")
                 .GetProperty("items").EnumerateArray().Select(i => i.GetString()).ToList();
-            exec.Should().Equal(["dash-exec", "kpi-daily", "cost-meal", "dash-waste", "dash-pl", "ai-agents", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly", "wf-inbox"], // AI-25.4: 5 mục quyền nhận bản tin
-                "D-109 (UI-6.28): Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt; AI-21 (D-138 a): Trung tâm Agent + 5 mục tab ẩn (sidebar FE đặt Trung tâm Agent dưới Phê duyệt)");
+            exec.Should().Equal(["dash-exec", "dash-waste", "kpi-daily", "cost-meal", "dash-pl", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd"],
+                "AI-28.9b (D-215 a): Trung tâm Agent rời Ban điều hành (còn Bảng điều hành, hao hụt, tab chỉ số, mục nhận bản tin)");
+            groupItems("Quản trị hệ thống").Should().ContainInOrder(["adm-objectmenu", "ai-agents", "sys-import"], "D-215 a: Vận hành trợ lý sau Cấu hình menu");
+            groupItems("Quản trị hệ thống").Should().Contain(["ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-bao-cao-ngay"]);
 
             // grp của từng màn trong catalog.funcs đúng nhóm mới (breadcrumb / tìm kiếm chức năng dùng grp).
             var groupOf = cat.GetProperty("menuGroups").EnumerateArray()

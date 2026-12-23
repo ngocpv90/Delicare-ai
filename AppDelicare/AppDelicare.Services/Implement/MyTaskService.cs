@@ -19,7 +19,7 @@ namespace AppDelicare.Services.Implement
     /// (cùng hàm với cột Cần chú ý – không hai cách tính), đề xuất bot khách chờ duyệt, kết quả sửa sau chốt, Thứ 6 khách chưa có số tuần sau.</item>
     /// <item>SALES_HEAD – có quyền duyệt đơn (Phê duyệt › Đơn hàng): yêu cầu sửa sau chốt / lệch số chờ mình duyệt.</item>
     /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao NCC chưa xác nhận (KD-1.6: dấu xác nhận ở IntegrationLog – GAP-PUR-13).</item>
-    /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
+    /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới ngưỡng an toàn (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
     /// </list>
     /// </summary>
     public partial class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
@@ -34,7 +34,7 @@ namespace AppDelicare.Services.Implement
             [SourcePrep] = "Sơ chế", [SourceApproval] = "Chờ tôi duyệt", [SourceComplaint] = "Phản ánh", [SourceContract] = "Hợp đồng", [SourceDispatch] = "Điều phối giao hàng",
             [SourceQaReview] = "Hậu kiểm QA", [SourceQaHold] = "Tạm giữ khẩn cấp", [SourceQaFix] = "Khắc phục ATTP",
             [SourcePacking] = "Chia suất", [SourceDriver] = "Chuyến của tôi", [SourceRecon] = "Đối soát suất ăn",
-            [SourceMenuSet] = "Danh sách menu",
+            [SourceMenuSet] = "Menu món ăn",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
@@ -100,7 +100,7 @@ namespace AppDelicare.Services.Implement
                 await ProductionAsync(board, planner, chef, lead);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
             }
-            // MENU-SET-1 (D-207 b): menu vượt trần sau khi giá đổi – việc của người lập (người có quyền Sửa Danh sách menu).
+            // MENU-SET-1 (D-207 b): menu vượt trần sau khi giá đổi – việc của người lập (người có quyền Sửa Menu món ăn).
             if (permissionService.IsAllowed(perms, MenuSetScreenId, PermissionAction.Edit))
             {
                 int before = board.ListTask.Count;
@@ -529,7 +529,7 @@ namespace AppDelicare.Services.Implement
                 var t = New(SourcePurchase, "RECIPE_CHANGED", $"Công thức món {c.Dish} đổi từ {from:dd/MM} – {n} nguyên liệu", MyTaskUrgency.Normal);
                 t.Description = $"{c.VersionCode ?? "V" + c.VersionNo} thay {prev.VersionCode} – kế hoạch mua đã tính theo bản mới; lập phiếu mua bổ sung / báo NCC giảm nếu cần";
                 t.DueAt = from; t.ObjectType = "RECIPE"; t.ObjectId = c.Id; t.ObjectNo = c.VersionCode;
-                t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Xem nguyên liệu cần mua"; t.Link = PurchaseSlipRules.NeedDayLink(from); t.CanAct = true; // MH-1.6: tab Kế hoạch mua bỏ
                 board.ListTask.Add(t);
             }
             // KD-1.7 s4 / s5: kết quả lần chạy kế hoạch mua hôm nay – thiếu sau giờ chốt NCC, dòng đơn đã gửi đang dư (báo NCC giảm).
@@ -538,7 +538,7 @@ namespace AppDelicare.Services.Implement
             {
                 var t = New(SourcePurchase, "PURCHASE_LATE_SHORTAGE", $"Ngày {g.Key:dd/MM} thiếu {g.Count()} nguyên liệu sau giờ chốt NCC", MyTaskUrgency.High);
                 t.Description = string.Join(", ", g.OrderByDescending(x => x.Quantity).Take(4).Select(x => $"{x.IngredientName} {Vn(x.Quantity)} {x.UnitName}")) + " – dùng tồn / thay thế hoặc mua ngoài";
-                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
+                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem nguyên liệu cần mua"; t.Link = PurchaseSlipRules.NeedDayLink(g.Key); t.CanAct = true;
                 board.ListTask.Add(t);
             }
             if (decrease.Count > 0)
@@ -562,7 +562,7 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        // ------------------------------------------------------------------ Kho – chỉ xem cảnh báo dưới tồn tối thiểu (D-164 i)
+        // ------------------------------------------------------------------ Kho – chỉ xem cảnh báo dưới ngưỡng an toàn (D-164 i)
         private async Task WarehouseAsync(MyTaskBoardModel board, Guid userId, UserPermissions perms)
         {
             var alerts = (await common.GetAlerts(null)).ListData ?? [];
@@ -570,7 +570,7 @@ namespace AppDelicare.Services.Implement
             // D-200 i: cảnh báo đã thành việc Agent (WorkTask) đang mở hôm nay → không lặp thành dòng ở khối ②.
             if (low != null && !(await workTasks.Value.OpenAlertCodesAsync()).Contains(low.Code))
             {
-                var t = New(SourceWarehouse, "STOCK_BELOW_MIN", $"{low.Count} nguyên liệu dưới tồn tối thiểu", MyTaskUrgency.Low);
+                var t = New(SourceWarehouse, "STOCK_BELOW_MIN", $"{low.Count} nguyên liệu dưới ngưỡng an toàn", MyTaskUrgency.Low);
                 t.Description = low.Detail; t.ObjectType = "STOCK"; t.ActionCode = "OPEN"; t.ActionLabel = "Xem tồn"; t.Link = string.IsNullOrEmpty(low.Route) ? "#/scm-inv-balance" : low.Route; t.CanAct = false;
                 board.ListTask.Add(t);
             }

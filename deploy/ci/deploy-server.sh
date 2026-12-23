@@ -111,13 +111,13 @@ echo "Web chuyển /api tới api đúng (cổng ${WEB_PORT})."
 # CICD-3: Hermes (profile "hermes") – "docker compose up -d" ở trên không đụng tới nên đổi cấu hình Hermes trong compose không bao giờ được áp
 # (19/12/2026: API server Hermes không bật → "Trợ lý AI tạm thời không kết nối được"). Server có chạy Hermes thì cập nhật luôn;
 # compose chỉ tạo lại container nào đổi cấu hình / image (dữ liệu Hermes nằm trong volume, không mất).
-if [ -n "$(docker compose --profile hermes ps -q hermes-vivi hermes-van-hanh hermes-van-phong 2>/dev/null || true)" ]; then
+if [ -n "$(docker compose --profile hermes ps -q hermes-van-phong 2>/dev/null || true)" ]; then
   log "Cập nhật Hermes (chỉ tạo lại container đổi cấu hình)"
-  docker compose --profile hermes up -d hermes-vivi hermes-van-hanh hermes-van-phong
+  docker compose --profile hermes up -d hermes-van-phong   # AI-28.11 go-hermes: chỉ còn Hermes cho CSKH Zalo
 
-  log "Kiểm tra chat Trợ lý AI: api → API server Hermes"
+  log "Kiểm tra Hermes CSKH (Zalo khách): api → API server Hermes"
   hermes_fail=0
-  for hp in hermes-vivi:8642 hermes-van-hanh:8643 hermes-van-phong:8644; do
+  for hp in hermes-van-phong:8644; do
     code=""
     for _ in $(seq 1 24); do   # Hermes khởi động chậm – chờ tối đa 2 phút mỗi container
       code="$(docker compose exec -T api curl -s -m 3 -o /dev/null -w '%{http_code}' "http://${hp}/v1/models" || true)"
@@ -129,11 +129,18 @@ if [ -n "$(docker compose --profile hermes ps -q hermes-vivi hermes-van-hanh her
     esac
   done
   if [ "$hermes_fail" = "1" ]; then
-    docker compose --profile hermes logs --tail 40 hermes-vivi hermes-van-hanh hermes-van-phong || true
+    docker compose --profile hermes logs --tail 40 hermes-van-phong || true
     # Không làm hỏng lượt deploy (lõi DELI-CARE vẫn chạy, Hỏi nhanh vẫn dùng được) – chỉ cảnh báo vàng trên GitHub Actions.
-    echo "::warning::Trợ lý AI (Hermes) chưa kết nối được từ api – chat AI chưa dùng được, xem log Hermes ở trên"
+    echo "::warning::Hermes CSKH chưa kết nối được từ api – Zalo khách chưa trả lời AI được, xem log Hermes ở trên"
   fi
 fi
+
+# AI-28.11: lõi trợ lý (toolgateway) – trợ lý nội bộ. 503 = chưa đặt ANTHROPIC_API_KEY cho toolgateway (Hỏi nhanh vẫn chạy).
+code="$(docker compose exec -T api curl -s -m 5 -o /dev/null -w '%{http_code}' http://toolgateway:8080/v1/models || true)"
+case "$code" in
+  200) echo "Lõi trợ lý sẵn sàng (toolgateway /v1/models 200)." ;;
+  *)   echo "::warning::Lõi trợ lý chưa sẵn sàng (toolgateway /v1/models HTTP ${code:-000}) – kiểm ANTHROPIC_API_KEY / mạng ra api.anthropic.com" ;;
+esac
 
 log "Dọn image cũ không còn dùng"
 docker image prune -f >/dev/null || true

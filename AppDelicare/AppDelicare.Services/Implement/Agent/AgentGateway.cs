@@ -31,6 +31,8 @@ namespace AppDelicare.Services.Implement.Agent
         public int? RowLimit { get; init; }
         /// <summary>AI-25.7: kênh của lượt (WEB / TELEGRAM / ZALO / LICH / KHAC – AgentCostService.ChannelOf) – ghi kèm chi phí.</summary>
         public string? Channel { get; init; }
+        /// <summary>AI-28.3: lời gọi từ lõi trợ lý (một trợ lý chung) – kho tri thức dùng phạm vi trợ lý (không BOD, không 70-HS – D-214 f5).</summary>
+        public bool Assistant { get; init; }
     }
 
     /// <summary>
@@ -60,6 +62,10 @@ namespace AppDelicare.Services.Implement.Agent
         public string Tool { get; init; } = string.Empty;
         public JsonElement Arguments { get; init; }
         public string? CorrelationId { get; init; }
+
+        /// <summary>AI-28.2: lời gọi từ lõi trợ lý CÙNG tiến trình (đã kiểm Bearer + vé người hỏi) – bỏ qua khóa agent. <c>internal</c>: lớp HTTP / MCP
+        /// của toolgateway (assembly khác) không đặt được, nên không ai từ ngoài bỏ qua khóa agent. Vé người hỏi + quyền vẫn kiểm như thường.</summary>
+        internal bool TrustedInProcess { get; init; }
     }
 
     /// <summary>Kết quả gọi công cụ – <c>Status</c> theo HTTP: 200 / 400 / 401 / 403 / 404 / 429 / 500 / 503.</summary>
@@ -79,10 +85,13 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>AI-23.1: mục quyền "Dùng bot Trợ lý" – người hỏi qua Telegram / web phải có quyền Xem.</summary>
         public const string AssistantScreen = "ai-bot-tro-ly";
         public const string AssistantBot = "TRO_LY";
+        /// <summary>AI-28.1 (D-214 f1): lời gọi không có người hỏi hợp lệ và không phải việc nền có vé ký → từ chối, 0 dữ liệu.</summary>
+        public const string MissingAsker = "THIEU_NGUOI_HOI";
     }
 
     /// <summary>Kết quả kiểm danh tính agent (AI-2): agent hợp lệ hay mã lỗi + câu báo.</summary>
-    public sealed record AgentIdentity(string AgentCode, Guid AgentUserId, Guid? AskingUserId, Guid? CustomerId = null);
+    /// <param name="JobTask">AI-28.1: việc nền đã xác thực bằng vé <c>job:</c> (Job ký) – mã việc; null = có người hỏi.</param>
+    public sealed record AgentIdentity(string AgentCode, Guid AgentUserId, Guid? AskingUserId, Guid? CustomerId = null, string? JobTask = null);
 
     /// <summary>
     /// AI-1 (D-133): lõi ToolGateway – danh sách công cụ + gọi công cụ. ToolGateway (MCP <c>/mcp</c> + REST <c>/tools/{name}</c>), web (Trung tâm agent) và test
@@ -92,6 +101,17 @@ namespace AppDelicare.Services.Implement.Agent
     {
         Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsAsync(AgentCallRequest request);
         Task<AgentCallResult> CallAsync(AgentCallRequest request);
+
+        /// <summary>AI-28.2: lõi trợ lý (cùng tiến trình) liệt kê công cụ cho người hỏi – không cần khóa agent; vé + quyền kiểm như thường.</summary>
+        Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsForAssistantAsync(string agentCode, string? onBehalfOf);
+
+        /// <summary>AI-28.2: lõi trợ lý gọi 1 công cụ cho người hỏi – kiểm lại quyền MỖI lần gọi (D-214 f2), ghi IntegrationLog như lời gọi ngoài.</summary>
+        Task<AgentCallResult> CallForAssistantAsync(string agentCode, string? onBehalfOf, string tool, JsonElement arguments, string? correlationId);
+
+        /// <summary>AI-28.2 / 28.3: lõi trợ lý ghi chi phí từ usage thật – model KHÔNG gọi được (bao_chi_phi bị chặn trong chat, D-214 f6 / h).</summary>
+        Task<AgentCallResult> RecordCostForAssistantAsync(string agentCode, string? onBehalfOf, JsonElement arguments, string? correlationId);
+        /// <summary>AI-28.5 (D-214 g): người hỏi (vé web hợp lệ) có quyền Sửa mục Trợ lý → được chọn model cao nhất. Lõi kiểm lại, không tin tham số api gửi.</summary>
+        Task<bool> CanUseTopModelAsync(string? onBehalfOf);
     }
 
     public static partial class AgentToolRegistry
@@ -101,7 +121,7 @@ namespace AppDelicare.Services.Implement.Agent
         public static JsonSerializerOptions WebJson => Web;
 
         /// <summary>Danh bạ công cụ (AI-1: ping; AI-3 thêm công cụ đọc).</summary>
-        public static IReadOnlyList<AgentToolDef> All { get; } = [.. Build(), .. ReadTools(), .. OpsReadTools(), .. AlertTools(), .. CostTools(), .. KnowledgeTools(), .. Wave3Tools(), .. CustomerTools(), .. CommandTools()];
+        public static IReadOnlyList<AgentToolDef> All { get; } = [.. Build(), .. ReadTools(), .. OpsReadTools(), .. AlertTools(), .. CostTools(), .. KnowledgeTools(), .. Wave3Tools(), .. CustomerTools(), .. CommandTools(), .. FileTools()];
 
         // ---- tham số công cụ (JSON Schema đơn giản) ----
         public static string? Str(JsonElement a, string k) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s.Trim() : null;
@@ -139,8 +159,8 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentToolDef
             {
                 Name = "get_ton_kho",
-                Description = "Tồn kho nguyên liệu theo kho: tồn thực, đã giữ, khả dụng, dưới tồn tối thiểu. Lọc theo từ khóa (mã / tên nguyên liệu) hoặc chỉ dòng dưới tồn tối thiểu.",
-                InputSchemaJson = """{"type":"object","properties":{"tu_khoa":{"type":"string","description":"Mã hoặc tên nguyên liệu"},"duoi_toi_thieu":{"type":"boolean","description":"Chỉ nguyên liệu dưới tồn tối thiểu"}}}""",
+                Description = "Tồn kho nguyên liệu theo kho: tồn thực, đã giữ, khả dụng, dưới ngưỡng an toàn. Lọc theo từ khóa (mã / tên nguyên liệu) hoặc chỉ dòng dưới ngưỡng an toàn.",
+                InputSchemaJson = """{"type":"object","properties":{"tu_khoa":{"type":"string","description":"Mã hoặc tên nguyên liệu"},"duoi_toi_thieu":{"type":"boolean","description":"Chỉ nguyên liệu dưới ngưỡng an toàn"}}}""",
                 ScreenId = "scm-inv-balance",
                 Agents = ["VIVI", "WH", "KITCHEN", "PROC", "PLAN"],
                 RunAsync = async (ctx, args) =>
@@ -148,7 +168,7 @@ namespace AppDelicare.Services.Implement.Agent
                     var svc = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IInventoryBalanceService>(ctx.Services);
                     if (Bool(args, "duoi_toi_thieu") == true)
                     {
-                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO chờ về thì ghi "Đã đặt, chờ về".
+                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO đúng hẹn thì ghi số đang về (MH-1.1 – vẫn là dưới mức).
                         var low = (await svc.GetBelowMin()).Data?.ListItem ?? [];
                         string? kw = Str(args, "tu_khoa");
                         if (!string.IsNullOrWhiteSpace(kw)) low = [.. low.Where(x => (x.IngredientName ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase) || (x.IngredientCode ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase))];
@@ -207,16 +227,23 @@ namespace AppDelicare.Services.Implement.Agent
                 return new Auth(AgentCallResult.Fail(503, "Trợ lý AI đang tắt"), null, channel?.Id);
             }
             string code = (request.AgentCode ?? string.Empty).Trim().ToUpperInvariant();
-            if (code.Length == 0 || string.IsNullOrEmpty(request.AgentKey))
+            if (code.Length == 0 || (!request.TrustedInProcess && string.IsNullOrEmpty(request.AgentKey)))
             {
                 return new Auth(AgentCallResult.Fail(401, "Thiếu mã hoặc khóa agent"), null, channel.Id);
             }
             var bot = await db.BotConfiguration.AsNoTracking().Where(b => !b.IsDeleted && b.IntegrationChannelId == channel.Id && b.BotCode == code)
                 .Select(b => new { b.BotStatus, b.SecretReference }).FirstOrDefaultAsync();
-            string? secret = bot?.SecretReference is { Length: > 0 } name ? Environment.GetEnvironmentVariable(name) ?? _configuration[name] : null;
-            if (bot == null || string.IsNullOrEmpty(secret) || !SameKey(secret, request.AgentKey))
+            if (bot == null)
             {
-                return new Auth(AgentCallResult.Fail(401, "Khóa agent không đúng"), null, channel.Id);
+                return new Auth(AgentCallResult.Fail(401, request.TrustedInProcess ? $"Không có mảng việc {code}" : "Khóa agent không đúng"), null, channel.Id);
+            }
+            if (!request.TrustedInProcess)
+            {
+                string? secret = bot.SecretReference is { Length: > 0 } name ? Environment.GetEnvironmentVariable(name) ?? _configuration[name] : null;
+                if (string.IsNullOrEmpty(secret) || !SameKey(secret, request.AgentKey!))
+                {
+                    return new Auth(AgentCallResult.Fail(401, "Khóa agent không đúng"), null, channel.Id);
+                }
             }
             if (bot.BotStatus != "Active")
             {
@@ -239,6 +266,23 @@ namespace AppDelicare.Services.Implement.Agent
                 return new Auth(AgentCallResult.Fail(403, $"Agent {code} chưa có tài khoản dịch vụ"), null, channel.Id);
             }
             Guid? asking = null, customer = null;
+            // AI-28.1 (D-214 f1): không có người hỏi → chỉ việc nền có vé "job:<việc>:<hạn>:<HMAC>" (AgentJobTicket, khóa Jwt:SigningKey) được chạy.
+            // KHÔNG tin X-Correlation-Id "sched:…" do bên gọi tự khai; không trả dữ liệu theo quyền agent.
+            if (string.IsNullOrWhiteSpace(request.OnBehalfOf))
+            {
+                Log.Warning("[AgentGateway] {Agent}: lời gọi không có người hỏi – từ chối ({Code})", code, AgentCallResult.MissingAsker);
+                return new Auth(AgentCallResult.Fail(403, "Không xác định được người hỏi – trợ lý không trả dữ liệu", AgentCallResult.MissingAsker), null, channel.Id);
+            }
+            if (request.OnBehalfOf.Trim().StartsWith(AgentJobTicket.Prefix, StringComparison.Ordinal))
+            {
+                string? task = AgentJobTicket.Verify(_configuration, request.OnBehalfOf.Trim(), DateTime.UtcNow);
+                if (task == null)
+                {
+                    Log.Warning("[AgentGateway] {Agent}: vé việc nền sai chữ ký / hết hạn – từ chối", code);
+                    return new Auth(AgentCallResult.Fail(403, "Vé việc nền không hợp lệ", AgentCallResult.MissingAsker), null, channel.Id);
+                }
+                return new Auth(null, new AgentIdentity(code, agentUser.Value, null, null, task), channel.Id);
+            }
             if (request.OnBehalfOf?.Trim() is { } zext && zext.StartsWith(ZaloAskerPrefix, StringComparison.Ordinal))
             {
                 // AI-19 (D-06): khách hỏi qua Zalo – "zalo:<id Zalo>" → tài khoản CUSTOMER đã liên kết → người liên hệ → khách. Không thấy → từ chối như người chưa liên kết.
@@ -332,7 +376,9 @@ namespace AppDelicare.Services.Implement.Agent
             }
             var id = auth.Identity!;
             var list = new List<AgentToolDef>();
-            foreach (var t in AgentToolRegistry.All.Where(t => t.AllowedFor(id.AgentCode)))
+            bool chat = AssistantChat(request, id);
+            var off = chat ? await AreasOffAsync(auth.ChannelId) : null;
+            foreach (var t in AgentToolRegistry.All.Where(t => chat ? AssistantTools.InChat(t) && !AssistantTools.AreaOff(t, off) : t.AllowedFor(id.AgentCode)))
             {
                 if (_options.CurrentValue.ReadOnly && t.Name.StartsWith("propose_", StringComparison.Ordinal))
                 {
@@ -342,13 +388,73 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     continue;
                 }
-                if (t.ScreenId == null || await DenyAsync(_permissions, id.AgentUserId, id.CustomerId != null ? null : id.AskingUserId, t.ScreenId, PermissionAction.View) == null)
+                if (t.ScreenId == null || (chat ? await DenyAskerAsync(_permissions, id.AskingUserId!.Value, t.ScreenId, PermissionAction.View)
+                        : await DenyAsync(_permissions, id.AgentUserId, id.CustomerId != null ? null : id.AskingUserId, t.ScreenId, PermissionAction.View)) == null)
                 {
                     list.Add(t);
                 }
             }
             return (AgentCallResult.Ok(null), list);
         }
+
+        /// <summary>AI-28.3: lời gọi từ lõi trợ lý CÓ người hỏi (không phải việc nền) → một trợ lý chung: quyền chỉ theo người hỏi (D-214 f2), mảng việc chỉ là nhãn (D-214 c).</summary>
+        private static bool AssistantChat(AgentCallRequest request, AgentIdentity id) => request.TrustedInProcess && id.AskingUserId != null && id.CustomerId == null && id.JobTask == null;
+
+        /// <summary>AI-28.7: danh sách công cụ cố định của việc nền (schedules.json, mục AI đang bật) – trống khi việc không còn trong lịch → mọi công cụ bị từ chối.</summary>
+        private IReadOnlySet<string> JobTools(string task)
+        {
+            var job = AgentAiJobs.Find(_configuration, AgentAiJobs.Root, task);
+            return job == null ? new HashSet<string>() : job.ListTool.ToHashSet(StringComparer.Ordinal);
+        }
+
+        /// <summary>AI-28.4 (D-214 c): mảng việc đang tắt = BotConfiguration kênh HERMES có BotStatus khác Active (cùng công tắc màn Trung tâm agent).</summary>
+        private async Task<IReadOnlySet<string>> AreasOffAsync(Guid? channelId)
+        {
+            if (channelId == null)
+            {
+                return new HashSet<string>();
+            }
+            var codes = await _unitOfWork.DbContext.BotConfiguration.AsNoTracking()
+                .Where(b => !b.IsDeleted && b.IntegrationChannelId == channelId && b.BotCode != null && b.BotStatus != "Active").Select(b => b.BotCode!).ToListAsync();
+            return codes.Select(c => c.ToUpperInvariant()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Người hỏi thiếu quyền → câu từ chối KHÔNG nêu dữ liệu có tồn tại hay không.</summary>
+        public static async Task<string?> DenyAskerAsync(IPermissionService permissions, Guid askingUserId, string screenId, PermissionAction action)
+            => permissions.IsAllowed(await permissions.GetAsync(askingUserId), screenId, action) ? null : $"Người hỏi không có quyền {ActionVi(action)} màn {screenId}";
+
+        public async Task<AgentCallResult> RecordCostForAssistantAsync(string agentCode, string? onBehalfOf, JsonElement arguments, string? correlationId)
+        {
+            var request = new AgentCallRequest { AgentCode = agentCode, OnBehalfOf = onBehalfOf, Tool = "bao_chi_phi", Arguments = arguments, CorrelationId = correlationId, TrustedInProcess = true };
+            var auth = await AuthenticateAsync(request, countRate: false);
+            if (auth.Error != null)
+            {
+                return auth.Error;
+            }
+            var id = auth.Identity!;
+            try
+            {
+                using var scope = _currentActor.BeginScope(ActorInfo.ForAgent(id.AgentUserId, id.AgentCode), correlationId);
+                var cost = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IAgentCostService>(_services);
+                return AgentCallResult.Ok(await cost.RecordAsync(id.AgentCode, correlationId, arguments, id.AskingUserId, AgentCostService.ChannelOf(onBehalfOf, correlationId)));
+            }
+            catch (AgentToolException ex)
+            {
+                return AgentCallResult.Fail(400, ex.Message);
+            }
+        }
+
+        public async Task<bool> CanUseTopModelAsync(string? onBehalfOf)
+        {
+            var user = AgentWebTicket.Verify(_configuration, onBehalfOf?.Trim(), DateTime.UtcNow);
+            return user != null && _permissions.IsAllowed(await _permissions.GetAsync(user.Value), AgentCallResult.AssistantScreen, PermissionAction.Edit);
+        }
+
+        public Task<(AgentCallResult Error, IReadOnlyList<AgentToolDef> Tools)> ListToolsForAssistantAsync(string agentCode, string? onBehalfOf)
+            => ListToolsAsync(new AgentCallRequest { AgentCode = agentCode, OnBehalfOf = onBehalfOf, TrustedInProcess = true });
+
+        public Task<AgentCallResult> CallForAssistantAsync(string agentCode, string? onBehalfOf, string tool, JsonElement arguments, string? correlationId)
+            => CallAsync(new AgentCallRequest { AgentCode = agentCode, OnBehalfOf = onBehalfOf, Tool = tool, Arguments = arguments, CorrelationId = correlationId, TrustedInProcess = true });
 
         public async Task<AgentCallResult> CallAsync(AgentCallRequest request)
         {
@@ -366,11 +472,16 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 var id = auth.Identity!;
                 var tool = AgentToolRegistry.Find(request.Tool);
+                bool chat = AssistantChat(request, id);
                 string? deny = tool == null ? null
-                    : !tool.AllowedFor(id.AgentCode) ? $"Công cụ «{tool.Name}» không thuộc agent {id.AgentCode}"
+                    : chat && !AssistantTools.InChat(tool) ? $"Công cụ «{tool.Name}» không dùng trong trò chuyện"
+                    : chat && AssistantTools.AreaOff(tool, await AreasOffAsync(auth.ChannelId)) ? "Mảng việc của công cụ này đang tắt"
+                    : !chat && !tool.AllowedFor(id.AgentCode) ? $"Công cụ «{tool.Name}» không thuộc agent {id.AgentCode}"
+                    : id.JobTask != null && request.TrustedInProcess && !JobTools(id.JobTask).Contains(tool.Name) ? $"Công cụ «{tool.Name}» không thuộc danh sách của việc nền {id.JobTask}"
                     : _options.CurrentValue.ReadOnly && tool.Name.StartsWith("propose_", StringComparison.Ordinal) ? "Trợ lý AI đang ở chế độ chỉ đọc"
                     : id.CustomerId != null && !tool.CustomerScoped ? "Khách hàng chỉ dùng được công cụ dành cho khách (đơn, thực đơn, xác nhận suất, báo thiếu, phản ánh của chính mình)"
-                    : tool.ScreenId != null ? await DenyAsync(_permissions, id.AgentUserId, id.CustomerId != null ? null : id.AskingUserId, tool.ScreenId, PermissionAction.View)
+                    : tool.ScreenId != null ? (chat ? await DenyAskerAsync(_permissions, id.AskingUserId!.Value, tool.ScreenId, PermissionAction.View)
+                        : await DenyAsync(_permissions, id.AgentUserId, id.CustomerId != null ? null : id.AskingUserId, tool.ScreenId, PermissionAction.View))
                     : null;
                 if (tool == null)
                 {
@@ -380,18 +491,20 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     result = AgentCallResult.Fail(403, deny);
                 }
-                else if (tool.Name != "bao_chi_phi" && !correlation.StartsWith("sched:", StringComparison.Ordinal)
+                else if (tool.Name != "bao_chi_phi" && id.JobTask == null
                          && (await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IAgentCostService>(_services).BudgetStateAsync()).Blocked)
                 {
-                    // AI-25.7 (D-151 a): hết ngân sách → từ chối chat AI (web / Telegram / Zalo); việc theo lịch (sched:) và báo chi phí vẫn chạy.
+                    // AI-25.7 (D-151 a): hết ngân sách → từ chối chat AI (web / Telegram / Zalo); việc nền có vé job: (AI-28.1 – không theo sched: tự khai) và báo chi phí vẫn chạy.
                     result = AgentCallResult.Fail(429, AgentCostService.BlockedMessage, AgentCostService.BlockedCode);
                 }
                 else
                 {
                     try
                     {
-                        using var scope = _currentActor.BeginScope(ActorInfo.ForAgent(id.AgentUserId, id.AgentCode), correlation);
-                        var ctx = new AgentToolContext { AgentCode = id.AgentCode, AgentUserId = id.AgentUserId, AskingUserId = id.AskingUserId, CustomerId = id.CustomerId, CorrelationId = correlation, Services = _services, Channel = AgentCostService.ChannelOf(request.OnBehalfOf, correlation) };
+                        // AI-28.3 (D-214 f3, f4): trò chuyện với trợ lý – công cụ ĐỌC chạy bằng tài khoản người hỏi; ĐỀ XUẤT ghi đứng tên tài khoản dịch vụ + askedBy.
+                        var actor = chat && !AssistantTools.Writes(tool) ? ActorInfo.ForUser(id.AskingUserId!.Value) : ActorInfo.ForAgent(id.AgentUserId, id.AgentCode);
+                        using var scope = _currentActor.BeginScope(actor, correlation);
+                        var ctx = new AgentToolContext { AgentCode = id.AgentCode, AgentUserId = id.AgentUserId, AskingUserId = id.AskingUserId, CustomerId = id.CustomerId, CorrelationId = correlation, Services = _services, Channel = AgentCostService.ChannelOf(request.OnBehalfOf, correlation), Assistant = request.TrustedInProcess };
                         var data = await tool.RunAsync(ctx, request.Arguments);
                         // AI-3: che dữ liệu cá nhân + cắt Agent:MaxRows TẬP TRUNG – mọi công cụ (kể cả thêm sau) đều đi qua.
                         var (masked, n) = AgentMask.Apply(data, AgentToolRegistry.MaxRows(ctx), AgentToolRegistry.WebJson);
@@ -467,5 +580,79 @@ namespace AppDelicare.Services.Implement.Agent
                 join c in db.IntegrationChannel.AsNoTracking() on x.IntegrationChannelId equals c.Id
                 where x.UserId == userId && !x.IsDeleted && c.ProviderCode == AgentGatewayService.ChannelCode && !c.IsDeleted
                 select x.Id).AnyAsync();
+    }
+}
+
+namespace AppDelicare.Services.Implement.Agent
+{
+    /// <summary>
+    /// AI-28.1 (D-214 f1): vé danh tính việc nền "job:&lt;mã việc&gt;:&lt;hạn unix&gt;:&lt;HMAC&gt;" – do Job (cùng Jwt:SigningKey) ký, thay việc tin
+    /// X-Correlation-Id "sched:" tự khai. Khóa tách mục đích với vé web (tiền tố khác) nên vé web không dùng thay được.
+    /// </summary>
+    /// <summary>
+    /// AI-28.3 (D-214 f): bộ công cụ của trò chuyện với trợ lý chung. Bỏ: công cụ hệ thống (f6), công cụ của khách (Zalo – e), công cụ chỉ của việc nền KNOW
+    /// (ghi bản chữ / tóm tắt – AI-28.7). Ghi = đề xuất propose_* hoặc ghi kho 96–98 → chạy dưới tài khoản dịch vụ; còn lại là ĐỌC → chạy dưới tài khoản người hỏi.
+    /// </summary>
+    public static class AssistantTools
+    {
+        public static readonly IReadOnlySet<string> JobOnly = new HashSet<string>(StringComparer.Ordinal) { "ghi_ban_chu", "ghi_tom_tat" };
+
+        /// <summary>AI-29.6: công cụ Trợ lý phân tích tệp (tep_*, phan_tich_lai_giam) – chỉ nạp khi câu hỏi kèm tệp.</summary>
+        public static bool FileTool(AgentToolDef t) => t.ScreenId == AssistantFileService.ScreenId;
+
+        public static bool InChat(AgentToolDef t) => !AssistantCodes.SystemTools.Contains(t.Name) && !JobOnly.Contains(t.Name) && !CustomerOnly(t);
+
+        /// <summary>Công cụ CHỈ của khách (Zalo – mảng CSKH): khach_*, propose_portion_confirm / shortage_report / complaint. Công cụ kho tri thức dùng chung (CustomerScoped) vẫn vào chat.</summary>
+        public static bool CustomerOnly(AgentToolDef t) => t.CustomerScoped && t.Agents.Count > 0 && t.Agents.All(x => string.Equals(x, "CSKH", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>AI-28.4: công cụ chỉ thuộc các mảng đang tắt → bỏ khỏi chat (công cụ dùng chung – không gắn mảng – vẫn dùng được).</summary>
+        public static bool AreaOff(AgentToolDef t, IReadOnlySet<string>? off) => off is { Count: > 0 } && t.Agents.Count > 0 && t.Agents.All(off.Contains);
+
+        public static bool Writes(AgentToolDef t) => t.Name.StartsWith("propose_", StringComparison.Ordinal) || t.Name.StartsWith("ghi_", StringComparison.Ordinal)
+            || AssistantCodes.SystemTools.Contains(t.Name);
+    }
+
+    public static class AgentJobTicket
+    {
+        public const string Prefix = "job:";
+        private static readonly System.Text.RegularExpressions.Regex TaskId = new("^[a-z0-9-]{1,60}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static byte[] Key(IConfiguration configuration) => Encoding.UTF8.GetBytes("agent-job-ticket:" + (configuration["Jwt:SigningKey"] ?? throw new InvalidOperationException("Thiếu Jwt:SigningKey")));
+
+        public static string Issue(IConfiguration configuration, string task, DateTime nowUtc, int minutes = 30)
+        {
+            if (!TaskId.IsMatch(task))
+            {
+                throw new ArgumentException("Mã việc nền không hợp lệ", nameof(task));
+            }
+            long exp = new DateTimeOffset(nowUtc.AddMinutes(minutes), TimeSpan.Zero).ToUnixTimeSeconds();
+            string body = $"{task}:{exp}";
+            return Prefix + body + ":" + Convert.ToHexString(HMACSHA256.HashData(Key(configuration), Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
+        }
+
+        /// <summary>Vé hợp lệ + còn hạn → mã việc; còn lại null.</summary>
+        public static string? Verify(IConfiguration configuration, string? ticket, DateTime nowUtc)
+        {
+            if (ticket == null || !ticket.StartsWith(Prefix, StringComparison.Ordinal) || string.IsNullOrEmpty(configuration["Jwt:SigningKey"]))
+            {
+                return null;
+            }
+            var parts = ticket[Prefix.Length..].Split(':');
+            if (parts.Length != 3 || !TaskId.IsMatch(parts[0]) || !long.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long exp))
+            {
+                return null;
+            }
+            byte[] expected = HMACSHA256.HashData(Key(configuration), Encoding.UTF8.GetBytes(parts[0] + ":" + parts[1]));
+            byte[] given;
+            try
+            {
+                given = Convert.FromHexString(parts[2]);
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+            return CryptographicOperations.FixedTimeEquals(expected, given) && DateTimeOffset.FromUnixTimeSeconds(exp).UtcDateTime > nowUtc ? parts[0] : null;
+        }
     }
 }

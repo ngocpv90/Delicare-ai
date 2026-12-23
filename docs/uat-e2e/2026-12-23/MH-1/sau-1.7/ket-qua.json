@@ -1,0 +1,22 @@
+{
+  "ok": [
+    "Chuẩn bị: phiếu 40 kg Nấm đùi gà",
+    "Chuẩn bị: duyệt phiếu 40",
+    "Chuẩn bị: gửi NCC đơn 40",
+    "Chuẩn bị: phiếu 10 chọn Gộp (chờ duyệt)",
+    "Chờ CEO duyệt: còn phải nhận 40, chờ duyệt 10 – Đang chờ thêm: 10 kg chờ CEO duyệt",
+    "Chuẩn bị: duyệt phiếu gộp",
+    "Chuẩn bị: phiếu 5 chọn Tách + duyệt",
+    "Form có 2 dòng cho mặt hàng (gộp + tách) – Nấm đùi gà · 0177 Cần sơ chế Hậu kiểm ưu tiên Hàng mát Cân thật 40 kg Đang chờ thêm: 10 kg || Nấm đùi gà · 0179 Đơn tách – giao riêng Cần sơ chế Hậu kiểm ưu tiên Hàng mát Cân thật 5 kg",
+    "Dòng gộp: còn phải nhận 40 + \"Đang chờ thêm: 10 … chưa báo NCC\" – Nấm đùi gà · 0177 Cần sơ chế Hậu kiểm ưu tiên Hàng mát Cân thật 40 kg Đang chờ thêm: 10 kg chưa báo NCC kg — ⋯",
+    "Dòng tách: nhãn \"Đơn tách – giao riêng\", còn phải nhận 5 – Nấm đùi gà · 0179 Đơn tách – giao riêng Cần sơ chế Hậu kiểm ưu tiên Hàng mát Cân thật 5 kg kg — ⋯",
+    "Danh sách đơn ghi \"đơn tách … giao riêng\"",
+    "Điền sẵn dòng gộp = 40 (không tính phần chưa báo NCC) – giá trị ô: ",
+    "Kho lưu dòng gộp 40 → 1 phiếu nhận",
+    "Không sự cố giao thiếu cho 10 chưa báo NCC – []",
+    "Đơn tách nhận riêng → 1 phiếu của đơn tách",
+    "Còn chờ: 10 chưa báo NCC trên đơn gốc – [[10,10]]",
+    "Không lỗi JS"
+  ],
+  "bad": []
+}

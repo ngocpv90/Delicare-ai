@@ -17,8 +17,8 @@ Mục tiêu của file này: anh **không phải giải thích lại** bối c�
 | Lớp | Thành phần | Vai trò |
 |---|---|---|
 | **1. Lõi nghiệp vụ** | .NET 8 Web API + SQL Server (124 bảng `dbo`); Angular 18 là frontend (dev FE khác làm – D-49) | **Nguồn sự thật duy nhất**: hợp đồng, đơn, định mức, kho, lô truy xuất, sản xuất, giao nhận, hộp/khay, nhân sự. Các mốc hạn chót (20h khóa đơn…) chạy bằng job trong lõi. |
-| **2. Cổng công cụ (Tool Gateway)** | Service riêng `AppDelicare.ToolGateway`: MCP server + REST | Agent chỉ làm việc qua đây. Phân quyền theo vai trò, ghi log mọi lệnh. **Đọc thì trả lời ngay. Ghi thì phải qua 2 bước: đề xuất → người xác nhận → ghi.** Có `POST /api/gateway` tương thích hợp đồng cũ của Apps Script. |
-| **3. Hermes + agent phòng ban** | Vivi (điều phối) và 11 agent phòng ban | Chỉ nhắc, tóm tắt, đề xuất và xin xác nhận. Không tự quyết dữ liệu. |
+| **2. Cổng công cụ (Tool Gateway)** | Service riêng `AppDelicare.ToolGateway`: MCP server + REST + **lõi Trợ lý** (AI-28, D-214: `/v1/chat/completions`, khóa Claude chỉ ở đây) | Trợ lý / agent chỉ làm việc qua đây; quyền = quyền **người hỏi** (vé `X-On-Behalf-Of`), kiểm lại mỗi lần gọi công cụ. Phân quyền theo vai trò, ghi log mọi lệnh. **Đọc thì trả lời ngay. Ghi thì phải qua 2 bước: đề xuất → người xác nhận → ghi.** Có `POST /api/gateway` tương thích hợp đồng cũ của Apps Script. |
+| **3. Trợ lý (AI-28, D-214)** | **Một Trợ lý**, 13 mảng việc (mã cũ VIVI, WH…); model theo bậc Haiku → Sonnet → Opus; Hermes chỉ còn cho bot Zalo khách (`Agent:ChatBackend`) | Chỉ nhắc, tóm tắt, đề xuất và xin xác nhận. Không tự quyết dữ liệu. |
 | **4. Second Brain** | Vault Obsidian theo cấu trúc số 10…99 | Lõi xuất sang vault **một chiều**. Agent đọc kiến thức ở đây. Dữ liệu giao dịch không bao giờ sửa trong vault. |
 
 Kênh dùng: **Mission Control** (web cho quản lý – phần UI thuộc frontend, ngoài phạm vi hiện tại), **Telegram** cho nội bộ, **Zalo OA** cho khách.

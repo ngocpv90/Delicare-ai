@@ -21,6 +21,7 @@ const SCRIPTS = [
   'modules/dashboard.js',
   'modules/sales.js',
   'modules/orderweek.js',
+  'modules/material-gap.js', // MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần + Đơn hàng theo ngày (APP.materialGap)
   'modules/detail360.js',
   'modules/detail-page.js', // UI-6 (D-80): khung trang chi tiết toàn màn – trước các module đăng ký trang
   'modules/customer360.js',
@@ -66,6 +67,7 @@ const SCRIPTS = [
   'modules/log-dispatch.js', // UI-6.34 (D-115): Chia suất & đóng gói + Điều phối giao hàng – sau logistics.js
   'modules/log-track.js', // UI-6.35 (D-116): Theo dõi giao hàng + Khay hộp theo khách – sau logistics.js
   'modules/log-today.js', // GH-1.2 (D-194): Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng (theo ca) – sau log-dispatch.js + log-track.js
+  'modules/log-trip.js', 'modules/log-plan.js', // GV-1.8 (D-213): Chuyến của tôi – nhận suất · giao suất · thu khay linh hoạt + ảnh biên bản – sau log-today.js
   'modules/account-create.js', // UI-6.55 (D-150): tạo tài khoản – bộ chọn nhóm theo khối, hộp tạo 1 người, tạo hàng loạt – sau admin.js, trước hr-employee.js
   'modules/hr-employee.js', // UI-6.36 (D-117): Nhân viên – danh sách nghiệp vụ, form Thêm nhân viên, nghỉ việc – sau ghep.js, employee360.js
   'modules/hr-shift.js', // UI-6.37 (D-118): Phân ca tuần Thứ 2 – CN, tô ca, sao chép tuần, thiếu người – sau hr.js, hr-employee.js (unitPicker)
@@ -86,7 +88,10 @@ const SCRIPTS = [
   'modules/kstore.js', // SCB-2.2 (D-164 d): Quản lý Kho › Kho bảo quản hôm nay – sau kho-today.js (APP.taskCard) và stock-disposal.js
   'modules/transfer.js', // KHO-2.5 (D-164 f, l): Quản lý Kho › Chuyển kho – APP.transferReceive dùng ở kho-today.js / kstore.js (gọi lúc bấm)
   'modules/my-tasks.js', // KD-1.5 (D-165 c): phần việc đầu Việc của tôi (hr-my) – sau kho-today.js (APP.taskCard)
+  'modules/home-mobile.js', // RELEASE 2026-12-23: Trang chủ điện thoại (HOME-M1 / PWA) – APP.homeMobile, APP.attendancePage; nạp trước home.js (HOME-2)
   'modules/home.js', // HOME-1.4 (D-200): Trang chủ + Giao việc – sau my-tasks.js (APP.myTasks) và hr.js (APP.selfCheck)
+  'modules/purchase-slip-edit.js', // MH-1.4 (D-217 e): trang Lập phiếu mua một bảng (APP.slipEditor) – trước purchase-slip.js
+  'modules/store-request.js', // MH-1.8 (D-217 i, j): đề nghị mua hàng của kho (APP.storeReq) – trước purchase-slip.js, kho-work.js
   'modules/purchase-slip.js', // PM-1 (D-180): Mua hàng 3 tab (Kế hoạch mua tuần · Phiếu mua · Gửi NCC) + Phê duyệt › Phiếu mua – sau kho.js (bọc wf-inbox)
   'modules/kitchen-today.js', // SCB-2.3 / 2.4b (D-161 e, D-162 g): Sản xuất › Bếp hôm nay – sau production.js (APP.batchStart)
   'modules/qc-review.js', // QA-1.3 / 1.4 (D-190): Hậu kiểm QA + Ghi ATTP hôm nay + Sổ ATTP – sau qc-shift / qc-temp / qc-clean / qc-issue
@@ -104,6 +109,7 @@ const SCRIPTS = [
   'modules/ai.js', // AI-6 (D-133): Trợ lý AI (Trung tâm agent, Nhật ký agent, Lịch chạy) + Kho tri thức
   'modules/voice.js', // AI-27 (D-160): nhận giọng nói (🎤) + đọc to (🔈) cho trợ lý nổi / tab Chat – DCVOICE + APP.voiceBind – trước ai-assist.js
   'modules/ai-assist.js', // AI-26 (D-153 e, f): bộ vẽ câu trả lời an toàn + cuộc trò chuyện + nút robot / khung trợ lý nổi mọi màn – sau ai.js (APP.knowledgeMd, APP.agentRobot)
+  'modules/ai-file.js', // AI-29 (D-216): Trợ lý phân tích tệp – đính tệp Excel / CSV, 3 kịch bản, thẻ kết quả (APP.assistFile – ai-assist.js gọi lúc vẽ)
   'modules/kb-register.js', // AI-22.4 (D-141 i): sổ công văn, biên bản họp, việc tôi được giao – sau ai.js
   'modules/menu6.js', // MENU-6 (D-201): màn chủ có tab (Chốt sổ tháng · Nhật ký hệ thống · Kênh tin nhắn) – sau acc.js, ghep.js, integration.js, admin.js
   'modules/acc-ui.js', // ACC-UI-1 (D-204): Kế toán 3 màn một khuôn – Chứng từ kế toán · Bảng kê thanh toán · Chốt sổ tháng (4 tab) – sau acc.js, sales.js, menu6.js, catalog-home.js

@@ -11,7 +11,7 @@
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-today';
   const TABLES = ['GoodsReceipt', 'PrepOrder', 'MaterialIssue', 'MaterialIssueLine', 'StockCount', 'StockCountLine', 'InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
-  FN[ID] = Object.assign(FN[ID] || {}, { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho trong ngày theo bước đi của hàng', id: ID, name: 'Việc kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' });
+  FN[ID] = Object.assign(FN[ID] || {}, { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Việc kho trong ngày theo bước đi của hàng', id: ID, name: 'Việc kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' });
   const st = { tab: null, day: null, shift: null, setup: null, counts: {}, pKey: '', outClosed: new Set() };
   const can = (s, a) => Store.perm(s)[a || 'access'] === true;
   const today = () => U.day(Store.ctx.date || new Date());
@@ -41,10 +41,12 @@
     { k: 'out', label: 'Xuất cho bếp', who: 'Kho bảo quản cấp trước · Nhân viên kho xuất phần thiếu', show: () => worker() && (can('scm-issue') || can('scm-kstore')) },
     { k: 'keep', label: 'Nhận dư & hạn giữ', who: 'Nhân viên kho bảo quản', show: s => worker() && can('scm-kstore') && s.hasKitchenStore },
     { k: 'end', label: 'Cuối ngày', who: 'Kho kiểm nhanh · Kho bảo quản kiểm kê', show: s => worker() && (mainKho() || (can('scm-kstore') && s.hasKitchenStore)) },
+    // MH-1.8 (D-217 i, j): cảnh báo dưới ngưỡng an toàn + đề nghị mua của kho (trạng thái theo chuỗi) – modules/store-request.js.
+    { k: 'req', label: 'Đề nghị mua', who: 'Nhân viên kho lập khi cần – kinh doanh đưa vào phiếu mua hoặc từ chối', show: () => worker() && !!APP.storeReq },
     { k: 'other', label: 'Việc khác', who: 'Theo từng loại chứng từ', show: () => worker() && !!APP.khoOtherWork },
     { k: 'done', label: 'Đã xong', who: 'Việc đã làm trong ngày', show: () => true },
   ];
-  const WARN = new Set(['rcv', 'prep', 'post', 'out', 'keep', 'end', 'other']);
+  const WARN = new Set(['rcv', 'prep', 'post', 'out', 'keep', 'end', 'other', 'req']);
   // Tab cũ của Kho hôm nay / liên kết cũ → tab mới (PM-2 "Nhận ở Kho hôm nay ›", thẻ Việc của tôi).
   const OLD = { WAIT_RECEIVE: 'rcv', WAIT_GIVE: 'rcv', IN_PREP: 'prep', WAIT_POST: 'post', POSTED: 'done', sup: 'out', ret: 'keep', hold: 'keep', soon: 'keep' };
   const visible = s => TABS.filter(t => t.show(s));
@@ -96,6 +98,7 @@
       const m = (x && x.ok && x.data) || {};
       out.end = m.quickCountStatus === 'Posted' || m.quickCountStatus === 'Approved' ? 0 : (m.listQuickCount || []).length ? 1 : 0;
     }));
+    if (has('req')) jobs.push(safe(Store.query('InventoryBalance/GetBelowMin', {})).then(x => { out.req = ((x && x.ok && x.data && x.data.listItem) || []).length; }));
     if (has('other')) jobs.push(APP.khoOtherWork(null, { all: true }).then(n => { out.other = n; }, () => null));
     if (has('done')) jobs.push(safe(Store.query('WarehouseToday/GetDone', { date: day })).then(x => { out.done = listOf(x).length; }));
     if (lead()) jobs.push(safe(Store.query('WarehouseToday/GetStatus', {})).then(x => {
@@ -144,6 +147,7 @@
     const box = el.querySelector('#kwChips'); if (!box) return;
     const c = [];
     if (st.counts.overdue) c.push(`<button type="button" class="kw-chip r" data-kc="rcv">${U.num(st.counts.overdue)} việc quá giờ</button>`);
+    if (st.counts.req && document.querySelector('[data-kwt="req"]')) c.push(`<button type="button" class="kw-chip o" data-kc="req">${U.num(st.counts.req)} mặt hàng dưới ngưỡng an toàn</button>`);
     if (s.kitchenDeviationCount && (lead() || can('scm-today', 'edit') || can('scm-issue', 'edit'))) c.push(`<button type="button" class="kw-chip o" data-kc="out">${U.num(s.kitchenDeviationCount)} dòng bếp nhận lệch</button>`);
     const w = st.counts.weighing || [];
     if (lead() && w.length) c.push(`<button type="button" class="kw-chip o" data-kc="weigh">${U.num(w.length)} người nghi không cân (7 ngày)</button>`);
@@ -179,6 +183,7 @@
     if (st.tab === 'keep' && V.keep) return V.keep(sub, FN['scm-kstore'], { embed: true });
     if (st.tab === 'out') return drawOut(sub);
     if (st.tab === 'end') return drawEnd(sub);
+    if (st.tab === 'req') return APP.storeReq.whTab(sub, { count: n => APP.khoTabCount('req', n) });
     if (st.tab === 'other') return APP.khoOtherWork(sub, { all: true, done: () => showTab(el, f, p, list) }).then(n => APP.khoTabCount('other', n));
     if (st.tab === 'done') return drawDone(sub);
     sub.innerHTML = '<div class="muted">Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên.</div>';

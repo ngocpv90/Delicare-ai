@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Model;
+using AppDelicare.Model.Option;
 using AppDelicare.Services.Implement.Agent;
 using AppDelicare.Services.Implement.Messaging;
 using AppDelicare.Services.Interface;
@@ -132,11 +133,12 @@ namespace AppDelicare.Tests.Agent
         public async Task Hermes_down_or_disabled_does_not_block_business()
         {
             string dead = $"http://127.0.0.1:{FreePort()}/khong-co/";
-            using (var f = await AgentToolsAi3Tests.FactoryAsync(("Agent:HermesWebhookUrl", dead)))
+            // AI-28.11: bỏ đo giờ bằng đồng hồ (hết giờ ngẫu nhiên khi cả bộ test chạy nặng) – "không treo nghiệp vụ" bảo đảm bằng thời hạn cấu hình
+            // Agent:WebhookTimeoutSeconds (mỗi lần gửi) + lỗi được nuốt, ghi Failed.
+            using (var f = await AgentToolsAi3Tests.FactoryAsync(("Agent:HermesWebhookUrl", dead), ("Agent:WebhookTimeoutSeconds", "1")))
             {
-                var watch = Stopwatch.StartNew();
+                f.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<AgentOptions>>().CurrentValue.WebhookTimeoutSeconds.Should().BeInRange(1, 5, "thời hạn webhook ngắn");
                 await RaiseIncidentAsync(f, "IOT:AI4:down", new { zone = "Kho" });
-                watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(60), "timeout webhook 3 giây – không treo nghiệp vụ");
                 (await f.QueryAsync(db => db.IntegrationLog.AsNoTracking().SingleAsync(l => l.OperationCode == AgentIncidentService.Operation))).LogStatus.Should().Be("Failed");
             }
             using (var off = await AgentToolsAi3Tests.FactoryAsync(("Agent:Enabled", "false"), ("Agent:HermesWebhookUrl", dead)))

@@ -33,15 +33,21 @@ namespace AppDelicare.Tests.Agent
         }
 
         [Fact]
-        public void ChatUrl_routes_every_agent_to_local_sdk_bridge_in_subscription_mode()
+        public void ChatUrl_ignores_model_access_ai_sub2()
         {
-            var o = new AgentOptions { HermesApiUrl = "http://hermes-van-hanh:8642/v1" };
+            // AI-SUB-2: Subscription không còn đi thẳng cầu nối – hỏi AI luôn tới nơi theo ChatBackend (lõi trợ lý / Hermes); Zalo (CSKH) vẫn Hermes.
+            var o = new AgentOptions { ChatBackend = AgentChatBackend.Hermes, HermesApiUrl = "http://hermes-van-hanh:8642/v1" };
             o.HermesApiUrlByAgent["VIVI"] = "http://hermes-vivi:8642/v1";
-            AgentChatService.ChatUrl(o, "VIVI").Should().Be("http://hermes-vivi:8642/v1", "mặc định ApiKey – giữ Hermes");
-            o.ModelAccess = AgentModelAccess.Subscription;
-            foreach (var a in new[] { "VIVI", "WH", "CSKH" })
+            o.Assistant.Url = "http://localhost:5130";
+            foreach (string access in new[] { AgentModelAccess.ApiKey, AgentModelAccess.Subscription })
             {
-                AgentChatService.ChatUrl(o, a).Should().Be("http://127.0.0.1:8650/v1", a + " (gồm CSKH / Zalo) đi qua cầu nối SDK");
+                o.ModelAccess = access;
+                o.ChatBackend = AgentChatBackend.Hermes;
+                AgentChatService.ChatUrl(o, "VIVI").Should().Be("http://hermes-vivi:8642/v1", access);
+                AgentChatService.HermesUrl(o, "CSKH").Should().Be("http://hermes-van-hanh:8642/v1", access + " – Zalo không qua cầu nối");
+                o.ChatBackend = AgentChatBackend.ToolGateway;
+                AgentChatService.ChatUrl(o, "WH").Should().Be("http://localhost:5130/v1", access + " – lõi trợ lý");
+                AgentChatService.IsCore(o).Should().BeTrue(access);
             }
         }
 
@@ -56,7 +62,7 @@ namespace AppDelicare.Tests.Agent
             var gw = scope.ServiceProvider.GetRequiredService<IAgentGatewayService>();
             Task<AgentCallResult> Cost(string model, string turn) => gw.CallAsync(new AgentCallRequest
             {
-                AgentCode = "WH", AgentKey = AgentToolsAi3Tests.Key, Tool = "bao_chi_phi", CorrelationId = "sub1-" + turn,
+                AgentCode = "WH", AgentKey = AgentToolsAi3Tests.Key, Tool = "bao_chi_phi", OnBehalfOf = AgentTestTicket.Job(), CorrelationId = "sub1-" + turn,
                 Arguments = JsonSerializer.SerializeToElement(new { mo_hinh = model, token_vao = 20_000, token_ra = 3_000, chi_phi = 0, luot = turn }),
             });
             var r = await Cost("subscription:claude-sonnet-5-5", "s1");

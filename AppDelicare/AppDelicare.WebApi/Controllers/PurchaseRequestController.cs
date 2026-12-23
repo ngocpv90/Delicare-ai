@@ -247,6 +247,59 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>MH-1.8 (D-217 j): đề nghị mua hàng của kho – Mua hàng › Đề nghị từ kho (Xem Mua hàng) và Việc kho hôm nay (Xem Kho hôm nay / Thêm Kiểm kê).
+        /// [FromBody] (danh sách dòng lọc).</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = ["scm-today", "scm-stockcount"])]
+        [HttpPost("GetStoreRequests")]
+        public async Task<IActionResult> GetStoreRequests([FromBody] AppDelicare.Model.Model.StoreRequestSearchRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetStoreRequests(request ?? new()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetStoreRequests: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MH-1.8: kinh doanh từ chối đề nghị của kho – Sửa Mua hàng. [FromBody] (danh sách dòng).</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.Edit)]
+        [HttpPost("RejectStoreRequest")]
+        public async Task<IActionResult> RejectStoreRequest([FromBody] AppDelicare.Model.Model.StoreRequestRejectRequest request)
+        {
+            if (request == null)
+            {
+                return BadRequest(ConstantHelper.Message.ModelStateMessage);
+            }
+            try
+            {
+                return Ok(await _service.RejectStoreRequest(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RejectStoreRequest: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MH-1.6 (D-217 c): số trên tab màn Mua hàng.</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = [PurchaseSlipApproval])]
+        [HttpGet("GetSlipTabs")]
+        public async Task<IActionResult> GetSlipTabs()
+        {
+            try
+            {
+                return Ok(await _service.GetSlipTabs());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSlipTabs: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>PM-1.1: chi tiết phiếu – nhóm NCC × ngày giao, quyết định từng nhóm, đơn mua sinh ra.</summary>
         [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = [PurchaseSlipApproval])]
         [HttpGet("GetSlip")]

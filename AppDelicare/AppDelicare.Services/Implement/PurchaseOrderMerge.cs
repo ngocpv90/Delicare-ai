@@ -108,7 +108,7 @@ namespace AppDelicare.Services.Implement
             {
                 return poNote;
             }
-            string s = SupplementRx().Replace(poNote, string.Empty).Trim();
+            string s = StripChoiceTags(SupplementRx().Replace(poNote, string.Empty))?.Trim() ?? string.Empty; // MH-1.5: bỏ cả thẻ gộp / tách / chờ báo
             return s.Length == 0 ? null : s;
         }
 

@@ -49,7 +49,7 @@ namespace AppDelicare.Services.Implement.Messaging
             ["CHECKLIST_DUE"] = "⏰ Kiểm tra ATTP quá hạn",
             ["PLAN_READY"] = "📋 Kế hoạch đã lập – chờ duyệt",
             ["SHORTAGE_MRP"] = "⚠️ Thiếu nguyên liệu sau MRP",
-            ["STOCK_LOW"] = "📦 Dưới tồn tối thiểu",
+            ["STOCK_LOW"] = "📦 Dưới ngưỡng an toàn",
             ["LOT_EXPIRING"] = "⌛ Lô cận / hết hạn",
             ["PO_LATE"] = "🧾 PO trễ hẹn",
             ["QC_INCOMING_FAIL"] = "⛔ QC đầu vào không đạt",
@@ -68,9 +68,12 @@ namespace AppDelicare.Services.Implement.Messaging
             ["KNOWLEDGE_REVIEW_DUE"] = "📚 Ghi chú cần rà soát",
             ["KNOWLEDGE_TASK_DUE"] = "📌 Việc được giao sắp / quá hạn", // AI-22.4
             ["AGENT_COST_ALERT"] = "💰 Chi phí Trợ lý AI",
+            ["AGENT_QUOTA_ALERT"] = "💰 Hạn mức Trợ lý AI", // AI-28.8
+            ["AGENT_USAGE_DAILY"] = "📊 Báo cáo sử dụng trợ lý", // AI-28.8
             ["AGENT_MONITOR_ALERT"] = "🩺 Agent cần kiểm tra", // AI-26
             ["AGENT_BRIEFING"] = "📰 Bản tin", // AI-25.4
             ["AGENT_ALERT"] = "🤖 Trợ lý AI cảnh báo",
+            ["STORE_REQUEST_REPLY"] = "🛒 Đề nghị mua hàng – kinh doanh trả lời", // MH-1.8 (D-217 j)
             ["PURCHASE_DUE_NO_ORDER"] = "🛒 Kế hoạch mua – tới hạn đặt chưa có đơn mua",
             ["PURCHASE_SEND_FAILED"] = "📤 Đơn mua chưa gửi được cho NCC",
             ["PURCHASE_SUPPLIER_UNCONFIRMED"] = "📞 Đơn mua sắp giao – xác nhận NCC",

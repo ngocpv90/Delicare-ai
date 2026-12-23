@@ -45,6 +45,10 @@
       const partsOf = r => (r.l.listPart || []).filter(p => sel.has(p.purchaseOrderId));
       const dueRemOf = r => partsOf(r).filter(p => dueSet.has(p.purchaseOrderId)).reduce((s, p) => s + p.remaining, 0);
       const remainOf = r => partsOf(r).reduce((s, p) => s + p.remaining, 0);
+      // MH-1.7 (D-217 h): phần đã gộp vào đơn nhưng chưa báo NCC – NCC có thể chưa giao → không điền sẵn, không tính thiếu.
+      const waitOf = r => (partsOf(r).length ? Number(r.l.notNotified) || 0 : 0);
+      const expOf = r => Math.max(0, remainOf(r) - waitOf(r));
+      const waitHtml = r => (r.l.waitText ? `<span class="rcv-wait">${esc(r.l.waitText)}</span>` : '');
       const visible = () => rows.filter(r => partsOf(r).length);
       const unit = r => r.l.unitName || '';
       const cold = r => has(r.l.tempAcceptMax);
@@ -53,13 +57,13 @@
       // Điền sẵn (D-186 b, e): hàng cân = số còn phải nhận (chờ xác nhận), dòng Cân thật để trống; đóng gói = phiếu giao NCC / còn phải nhận. Dòng đã sửa giữ nguyên.
       const prefill = () => rows.forEach(r => {
         if (r.touched) return;
-        const rem = remainOf(r);
+        const rem = expOf(r);
         if (r.w) { r.chk = false; r.pre = !r.spot && rem > 0; r.q = r.pre ? toIn(rem) : ''; }
         else { const d = num(r.decl); r.q = toIn(S.src === 'dn' && has(d) ? d : rem); }
       });
       const st = r => {
         const v = parse(r.q); if (v === null) return { k: 'empty' }; if (isNaN(v)) return { k: 'err' };
-        const rem = remainOf(r), d = v - rem;
+        const rem = expOf(r), d = v - rem;
         if (r.w && r.pre && !r.chk) return { k: 'pre', v, d };
         return { k: 'ok', v, d, pct: rem ? d / rem * 100 : 0 };
       };
@@ -82,7 +86,7 @@
       const vehCond = () => pr && visible().some(r => byVehicle(r) && zoneOf(r) === 'CONDITIONAL');
       const moreOpen = r => r.more || needRowRm(r) || declDiff(r) !== null;
       const ordersOf = r => (sel.size > 1 ? `<span class="muted"> · ${esc(partsOf(r).map(p => String(p.purchaseOrderNumber || '').split('-').pop()).join(' + '))}</span>` : '');
-      const tagsOf = r => (r.w ? [r.l.requiresPrep ? UI.tag('Cần sơ chế', 'green') : '', r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', r.spot ? UI.tag('Cân thật', 'red') : '']
+      const tagsOf = r => (r.l.splitOrderId ? UI.tag('Đơn tách – giao riêng', 'purple') + ' ' : '') + (r.w ? [r.l.requiresPrep ? UI.tag('Cần sơ chế', 'green') : '', r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', r.spot ? UI.tag('Cân thật', 'red') : '']
         : [UI.tag('Đóng gói'), r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', `<span class="muted">${esc(r.l.supplierMaterialCode || r.l.ingredientCode || '')}</span>`]).filter(Boolean).join(' ');
       const qcls = (r, s) => ['rcv-qty', s.k === 'err' ? 'err' : '', s.k === 'pre' ? 'pre' : '', s.k === 'empty' && r.w ? 'req' : ''].filter(Boolean).join(' ');
       const msgOf = (r, s) => (s.k === 'err' ? 'Số không hợp lệ' : s.k === 'empty' && r.w && S.tried ? (r.spot ? 'Dòng Cân thật – bắt buộc gõ số cân' : 'Chưa cân') : '');
@@ -90,7 +94,7 @@
         const s = st(r), cols = r.w ? 4 + (prepCol ? 1 : 0) + 1 : 5;
         const z = zoneOf(r), dd = declDiff(r);
         return `<tr class="rcv-row" data-r="${r.k}"><td class="l" data-l="Mặt hàng"><div class="rcv-nm">${esc(r.l.ingredientName || '')}${ordersOf(r)}<small>${tagsOf(r)}${z === 'REJECT' ? ' ' + UI.tag('Vượt ngưỡng nhiệt độ – tự Không đạt', 'red') : z === 'CONDITIONAL' ? ' ' + UI.tag(pr ? 'Nhiệt độ có điều kiện – ghi khắc phục' : 'Nhiệt độ có điều kiện – QA kết luận', 'orange') : ''}${dd !== null ? ' ' + UI.tag(`Chênh phiếu giao ${dd > 0 ? '+' : '−'}${U.num(Math.abs(dd), 2)}`, dd < 0 ? 'red' : 'orange') : ''}</small></div></td>
-          <td class="num" data-l="Còn phải nhận">${U.num(remainOf(r), 2)} ${esc(unit(r))}</td>
+          <td class="num" data-l="Còn phải nhận">${U.num(expOf(r), 2)} ${esc(unit(r))}${waitHtml(r)}</td>
           <td data-l="Thực nhận"><span class="${qcls(r, s)}"><input inputmode="decimal" autocomplete="off" data-q="${r.k}" value="${esc(r.q)}" placeholder="${r.w ? 'Cân' : ''}" aria-label="Thực nhận ${esc(r.l.ingredientName || '')}"><span>${esc(unit(r))}</span></span>${s.k === 'pre' ? `<button type="button" class="rcv-mini" data-ok="${r.k}" title="Đã cân, khớp số này">✓ khớp</button>` : ''}<span class="rcv-msg">${msgOf(r, s)}</span></td>
           <td class="rcv-d" data-l="Chênh lệch">${diffHtml(r, s)}</td>
           ${r.w && prepCol ? `<td data-l="Giao sơ chế">${r.l.requiresPrep ? `<input type="checkbox" class="rcv-chk" data-prep="${r.k}" ${r.prep ? 'checked' : ''} title="${r.l.qcRequired && !pr ? 'Giao sơ chế khi QA Đạt' : 'Giao Tổ sơ chế ngay khi lưu'}" aria-label="Giao sơ chế">` : ''}</td>` : ''}
@@ -140,7 +144,7 @@
             const h = head(), vis = visible(), W = vis.filter(r => r.w), P = vis.filter(r => !r.w), open = packOpen(P);
             const t = m.querySelector('.modal-title'), sd = m.querySelector('.modal-header .panel-desc'); if (t) t.innerHTML = h.title; if (sd) sd.innerHTML = h.sub;
             $('#rcvRoot').innerHTML = (h.lateDays > 0 ? `<div class="notice warn rcv-alert">${I('alert')}<div>Đơn mua <b style="display:inline">${esc(h.late.o.purchaseOrderNumber || '')}</b> hẹn giao ${esc(U.date(h.late.o.expectedDate).slice(0, 5))} – đã quá hẹn ${h.lateDays} ngày. Kiểm tra lại số lượng, chất lượng với NCC trước khi nhận.</div></div>` : '')
-              + (orders.length >= 2 ? `<div class="rcv-pos"><span class="small muted">Đơn mua chờ nhận (hôm nay và sắp tới):</span>${orders.map(o => `<label class="rcv-po ${sel.has(o.purchaseOrderId) ? 'on' : ''}"><input type="checkbox" data-po="${o.purchaseOrderId}" ${sel.has(o.purchaseOrderId) ? 'checked' : ''}> ${esc(o.purchaseOrderNumber || '')}<span class="muted"> · ${o.expectedDate ? 'hẹn ' + esc(U.date(o.expectedDate).slice(0, 5)) : 'chưa hẹn'} · ${U.num(o.lineCount)} dòng</span></label>`).join('')}</div>` : '')
+              + (orders.length >= 2 ? `<div class="rcv-pos"><span class="small muted">Đơn mua chờ nhận (hôm nay và sắp tới):</span>${orders.map(o => `<label class="rcv-po ${sel.has(o.purchaseOrderId) ? 'on' : ''}"><input type="checkbox" data-po="${o.purchaseOrderId}" ${sel.has(o.purchaseOrderId) ? 'checked' : ''}> ${esc(o.purchaseOrderNumber || '')}<span class="muted"> · ${o.expectedDate ? 'hẹn ' + esc(U.date(o.expectedDate).slice(0, 5)) : 'chưa hẹn'} · ${U.num(o.lineCount)} dòng${o.isSplit ? ' · đơn tách' + (o.splitOfNumber ? ' khỏi ' + esc(o.splitOfNumber) : '') + ', giao riêng' : ''}</span></label>`).join('')}</div>` : '')
               + `<div class="rcv-meta">
                   <label>Kho nhận<select class="select" id="rcvWh">${whs.map(w => `<option value="${w.Id}" ${w.Id === S.wh ? 'selected' : ''}>${esc(Store.label('Warehouse', w))}</option>`).join('')}</select></label>
                   <label>Số hóa đơn / phiếu giao NCC<input class="input" id="rcvInv" value="${esc(S.inv)}" placeholder="Không bắt buộc"></label>
@@ -288,7 +292,8 @@
                 return UI.toast(`Ghi khắc phục (nhiệt độ ở vùng nhận có điều kiện) cho: ${miss.map(x => esc(x.l.ingredientName || '')).join(', ')} – hoặc bỏ dòng`, 'err');
               }
               const dl = num(r.decl); if (has(dl) && (isNaN(dl) || dl < 0)) { r.more = true; render(); return UI.toast(`${esc(name)}: số trên phiếu giao NCC không hợp lệ`, 'err'); }
-              if (s.v < dueRemOf(r) - 0.0005) short.push(`${esc(name)}: còn phải nhận ${U.num(dueRemOf(r), 2)}, nhận ${U.num(s.v, 2)}`);
+              const dueExp = Math.max(0, dueRemOf(r) - waitOf(r));
+              if (s.v < dueExp - 0.0005) short.push(`${esc(name)}: còn phải nhận ${U.num(dueExp, 2)}, nhận ${U.num(s.v, 2)}`);
               out.push({
                 ingredientId: r.l.ingredientId, listPurchaseOrderLineId: partsOf(r).map(p => p.purchaseOrderLineId), receivedQuantity: s.v,
                 entryMethod: r.w ? (r.chk && !r.touched ? 'CONFIRMED' : 'TYPED') : (r.touched ? 'TYPED' : 'CONFIRMED'),

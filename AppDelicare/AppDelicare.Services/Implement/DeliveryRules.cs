@@ -388,7 +388,7 @@ namespace AppDelicare.Services.Implement
         }
 
         public static void AddEvent(IUnitOfWork uow, ActorInfo actor, DateTime at, Guid routeId, Guid? stopId, Guid? deliveryOrderId, string type, string? description,
-            decimal? latitude = null, decimal? longitude = null, string? photoUrl = null)
+            decimal? latitude = null, decimal? longitude = null, string? photoUrl = null, decimal? quantity = null, string? externalEventId = null)
             => uow.DeliveryEventRepository.Add(new DeliveryEvent
             {
                 Id = Guid.NewGuid(),
@@ -403,6 +403,8 @@ namespace AppDelicare.Services.Implement
                 Description = Clean(description),
                 RecordedBy = actor.UserId,
                 SourceChannel = DeliveryCode.SourceManual,
+                Quantity = quantity,
+                ExternalEventId = externalEventId,
             });
 
         /// <summary>
@@ -515,10 +517,73 @@ namespace AppDelicare.Services.Implement
             return blockers;
         }
 
+        /// <summary>GV-1.5: chuyến đã được cho "Xếp có điều kiện" (ghi chú trong mô tả chuyến khi Xếp lên xe thiếu món).</summary>
+        public static bool IsConditionalLoad(DeliveryRoute route) => route.Description?.Contains(ConditionalLoadMark, StringComparison.Ordinal) == true;
+
+        public const string ConditionalLoadMark = "Xếp có điều kiện";
+
+        /// <summary>GV-3 (GAP-GV-03): số suất xe chở được = Capacity (kg) ÷ DeliveryKgPerMeal; cấu hình 0 → Capacity là số suất (như trước). Không có sức chở → null.</summary>
+        public static decimal? MealCapacity(decimal? capacity, BusinessRulesOptions rules)
+            => capacity is > 0 ? (rules.DeliveryKgPerMeal > 0 ? Math.Floor(capacity.Value / rules.DeliveryKgPerMeal) : capacity.Value) : null;
+
+        /// <summary>GV-3 (GAP-GV-03): tọa độ máy gửi lên – chỉ nhận cặp hợp lệ trong khung Việt Nam (gồm Hoàng Sa, Trường Sa), không thì bỏ (không chặn thao tác).</summary>
+        public static (decimal? Lat, decimal? Lng) Gps(decimal? lat, decimal? lng)
+            => lat is { } a && lng is { } b && a >= 8m && a <= 23.5m && b >= 102m && b <= 117.5m ? (Math.Round(a, 7), Math.Round(b, 7)) : (null, null);
+
+        /// <summary>Khoảng cách đường chim bay (m) – haversine (như chấm công GPS).</summary>
+        public static double DistanceMeters(decimal lat1, decimal lng1, decimal lat2, decimal lng2)
+        {
+            const double R = 6371000d;
+            double r(decimal x) => (double)x * Math.PI / 180d;
+            double dp = r(lat2 - lat1), dl = r(lng2 - lng1);
+            double a = Math.Sin(dp / 2) * Math.Sin(dp / 2) + Math.Cos(r(lat1)) * Math.Cos(r(lat2)) * Math.Sin(dl / 2) * Math.Sin(dl / 2);
+            return 2 * R * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        }
+
+        /// <summary>
+        /// GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở của từng đơn giao – sự kiện ORDER_CHANGED mới nhất chưa có ORDER_KEEP / ORDER_ACK sau nó.
+        /// </summary>
+        public static async Task<Dictionary<Guid, string>> OrderChangeLabelsAsync(DatabaseContext db, IReadOnlyCollection<Guid> deliveryOrderIds)
+        {
+            if (deliveryOrderIds.Count == 0)
+            {
+                return [];
+            }
+            var rows = await db.DeliveryEvent.AsNoTracking().Where(e => !e.IsDeleted && e.DeliveryOrderId != null && deliveryOrderIds.Contains(e.DeliveryOrderId.Value)
+                && (e.EventType == DeliveryCode.EventOrderChanged || e.EventType == DeliveryCode.EventOrderKeep || e.EventType == DeliveryCode.EventOrderAck))
+                .Select(e => new { DeliveryOrderId = e.DeliveryOrderId!.Value, e.EventType, e.EventAt, e.CreatedDate, e.Description }).ToListAsync();
+            return rows.GroupBy(r => r.DeliveryOrderId)
+                .Select(g => g.OrderByDescending(r => r.EventAt).ThenByDescending(r => r.CreatedDate).First())
+                .Where(r => r.EventType == DeliveryCode.EventOrderChanged && r.Description != null)
+                .ToDictionary(r => r.DeliveryOrderId, r => r.Description!);
+        }
+
+        /// <summary>GV-1.1: chuyến đã có sự kiện nhận suất (PICKED) sau lần xếp xe cuối.</summary>
+        public static async Task<bool> IsPickedAsync(DatabaseContext db, Guid routeId)
+        {
+            var events = await db.DeliveryEvent.AsNoTracking().Where(e => !e.IsDeleted && e.DeliveryRouteId == routeId
+                && (e.EventType == DeliveryCode.EventLoaded || e.EventType == DeliveryCode.EventPicked)).ToListAsync();
+            return DeliveryRouteService.IsPicked(events);
+        }
+
         /// <summary>Điều kiện xuất phát đầy đủ: sản xuất + nhiệt độ xuất phát gần nhất ≥ DeliveryTempMinC.</summary>
         public static async Task<List<string>> DispatchBlockersAsync(DatabaseContext db, DeliveryRoute route, BusinessRulesOptions rules)
         {
             var batches = await BatchesAsync(db, route.DeliveryDate, await RouteShiftIdsAsync(db, route.Id, rules), rules);
+            if (IsConditionalLoad(route))
+            {
+                // GV-1.5 (D-213 o, sửa LOG4-E19-1): chuyến được xếp thiếu món → chỉ xét mẻ của các món CÓ TRÊN XE (lệnh chia suất đã chia của các đơn trên chuyến);
+                // không đòi đủ mẻ của cả ca. Lưu mẫu + 60 °C vẫn chặn như cũ.
+                var saleOrderIds = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.DeliveryRouteId == route.Id && d.Status != DeliveryOrderStatus.Cancelled)
+                    .Select(d => d.OrderId).Distinct().ToListAsync();
+                var onTruck = (await db.PackingOrder.AsNoTracking().Where(p => !p.IsDeleted && p.OrderId != null && saleOrderIds.Contains(p.OrderId.Value) && p.Status == PackingOrderStatus.Packed)
+                    .Select(p => p.ProductionBatchId).Distinct().ToListAsync()).ToHashSet();
+                // Chưa có lệnh chia suất nào đã chia (luồng cũ không qua Chia suất) → không biết món nào trên xe: giữ cách xét cũ (mọi mẻ của ca).
+                if (onTruck.Count != 0)
+                {
+                    batches = [.. batches.Where(b => onTruck.Contains(b.Id))];
+                }
+            }
             var blockers = ProductionBlockers(batches, rules);
             if (rules.DeliveryRequireLoading)
             {
@@ -535,6 +600,11 @@ namespace AppDelicare.Services.Implement
                 {
                     blockers.Add(string.Format(ConstantHelper.Message.RouteNotLoaded, string.Join(", ", notLoaded)));
                 }
+            }
+            // GV-1.1 (D-213 f): xếp xong phải có bước tài xế nhận suất (đếm số trên xe) mới xuất bến.
+            if (route.Status == DeliveryRouteStatus.Loading && !await IsPickedAsync(db, route.Id))
+            {
+                blockers.Add(ConstantHelper.Message.RouteNotPicked);
             }
             var temp = await LatestTemperatureAsync(db, route.Id, null);
             if (temp == null)
@@ -642,7 +712,7 @@ namespace AppDelicare.Services.Implement
                     StatusName = DeliveryRouteStatus.Label(route.Status),
                     VehicleCode = vehicle?.Code,
                     LicensePlate = vehicle?.LicensePlate,
-                    Capacity = vehicle?.Capacity,
+                    Capacity = MealCapacity(vehicle?.Capacity, rules), // GV-3: sức chở quy ra suất
                     DriverName = route.DriverId is { } did ? drivers.GetValueOrDefault(did) : null,
                     DeliveryTempMinC = rules.DeliveryTempMinC,
                     DepartureTemperatureC = departure?.TemperatureC,
@@ -679,7 +749,7 @@ namespace AppDelicare.Services.Implement
                         ShortageQty = stop.ShortageQty,
                         HandoverTemperatureC = handover?.TemperatureC,
                         Pod = deliveryOrder == null ? null : pods.Where(p => p.DeliveryOrderId == deliveryOrder.Id).OrderByDescending(p => p.ConfirmedAt).FirstOrDefault(),
-                        LoadedQty = deliveryOrder == null ? null : loadings.Where(l => l.DeliveryOrderId == deliveryOrder.Id).OrderByDescending(l => l.LoadingTime).FirstOrDefault()?.LoadedQty,
+                        LoadedQty = deliveryOrder == null ? null : loadings.Where(l => l.DeliveryOrderId == deliveryOrder.Id && l.DeliveryRouteId == route.Id).OrderByDescending(l => l.LoadingTime).FirstOrDefault()?.LoadedQty,
                         ExecutionStatus = deliveryOrder == null ? null
                             : executions.Where(e => e.DeliveryOrderId == deliveryOrder.Id).OrderByDescending(e => e.CreatedDate).FirstOrDefault()?.Status ?? DeliveryExecutionStatus.Ready,
                         Note = stop.Note,
@@ -689,7 +759,7 @@ namespace AppDelicare.Services.Implement
                     });
                 }
                 detail.LoadMeals = detail.ListStop.Sum(s => s.PlannedMealQty ?? 0m);
-                detail.LoadPercent = vehicle?.Capacity is > 0 ? Math.Round(detail.LoadMeals / vehicle.Capacity.Value * 100m, 2, MidpointRounding.AwayFromZero) : null;
+                detail.LoadPercent = MealCapacity(vehicle?.Capacity, rules) is { } mc ? Math.Round(detail.LoadMeals / mc * 100m, 2, MidpointRounding.AwayFromZero) : null;
                 bool planning = route.Status is DeliveryRouteStatus.Planned or DeliveryRouteStatus.Loading;
                 if (withBatches)
                 {
@@ -706,8 +776,10 @@ namespace AppDelicare.Services.Implement
                     DeliveryRouteStatus.Planned => rules.DeliveryRequireLoading
                         ? ["recordTemperature", "load", "updateStops", "update", "delete", "exportDeliveryNote"]
                         : ["recordTemperature", "load", "dispatch", "updateStops", "update", "delete", "exportDeliveryNote"],
-                    DeliveryRouteStatus.Loading => ["recordTemperature", "load", "dispatch", "exportDeliveryNote"],
-                    DeliveryRouteStatus.InTransit => ["exportDeliveryNote"],
+                    DeliveryRouteStatus.Loading => ["recordTemperature", "load", "pick", "dispatch", "exportDeliveryNote"],
+                    // GV-1: kết thúc chuyến lúc nào cũng được; thu khay / cập nhật lại số cả khi chuyến đã Hoàn thành (chỉ còn chờ khay).
+                    DeliveryRouteStatus.InTransit => ["finish", "collectTrays", "correct", "exportDeliveryNote"],
+                    DeliveryRouteStatus.Completed => ["collectTrays", "correct", "exportDeliveryNote"],
                     _ => ["exportDeliveryNote"],
                 };
                 result.Add(detail);

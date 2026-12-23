@@ -275,7 +275,7 @@
  * API: SupplierReturn/GetList · GetDetail · GetLots · Create · Confirm · Post · Cancel. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
-  if (!FN['scm-supplier-return']) FN['scm-supplier-return'] = { extra: true, ph: 'ACC', grp: 'Quản lý Kho', fn: 'Trả hàng NCC', id: 'scm-supplier-return', name: 'Trả hàng NCC', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['scm-supplier-return']) FN['scm-supplier-return'] = { extra: true, ph: 'ACC', grp: 'Kho', fn: 'Trả hàng NCC', id: 'scm-supplier-return', name: 'Trả hàng NCC', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const COLOR = { RETURN_PENDING: 'orange', RETURN_AGREED: 'blue', RETURN_POSTED: 'green', RETURN_REFUSED: 'red', RETURN_CANCELLED: '' };
   const TABS = [['open', 'Đang mở'], ['RETURN_POSTED', 'Đã trả'], ['RETURN_REFUSED', 'NCC không nhận'], ['RETURN_CANCELLED', 'Đã hủy'], ['all', 'Tất cả']];
   const st = { tab: 'open', q: '' };
@@ -420,7 +420,7 @@
  * API: PackagingNorm/GetMatrix · GetSupplies · SaveMeal · Submit. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
-  if (!FN['log-packaging-norm']) FN['log-packaging-norm'] = { extra: true, ph: 'ACC', grp: 'Danh mục hệ thống', fn: 'Định mức bao bì', id: 'log-packaging-norm', name: 'Định mức bao bì', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['log-packaging-norm']) FN['log-packaging-norm'] = { extra: true, ph: 'ACC', grp: 'Danh mục & tài liệu', fn: 'Định mức bao bì', id: 'log-packaging-norm', name: 'Định mức bao bì', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const st = { extra: [] };
   const val = (v) => (v === null || v === undefined ? '' : String(+(+v).toFixed(3)));
 
@@ -596,7 +596,7 @@
  * Loại đã có giao dịch: không đổi mã, không xóa – chuyển Ngừng dùng. API: PackagingType/GetAll · Insert · Update (form). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
-  if (!FN['log-packaging-type']) FN['log-packaging-type'] = { extra: true, ph: 'ACC', grp: 'Danh mục hệ thống', fn: 'Loại hộp / khay', id: 'log-packaging-type', name: 'Loại hộp / khay', types: ['LS', 'CR', 'ED'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['log-packaging-type']) FN['log-packaging-type'] = { extra: true, ph: 'ACC', grp: 'Danh mục & tài liệu', fn: 'Loại hộp / khay', id: 'log-packaging-type', name: 'Loại hộp / khay', types: ['LS', 'CR', 'ED'], table: null, rel: [], st: 'MAPPED', note: '' };
   const money = v => U.num(Math.round(+v || 0)) + '\u00a0đ';
 
   function edit(row, perm, done) {

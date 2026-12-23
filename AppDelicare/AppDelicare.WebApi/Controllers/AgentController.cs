@@ -12,8 +12,11 @@ namespace AppDelicare.WebApi.Controllers
     /// AI-6 (D-133) – Trợ lý AI: Trung tâm agent (<c>ai-agents</c>), Nhật ký agent (<c>ai-agent-log</c>), Lịch chạy (<c>ai-schedule</c>).
     /// Bật / tắt agent = Sửa Trung tâm agent (CEO / COO / FIN-IT) – đổi BotConfiguration.BotStatus, ToolGateway kiểm mỗi lời gọi nên có hiệu lực ngay.
     /// </summary>
-    public class AgentController(IAgentAdminService service, IAgentFlowService flows, AppDelicare.Services.Implement.Knowledge.IKnowledgeService knowledge, IAgentCostService cost, IAgentChatService chat, IAgentCenterService center, AppDelicare.Services.Implement.Agent.IAgentQuickService quick, IAgentMonitorService monitor) : BaseController
+    public class AgentController(IAgentAdminService service, IAgentFlowService flows, AppDelicare.Services.Implement.Knowledge.IKnowledgeService knowledge, IAgentCostService cost, IAgentChatService chat, IAgentCenterService center, AppDelicare.Services.Implement.Agent.IAgentQuickService quick, IAgentMonitorService monitor, IAgentQuotaService quota, IAgentUsageReportService usage, IAssistantFileService files) : BaseController
     {
+        private readonly IAssistantFileService _files = files;
+        private readonly IAgentQuotaService _quota = quota;
+        private readonly IAgentUsageReportService _usage = usage;
         private readonly IAgentMonitorService _monitor = monitor;
         private readonly IAgentCenterService _center = center;
         private readonly AppDelicare.Services.Implement.Agent.IAgentQuickService _quick = quick;
@@ -74,6 +77,84 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("SetBudget")]
         [Security.Permission("ai-cost", PermissionAction.Edit)]
         public Task<IActionResult> SetBudget([FromBody] AgentBudgetRequest request) => Run(nameof(SetBudget), () => _cost.SetBudget(request ?? new AgentBudgetRequest()));
+
+        /// <summary>AI-28.8 (D-214 i): hạn mức trợ lý theo phòng ban / người dùng tháng – cùng quyền xem chi phí (ai-cost).</summary>
+        [HttpGet("GetQuota")]
+        [Security.Permission("ai-cost", PermissionAction.View)]
+        public Task<IActionResult> GetQuota([FromQuery] string? month) => Run(nameof(GetQuota), () => _quota.GetQuota(month));
+
+        /// <summary>AI-28.8: đặt / bỏ hạn mức (0 = bỏ) – quyền Sửa ai-cost (CEO, FIN-IT), ghi AuditChange.</summary>
+        [HttpPost("SetQuota")]
+        [Security.Permission("ai-cost", PermissionAction.Edit)]
+        public Task<IActionResult> SetQuota([FromBody] AgentQuotaRequest request) => Run(nameof(SetQuota), () => _quota.SetQuota(request ?? new AgentQuotaRequest()));
+
+        /// <summary>AI-28.8 (D-215 h): báo cáo sử dụng trợ lý 1 ngày (mặc định hôm qua) – mục quyền "Báo cáo sử dụng trợ lý" (mặc định chỉ CEO).</summary>
+        [HttpGet("GetUsageReport")]
+        [Security.Permission(AgentUsageReportService.ScreenId, PermissionAction.View)]
+        public Task<IActionResult> GetUsageReport([FromQuery] DateTime? date) => Run(nameof(GetUsageReport), () => _usage.GetReport(date));
+
+        // ================= AI-29 (D-216): trợ lý nhận tệp Excel / CSV – mục quyền "Trợ lý phân tích tệp" (ai-phan-tich-tep, seed CEO, COO) =================
+        /// <summary>AI-29.1: tải 1 tệp .xlsx / .csv (≤ 20 MB) – kiểm theo nội dung, lưu tên ngẫu nhiên, chỉ người tải mở được, tự xóa sau 7 ngày.</summary>
+        [HttpPost("UploadFile")]
+        [Security.Permission(AssistantFileService.ScreenId, PermissionAction.View)]
+        [RequestSizeLimit(26 * 1024 * 1024)]
+        public async Task<IActionResult> UploadFile(IFormFile? file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(ConstantHelper.Message.ModelStateMessage);
+            }
+            try
+            {
+                using var ms = new MemoryStream();
+                await file.CopyToAsync(ms);
+                return Ok(await _files.Upload(file.FileName, ms.ToArray()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UploadFile: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        [HttpGet("GetFiles")]
+        [Security.Permission(AssistantFileService.ScreenId, PermissionAction.View)]
+        public Task<IActionResult> GetFiles() => Run(nameof(GetFiles), _files.GetFiles);
+
+        [HttpDelete("DeleteFile")]
+        [Security.Permission(AssistantFileService.ScreenId, PermissionAction.View)]
+        public Task<IActionResult> DeleteFile([FromQuery] string? id) => Run(nameof(DeleteFile), () => _files.Delete(id));
+
+        /// <summary>AI-29.3 (D-216 i): người tải đồng ý gửi cột lương / hồ sơ cho trợ lý (giao diện hỏi trước – không chặn cứng).</summary>
+        [HttpPost("ConfirmFile")]
+        [Security.Permission(AssistantFileService.ScreenId, PermissionAction.View)]
+        public Task<IActionResult> ConfirmFile([FromForm] string? id) => Run(nameof(ConfirmFile), () => _files.ConfirmSensitive(id));
+
+        /// <summary>AI-29.4 – 29.6: chạy 1 kịch bản – số do máy chủ tính (0 token). [FromBody] vì có Map (ghép tên khách) lồng nhau.</summary>
+        [HttpPost("AnalyzeFile")]
+        [Security.Permission(AssistantFileService.ScreenId, PermissionAction.View)]
+        public Task<IActionResult> AnalyzeFile([FromBody] AppDelicare.Model.Model.AssistantFileAnalyzeRequest? request) => Run(nameof(AnalyzeFile), () => _files.Analyze(request ?? new AppDelicare.Model.Model.AssistantFileAnalyzeRequest()));
+
+        /// <summary>AI-29.7: tải bản Excel đã đánh dấu (bản sao – tệp gốc không đổi).</summary>
+        [HttpGet("DownloadMarkedFile")]
+        [Security.Permission(AssistantFileService.ScreenId, PermissionAction.View)]
+        public async Task<IActionResult> DownloadMarkedFile([FromQuery] string? id)
+        {
+            try
+            {
+                var (data, name, error) = await _files.GetMarked(id);
+                if (data == null)
+                {
+                    return Ok(AppDelicare.Data.Repositories.Result<bool>.Fail(error ?? "Không tìm thấy tệp"));
+                }
+                return File(data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DownloadMarkedFile: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
 
         [HttpGet("GetTasks")]
         [Security.Permission("ai-tasks", PermissionAction.View)]

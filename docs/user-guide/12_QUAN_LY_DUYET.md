@@ -1,13 +1,13 @@
 ---
 screens: [wf-inbox]
 roles: []
-updated: 2026-11-29
+updated: 2026-12-23
 ---
 # 12 – Quản lý duyệt (màn Phê duyệt tổng – D-81, bố cục APR-UI-2 / D-145)
 
 ## 1. Bạn là ai
 
-- Người duyệt theo ma trận D-79 (MENU-5): **CEO** (việc lớn: hợp đồng; cùng COO duyệt **phiếu mua**), **COO** (việc vận hành), **SAL-HEAD** (sửa đơn sau chốt), **OPS-SCM-HEAD** (kiểm kê cấp 1), **FIN-ACC** (kiểm kê cấp 2), **FIN-HR** (đơn nghỉ / đổi ca), **QA** (kết luận kiểm tra hàng nhập, Đạt / Tạm giữ / Loại mẻ làm tay, Giữ / thả lô). Bảng đủ ở mục 3.
+- Người duyệt theo ma trận D-79 (MENU-5): **CEO** (việc lớn: hợp đồng; duyệt **phiếu mua** – chỉ CEO, D-217 k), **COO** (việc vận hành), **SAL-HEAD** (sửa đơn sau chốt), **OPS-SCM-HEAD** (kiểm kê cấp 1), **FIN-ACC** (kiểm kê cấp 2), **FIN-HR** (đơn nghỉ / đổi ca), **QA** (kết luận kiểm tra hàng nhập, Đạt / Tạm giữ / Loại mẻ làm tay, Giữ / thả lô). Bảng đủ ở mục 3.
 - **Người gửi không duyệt bất kỳ cấp nào của yêu cầu mình** (D-79 a5 – thay D-52 d; cấu hình `BusinessRules:ApprovalBlockSelfApproval`, mặc định bật; tài khoản quản trị được miễn). Yêu cầu do bạn gửi không hiện trong *Chờ tôi duyệt*; hộp duyệt hiện nhãn **Bạn gửi – chờ người khác duyệt**; bấm Duyệt báo *Bạn là người gửi yêu cầu này – cần người khác duyệt*. Bạn vẫn **hủy** được yêu cầu của mình.
 - **Tab Tất cả** của màn Phê duyệt (xem mọi yêu cầu): chỉ CEO, CEO-PMO, COO (quyền *Tất cả yêu cầu duyệt* – chỉ xem, **không** làm người có nó duyệt được mọi loại) và FIN-IT. Người duyệt khác thấy Chờ tôi duyệt / Tôi đã gửi / Tôi đã duyệt.
 - Quyền duyệt = quyền **Truy cập + Sửa** trên mục menu **"Phê duyệt › …"** (`#/wf-inbox?type=<màn>`) do quản trị cấp (`01_QUAN_TRI.md`).
@@ -21,8 +21,8 @@ updated: 2026-11-29
 |---|---|---|
 | `wf-inbox` | Phê duyệt | Màn tổng: mọi việc chờ bạn duyệt, việc bạn đã gửi, việc bạn đã duyệt; tab Tất cả (CEO / CEO-PMO / COO / FIN-IT – chỉ xem) |
 | `prod-plan` | Sản xuất › Kế hoạch sản xuất | Kế hoạch hệ thống giữ Nháp chờ COO cũng hiện trong màn Phê duyệt; nút **Sửa kế hoạch** mở màn này |
-| `menu-menu` | Thực đơn & Món ăn › Thực đơn tuần | Nút **Duyệt** thực đơn (COO) – thực đơn không có bước "gửi duyệt" nên không vào màn Phê duyệt |
-| `menu-recipe` | Thực đơn & Món ăn › Công thức chế biến | Duyệt cấp cuối = **khóa & áp dụng** luôn (BIZ-2.3) |
+| `menu-menu` | Kế hoạch kinh doanh › Thực đơn tuần | Nút **Duyệt** thực đơn (COO) – thực đơn không có bước "gửi duyệt" nên không vào màn Phê duyệt |
+| `menu-recipe` | Kế hoạch kinh doanh › Công thức chế biến | Duyệt cấp cuối = **khóa & áp dụng** luôn (BIZ-2.3) |
 | `qc-inspection` | Chất lượng & ATTP › Kiểm tra hàng nhập | Nút **Kết luận** (quyền duyệt "Kiểm tra hàng nhập" – QA) – không vào màn Phê duyệt (D-81 g) |
 | `prod-batch` | Sản xuất › Mẻ nấu | Nút **QC: PASS / HOLD / REJECT**, **Loại mẻ** (quyền duyệt "Mẻ nấu" – QA) |
 | `scm-lot` | Kho › Lô hàng & hạn dùng | Nút **Tạm giữ / Mở giữ** lô (quyền duyệt "Giữ / thả lô" – QA) |
@@ -34,7 +34,7 @@ updated: 2026-11-29
 | Hợp đồng (CONTRACT) | KD **Gửi duyệt** hợp đồng | `crm-contract` | CEO |
 | Đơn lệch > 30% (ORDER_DEVIATION) | **Không còn phát sinh** (BIZ-2.1: trước giờ chốt sửa số không đi duyệt, lệch > 30 % so TB 4 tuần chỉ cảnh báo). Yêu cầu loại này tạo trước đó vẫn duyệt / từ chối được | `crm-order` (Phê duyệt › Đơn đặt suất (sửa sau chốt)) | SAL-HEAD / COO |
 | Đổi đơn sau giờ chốt (ORDER_CHANGE_AFTER_CUTOFF) | Yêu cầu đổi đơn sau 20:00 D-1 (nút **Yêu cầu sửa sau chốt** trong ngăn chi tiết đơn) | `crm-order` (Phê duyệt › Đơn đặt suất (sửa sau chốt)) | **SAL-HEAD (Trưởng KD) / COO** (D-79 d – thay SAL-CON) |
-| **Phiếu mua** (PURCHASE_REQUEST, số `PM-…` – PM-1, D-180) | Mua hàng **Lập phiếu & gửi duyệt** ở màn Mua hàng | **Một cấp** `scm-pm` (Phê duyệt › Phiếu mua) – duyệt cả phiếu hoặc từng NCC × ngày giao; từ chối bắt buộc lý do; ngưỡng tự duyệt `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 (mọi phiếu đều duyệt) | COO, CEO (gán thêm nhóm khác trên ma trận quyền) |
+| **Phiếu mua** (PURCHASE_REQUEST, số `PM-…` – PM-1, D-180) | Mua hàng **Lập phiếu & gửi duyệt** ở màn Mua hàng | **Một cấp** `scm-pm` (Phê duyệt › Phiếu mua) – duyệt cả phiếu hoặc từng NCC × ngày giao; từ chối bắt buộc lý do (từ chối một nhóm → phiếu **Duyệt một phần**, đơn của nhóm đó hủy); phiếu **lập tay** hiện lý do người lập để CEO đọc; ngưỡng tự duyệt `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 (mọi phiếu đều duyệt) | CEO (MH-1.9, D-217 k – gán thêm nhóm khác trên ma trận quyền khi ủy quyền) |
 | Đơn mua (PURCHASE_ORDER) | **Không còn phát sinh** – đơn mua sinh từ phiếu mua đã duyệt, không gửi duyệt riêng; bỏ ngưỡng 50 triệu (PM-1). Yêu cầu đề nghị mua / đơn mua tạo trước PM-1 vẫn duyệt / từ chối được (mở thẳng *Phê duyệt › Phiếu mua*) | – | – |
 | Kiểm kê (STOCK_COUNT) | Kiểm kê chênh lệch > 2% | `scm-stockcount` (Phiếu kiểm kê – cấp 1) → `scm-stockcount-l2` (Phiếu kiểm kê – cấp 2) | OPS-SCM-HEAD / COO → FIN-ACC |
 | Điều chỉnh tồn (STOCK_ADJUSTMENT) | Kho lập điều chỉnh tồn | `scm-adjustment` | COO |

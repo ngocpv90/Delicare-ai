@@ -401,6 +401,7 @@ namespace AppDelicare.Tests.Delivery
             (await c.PostFormAsync("/api/DeliveryOrder/Cancel", ("Id", do1Id), ("Reason", "x"))).Fail("đã xếp lên xe");
 
             // Xuất phát → thực hiện giao DISPATCHED; bảng thực hiện giao của ngày.
+            (await c.PickAsync(routeId)).Ok(); // GV-1.1: tài xế nhận suất trước xuất bến
             (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Ok().GetProperty("route").GetProperty("status").GetString().Should().Be("InTransit");
             var board = (await c.GetResultAsync($"/api/DeliveryExecution/GetBoard?DeliveryDate={day:yyyy-MM-dd}")).Ok();
             var items = board.GetProperty("listItem").EnumerateArray().ToList();

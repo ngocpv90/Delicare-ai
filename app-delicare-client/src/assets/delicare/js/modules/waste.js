@@ -279,7 +279,7 @@
         + '</section></div></div>';
       bindQ(body, redraw);
       const s = body.querySelector('#hnIng'); if (s) s.onchange = () => { st.ing = s.value; redraw(); };
-      const b = body.querySelector('#hnBuy'); if (b) b.onclick = () => APP.go('scm-purchase?tab=plan');
+      const b = body.querySelector('#hnBuy'); if (b) b.onclick = () => APP.go('crm-order-week?tab=nl'); // MH-1.6: kế hoạch mua → tab Nguyên liệu
     });
   }
 

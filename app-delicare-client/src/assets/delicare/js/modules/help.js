@@ -57,7 +57,7 @@
     const send = () => {
       const text = q.value.trim(); if (!text || q.disabled) return; q.value = ''; history.push({ role: 'user', content: text }); draw();
       log.insertAdjacentHTML('beforeend', '<div class="hp-msg ai muted" id="hpWait">Trợ lý điều hành đang trả lời…</div>');
-      Store.act('Agent/Chat', { json: { agent: 'VIVI', message: text, screen, history: history.slice(-8, -1).filter(m => !m.err).map(m => ({ role: m.role, content: m.content })) }, quiet: true }).then(r => {
+      Store.act('Agent/Chat', { json: { agent: 'VIVI', message: text, screen, forceAi: true, history: history.slice(-8, -1).filter(m => !m.err).map(m => ({ role: m.role, content: m.content })) }, quiet: true }).then(r => {
         const w = log.querySelector('#hpWait'); if (w) w.remove();
         history.push(r.ok && r.data && r.data.reply ? { role: 'assistant', content: r.data.reply, corr: r.data.correlationId, res: r.data.result, ms: r.data.ms } : { role: 'assistant', err: true, content: 'Trợ lý AI chưa trả lời được' + (r.message ? ` – ${r.message}` : '') + '. Hai tab Các bước / Câu hỏi thường gặp vẫn dùng được.' }); draw();
       });

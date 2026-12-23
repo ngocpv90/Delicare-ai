@@ -12,7 +12,7 @@
   if (!window.APP || !window.Store) return;
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-docs';
-  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Chứng từ kho', id: ID, name: 'Chứng từ kho', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Kho', fn: 'Chứng từ kho', id: ID, name: 'Chứng từ kho', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const pad = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const dayOf = v => (v ? String(v).slice(0, 10) : '');

@@ -67,11 +67,12 @@
     const mic = b.form.querySelector('.vc-mic');
     if (mic) {
       mic.classList.toggle('rec', listening); mic.disabled = st === 'deny';
-      mic.innerHTML = listening ? '■' : '🎤'; mic.setAttribute('aria-pressed', listening ? 'true' : 'false');
+      mic.innerHTML = listening ? '■' : (APP.assistIcon ? APP.assistIcon('mic') : '🎤'); mic.setAttribute('aria-pressed', listening ? 'true' : 'false');
       mic.setAttribute('aria-label', listening ? 'Dừng nghe' : 'Nói để nhập câu hỏi'); mic.title = listening ? 'Dừng nghe (Ctrl + Space)' : 'Nói để nhập câu hỏi (Ctrl + Space)';
     }
     b.form.classList.toggle('vc-on', listening);
     const h = b.hint; if (!h) return;
+    h.classList.toggle('vc-idle', !listening && st === 'idle'); // AI-28.6: hộp hỏi của Trợ lý ẩn dòng gợi ý lúc chưa nói (mockup bản 5)
     const auto = lsGet(AUTO_KEY) === '1';
     const autoBox = `<label class="vc-auto"><input type="checkbox" data-vc-auto ${auto ? 'checked' : ''}> Tự gửi khi nói xong</label>`;
     if (listening) h.innerHTML = `<span class="vc-l"><span class="vc-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b class="vc-red">Đang nghe… <span data-vc-time>${fmt(Date.now() - ST.t0)}</span></b></span><span class="vc-r">Nói xong tự dừng · bấm ■ để dừng</span>`;

@@ -389,6 +389,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestQuantityInvalid = "Số lượng mỗi dòng phải lớn hơn 0";
             public static readonly string PurchaseRequestLineUnitMissing = "Nguyên liệu «{0}» chưa có đơn vị kho – chọn đơn vị cho dòng";
             public static readonly string PurchaseRequestDatePast = "Ngày cần hàng không được trước hôm nay";
+            public static readonly string PurchaseRequestNeedDateRequired = "Chọn ngày cần hàng cho từng mặt hàng đề nghị mua";
+            /// <summary>MH-1.8 (D-217 j): kinh doanh từ chối đề nghị mua của kho.</summary>
+            public static readonly string StoreRequestRejectReason = "Ghi lý do từ chối (ít nhất 3 ký tự) – kho sẽ nhận được lý do này";
+            public static readonly string StoreRequestNotWaiting = "Đề nghị không còn dòng chờ kinh doanh (đã đưa vào phiếu mua hoặc đã từ chối)";
             public static readonly string PurchaseAutoPoCreated = "{0} đã duyệt → hệ thống lập {1}";
             public static readonly string PurchaseAutoPoNeedPick = "; {0} dòng cần chọn nhà cung cấp";
             public static readonly string PurchaseAutoPoFailed = "Đề nghị đã duyệt nhưng chưa tự lập được đơn mua ({0}) – vào Đơn mua hàng › Chọn nhà cung cấp hoặc bấm Lập PO";
@@ -463,6 +467,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
             public static readonly string OrderWeekNothingToConfirm = "Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận (còn trước giờ chốt) trong tuần";
             public static readonly string OrderWeekPointsConfirmed = "Đã xác nhận {0} đơn của {1} điểm giao (lỗi {2})";
+            /// <summary>DKT-3.1b (D-211 l, m): số theo bữa – không chia tổng ngày cho nhiều bữa.</summary>
+            public static readonly string OrderWeekTotalsMultiMeal = "Điểm giao có nhiều bữa – nhập số theo từng bữa ở Đăng ký suất tuần (mở chi tiết điểm giao): {0}";
+            public static readonly string OrderWeekReplyMultiMeal = "DELI-CARE đã nhận số quý khách sửa ({0}). Điểm giao có nhiều bữa nên nhân viên kinh doanh sẽ cập nhật theo từng bữa và xác nhận lại.";
             public static readonly string OrderWeekTotalsLocked = "Không sửa được (đã quá giờ chốt / ngày khóa / không có buổi): {0}";
             public static readonly string OrderWeekSendNoPoint = "Khách không có điểm giao đang hoạt động trong hợp đồng hiệu lực của tuần";
             public static readonly string OrderWeekSendEmpty = "{0}: chưa có số gợi ý / số đăng ký để gửi – nhập số trước";
@@ -598,6 +605,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseRequestNeedsLine = "Đề nghị mua chưa có dòng nguyên liệu";
             // PM-1 (D-180): phiếu mua – lập tay từ kế hoạch mua tuần, một điểm duyệt, gửi NCC gộp.
             public static readonly string PurchaseRequestUseSlip = "Yêu cầu mua không gửi duyệt riêng – Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần";
+            public static readonly string PurchaseOrderRescheduleReason = "Nhập lý do hẹn lại ngày giao (ít nhất 3 ký tự)";
+            public static readonly string PurchaseOrderReschedulePast = "Ngày giao mới không được trước hôm nay";
+            public static readonly string PurchaseOrderRescheduleSame = "Ngày giao mới trùng ngày giao hiện tại";
+            public static readonly string PurchaseOrderRescheduled = "Đã hẹn lại đơn {0} giao ngày {1}";
+            public static readonly string PurchaseSlipMergeChoiceRequired = "Nhà cung cấp đã nhận đơn cho ngày giao này – chọn Gộp vào đơn đã gửi hay Tách đơn mới cho: {0}";
+            public static readonly string PurchaseSlipHandReason = "Nhập lý do lập phiếu tay (CEO sẽ đọc khi duyệt)";
             public static readonly string PurchaseSlipEmpty = "Phiếu mua chưa có dòng nào có số lượng – nhập số cần mua thêm (hoặc số âm để giảm)";
             public static readonly string PurchaseSlipNeedSupplier = "Mỗi dòng phiếu mua phải chọn nhà cung cấp";
             public static readonly string PurchaseSlipPastDay = "Ngày giao {0} đã qua – chỉ lập phiếu cho ngày giao từ ngày mai";
@@ -1032,7 +1045,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalCancelReasonRequired = "Phải ghi lý do hủy yêu cầu duyệt";
             // BE3.3 – chuông cảnh báo, tìm kiếm toàn cục, tab Liên quan.
             public static readonly string AlertBranchNotFound = "Không tìm thấy chi nhánh / đơn vị";
-            public static readonly string AlertStockBelowMinTitle = "Nguyên liệu dưới tồn tối thiểu";
+            public static readonly string AlertStockBelowMinTitle = "Nguyên liệu dưới ngưỡng an toàn";
             public static readonly string AlertStockBelowMinDetail = "{0} nguyên liệu có tồn khả dụng dưới mức tối thiểu";
             public static readonly string AlertApprovalTitle = "Yêu cầu chờ bạn duyệt";
             public static readonly string AlertApprovalDetail = "{0} yêu cầu đang chờ bạn duyệt, {1} đã quá hạn";
@@ -1345,6 +1358,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string SupplierQuoteMonthUnlocked = "Đã mở chốt bảng giá {0} – sửa giá xong nhớ chốt lại";
             public static readonly string SupplierQuoteMonthBlocks = "Bảng giá {0} đã chốt – mở chốt kỳ {1} trên Bảng giá NCC trước khi thêm / đổi giá";
             // SCB-3.3b (D-162 h): khóa thực đơn tuần sau.
+            /// <summary>MENU-SET-6 (D-209 b): thực đơn của tuần đã qua – chỉ xem.</summary>
+            public static readonly string MenuWeekPast = "Tuần đã qua – thực đơn chỉ xem để tra soát, không sửa được";
+            /// <summary>DKT-3.1 (D-211): đăng ký suất của tuần đã qua – chỉ xem.</summary>
+            public static readonly string OrderWeekPast = "Tuần đã qua – đăng ký suất chỉ xem để tra soát, không sửa được";
             public static readonly string MenuWeekLockedEdit = "Thực đơn tuần {0} đã khóa lúc {1} – gửi duyệt thực đơn, đổi món sau khóa qua Đề xuất đổi món (có duyệt)";
             // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần.
             public static readonly string ForecastAdjustReasonRequired = "Nhập lý do điều chỉnh dự kiến";
@@ -1385,6 +1402,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ReservationDone = "Đã giữ chỗ nguyên liệu cho lệnh {0}";
             public static readonly string MrpIncomingNoDate = "PO {0} chưa có ngày giao dự kiến – không tính vào hàng sắp về";
             public static readonly string MrpIncomingCounted = "Đã trừ hàng sắp về từ PO: {0}";
+            public static readonly string MrpIncomingOverdue = "Đơn mua quá ngày hẹn chưa giao – không tính là hàng đang về (hẹn lại ngày giao để tính lại): {0}";
             public static readonly string LotExpiryOnHoldSkipped = "Lô đang tạm giữ – xử lý riêng (không tự hủy tồn)";
             public static readonly string LotExpiryReason = "Hết hạn sử dụng {0}";
             public static readonly string LotExpiryNone = "Không có lô hết hạn cần xử lý";
@@ -1553,6 +1571,71 @@ namespace AppDelicare.Model.Helper
             public static readonly string ContainerCleaningCreated = "Đã lập mẻ vệ sinh {0} cho {1} khay / hộp dùng được";
             public static readonly string ContainerNoUsable = "Không có khay / hộp dùng được – không lập mẻ vệ sinh";
             public static readonly string PackagingManualTypeInvalid = "Loại phát sinh ghi tay phải là: {0}";
+            // GV-1 (D-213): tài xế nhận suất · giao suất · thu khay linh hoạt + ảnh biên bản.
+            public static readonly string PickNotLoaded = "Chuyến {0} chưa xếp lên xe – điều phối xếp xe xong mới nhận suất được";
+            public static readonly string PickQuantityInvalid = "Số suất đếm được phải lớn hơn 0";
+            public static readonly string PickDiffNeedsDetail = "Số đếm được ({0}) khác số đã xếp ({1}) – ghi số từng điểm giao và lý do";
+            public static readonly string PickDetailSumMismatch = "Tổng số từng điểm ({0}) phải bằng số đếm được ({1})";
+            public static readonly string PickReasonRequired = "Số nhận khác số đã xếp – phải ghi lý do";
+            public static readonly string PickDone = "Đã nhận {0} suất lên xe";
+            public static readonly string RouteNotPicked = "tài xế chưa nhận suất (đếm và ghi số suất trên xe)";
+            public static readonly string PhotoRequired = "Chụp ảnh biên bản để xác nhận";
+            public static readonly string DeliverOverPicked = "Không giao quá {0} suất đã nhận lên xe cho điểm này";
+            public static readonly string CountReasonRequired = "Số đếm trên xe khác {0} suất đã nhận – ghi lý do";
+            public static readonly string CountInvalid = "Số suất đếm trên xe không hợp lệ";
+            public static readonly string OrderChangeNone = "Không còn điểm nào có đơn đổi cần xử lý";
+            public static readonly string OrderChangeMode = "Chọn Giữ số kế hoạch hoặc Cập nhật theo đơn";
+            public static readonly string GpsNothing = "Chưa có điểm nào có GPS lần giao trước để lưu";
+            public static readonly string GpsApplied = "Đã lưu tọa độ cho {0} điểm giao";
+            public static readonly string PlanRoutesMade = "Đã lập {0} chuyến theo kế hoạch giao vận cho {1}";
+            public static readonly string PlanRoutesLeft = " – {0} điểm chưa có xe trong kế hoạch (ở Chưa gán chuyến)";
+            // GV-2 / GV-3 (D-213 b, c, p3): kế hoạch giao vận tuần – mọi cảnh báo không chặn
+            public static readonly string PlanWeekExists = "Tuần {0:dd/MM} – {1:dd/MM/yyyy} đã có kế hoạch giao vận – mở kế hoạch để sửa";
+            public static readonly string PlanCreated = "Đã lập kế hoạch: {0} chuyến. Điểm chưa có xe và cảnh báo ở tab Cảnh báo";
+            public static readonly string PlanPendingLocked = "Kế hoạch đang chờ duyệt – bấm Rút lại để sửa";
+            public static readonly string PlanNotPending = "Kế hoạch không ở trạng thái chờ duyệt";
+            public static readonly string PlanSaved = "Đã lưu kế hoạch";
+            public static readonly string PlanSavedRouteMade = "Đã lưu kế hoạch. Chuyến này đã được lập ở Giao hàng hôm nay – sửa chuyến thật ở đó nếu cần";
+            public static readonly string PlanTripDeleted = "Đã bỏ chuyến – các điểm của chuyến về \"Chưa có xe\"";
+            public static readonly string PlanDepartInvalid = "Giờ xuất bến không hợp lệ (nhập dạng 06:30)";
+            public static readonly string PlanExternalCapacity = "Nhập số suất xe ngoài chở được";
+            public static readonly string PlanTripOutsideWeek = "Ngày của chuyến không thuộc tuần của kế hoạch";
+            public static readonly string PlanTripOutsideCell = "Chuyến nhận không cùng ngày và ca với điểm giao";
+            public static readonly string PlanMovedWeek = "Đã chuyển điểm – xếp thêm {0} ngày khác trong tuần";
+            public static readonly string PlanCopyEmpty = "Ngày nguồn chưa có chuyến để chép";
+            public static readonly string PlanCopyNoDay = "Chọn ít nhất một ngày khác trong tuần để chép";
+            public static readonly string PlanCopied = "Đã chép sang {0} ngày (số suất theo đăng ký của từng ngày)";
+            public static readonly string PlanSynced = "Đã cập nhật {0} điểm theo đơn";
+            public static readonly string PlanSyncNothing = "Số suất trong kế hoạch đã khớp đơn";
+            public static readonly string PlanBalanceOk = "Không xe nào quá tải";
+            public static readonly string PlanBalanceNeedVehicle = "Tổng {0:0.#} suất vượt sức chở {1:0.#} suất – cần thêm xe ngoài hoặc cho xe chạy thêm vòng";
+            public static readonly string PlanBalanceNoSolution = "Không tìm được cách chuyển điểm để hết quá tải – thêm xe ngoài hoặc cho xe chạy thêm vòng";
+            public static readonly string PlanBalanceSuggest = "Chuyển {0} điểm là hết quá tải";
+            public static readonly string PlanBalanceApplied = "Đã san tải: chuyển {0} điểm";
+            public static readonly string PlanEmpty = "Kế hoạch chưa có chuyến nào";
+            public static readonly string PlanSubmitted = "Đã gửi duyệt kế hoạch ({0})";
+            public static readonly string PlanRecalled = "Đã rút lại – kế hoạch sửa được";
+            public static readonly string DeliveryPlanPublished = "Đã công bố kế hoạch tuần {0:dd/MM} – {1:dd/MM/yyyy}";
+            public static readonly string PlanPublishedNotApproved = " (chưa được duyệt)";
+            public static readonly string TemplateNameRequired = "Nhập tên tuyến";
+            public static readonly string TemplateNameDuplicate = "Đã có tuyến tên \"{0}\"";
+            public static readonly string OfflineReplayed = "Thao tác này đã được ghi trước đó (gửi lại khi có sóng)";
+            public static readonly string DeliverReasonRequired = "Khách nhận {0} suất khác kế hoạch {1} – chọn lý do";
+            public static readonly string TrayOverLocation = "Điểm giao {0} chỉ còn {1} {2} – không thu {3}";
+            public static readonly string TrayNothing = "Nhập số khay thu được (lớn hơn 0) hoặc chọn để lượt sau";
+            public static readonly string TrayRouteNotStarted = "Chuyến chưa xuất bến – thu khay sau khi xuất bến";
+            public static readonly string TrayNotYours = "Khay ở điểm này thuộc chuyến {0} đang chạy – chỉ tài xế của chuyến đó thu được";
+            public static readonly string TrayLeftNoted = "Còn {0} khay ở điểm – đã đưa vào Khay chờ thu";
+            public static readonly string FinishReasonRequired = "Còn {0} điểm chưa giao – ghi lý do để chuyển sang Cần giao lại";
+            public static readonly string FinishDone = "Đã kết thúc chuyến {0}";
+            public static readonly string FinishNotInTransit = "Chỉ kết thúc được chuyến đang giao";
+            public static readonly string CorrectNothing = "Không có số nào thay đổi";
+            public static readonly string CorrectNotDelivered = "Điểm chưa giao suất – chưa có số để sửa";
+            public static readonly string CorrectMealsLocked = "Kinh doanh đã xác nhận đối soát đơn {0} – không sửa số suất được nữa";
+            public static readonly string CorrectTraysLocked = "Bếp đã kiểm khay thu về ở điểm này – không sửa số khay được nữa";
+            public static readonly string CorrectDone = "Đã cập nhật lại số";
+            public static readonly string TrayAssignDone = "Đã giao lấy khay cho {0}";
+            public static readonly string TrayAssignCleared = "Đã bỏ giao lấy khay";
             public static readonly string RouteNotMyTrip = "Chuyến {0} không phải chuyến của bạn – chỉ tài xế của chuyến (hoặc điều phối) được thao tác";
             public static readonly string PackagingKitchenOnly = "Khay tại bếp (không chọn khách) chỉ ghi Khai tồn / nhập khay mới hoặc Loại khay hỏng";
             public static readonly string PackagingAvailableNeedNoCustomer = "Khai tồn / nhập khay mới là khay tại bếp – bỏ chọn khách";

@@ -46,6 +46,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.DispatchBoardModel>> GetDispatchBoard(DateTime? date);
         public Task<IResult<AppDelicare.Model.Model.DeliveryOrderActionModel>> MovePoint(AppDelicare.Model.Model.DispatchMovePointRequest request);
         public Task<string?> AutoPlanAfterLockAsync(DateTime date);
+        /// <summary>GV-2.4: sinh chuyến của ngày từ kế hoạch giao vận đã công bố (null = ngày không có kế hoạch).</summary>
+        public Task<string?> GenerateFromPlanAsync(DateTime date);
         public Task<int> RemindDispatchAsync(DateTime now);
         /// <summary>UI-6.35 (D-116): Theo dõi giao hàng.</summary>
         public Task<IResult<AppDelicare.Model.Model.TrackBoardModel>> GetTrackBoard(DateTime? date, Guid? driverId = null);
@@ -54,5 +56,13 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.DeliveryBookCountModel>> GetBookCounts(DateTime? from, DateTime? to);
         public Task<IResult<List<AppDelicare.Model.Model.PodBookRowModel>>> GetPodBook(AppDelicare.Model.Model.PodBookRequest request);
         public Task<int> RemindLateStopsAsync(DateTime now);
+        /// <summary>GV-1.1 (D-213 f): tài xế nhận suất lên xe (đếm số trên xe).</summary>
+        public Task<IResult<DeliveryRouteDetailModel>> Pick(DeliveryRoutePickRequest request);
+        /// <summary>GV-1.1 (D-213 k): kết thúc chuyến – điểm chưa giao cần lý do.</summary>
+        public Task<IResult<DeliveryRouteDetailModel>> Finish(DeliveryRouteFinishRequest request);
+        /// <summary>GV-1.3 (D-213 j): khay chờ thu theo điểm giao.</summary>
+        public Task<IResult<List<TrayPendingModel>>> GetTrayPending(Guid? driverId = null);
+        public Task<IResult<List<TrayPendingModel>>> GetMyTrayPending();
+        public Task<IResult<bool>> AssignTrayPending(TrayPendingAssignRequest request);
     }
 }

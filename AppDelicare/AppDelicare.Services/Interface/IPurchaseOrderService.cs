@@ -29,6 +29,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<PurchaseOrderDetailModel>> Send(PurchaseActionRequest request);
         public Task<IResult<PurchaseOrderDetailModel>> Cancel(PurchaseCancelRequest request);
         public Task<IResult<PurchaseOrderDetailModel>> Close(PurchaseActionRequest request);
+        /// <summary>MH-1.6 (D-217 c): hẹn lại ngày giao (lý do bắt buộc).</summary>
+        public Task<IResult<PurchaseOrderDetailModel>> Reschedule(PurchaseOrderRescheduleRequest request);
         /// <summary>T15: in Đơn đặt hàng NCC (.xlsx).</summary>
         public Task<IResult<byte[]>> ExportOrder(Guid id);
         /// <summary>T15 (handler duyệt): nội dung được duyệt (hash), tiêu đề hộp duyệt, thực thi quyết định (trong transaction của engine).</summary>

@@ -93,7 +93,7 @@ Mẻ nấu, Tồn kho, Phê duyệt · cập nhật 21:38
 | "Chứng từ tháng 10 còn thiếu bản ký nào?" | Kho › Chứng từ gốc (ACC) đối chiếu lõi / AMIS |
 | Số liệu, tồn kho, trạng thái hiện tại | **Chỉ lõi** |
 - **Việc định kỳ của KNOW với kho tài liệu:**
-  1. `tai_lieu_can_xu_ly(loai: doc_anh)` → bản scan / ảnh chưa có chữ: đọc ảnh một lần, chép **đúng chữ trên văn bản** bằng `ghi_ban_chu` (không thêm ý). Hồ sơ cá nhân / BOD không có trong danh sách – không bao giờ gửi AI.
+  1. `tai_lieu_can_xu_ly(loai: doc_anh)` → bản scan / ảnh chưa có chữ: **AI-28.7 – lõi trợ lý chưa gửi ảnh cho model nên KHÔNG đọc được**: chỉ báo số tài liệu còn chờ đọc, giữ trạng thái chờ đọc, không ghi bản chữ (khi đọc được ảnh: chép **đúng chữ trên văn bản** bằng `ghi_ban_chu`, không thêm ý). Hồ sơ cá nhân / BOD không có trong danh sách – không bao giờ gửi AI.
   2. `tai_lieu_can_xu_ly(loai: tom_tat)` → đọc `doc_tai_lieu`, ghi `ghi_tom_tat` ≤ 600 ký tự: loại văn bản, bên liên quan, nội dung chính, hạn / nghĩa vụ; không dữ liệu cá nhân.
 
 ## Khi ToolGateway từ chối người hỏi (AI-23.4, D-142)

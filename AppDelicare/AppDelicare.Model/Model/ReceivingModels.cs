@@ -40,6 +40,10 @@
         public bool Due { get; set; }
         /// <summary>Đơn được tìm / quét (QR) – luôn chọn.</summary>
         public bool Matched { get; set; }
+        /// <summary>MH-1.7 (D-217 h): đơn tách (giao chuyến khác) – nhận riêng, dòng không gộp với đơn khác.</summary>
+        public bool IsSplit { get; set; }
+        /// <summary>MH-1.7: số đơn gốc của đơn tách (hiển thị "Đơn tách khỏi …").</summary>
+        public string? SplitOfNumber { get; set; }
     }
 
     public sealed class ReceivingPartModel
@@ -81,6 +85,15 @@
         public bool SpotCheck { get; set; }
         /// <summary>Dòng đơn mua – đơn cũ trước.</summary>
         public List<ReceivingPartModel> ListPart { get; set; } = [];
+        /// <summary>MH-1.7 (D-217 h): dòng của đơn tách – nhận riêng (null = dòng gộp như cũ).</summary>
+        public Guid? SplitOrderId { get; set; }
+        public string? SplitOrderNumber { get; set; }
+        /// <summary>MH-1.7: phần đã cộng vào đơn (gộp) nhưng chưa báo NCC – NCC có thể chưa giao; điền sẵn "thực nhận" không tính phần này.</summary>
+        public decimal NotNotified { get; set; }
+        /// <summary>MH-1.7: phần phiếu mua đang chờ CEO duyệt sẽ gộp vào đơn này (chưa nằm trong "còn phải nhận").</summary>
+        public decimal PendingApprove { get; set; }
+        /// <summary>MH-1.7: dòng giải thích "Đang chờ thêm …" (null = không có).</summary>
+        public string? WaitText { get; set; }
     }
 
     public sealed class ReceivingBundleModel

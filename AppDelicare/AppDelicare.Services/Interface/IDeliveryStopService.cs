@@ -22,5 +22,11 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<DeliveryRouteDetailModel>> Fail(DeliveryStopFailRequest request);
         /// <summary>UI-6.35 (D-116): dữ liệu form bàn giao (số kế hoạch, người liên hệ, khay còn ở khách).</summary>
         public Task<IResult<AppDelicare.Model.Model.StopHandoverModel>> GetHandover(Guid id);
+        /// <summary>GV-1.2 (D-213): thu khay tại điểm – một phần / nhiều lần / để lượt sau; bắt buộc ảnh.</summary>
+        public Task<IResult<DeliveryRouteDetailModel>> CollectTrays(DeliveryStopTrayRequest request);
+        /// <summary>GV-1.2 (D-213 i): cập nhật lại số suất / khay sau khi đã ghi – lý do + ảnh, khóa khi đã đối soát / đã kiểm khay.</summary>
+        public Task<IResult<DeliveryRouteDetailModel>> Correct(DeliveryStopCorrectRequest request);
+        /// <summary>GV-1.7 (D-213 e): Giữ số kế hoạch / Cập nhật theo đơn cho nhiều điểm có nhãn "Đơn đổi".</summary>
+        public Task<IResult<int>> ResolveOrderChange(DeliveryOrderChangeRequest request);
     }
 }

@@ -25,6 +25,7 @@
   });
   // D-88 (FIX-1.5 – bản đầu, UI-6.10 rà đủ): từ điển trạng thái dùng chung khi bảng / cột chưa có định nghĩa riêng – không in mã tiếng Anh.
   UI.STATUS_VI = {
+    PICKED: 'Nhận suất lên xe', TRAY_RETURN: 'Thu khay', TRAY_LEFT: 'Khay để lượt sau', FINISHED: 'Kết thúc chuyến', CORRECTED: 'Cập nhật lại số', RECOUNT: 'Đếm lại trên xe', ORDER_CHANGED: 'Đơn đổi số', ORDER_KEEP: 'Giữ số kế hoạch', ORDER_ACK: 'Cập nhật theo đơn', // GV-1 (D-213): sự kiện chuyến mới
     Active: 'Đang hoạt động', Inactive: 'Ngừng hoạt động', Draft: 'Nháp', Submitted: 'Đã gửi', Pending: 'Chờ xử lý', Approved: 'Đã duyệt', Rejected: 'Từ chối',
     Cancelled: 'Đã hủy', Canceled: 'Đã hủy', Confirmed: 'Đã xác nhận', Locked: 'Đã chốt', Published: 'Đã công bố', Superseded: 'Bị thay thế', Expired: 'Hết hiệu lực',
     Open: 'Đang mở', Closed: 'Đã đóng', InProgress: 'Đang thực hiện', Completed: 'Hoàn thành', Delivered: 'Đã giao', Failed: 'Thất bại', OnHold: 'Tạm giữ', Hold: 'Tạm giữ',
@@ -148,6 +149,11 @@
    * cfg.select (DMTC-4.3, list2): chọn nhiều dòng – { set (Set id, tùy chọn), bar(ids) → html nút thao tác hàng loạt, wire(barEl, ids, clear) }
    *   → cột ô tích đầu bảng + ô "chọn cả trang"; thanh "Đã chọn n … · Chọn cả N đang lọc · Bỏ chọn" hiện trên bảng khi có dòng chọn; chọn giữ qua lọc / trang. */
   UI._nav = UI._nav || {};
+  /** PERF-1: khung "đang tải" của danh sách – hiện ngay khi mở màn (vòng quay + chữ + dòng xám mô phỏng bảng), thay dòng chữ nhỏ "Đang tải…". */
+  UI.listLoading = (text, rows = 6) => `<div class="dl-loading" role="status" aria-live="polite"><div class="dl-loading-h"><span class="dl-spin" aria-hidden="true"></span>${UTIL.esc(text || 'Đang tải dữ liệu…')}</div>`
+    + Array.from({ length: rows }, (_, i) => `<div class="dl-sk" aria-hidden="true"><i style="width:${[22, 14, 18, 12, 16, 10][i % 6]}%"></i><i style="width:${[30, 26, 34, 22, 28, 24][i % 6]}%"></i><i style="width:${[12, 16, 10, 14, 12, 18][i % 6]}%"></i></div>`).join('') + '</div>';
+  /** PERF-1: dòng báo đang tải tiếp phần còn lại / đang cập nhật ở nền (danh sách đã hiện, người dùng làm việc được ngay). */
+  UI.listMore = text => text ? `<div class="dl-more" role="status" aria-live="polite"><span class="dl-spin sm" aria-hidden="true"></span>${UTIL.esc(text)}</div>` : '';
   UI.table = (el, cfg) => {
     const L2 = cfg.list2 || null;
     const SEL = L2 && cfg.select ? cfg.select : null, selSet = SEL ? (SEL.set || new Set()) : null;
@@ -236,7 +242,7 @@
         if (L2.tabs && L2.tabsEl) {
           const tb = all.filter(r => pass(r, 'tab'));
           // DMTC-4.4: tab dạng liên kết { go(), count } – mở khung / trang khác (vd. Chờ IT xử lý ở Tài khoản), không lọc bảng
-          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${!t.go && st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : tb.filter(t.pred).length)}</span></button>`).join('');
+          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${(t.go ? t.active : st.tab === t.k) ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : (t.total && t.total() != null ? t.total() : tb.filter(t.pred).length))}</span></button>`).join('');
           L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { const t = L2.tabs.find(x => x.k === b.dataset.dltab); if (t && t.go) return t.go(); st.tab = b.dataset.dltab; st.page = 1; render(); });
         }
       } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;
@@ -426,7 +432,8 @@
     const labelOf = m => (isCustomer && CUSTOMER_LABEL[m.name]) || U.colLabel(m.name);
     // MA-1 (D-63 k): nhóm mã từ api/Common/GetCodeRules – G1 chỉ đọc "(tự sinh khi lưu)", G2 chữ hoa không dấu.
     const ruleOf = m => Store.codeRule(t, m.name);
-    const searchable = (id, selectHtml, placeholder) => `<div class="pick-search"><input type="search" class="input" data-search-for="${id}" placeholder="${esc(placeholder)}" autocomplete="off">${selectHtml}</div>`;
+    // UI-SELECT-1: ô tìm nằm trong danh sách thả xuống (UI.enhanceSelects) – không còn ô tìm riêng phía trên.
+    const searchable = (id, selectHtml) => selectHtml;
     const customerInput = m => {
       const v = rec[m.name], id = 'f_' + m.name, cats = cusOpt.catalogs || {};
       if (m.name === 'BranchId') {
@@ -457,7 +464,7 @@
     function valueOfRec(name) { const el = document.querySelector('.modal #f_' + name); return el && el.value ? el.value : rec[name]; }
     // KH-TEST-1.3 (D-199 h – T9): vị trí điểm giao = hộp "Đặt vị trí" (vị trí máy / dán tọa độ / link Google Maps – modules/geo-pick.js) thay 2 ô số Vĩ độ / Kinh độ.
     const geoTxt = (la, lo) => (la !== null && la !== undefined && la !== '' && lo !== null && lo !== undefined && lo !== '' ? `${Math.round(la * 1e5) / 1e5}, ${Math.round(lo * 1e5) / 1e5}` : 'chưa đặt');
-    const geoWidget = () => `<div class="geo-loc"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
+    const geoWidget = () => `<div class="geo-loc" data-geo-id="${esc(rec.Id || '')}"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
       <button type="button" class="btn sm" data-geo-loc>📍 Đặt vị trí…</button><span class="small muted" data-geo-v>${esc(geoTxt(rec.Latitude, rec.Longitude))}</span><button type="button" class="lk small ${rec.Latitude != null && rec.Latitude !== '' ? '' : 'hide'}" data-geo-clr>Bỏ vị trí</button></div>`;
     const inputOf = m => {
       const r = ruleOf(m), v = rec[m.name];
@@ -1133,26 +1140,108 @@
   // GOLIVE-1.4 (G-DL-1): ô chọn danh mục bỏ dòng Ngừng hoạt động (Status Inactive / IsActive = 0 – vd dữ liệu [DEMO] đã ngừng), giữ dòng đang được chọn.
   UI.isInactive = r => !!r && (r.Status === 'Inactive' || r.IsActive === false || r.IsActive === 0);
   UI.liveRows = (t, keep) => Store.rows(t).filter(r => !UI.isInactive(r) || (keep && r.Id === keep));
-  // GOLIVE-1.3 (G-UX-2, SALCON-E01-1, POS-E20-1 – luật 4.5 mục 10 "ô chọn có tìm"): MỌI ô chọn trong form / hộp thoại / ngăn kéo có > UI.SEARCH_MIN mục
-  // (khách hàng, NCC, đơn hàng liên quan, nguyên liệu…) tự có ô tìm phía trên – gõ không dấu để lọc, còn đúng 1 mục thì tự chọn. Ô đã có tìm riêng (.pick-search)
-  // hoặc gắn data-no-search thì bỏ qua. Theo dõi DOM (MutationObserver) nên form dựng sau (vẽ lại ô) cũng được gắn – không phải sửa từng màn.
-  UI.SEARCH_MIN = 15;
-  const foldS = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-  UI.enhanceSelects = root => {
-    (root || document).querySelectorAll('.modal select, .dc-modal select, .drawer select, .form-grid select').forEach(sel => {
-      if (sel.dataset.ss || sel.multiple || sel.hasAttribute('data-no-search') || sel.options.length <= UI.SEARCH_MIN + 1) return;
-      sel.dataset.ss = '1';
-      if (sel.closest('.pick-search') || sel.closest('table')) return;
-      const box = document.createElement('div'); box.className = 'pick-search ss-auto';
-      const inp = document.createElement('input');
-      inp.type = 'search'; inp.className = 'input'; inp.autocomplete = 'off'; inp.placeholder = 'Gõ để tìm trong ' + U.num(sel.options.length - 1) + ' mục…';
-      inp.setAttribute('aria-label', 'Tìm trong danh sách');
-      sel.parentNode.insertBefore(box, sel); box.appendChild(inp); box.appendChild(sel);
-      inp.addEventListener('input', () => {
-        const q = foldS(inp.value.trim()), hits = [];
-        [...sel.options].forEach((o, i) => { const keep = !q || (i === 0 && o.value === '') || o.selected || foldS(o.textContent).includes(q); o.hidden = !keep; if (keep && o.value !== '') hits.push(o); });
-        if (q && hits.length === 1 && sel.value !== hits[0].value) { sel.value = hits[0].value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  // UI-SELECT-1 (anh 21/12/2026, thay GOLIVE-1.3 – luật 4.5 mục 10 "ô chọn có tìm"): MỌI ô chọn trong form / hộp thoại / ngăn kéo có > UI.SEARCH_MIN mục
+  // (khách hàng, NCC, đơn hàng liên quan, nguyên liệu…) thành ô chọn thả xuống có Ô TÌM NGAY TRONG danh sách (không còn ô tìm riêng phía trên).
+  // Thẻ <select> gốc giữ nguyên (ẩn) – màn vẫn đọc / gán .value, nghe 'change' như cũ; nút hiển thị tự cập nhật khi code gán value / dựng lại option / khóa ô.
+  // Theo dõi DOM (MutationObserver) nên form dựng sau cũng được gắn – không phải sửa từng màn. Gắn data-no-search để giữ ô chọn thường.
+  UI.SEARCH_MIN = 8;
+  const foldS = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const SS_CLS = ['select', 'input', 'cell-in', 'invalid', 'form-select'];
+  let ssPop = null;
+  const ssClose = () => { if (ssPop) { ssPop.remove(); ssPop = null; } };
+  const ssSync = sel => {
+    const b = sel._ssBtn; if (!b) return;
+    const o = sel.options[sel.selectedIndex], txt = o ? o.textContent.trim() : '';
+    b.querySelector('.ss-txt').textContent = txt || ' ';
+    b.classList.toggle('ss-ph', !o || o.value === '');
+    SS_CLS.forEach(c => b.classList.toggle(c, sel.classList.contains(c) || c === 'select'));
+    b.disabled = sel.disabled;
+    b.hidden = sel.hidden || sel.style.display === 'none' || sel.classList.contains('hide');
+    b.title = o && o.value !== '' ? txt : '';
+    if (sel.style.width) b.style.width = sel.style.width;
+  };
+  const ssOpen = (sel, seed) => {
+    ssClose();
+    const btn = sel._ssBtn, esc = U.esc;
+    const pop = document.createElement('div'); pop.className = 'ss-pop';
+    pop.innerHTML = '<div class="ss-q"><input type="search" class="input" autocomplete="off" placeholder="Gõ để tìm…" aria-label="Tìm trong danh sách"></div><div class="ss-list" role="listbox"></div>';
+    document.body.appendChild(pop); ssPop = pop;
+    const q = pop.querySelector('input'), list = pop.querySelector('.ss-list');
+    let shown = [], k = -1;
+    const hi = () => list.querySelectorAll('[data-i]').forEach(n => { const on = +n.dataset.i === k; n.classList.toggle('on', on); if (on) n.scrollIntoView({ block: 'nearest' }); });
+    const place = () => {
+      const r = btn.getBoundingClientRect(), w = Math.min(Math.max(r.width, 260), innerWidth - 16);
+      pop.style.width = w + 'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+      const below = innerHeight - r.bottom, h = pop.offsetHeight;
+      if (below < h + 8 && r.top > below) { pop.style.top = Math.max(8, r.top - h - 4) + 'px'; } else pop.style.top = (r.bottom + 4) + 'px';
+    };
+    const render = () => {
+      const toks = UTIL.foldToks(q.value);
+      shown = [...sel.options].filter(o => (!o.hidden || o.selected) && (!toks.length || (o.value !== '' && toks.every(t => foldS(o.textContent).includes(t)))));
+      k = toks.length ? (shown.findIndex(o => !o.disabled)) : Math.max(0, shown.indexOf(sel.options[sel.selectedIndex]));
+      let html = '', grp = null;
+      shown.forEach((o, i) => {
+        const g = o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : null;
+        if (g && g !== grp) html += `<div class="ss-grp">${esc(g)}</div>`; grp = g;
+        html += `<div class="ss-it${o.selected ? ' sel' : ''}${o.disabled ? ' dis' : ''}${o.value === '' ? ' ph' : ''}" data-i="${i}" role="option">${esc(o.textContent.trim())}</div>`;
       });
+      list.innerHTML = html || '<div class="sg-empty">Không có kết quả</div>';
+      if (toks.length) UTIL.markIn(list, toks);
+      hi(); place();
+    };
+    const choose = i => {
+      const o = shown[i]; if (!o || o.disabled) return;
+      const changed = !o.selected; o.selected = true; ssClose(); ssSync(sel); btn.focus();
+      if (changed) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
+    const move = d => { let j = k; do { j += d; } while (shown[j] && shown[j].disabled); if (shown[j]) { k = j; hi(); } };
+    q.addEventListener('input', render);
+    q.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (k >= 0) choose(k); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ssClose(); btn.focus(); }
+      else if (e.key === 'Tab') { ssClose(); btn.focus(); }
+    });
+    list.addEventListener('mousedown', e => { const n = e.target.closest('[data-i]'); e.preventDefault(); if (n) choose(+n.dataset.i); });
+    if (seed) q.value = seed;
+    render(); q.focus();
+  };
+  // Đóng khi bấm ra ngoài / đổi cỡ cửa sổ; cuộn trang (ngoài danh sách) thì đóng để danh sách không trôi khỏi ô.
+  document.addEventListener('mousedown', e => { if (ssPop && !ssPop.contains(e.target) && !e.target.closest('.ss-btn')) ssClose(); }, true);
+  addEventListener('resize', ssClose);
+  addEventListener('scroll', e => { if (ssPop && !ssPop.contains(e.target)) ssClose(); }, true);
+  const SS_P = HTMLSelectElement.prototype;
+  const ssWrap = sel => ['value', 'selectedIndex'].forEach(p => {
+    const d = Object.getOwnPropertyDescriptor(SS_P, p);
+    Object.defineProperty(sel, p, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); ssSync(this); } });
+  });
+  const ssMake = sel => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'ss-btn select'; btn.innerHTML = '<span class="ss-txt"></span>';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    btn._ssSel = sel; sel._ssBtn = btn;
+    sel.classList.add('ss-native'); sel.after(btn);
+    ssWrap(sel);
+    sel.focus = () => btn.focus();
+    btn.addEventListener('click', () => { if (ssPop) { ssClose(); return; } ssOpen(sel); });
+    btn.addEventListener('keydown', e => {
+      if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); ssOpen(sel); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); ssOpen(sel, e.key); }
+    });
+    // Nhãn <label for="id"> bấm vào → mở ô chọn như ô thường.
+    if (sel.id) document.querySelectorAll(`label[for="${CSS.escape(sel.id)}"]`).forEach(l => l.addEventListener('click', e => { e.preventDefault(); btn.focus(); }));
+    sel.addEventListener('change', () => ssSync(sel));
+    new MutationObserver(() => ssSync(sel)).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'style', 'class', 'selected'] });
+    ssSync(sel);
+  };
+  UI.enhanceSelects = root => {
+    // Nút của ô chọn đã bị gỡ / thay → gỡ theo; ô chọn bị chuyển chỗ → nút đi theo.
+    document.querySelectorAll('.ss-btn').forEach(b => { const s = b._ssSel; if (!s || !s.isConnected || s._ssBtn !== b) b.remove(); else if (s.nextSibling !== b) s.after(b); });
+    (root || document).querySelectorAll('.modal select, .dc-modal select, .drawer select, .form-grid select, select[data-search]').forEach(sel => {
+      if (sel._ssBtn || sel.multiple || sel.hasAttribute('data-no-search') || (sel.options.length <= UI.SEARCH_MIN + 1 && !sel.hasAttribute('data-search'))) return;
+      ssMake(sel);
     });
   };
   let ssQueued = false;

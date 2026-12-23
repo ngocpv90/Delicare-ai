@@ -111,6 +111,66 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>GV-1.2: thu khay tại điểm – JSON vì có danh sách loại khay.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GV-1: tài xế – service chặn chuyến không phải của mình
+        [HttpPost("CollectTrays")]
+        public async Task<IActionResult> CollectTrays([FromBody] DeliveryStopTrayRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CollectTrays(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CollectTrays: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GV-1.7 (D-213 e): Giữ số kế hoạch / Cập nhật theo đơn cho nhiều điểm – JSON vì có danh sách đơn giao. Quyền Sửa Giao hàng hôm nay.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit)]
+        [HttpPost("ResolveOrderChange")]
+        public async Task<IActionResult> ResolveOrderChange([FromBody] DeliveryOrderChangeRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ResolveOrderChange(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ResolveOrderChange: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GV-1.2: cập nhật lại số suất / khay – JSON vì có danh sách loại khay.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GV-1: tài xế – service chặn chuyến không phải của mình
+        [HttpPost("Correct")]
+        public async Task<IActionResult> Correct([FromBody] DeliveryStopCorrectRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.Correct(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Correct: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T19: đến điểm (Kế hoạch → Đã đến), có thể kèm nhiệt độ.</summary>
         [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GH-2.1: tài xế OPS-DRV – service chặn chuyến không phải của mình
         [HttpPost("Arrive")]

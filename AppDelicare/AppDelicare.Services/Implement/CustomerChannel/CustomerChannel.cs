@@ -390,7 +390,7 @@ namespace AppDelicare.Services.Implement.CustomerChannel
         private async Task<string?> AskHermesAsync(Who who, string ext, string text)
         {
             var o = agentOptions.CurrentValue;
-            string? url = AgentChatService.ChatUrl(o, "CSKH");
+            string? url = AgentChatService.HermesUrl(o, "CSKH"); // AI-28.11: Zalo không theo Agent:ChatBackend – luôn Hermes (D-214 e)
             if (!o.Enabled || string.IsNullOrWhiteSpace(url))
             {
                 return null;

@@ -47,14 +47,14 @@ namespace AppDelicare.Tests.Security
         }
 
         [Fact]
-        public void Sales_staff_takes_over_planning_purchasing_contracts_and_care_but_dishes_and_packaging_norms_are_view_only()
+        public void Sales_staff_takes_over_planning_purchasing_contracts_and_care_edit_dishes_but_packaging_norms_are_view_only()
         {
             foreach (string screen in new[] { "crm-order", "crm-contract", "log-complaint", "prod-plan", "menu-menu", "scm-purchase", "scm-supplier", "scm-po" })
             {
                 Cell("SAL-SALES", screen)[0].Should().Be('1', $"NV kinh doanh xem {screen} (hợp SAL-CON / SAL-CS / OPS-PLAN / OPS-SCM)");
             }
             Cell("SAL-SALES", "crm-reconciliation")[2].Should().Be('1', "đối soát suất ăn sang NV kinh doanh (D-202 c)");
-            Cell("SAL-SALES", "menu-dish").Should().StartWith("1000", "Món ăn chỉ xem");
+            Cell("SAL-SALES", "menu-dish").Should().Be("1110000", "MENU-7 (D-212 ③): KD thêm / sửa món, không sửa công thức (menu-recipe)");
             Cell("SAL-SALES", "log-packaging-norm").Should().StartWith("1000", "Định mức bao bì chỉ xem");
             Cell("SAL-SALES", "prod-line").Should().Be("0000000", "Dây chuyền & trạm bếp sang Bếp trưởng");
             Cell("SAL-SALES", "prod-kitchen-today")[0].Should().Be('1');

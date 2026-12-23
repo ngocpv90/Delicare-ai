@@ -19,7 +19,10 @@ if (gi > 0) {
   out.push('# Nhóm container: hermes-' + process.argv[gi + 1] + ' (' + only.join(', ') + ')');
 }
 // AI-25.5 (D-143): chỉ mục mode = "ai" chạy trên Hermes; mục template chạy ở AppDelicare.Job (templateJob) – 0 token.
-for (const s of spec.items.filter(x => x.enabled && (x.mode || 'template') === 'ai' && (!only || only.includes(x.agent)))) {
+// AI-28.7 (D-214 f1): việc AI theo lịch chạy ở AppDelicare.Job (vé job:, công cụ cố định) – KHÔNG sinh cron Hermes nữa (tránh chạy 2 lần). HERMES_CRON_AI=1 chỉ để đối chiếu.
+const hermesAi = process.env.HERMES_CRON_AI === '1';
+if (!hermesAi) out.push('# AI-28.7: 4 việc AI theo lịch đã chuyển sang AppDelicare.Job (Jobs:AgentAi*) – không thêm cron Hermes.');
+for (const s of spec.items.filter(x => hermesAi && x.enabled && (x.mode || 'template') === 'ai' && (!only || only.includes(x.agent)))) {
   const prompt = `[sched:${s.id}] ${s.title}. Dùng công cụ: ${s.tools.join(', ')}. Gắn X-Correlation-Id sched:${s.id}:<thời điểm>. Trả lời theo SOUL của ${s.agent}.`;
   // AI-25.7 (D-151 d): ghim mô hình từng việc – mục có "model" riêng thì theo mục, còn lại HERMES_MODEL_SCHEDULED (mặc định Haiku) – chat giữ model.default (Sonnet).
   const model = s.model ? q(s.model) : '"${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}"';

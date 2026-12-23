@@ -62,5 +62,24 @@ namespace AppDelicare.Tests.Integration
 
         public static async Task<LegacyResult> DeleteResultAsync(this HttpClient client, string url)
             => await LegacyResult.ReadAsync(await client.DeleteAsync(url));
+
+        /// <summary>GV-1.4 (D-213 n): ảnh biên bản bắt buộc khi giao suất / thu khay / sửa số – đường dẫn ảnh giả cho test.</summary>
+        public const string TestPhoto = "api/DocumentFile/Download?id=00000000-0000-0000-0000-0000000000f1";
+
+        public static async Task<LegacyResult> PostJsonAsync(this HttpClient client, string url, object body)
+            => await LegacyResult.ReadAsync(await client.PostAsync(url, System.Net.Http.Json.JsonContent.Create(body)));
+
+        /// <summary>GV-1.1 (D-213 f): tài xế nhận suất (đếm đúng số đã xếp) – bước bắt buộc giữa Xếp lên xe và Xuất bến.</summary>
+        public static async Task<LegacyResult> PickAsync(this HttpClient client, object routeId, decimal? total = null)
+        {
+            if (total == null)
+            {
+                var detail = (await client.GetResultAsync($"/api/DeliveryRoute/GetDetail?id={routeId}")).Ok();
+                total = detail.GetProperty("listStop").EnumerateArray()
+                    .Where(x => x.GetProperty("stopStatus").GetString() == "Planned" && x.TryGetProperty("loadedQty", out var q) && q.ValueKind == JsonValueKind.Number)
+                    .Sum(x => x.GetProperty("loadedQty").GetDecimal());
+            }
+            return await client.PostJsonAsync("/api/DeliveryRoute/Pick", new { id = routeId, totalQuantity = total });
+        }
     }
 }

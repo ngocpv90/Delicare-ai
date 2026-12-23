@@ -59,6 +59,11 @@ public static partial class Seeds
         ["StockTransferLine"] = "scm-transfer",
         ["WorkTask"] = "wf-task", // HOME-1.1 (D-200 e, g): bảng việc chung – màn Giao việc
         ["WasteStandard"] = "dash-waste", // SCB-4.1 (D-161 j – GAP-SCB-05): chuẩn hao hụt đã duyệt – tab Chuẩn hao hụt của màn Hao hụt & nhà cung cấp
+        ["DeliveryPlan"] = "log-plan", // GV-2 (D-213 b – GAP-GV-01): kế hoạch giao vận tuần
+        ["DeliveryPlanTrip"] = "log-plan",
+        ["DeliveryPlanStop"] = "log-plan",
+        ["DeliveryTemplate"] = "log-plan", // GV-2.1: tuyến cố định – tab của màn Kế hoạch giao vận
+        ["DeliveryTemplateStop"] = "log-plan",
     };
 
     /// <summary>D-31: nhóm menu "Phê duyệt" và mục "Duyệt …" của từng màn hình có loại AP. Quyền duyệt = UserRole.AllowEdit trên mục đó.</summary>
@@ -397,6 +402,11 @@ public static partial class Seeds
         ("#/int-outbound", "Tin nhắn đi", "Tin nhắn & bot"),
         // BOT-OFF-4 (D-208 k): bỏ bot Telegram – nhóm tab giữ cho Zalo + nhật ký thông báo.
         ("#/int-outbound", "Tin nhắn & bot", "Kênh tin nhắn"),
+        // MENU-7 (D-212 c): đổi tên mục theo menu 12 nhóm.
+        ("#/scm-supplier", "Nhà cung cấp", "Nhà cung cấp & báo giá"),
+        ("#/dash-waste", "Hao hụt & nhà cung cấp", "Hao hụt & NCC"),
+        ("#/knowledge", "Kho tri thức", "Tài liệu & Tri thức"),
+        ("#/scm-purchase", "Kế hoạch & phiếu mua", "Mua hàng"), // MH-1.9 (D-217 c): màn Mua hàng = danh sách phiếu mua
     ];
 
     /// <summary>
@@ -431,6 +441,7 @@ public static partial class Seeds
         "#/log-gps", "#/log-pod", "#/log-container-return", // UI-6.35 (D-116)
         "#/hr-swap", "#/wf-inbox?type=hr-swap", // UI-6.39 (D-120)
         "#/adm-company", "#/adm-permission",
+        "#/group/04", "#/group/13", // MENU-7 (D-212 c): nhóm Mua hàng + Tài liệu & Tri thức – mục chuyển sang nhóm mới, dòng nhóm giữ, tắt
         "#/group/09", // MENU-6 (D-201 d): nhóm Nhật ký & Tích hợp gộp vào Quản trị hệ thống – dòng nhóm giữ, tắt (mục con giữ IsActive = 1 ở nhóm 10)
         "#/bot-van-hanh", "#/bot-dieu-hanh", // BOT-OFF-4 (D-208 k): ngừng quyền vào bot Telegram – giữ dòng + quyền cũ (MatrixSkipLinks), PermissionService bỏ qua mục tắt
         "#/group/14"]; // AI-21 (D-138 a): bỏ nhóm sidebar Trợ lý AI (mục chuyển vào Điều hành) // UI-6.43 (D-124): Phân quyền là tab của trang Nhóm quyền // UI-6.41 (D-122): Công ty & đơn vị (quyền sửa công ty giữ theo mục Công ty) // UI-6.39 (D-120): Nghỉ & đổi ca gộp Đơn xin nghỉ + Đơn đổi ca (quyền duyệt từng loại giữ nguyên) // UI-6.35 (D-116): Theo dõi giao hàng + Khay hộp theo khách // UI-6.34 (D-115): Đóng gói & giao hàng – 2 mục thao tác; UI-6.32 (D-113): Kiểm tra vệ sinh + Kiểm tra khay thu hồi gộp vào Vệ sinh khay hộp // UI-6.27 (D-108): 3 màn Giá thành gộp vào Giá vốn & lãi gộp (Điều hành) // UI-6.24 (D-105): menu Sản xuất 7 → 4 mục

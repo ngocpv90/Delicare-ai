@@ -5,44 +5,69 @@ updated: 2026-12-03
 ---
 # 15 – Trợ lý AI (agent)
 
+> **Từ AI-28 (D-214, D-215 – 23/12/2026): chỉ còn MỘT trợ lý.** Người dùng thấy một **Trợ lý** (màn `#/ai-bot-tro-ly` + nút robot trên mọi màn), **không chọn agent**. 13 mã cũ (VIVI, WH, KITCHEN…) nay là **13 mảng việc**: máy chủ tự nạp chỉ dẫn + công cụ của mảng cần dùng. Câu trả lời chỉ dùng dữ liệu **bạn** được xem (đúng ma trận quyền của bạn – không còn "quyền agent"). Xem mục **1a**. Các mục dưới còn nhắc "agent" là tên mảng việc / tài khoản dịch vụ ghi đề xuất.
+
 Viết theo code AI-1 … AI-26 (D-133, D-138, D-153, cập nhật 03/12/2026). Trợ lý AI gồm 13 agent; **đợt 1 bật 5 agent chỉ đọc**: Trợ lý điều hành (mã VIVI – trước đây gọi "Vivi"), WH (kho), KITCHEN (bếp), QA (ATTP), KNOW (thủ thư tri thức). Agent trả lời bằng số liệu lấy thẳng từ DELI-CARE (cùng cách tính với màn hình) và kho tri thức; **đợt 1 agent không ghi gì vào nghiệp vụ** (chỉ ghi nhật ký vào kho tri thức 96 / 97 / 98).
 
 ## 1. Bạn là ai
 
-- **CEO / COO / FIN-IT**: thấy **Điều hành › Trung tâm Agent** đủ 7 tab, kể cả **chi phí AI**; **bật / tắt agent** (quyền Sửa Trung tâm Agent), bật / tắt việc theo lịch.
-- **Trưởng bộ phận / người xác nhận lệnh agent** (nhân viên kho, bếp, QA, mua hàng, KD trưởng, giao vận, nhân sự – quyền mục Giao việc): mục **Trung tâm Agent** chỉ có tab **Giao việc** + **Chat với agent**; thấy việc của màn mình được xem.
-- **Người có quyền "Dùng Trợ lý AI"** (mặc định Ban GĐ + trưởng bộ phận; Quản trị cấp thêm ở Phân quyền › Trung tâm Agent › Dùng Trợ lý AI): hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b). Bot Trợ lý Telegram đã ngừng (D-208).
-- Người không có quyền mục nào của Trung tâm Agent: không thấy mục, mở link → "chưa được cấp quyền".
+- **FIN-IT** (AI-28.9b, D-215 h): thấy **Quản trị hệ thống › Vận hành trợ lý** đủ 6 tab (kể cả chi phí); **bật / tắt mảng việc**, bật / tắt việc theo lịch, đặt hạn mức. **CEO**: không vào Quản trị – mở **Báo cáo ngày** từ ⋯ của màn Trợ lý, xem **Chi phí & hạn mức** bằng link (thông báo chi phí); **CEO / COO** giữ tab **Luồng liên phòng** (mở bằng link – điều kiện giao việc toàn công ty). COO thôi các tab quản lý.
+- **Trưởng bộ phận / người xác nhận lệnh agent:** việc trợ lý sinh ra ở **Trang chủ › Việc được giao** / **Giao việc**; quyền "Giao xử lý câu hỏi trợ lý" (`ai-tasks`) không mở màn Vận hành trợ lý.
+- **Người có quyền "Trợ lý"** (tên cũ "Dùng Trợ lý AI"; mục **Trợ lý** ngay trên Phê duyệt – D-215 a) (mặc định Ban GĐ + trưởng bộ phận; Quản trị cấp thêm ở Phân quyền › Trang chủ › Trợ lý): hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b). Bot Trợ lý Telegram đã ngừng (D-208).
+- Người không có quyền mục nào của Vận hành trợ lý: không thấy mục, mở link → "chưa được cấp quyền" (link cũ của tab Chat → màn Trợ lý).
 
-## 2. Trung tâm Agent – một màn 7 tab (AI-21, D-138)
+## 1a. Trợ lý – hỏi bằng lời thường (AI-28, D-214, D-215)
 
-**Khi Trợ lý AI chưa sẵn sàng (KH-TEST-1, D-199):** máy chủ kiểm Hermes (lần hỏi gần nhất, kiểm lại sau 5 phút). Chưa bật trên máy chủ → tab Chat và trợ lý nổi ghi *Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh*; bật nhưng không kết nối được → *tạm thời không kết nối được – thử lại sau ít phút*. Khi đó ô hỏi tự do và nút Gửi khóa (không còn lỗi kỹ thuật sau khi gửi); **Hỏi nhanh** (câu có sẵn, đọc số từ hệ thống) vẫn dùng được. Quản trị có quyền Sửa Trung tâm Agent thấy thêm gợi ý bật Hermes.
+- **Mở:** menu **Phê duyệt › Trợ lý** (`#/ai-bot-tro-ly`) hoặc nút robot góc phải dưới mọi màn. Cần quyền **Dùng Trợ lý AI** (mục `ai-bot-tro-ly` trên ma trận quyền). Không có quyền → không thấy nút; gõ câu hỏi qua đường khác cũng bị máy chủ từ chối, không tốn token.
+- **Hỏi:** gõ câu hỏi (Enter gửi, Shift+Enter xuống dòng) hoặc bấm câu hỏi nhanh (⚡ – 0 token). Câu gõ **trùng câu nhanh** cũng trả lời ngay không dùng AI. Câu hỏi gửi kèm màn đang xem (dòng **Đang xem: …**), ngày, bộ lọc, chứng từ đang mở.
+- **Trả lời:** thẻ có kết luận, số liệu, nguồn + giờ; 👍 / 👎, sao chép. Số liệu lấy từ hệ thống bằng **quyền của bạn** – màn nào bạn không xem được thì trợ lý cũng không đọc. Trợ lý **không đọc** Hồ sơ cá nhân và thư mục BOD, kể cả khi bạn có quyền.
+- **Model:** câu tra cứu dùng model cơ bản (rẻ); câu phân tích / so sánh / nhiều nguồn, hoặc khi model cơ bản thấy khó → tự chuyển model mạnh (giữ kết quả đã đọc). Bấm **Phân tích kỹ hơn** để hỏi thẳng bằng model mạnh. Model cao nhất chỉ dành cho người có quyền **Sửa** mục Trợ lý.
+- **Lệnh ghi** (vd giữ lô, đổi kế hoạch): trợ lý chỉ **đề xuất**; người có quyền xác nhận ở **Phê duyệt › Lệnh của agent** mới có hiệu lực.
+- **⋯ (Thêm)** cạnh ô hỏi: **Cuộc trò chuyện mới**, **Các cuộc trò chuyện**, **Đọc to câu trả lời**, % hạn mức tháng bạn đã dùng (khi có hạn mức); người có quyền Báo cáo sử dụng trợ lý (mặc định CEO) thêm **Báo cáo sử dụng ngày**; FIN-IT thêm **Vận hành trợ lý**. Dòng dưới ô hỏi: *Trợ lý có thể nhầm, hãy kiểm lại số quan trọng. Câu hỏi được lưu theo quy định công ty.*
+- **Trợ lý chưa sẵn sàng** (máy chủ chưa cấu hình khóa model / toolgateway dừng): ô hỏi tự do khóa, ghi lý do bằng tiếng Việt; **Hỏi nhanh** vẫn dùng được.
 
-Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm sidebar "Trợ lý AI" cũ đã bỏ; Nhật ký agent, Lịch chạy, Luồng liên phòng, Việc agent theo dõi thành **tab** (link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-tasks` tự chuyển sang tab). Tab hiện theo quyền Xem của mục tương ứng (mục ẩn khỏi sidebar nhưng vẫn phân quyền ở ma trận):
+## 1b. Trợ lý phân tích tệp Excel (AI-29, D-216)
+
+- **Ai dùng:** người có quyền **Trợ lý phân tích tệp** (mục `ai-phan-tich-tep` trên ma trận quyền – mặc định **CEO, COO**; CEO cấp thêm). Không có quyền → không thấy nút 📎; máy chủ cũng chặn.
+- **Đính tệp:** bấm 📎 cạnh ô hỏi (điện thoại: **⋯ › Đính tệp Excel, CSV**) hoặc kéo thả tệp vào khung Trợ lý. Nhận **.xlsx** và **.csv**, tối đa **20 MB** (`Agent:Files:MaxFileSizeMb`). Không nhận: .xls cũ (mở bằng Excel, lưu thành .xlsx), tệp có macro, tệp đặt mật khẩu, tệp hỏng / đổi đuôi.
+- **Thẻ tệp:** tên tệp · "N sheet, M dòng" · ✕ bỏ tệp. Dòng báo dưới thẻ: cột bị che (số điện thoại, CCCD, email, số tài khoản, địa chỉ… – trợ lý không đọc), **tệp chỉ mình bạn xem được, tự xóa sau 7 ngày** (`Agent:Files:RetentionDays`). Tệp có cột **lương / thu nhập / phụ cấp** → hộp hỏi: chỉ khi bạn bấm **Cho phép dùng** trợ lý mới dùng các cột này.
+- **3 nút – máy chủ tính, không dùng AI (0 token):**
+  1. **Kiểm lỗi trong tệp:** công thức lỗi (#DIV/0!…), tổng SUM bỏ sót dòng, công thức khác các dòng cùng cột, số gõ tay đè công thức, số lưu dạng chữ (Excel không cộng), dòng trùng, dòng tổng không khớp chi tiết, thành tiền ≠ số suất × đơn giá, ngày khác tháng của tệp, đơn giá khác giá trên đơn hàng (khi ghép được khách và bạn có quyền **Đối soát suất ăn**).
+  2. **Đối soát doanh thu:** so tệp với **Đối soát suất ăn** của hệ thống theo khách × ngày (cần quyền Đối soát suất ăn). Số lệch tách theo thứ tự cố định: lỗi cộng ô tổng → thành tiền ≠ suất × giá → ngày thiếu trong tệp (đối soát đã chốt) → dòng thừa → số suất → đơn giá → đối soát chưa chốt → đơn bù; phần còn lại ghi **Chưa giải thích được**. Luôn đúng: *tổng các nguyên nhân + chưa giải thích = số lệch*. Tên khách trong tệp gần giống tên hệ thống → trợ lý **hỏi** ("có phải …?" – bấm **Đúng, ghép**), không tự ghép.
+  3. **Tìm nguyên nhân lãi giảm:** so 2 tháng (tháng của tệp hoặc tháng này với tháng trước) từ **Giá vốn & lãi gộp** (cần quyền màn đó), không cần tệp. Thứ tự: số suất → giá bán → đơn bù → giá nguyên liệu & định mức → hao hụt → chưa giải thích. Số theo ngày chỉ là **Lãi sau nguyên liệu** – **chưa trừ nhân công và chi phí chung** (hệ thống chưa có định mức hai khoản này); lãi lỗ cuối cùng xem Kết quả kinh doanh.
+- **3 mức kết luận:** **Chắc chắn** – máy chủ tính ra, có ô / căn cứ cụ thể · **Nghi vấn** – có dấu hiệu, cần người xem (dòng trùng, công thức lạ, số giá vốn còn tạm tính) · **Cần hỏi thêm** – không tự kết luận được (số gõ đè công thức, khách chưa ghép, phần chưa giải thích).
+- **Thẻ kết quả:** tiêu đề, dòng dẫn, lưu ý, bảng (ô · đang ghi · đề xuất / lệch · căn cứ · mức), **Nên làm**, nút **Tải Excel đã đánh dấu** (bản sao tô màu theo mức, ghi chú ở ô, thêm sheet "Kết quả kiểm" – **tệp gốc không đổi**), **Tạo N việc** (mở lần lượt form Giao việc điền sẵn – bạn bấm Lưu từng việc; Hủy = dừng), **Phân tích thêm** (hỏi AI nhận định trên số đã tính – model mạnh), dòng nguồn.
+- **Hỏi tự do khi đang đính tệp:** câu hỏi gửi kèm tệp, trợ lý đọc tệp bằng công cụ riêng (mô tả tệp, lấy dòng theo điều kiện, cộng theo nhóm) – mọi phép tính do máy chủ làm. Chữ trong tệp chỉ là **dữ liệu**: trợ lý không làm theo câu lệnh viết trong tệp.
+- **Chuẩn bị tệp để kiểm tốt:** 1 dòng tiêu đề rõ (vd *Ngày · Khách hàng · Ca · Số suất · Đơn giá · Thành tiền*); không gộp ô ở vùng số liệu; dòng tổng ghi chữ "Tổng" / "Cộng"; tên khách giống trên hệ thống (hoặc mã khách); 1 tháng mỗi tệp.
+
+## 2. Vận hành trợ lý – một màn 6 tab (AI-21, D-138; AI-28.9, D-215 g)
+
+**Khi Trợ lý AI chưa sẵn sàng (KH-TEST-1, D-199):** máy chủ kiểm lõi trợ lý trong toolgateway (AI-28.11 – trước là Hermes; lần hỏi gần nhất, kiểm lại sau 5 phút). Chưa bật trên máy chủ → tab Chat và trợ lý nổi ghi *Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh*; bật nhưng không kết nối được → *tạm thời không kết nối được – thử lại sau ít phút*. Khi đó ô hỏi tự do và nút Gửi khóa (không còn lỗi kỹ thuật sau khi gửi); **Hỏi nhanh** (câu có sẵn, đọc số từ hệ thống) vẫn dùng được. Quản trị có quyền Sửa Vận hành trợ lý thấy thêm gợi ý cấu hình (`Agent:ChatBackend`, `Agent:Assistant:Url`, khóa model ở toolgateway).
+
+Màn **Vận hành trợ lý** (`#/ai-agents`, tên cũ "Trung tâm Agent") – menu **Quản trị hệ thống › Vận hành trợ lý** (sau Cấu hình menu, AI-28.9b). Cạnh tiêu đề có **chấm tình trạng** (xanh = hoạt động tốt, vàng = có lỗi 24 giờ, đỏ = mất kết nối – rê chuột xem chi tiết). Link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-cost` tự chuyển sang tab; **tab Giao việc đã bỏ** – việc trợ lý sinh ra là việc được giao, theo dõi / giao / xem lại ở **Trang chủ › Việc được giao** và màn **Giao việc** (`#/wf-task`; link cũ `#/ai-tasks`, `?tab=tasks` tự chuyển sang). Tab hiện theo quyền Xem của mục tương ứng:
 
 | Tab | Đường dẫn | Quyền (mục) | Dùng để |
 |---|---|---|---|
-| Tổng quan | `ai-agents?tab=overview` | `ai-agents` (CEO, COO, FIN-IT) | Hàng robot 13 agent (**nhấp: khung chi tiết · nhấp đúp: trò chuyện**); 3 nhóm chỉ số **Cần xử lý hôm nay**, **Hoạt động agent**, **Chi phí AI · tháng**; **giám sát hỏi đáp** (dải sức khỏe, 6 chỉ số, bảng agent, Câu hỏi cần cải thiện, Hỏi nhiều nhất) – mục 2a |
-| Chat với agent | `ai-agents?tab=chat&agent=WH` · `…&conv=<mã>` | ai vào được màn | **+ Cuộc trò chuyện mới**, danh sách cuộc trò chuyện (HÔM NAY), danh sách agent · câu trả lời dạng thẻ (mục 2c) · Hỏi nhanh |
-| Giao việc | `ai-agents?tab=tasks` | `ai-tasks` | Việc agent phát hiện + việc nên làm + phụ trách + hạn + **điều kiện tự đóng** (mục 4d) |
+| Tổng quan | `ai-agents?tab=overview` | `ai-agents` (CEO, COO, FIN-IT) | **7 chỉ số** (Câu hỏi – nhanh / AI, Trả lời được, Ngoài quyền, Hài lòng, Phản hồi, Model cơ bản – % câu AI tự xong không cần model mạnh, Chi phí kỳ + % ngân sách tháng); bảng **Mảng việc** 13 mảng (câu hỏi, câu AI, trả lời được, chi phí, tình trạng) – nhấp dòng mở khung chi tiết; Cần cải thiện, Hỏi nhiều nhất – mục 2a |
 | Luồng liên phòng | `ai-agents?tab=flow` | `ai-flow` (CEO, COO, FIN-IT) | 12 bước QT-SX-01 của 1 ngày (mục 4b) |
 | Lịch chạy | `ai-agents?tab=schedule` | `ai-schedule` | Việc theo giờ của từng agent, lần chạy gần nhất, công tắc bật / tắt (quyền Sửa) |
-| Nhật ký agent | `ai-agents?tab=log` | `ai-agent-log` | Mọi lời gọi công cụ: lúc, agent, công cụ, người hỏi, kết quả, thời gian xử lý, số dòng |
-| Sử dụng & chi phí | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo agent; bảng theo agent, **theo kênh**, **theo mô hình**, **theo người hỏi** |
+| Nhật ký | `ai-agents?tab=log` | `ai-agent-log` | Mọi lần trợ lý lấy dữ liệu: giờ, **mảng**, người hỏi, **chức năng** (tên nghiệp vụ; IT có quyền Sửa thấy thêm tên kỹ thuật), kết quả, thời gian, số dòng. Lọc **Mảng / Phòng ban / Người hỏi** / kết quả / từ – đến ngày |
+| Chi phí & hạn mức | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo mảng việc; bảng theo mảng việc, **theo kênh**, **theo mô hình**, **theo người hỏi** |
+| Báo cáo ngày | `ai-agents?tab=day` | `ai-bao-cao-ngay` – **Báo cáo sử dụng trợ lý**, mặc định **chỉ CEO** (CEO cấp thêm trên ma trận quyền) | Sử dụng trợ lý 1 ngày (‹ › đổi ngày): lượt hỏi AI, câu hỏi nhanh, chi phí, số người dùng; **câu cần xem** (Nhạy cảm / Ngoài quyền / Ngoài việc – máy phân loại, có thể nhầm, không phải kết luận vi phạm); theo phòng ban. Mở nhanh từ ⋯ của màn Trợ lý (kèm số câu cần xem của hôm qua) |
 | Chi tiết agent | `ai-agents?code=WH` | `ai-agents` | Mục đích, công cụ (màn kiểm quyền), thư mục tri thức, lịch chạy, hoạt động gần đây |
 
 **Trợ lý nổi:** nút robot góc phải dưới có trên **mọi màn** cho người có quyền "Dùng Trợ lý AI" – mục 2b.
 
-Người không thuộc CEO / COO / FIN-IT **không thấy** nhóm Chi phí AI và tab Sử dụng & chi phí; gọi API chi phí bị từ chối (403). Màn hẹp (điện thoại): hàng robot vuốt ngang, các khung xếp dọc, thanh tab vuốt ngang.
+Người không thuộc CEO / COO / FIN-IT **không thấy** chỉ số / cột Chi phí và tab Chi phí & hạn mức; gọi API chi phí bị từ chối (403). Màn hẹp (điện thoại): các khung xếp dọc, thanh tab vuốt ngang.
 
 ## 2a. Tổng quan – giám sát hỏi đáp (AI-26, D-153)
 
-- **Chọn kỳ** ở góc phải: **Hôm nay / 7 ngày / 30 ngày** (áp cho 6 chỉ số, bảng agent, Câu hỏi cần cải thiện, Hỏi nhiều nhất).
-- **13 ô robot:** **nhấp 1 lần** → khung chi tiết agent bên phải; **nhấp đúp** → tab Chat với **đúng agent đó**. Rê chuột hiện "Nhấp: xem chi tiết · Nhấp đúp: trò chuyện". Điện thoại / máy tính bảng (màn cảm ứng, RESP-1.5): **chạm 1 lần** mở ngay khung chi tiết (không chờ nhấp đúp), trong khung có nút **💬 Chat** để trò chuyện với đúng agent đó. Chấm màu: xanh = hoạt động tốt, vàng = phản hồi chậm, đỏ = có lỗi công cụ, xám = chưa bật.
-- **Dải sức khỏe:** tình trạng chung · máy chủ agent (trực tuyến / chưa có lượt 24 giờ / mất kết nối) · cổng dữ liệu · số lượt lỗi 24 giờ theo agent · lịch tự động hôm nay. Có lỗi → nút **Xem lỗi <agent> ›** mở thẳng tab Lỗi & cảnh báo.
-- **6 chỉ số hỏi đáp:** số câu hỏi (+ % so kỳ trước, số người hỏi) · **Trả lời được** · **Thiếu dữ liệu** · **Ngoài quyền** · **Hài lòng** (% 👍 trên số đánh giá) · **Phản hồi trung bình** (giây, agent chậm nhất). Cách tính kết quả từng câu: BUSINESS_RULES › AI-26.
-- **Bảng Agent đang chạy:** tình trạng (Hoạt động tốt / Phản hồi chậm – trung bình > `Agent:MonitorSlowSeconds` giây / Có lỗi công cụ – lỗi 24 giờ ≥ `Agent:AlertErrorCount`), câu hỏi, đường 7 ngày, % trả lời được, % 👍, phản hồi, lần gần nhất. Nhấp / nhấp đúp như ô robot. Agent chưa bật gộp ở dòng "N agent chưa bật".
-- **Câu hỏi cần cải thiện:** câu bị chê 👎, thiếu dữ liệu hoặc lỗi + lý do. **Giao xử lý** (quyền Sửa Giao việc) → tạo việc "Cải thiện câu trả lời: …" hạn 7 ngày ở tab **Giao việc** (kho tri thức 98 Công việc) cho phụ trách agent / IT.
+- **Chọn kỳ** ở đầu trang: **Hôm nay / 7 ngày / 30 ngày** (áp cho 7 chỉ số, bảng Mảng việc, Cần cải thiện, Hỏi nhiều nhất).
+- **Bảng Mảng việc:** 13 mảng của một trợ lý; Tình trạng: **Tốt** / **n lỗi** (lỗi 24 giờ) / **Phản hồi chậm** / **Thiếu dữ liệu** (trả lời được < 80 %) / **Chưa bật**. **Nhấp dòng** (điện thoại: chạm) → khung chi tiết (mảng có lỗi mở thẳng tab Lỗi & cảnh báo); trong khung có công tắc Bật / Tắt (quyền Sửa).
+- **Không còn** dải sức khỏe, ô robot, nhóm "Cần xử lý hôm nay" (AI-28.9): tình trạng chung = chấm cạnh tiêu đề; lỗi xem ở cột Tình trạng; số câu cần xem ở tab Báo cáo ngày (số trên tab).
+- **7 chỉ số:** **Câu hỏi** (n nhanh – không dùng AI, m AI) · **Trả lời được** · **Ngoài quyền** · **Hài lòng** (% 👍) · **Phản hồi** trung bình · **Model cơ bản** (% câu AI model cơ bản tự xong, không chuyển model mạnh) · **Chi phí** kỳ (chỉ người có quyền Chi phí & hạn mức). Cách tính kết quả từng câu: BUSINESS_RULES › AI-26.
+- **Số trên tab:** Luồng liên phòng = số bước Cần chú ý / Có vấn đề hôm nay; Báo cáo ngày = số câu cần xem của hôm qua.
+- **Cần cải thiện:** câu bị chê 👎, thiếu dữ liệu hoặc lỗi + lý do. **Giao xử lý** (quyền Sửa Giao việc) → tạo việc "Cải thiện câu trả lời: …" hạn 7 ngày cho nhóm IT – hiện ở **Trang chủ › Việc được giao** / màn **Giao việc**.
 - **Hỏi nhiều nhất:** 5 câu hỏi lặp nhiều nhất trong kỳ (gộp câu giống nhau bỏ dấu câu / hoa thường).
 - **Ai thấy câu hỏi của ai:** người có quyền **Nhật ký agent** thấy câu hỏi của mọi người; người khác chỉ thấy **câu của chính mình** (màn ghi rõ). Câu hỏi theo lịch (và câu hỏi qua bot cũ trước 21/12/2026) không lưu nội dung – hiện "Câu hỏi qua bot – không lưu nội dung".
 
@@ -61,9 +86,9 @@ Người không thuộc CEO / COO / FIN-IT **không thấy** nhóm Chi phí AI v
 
 - **Ai thấy:** người có quyền **"Dùng Trợ lý AI"** (Phân quyền › Trung tâm Agent › Dùng Trợ lý AI). Không có quyền → không có nút robot.
 - **Nút robot** góc phải dưới: rê chuột sáng lên + chú thích "Hỏi trợ lý · N việc cần chú ý"; **chấm đỏ** = số việc cần chú ý ở Giao việc (việc gấp, không có thì việc đang mở – người có quyền Giao việc).
-- **Bấm** → khung chat bên phải (đè lên nội dung, không chuyển màn). Agent **chọn sẵn theo màn đang xem** (vd Tồn kho → Kho, Mẻ nấu → Bếp, QC → ATTP; bảng ở cấu hình `Agent:RouteAgents`; màn khác → **Trợ lý điều hành**); đổi được ở ô chọn. Dòng **📍 Đang xem: <màn>** – câu hỏi gửi kèm màn + bản ghi đang mở để agent hiểu ngữ cảnh.
+- **Bấm** → khung chat bên phải (đè lên nội dung, không chuyển màn). **Không chọn agent** (AI-28): máy chủ ưu tiên mảng việc của màn đang xem (vd Tồn kho → Kho, Mẻ nấu → Bếp) và 3 câu nhanh của màn. Dòng **📍 Đang xem: <màn>** – câu hỏi gửi kèm màn + bản ghi đang mở để agent hiểu ngữ cảnh.
 - **Kéo mép trái** khung: rộng **420 px ↔ 50 % màn hình**; độ rộng được nhớ cho lần sau (trên trình duyệt này).
-- **⤢ Mở rộng** → sang Trung tâm Agent › Chat, **tiếp tục đúng cuộc trò chuyện**. **✕** hoặc **Esc** đóng khung – cuộc trò chuyện **giữ nguyên** (mở lại vẫn còn). **＋** = cuộc trò chuyện mới.
+- **⤢ Mở rộng** → sang màn **Trợ lý**, **tiếp tục đúng cuộc trò chuyện**. **✕** hoặc **Esc** đóng khung – cuộc trò chuyện **giữ nguyên** (mở lại vẫn còn). **＋** = cuộc trò chuyện mới.
 - Khung **không che nút Lưu**: mở hộp thoại / ngăn chi tiết thì khung và nút robot tạm ẩn, đóng hộp thoại thì hiện lại. **Điện thoại:** khung chiếm toàn màn hình.
 - Cuộc trò chuyện giữ trong phiên trình duyệt (đóng tab trình duyệt là hết); máy chủ lưu câu hỏi + trích câu trả lời cho giám sát (mục 2a).
 
@@ -125,7 +150,9 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 - Bước **Có vấn đề / Cần chú ý** của hôm nay và ngày mai **tự sinh việc** ở tab Giao việc cho agent phòng đó (trừ bước 5, 8, 11 – đã có việc từ cảnh báo kho / ATTP / phản ánh).
 - **Lịch chạy:** người có quyền Sửa Lịch chạy (CEO, COO, FIN-IT) bật / tắt từng việc ở cột Trạng thái; tệp `app-delicare-agents/schedules.json` được ghi lại, Hermes đọc lại khi sinh cron.
 
-## 4d. Giao việc (AI-21, D-138 d)
+## 4d. Việc trợ lý sinh ra (AI-21, D-138 d → AI-28.9)
+
+> **AI-28.9 (D-215 g):** tab Giao việc của màn Vận hành trợ lý đã bỏ. Việc trợ lý sinh ra là **việc được giao** (WorkTask) – nhận / làm xong / hủy / nhắc ở **Trang chủ › Việc được giao** và màn **Giao việc** (`#/wf-task`, lọc nguồn "Trợ lý"). Quy tắc dưới đây (nguồn việc, tự đóng) giữ nguyên.
 
 - Mỗi thẻ việc: tiêu đề + mức (**Cần xử lý ngay** đỏ / **Cần chú ý** vàng), chi tiết, **Việc nên làm (agent đề xuất)**, Nguồn, Phụ trách (theo vai trò), Hạn, **Tự đóng khi …**, nhãn agent; nút **Mở chứng từ ↗** (màn nguồn), **Hỏi agent** (mở Chat đúng agent với câu hỏi sẵn), **Đã xử lý** (quyền Sửa Giao việc).
 - Việc đến từ: (1) **cảnh báo đang mở** (nguyên liệu dưới định mức, lô cận hạn, lô tạm giữ, QC đầu vào chờ, nhiệt độ ngoài ngưỡng, phản ánh, ca thiếu người, khay sạch thiếu, chuyến chưa đủ hàng…), (2) **bước luồng kẹt**, (3) việc agent ghi ở kho tri thức 98 Công việc. **Chỉ hiện việc của màn bạn được Xem**; "Chỉ việc tôi phụ trách" = màn bạn có quyền Thêm.
@@ -135,19 +162,26 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 
 ## 4c. Chi phí Trợ lý AI và chat trên web (AI-13, AI-14)
 
-- **Chi phí Trợ lý AI tháng** (chỉ CEO / COO / FIN-IT): nhóm **Chi phí AI · tháng MM/yyyy** trên Tổng quan (đã dùng / ngân sách, thanh % có vạch mốc ngày, so tháng trước) + khung chi tiết (dự báo cuối tháng, tháng trước, bình quân / lượt, theo agent) + tab **Sử dụng & chi phí**. Chưa có lượt nào báo chi phí → "Chưa có dữ liệu chi phí" (không phải lỗi). Mỗi lượt trả lời Hermes báo token + chi phí (USD quy VND theo `Agent:UsdToVnd`); cùng một lượt báo 2 lần chỉ tính 1.
+- **Chi phí Trợ lý AI tháng** (chỉ CEO / COO / FIN-IT): nhóm **Chi phí AI · tháng MM/yyyy** trên Tổng quan (đã dùng / ngân sách, thanh % có vạch mốc ngày, so tháng trước) + khung chi tiết (dự báo cuối tháng, tháng trước, bình quân / lượt, theo agent) + tab **Sử dụng & chi phí**. Chưa có lượt nào báo chi phí → "Chưa có dữ liệu chi phí" (không phải lỗi). Từ AI-28: token lấy từ `usage` thật của API model (vào · ghi đệm · đọc đệm · ra), nhân đơn giá `Agent:Pricing`, quy VND theo `Agent:UsdToVnd`.
 - **Ngân sách** `Agent:MonthlyBudget` (VND / tháng, IT đặt). Chạm **`Agent:CostAlertPct` % (mặc định 80 %)** và **100 %** → hệ thống gửi 1 thông báo "💰 Chi phí Trợ lý AI" tới người có quyền Thêm Trung tâm Agent (CEO, COO, FIN-IT) – mỗi ngưỡng mỗi tháng 1 lần. Chưa đặt ngân sách → thẻ ghi "Chưa đặt ngân sách", không cảnh báo.
-- **Chat trên web (tab Chat với agent):** **+ Cuộc trò chuyện mới** hoặc chọn cuộc ở danh sách HÔM NAY / chọn agent (agent chưa bật bị mờ), bấm câu hỏi gợi ý hoặc gõ câu hỏi (Enter gửi, Shift+Enter xuống dòng). Nhấp đúp ô robot ở Tổng quan, nút **💬 Chat**, **Hỏi agent** ở Giao việc / Luồng mở đúng agent; **⤢** ở khung trợ lý nổi mở đúng cuộc trò chuyện. Máy chủ Hermes tắt → câu trả lời báo "⚠ …" bằng tiếng Việt. Cuộc trò chuyện giữ trong phiên trình duyệt. Agent dùng **quyền của bạn ∩ quyền agent** như bot; đề xuất ghi vẫn chờ người có quyền xác nhận ở Phê duyệt › Lệnh của agent.
+- **Chat trên web:** từ AI-28 là màn **Trợ lý** (mục 1a) – tab Chat của Trung tâm Agent đã bỏ (link cũ tự chuyển sang màn Trợ lý). Trợ lý dùng **quyền của bạn**; đề xuất ghi vẫn chờ người có quyền xác nhận ở Phê duyệt › Lệnh của agent.
 ## 4c.1 Giới hạn chi phí AI – dừng chat khi hết ngân sách (AI-25.7, D-151)
 
-- **Chi phí thật theo mô hình:** mỗi lượt Hermes báo số token; máy chủ nhân với **đơn giá của mô hình** trong cấu hình `Agent:Pricing` (USD / 1 triệu token, vd Sonnet 5.5: 2 / 10, Haiku 5.5: 0,10 / 0,50) rồi quy VND. Mô hình chưa có đơn giá → dùng chi phí Hermes báo. Khung Ngân sách AI ghi số lượt tính theo mỗi cách.
-- **Mô hình theo loại việc:** chat trên web dùng mô hình mạnh (mặc định Claude Sonnet 5.5 – `Agent:ChatModel` / `HERMES_MODEL_DEFAULT`); việc theo lịch chế độ AI dùng mô hình rẻ (mặc định Claude Haiku 5.5 – `Agent:ScheduleModel` / `HERMES_MODEL_SCHEDULED`).
+- **Chi phí thật theo mô hình:** mỗi lượt máy chủ lấy số token thật của API model (AI-28; trước là Hermes báo); máy chủ nhân với **đơn giá của mô hình** trong cấu hình `Agent:Pricing` (USD / 1 triệu token, vd Sonnet 5.5: 2 / 10, Haiku 5.5: 0,10 / 0,50) rồi quy VND. Mô hình chưa có đơn giá → lượt đó ghi "Chưa rõ" giá. Khung Ngân sách AI ghi số lượt tính theo mỗi cách.
+- **Mô hình theo bậc (AI-28.5, D-214 g):** tra cứu → Claude Haiku 5.5 (`Agent:Assistant:DefaultModel`); phân tích / khó → Claude Sonnet 5.5 (`StrongModel`); cao nhất (Claude Opus 5.5 – `TopModel`) chỉ khi người có quyền chọn. Mảng việc Haiku chưa đạt nghiệm thu ghi ở `Agent:Assistant:StrongAreas` → dùng thẳng Sonnet.
 - **Ngưỡng:** chạm **80 %** ngân sách → thông báo CEO / FIN-IT 1 lần / tháng. Chạm **`Agent:BudgetHardStopPct` % (mặc định 100 %)** → **dừng chat AI**: chat trên web, bot Zalo trả "Đã dùng hết ngân sách AI tháng này – liên hệ quản trị"; hệ thống gửi thông báo "… – ĐÃ DỪNG chat AI".
 - **Vẫn chạy khi dừng chat AI:** Hỏi nhanh (không dùng AI), bản tin theo mẫu, cảnh báo theo mẫu, việc theo lịch, mọi job nghiệp vụ. Bản tin / cảnh báo bật "nhận xét AI" chỉ bỏ phần nhận xét.
 - **Mở lại:** Trung tâm Agent › **Sử dụng & chi phí** › **Đổi ngân sách** (quyền Sửa mục Sử dụng & chi phí – CEO, FIN-IT) → nhập ngân sách mới + lý do → **Lưu**. Có hiệu lực ngay (chậm tối đa ~20 giây), áp dụng cho các tháng sau đến khi đổi lại; mỗi lần đổi ghi nhật ký thay đổi (ai, lúc nào, từ → đến, lý do). Ngân sách mới vẫn thấp hơn số đã dùng → vẫn dừng, màn báo rõ.
 - **Theo dõi:** tab Sử dụng & chi phí có bảng **theo kênh** (Chat trên web / Bot Telegram – chỉ lượt trước 21/12/2026, đã bỏ theo D-208 / Zalo khách hàng / Việc theo lịch), **theo mô hình**, **theo người hỏi** (20 người dùng nhiều nhất); các lượt trước AI-25.7 ghi "Chưa rõ".
 
-- Máy chủ Hermes chạy 3 container (AI-15): **hermes-vivi** (VIVI, KNOW – chat Trợ lý), **hermes-van-hanh** (KITCHEN, QA, LOG, PKG, WH), **hermes-van-phong** (SALES, PLAN, PROC, HR, ACC, CSKH). Một nhóm lỗi không làm dừng nhóm khác; IT xem `app-delicare-agents/README.md`.
+- **Máy chủ (AI-28.11):** câu hỏi AI trên web, bản tin có nhận xét AI, cảnh báo phân tích chạy trong container **toolgateway** (lõi trợ lý – khóa model chỉ ở đây). Hermes chỉ còn cho bot Zalo khách (CSKH) và chỉ khi anh xác nhận gỡ hẳn mới bỏ. Đường lui: `Agent:ChatBackend` (ToolGateway · Hermes · Off) – IT xem `deploy/README.md` mục 13.
+
+## 4c.2 Hạn mức theo phòng ban / người dùng và báo cáo ngày (AI-28.8, D-214 i, D-215 h)
+
+- **Đặt hạn mức:** Trung tâm Agent › **Sử dụng & chi phí** › khung **Hạn mức phòng ban** › **Đặt hạn mức** (chọn phòng ban, nhập số tiền / tháng, lý do) hoặc nút **Đặt** ở từng dòng; **Theo người dùng** để đặt riêng cho một người. Nhập **0** = bỏ hạn mức. Quyền: Sửa mục Sử dụng & chi phí (CEO, FIN-IT). Mỗi lần đặt ghi nhật ký thay đổi.
+- **Phòng ban của người hỏi** = phòng ban của nhân viên gắn với tài khoản. Tài khoản chưa gắn nhân viên hoặc nhân viên thuộc nhiều phòng → nhóm **Chưa rõ phòng ban**. Việc theo lịch không tính vào hạn mức của ai.
+- **Khi chạm mức:** từ **80 %** (`Agent:Quota:WarnPct`) người hỏi nhận 1 thông báo / tháng; từ **100 %** trợ lý chỉ dùng **model cơ bản** (không "Phân tích kỹ hơn") + câu hỏi nhanh vẫn dùng bình thường; **chặn hẳn** câu hỏi AI chỉ khi IT bật `Agent:Quota:HardBlock`. **Tháng đầu** đặt hạn mức chỉ cảnh báo. Người hỏi xem % đã dùng ở ⋯ của màn Trợ lý.
+- **Báo cáo ngày 07:00** (job `AgentUsageDaily`): số liệu ngày trước (không dùng AI); câu bị từ chối vì quyền đánh dấu **Ngoài quyền** theo luật; các câu còn lại do model cơ bản phân loại **Nhạy cảm / Ngoài việc** – chỉ gửi nội dung câu hỏi đã che số điện thoại, CCCD, email, **không gửi tên người hỏi**. Chưa cấu hình model → báo cáo vẫn có số liệu + câu ngoài quyền, ghi "Chưa phân loại bằng máy". Người có quyền Báo cáo sử dụng trợ lý nhận 1 thông báo / ngày.
 
 ## 4e. Hỏi nhanh – không dùng AI, bản tin theo mẫu (AI-25, D-143)
 
@@ -174,13 +208,13 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 - **Bot Trợ lý Telegram đã ngừng từ 21/12/2026 (D-208).** Hỏi Trợ lý bằng **khung chat trên web** (nút robot – mục 2b) hoặc tab Chat với agent ở Trung tâm Agent; quyền "Dùng Trợ lý AI" giữ nguyên.
 - Tab Bot Trợ lý trên Trung tâm Agent đã bỏ. **Nhật ký agent** vẫn lọc được theo **Kênh** (Web / Theo lịch; lượt qua bot trước 21/12/2026 giữ nhãn cũ để tra cứu).
 
-## 4f. Máy dev: chat agent bằng subscription (AGENT-SUB-1 – chỉ người phát triển)
+## 4f. Máy dev: thử trợ lý bằng subscription (AI-SUB-2 – chỉ người phát triển)
 
-- **Dùng khi:** thử / UAT chat agent trên máy dev của chính mình mà không dùng khóa API. Server test / production **luôn** dùng khóa API (`Agent:ModelAccess = ApiKey` – mặc định).
-- **Bật:** đăng nhập Claude Code bằng tài khoản subscription của mình → chạy `tools/agent-sdk-bridge/start-agent-local.ps1` → thêm `"Agent": { "ModelAccess": "Subscription" }` vào `appsettings.Development.local.json` → chạy lại API (`tools/uat/start-uat.ps1`). Chi tiết: `tools/agent-sdk-bridge/README.md`.
+- **Dùng khi:** thử / UAT trợ lý (lõi mới) trên máy dev của chính mình mà không dùng khóa API. Câu hỏi vẫn đi qua lõi trợ lý (quyền, số vòng, hạn mức như máy chủ) – chỉ khác chỗ gọi model. Server test / production **luôn** dùng khóa API (`Agent:ModelAccess = ApiKey` – mặc định).
+- **Bật:** đăng nhập Claude Code bằng tài khoản subscription của mình → chạy `tools/agent-sdk-bridge/start-agent-local.ps1` (toolgateway + cầu nối) → thêm `"Agent": { "ChatBackend": "ToolGateway", "Assistant": { "Url": "http://localhost:5130" }, "ModelAccess": "Subscription" }` vào `appsettings.Development.local.json` → chạy lại API (`tools/uat/start-uat.ps1`). Chi tiết: `tools/agent-sdk-bridge/README.md`.
 - **Nhận biết:** tab **Sử dụng & chi phí** › khung Ngân sách AI hiện dòng "Máy dev này gọi AI bằng subscription Claude của người dùng máy…"; lượt chat ghi **0 đ**, đếm riêng "qua subscription (máy dev, 0 đ)"; bảng Theo mô hình ghi `subscription:<mô hình>`.
-- **Quyền giữ nguyên:** câu trả lời vẫn lọc theo quyền người hỏi (vé người hỏi chuyển qua ToolGateway); người chưa có quyền "Dùng Trợ lý AI" nhận "Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị" (không gọi mô hình).
-- **Không áp dụng:** việc theo lịch chế độ AI (chạy trong Hermes). Gói subscription chỉ để chính chủ tài khoản thử nghiệm trên máy mình – không dùng phục vụ người dùng khác.
+- **Quyền giữ nguyên:** câu trả lời vẫn lọc theo quyền người hỏi (lõi trợ lý lọc công cụ theo quyền và kiểm lại mỗi lần gọi; cầu nối chỉ gọi model, không tự gọi công cụ); người chưa có quyền "Dùng Trợ lý AI" nhận "Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị" (không gọi mô hình).
+- **Không áp dụng:** Zalo (CSKH luôn Hermes). Việc nền AI của Job đi qua cùng lõi nên cũng dùng subscription khi toolgateway bật chế độ này. Gói subscription chỉ để chính chủ tài khoản thử nghiệm trên máy mình – không dùng phục vụ người dùng khác.
 - **Tắt:** bỏ dòng `"Agent"` (hoặc đặt `"ApiKey"`) rồi chạy lại API; `start-agent-local.ps1 -Stop`.
 
 ## 5. Đọc nhật ký agent
@@ -194,7 +228,7 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 - Agent **không bao giờ tự ghi** nghiệp vụ: mọi lệnh ghi là đề xuất, chỉ có hiệu lực khi người có quyền xác nhận; `Agent:ReadOnly = true` chặn mọi đề xuất.
 - **Lệnh về đúng phòng ban (FIX-E2E-1.5):** mục Phê duyệt › Lệnh của agent chỉ hiện lệnh mà bạn có quyền thao tác trên màn đích (vd. giữ lô → người duyệt được màn Lô nguyên liệu – QA; kế hoạch → Kế hoạch / COO). Lệnh quá hạn xác nhận (`Agent:ProposalTtlMinutes`) tự chuyển **Đã hủy** ngay khi mở hộp duyệt – agent đề xuất lại nếu còn cần.
 - Agent **không bao giờ** đọc thư mục **BOD Bảo mật**; kết quả trả cho agent đã che số điện thoại, email, CCCD, số tài khoản.
-- Nội dung khách viết (phản ánh…) là **dữ liệu** – agent không làm theo chỉ dẫn trong đó.
+- Nội dung khách viết (phản ánh…) là **dữ liệu** – agent không làm theo chỉ dẫn trong đó. Tệp Excel đính ở Trợ lý cũng vậy (AI-29): chỉ chủ tệp mở được, cột cá nhân bị che, tự xóa sau 7 ngày, trợ lý chỉ đọc.
 - Tắt toàn bộ Trợ lý: IT đặt `Agent:Enabled = false` (hoặc tắt từng agent trên màn).
 
 ## 7. Lỗi thường gặp
@@ -205,16 +239,22 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 | "Chưa được dùng micro…" | Đã từ chối quyền micro / không có micro / mở bằng http | 🔒 cạnh địa chỉ trang → Micro → Cho phép; mở bằng https |
 | "Mất kết nối dịch vụ nhận giọng nói" | Mạng chập chờn | Chữ đã nhận được giữ lại – bấm 🎤 nói tiếp hoặc gõ |
 | Bật Đọc to mà không nghe | Máy tắt tiếng / chưa có giọng tiếng Việt (🔇) | Bật loa; cài giọng tiếng Việt |
+| Không thấy nút 📎 đính tệp | Chưa có quyền Trợ lý phân tích tệp (mặc định CEO, COO) | Xin CEO cấp ở Phân quyền › Trợ lý phân tích tệp |
+| "Tệp có macro / đặt mật khẩu / không phải Excel thật" | Tệp .xlsm, .xls cũ, đặt mật khẩu, đổi đuôi | Mở bằng Excel, bỏ mật khẩu, **Lưu thành .xlsx** rồi đính lại |
+| "Không tìm thấy tệp" khi bấm 3 nút | Tệp đã quá 7 ngày (tự xóa) hoặc đã bỏ | Đính lại tệp |
+| Đối soát: "Chưa ghép được khách nào…" | Tên khách trong tệp khác tên trên hệ thống | Bấm **Đúng, ghép** ở gợi ý, hoặc sửa tên / thêm mã khách trong tệp |
+| "Cần quyền xem Đối soát suất ăn / Giá vốn" | Số hệ thống theo quyền của bạn | Kiểm lỗi trong tệp vẫn dùng được; xin quyền màn nguồn nếu cần so |
 | Trợ lý không trả lời số liệu | "chưa được cấp quyền dùng Trợ lý" | Xin Quản trị cấp quyền "Dùng Trợ lý AI" |
 | Agent nói "không có quyền xem màn …" | Bạn hoặc agent chưa được cấp màn đó | Xin quyền Xem màn tương ứng |
-| Lịch chạy "chưa chạy" | Hermes chưa chạy / chưa nạp lịch | IT chạy `tools/agent-eval/gen-cron.mjs --group <nhóm>` trong từng container (app-delicare-agents/README.md) |
-| Chat web báo "chưa kết nối máy chủ Hermes" | Chưa đặt `Agent:HermesApiUrl` | IT đặt URL API server Hermes (Docker đặt sẵn `http://hermes-vivi:8642/v1`) – trong lúc chờ dùng **Hỏi nhanh** (không cần Hermes) |
-| Chat web báo "đang bận / không phản hồi" | Container Hermes của agent đó dừng / quá `Agent:ChatTimeoutSeconds` | Thử lại sau ít phút; IT xem `docker compose logs hermes-<nhóm>` |
+| Lịch chạy "chưa chạy" | Việc AI theo lịch: `Agent:Assistant:Url` trống / toolgateway dừng | IT đặt `Agent__Assistant__Url` cho job (Docker: `http://toolgateway:8080`) |
+| Trợ lý báo "chưa bật trên máy chủ" | `Agent:ChatBackend = Off` hoặc thiếu `Agent:Assistant:Url` / khóa model ở toolgateway | IT kiểm `deploy/README.md` mục 13 – trong lúc chờ dùng **Hỏi nhanh** |
+| Trợ lý báo "đang bận / không phản hồi" | toolgateway quá tải (`Agent:Assistant:MaxConcurrent`), dừng, hoặc quá `Agent:Assistant:TimeoutSeconds` | Thử lại sau ít phút; IT xem `docker compose logs toolgateway` |
+| "Tài khoản chưa được cấp quyền dùng Trợ lý" | Chưa có quyền Xem mục Trợ lý | Xin Quản trị cấp ở Phân quyền › Trợ lý |
 | Agent trả lời "Phiên chat trên web hết hạn" | Vé người hỏi quá 10 phút (câu trả lời dài, gọi nhiều công cụ) | Đóng ngăn chat, mở lại rồi hỏi lại |
 | Không có tin cảnh báo chi phí | Chưa đặt `Agent:MonthlyBudget` | IT đặt ngân sách (tin gửi qua thông báo web – không cần liên kết bot) |
 | Chat / bot Zalo báo "Đã dùng hết ngân sách AI tháng này – liên hệ quản trị" | Chi phí tháng đã chạm ngưỡng chặn (`Agent:BudgetHardStopPct`) | Dùng **Hỏi nhanh** (vẫn chạy); CEO / FIN-IT vào Sử dụng & chi phí › **Đổi ngân sách** nếu cần mở lại |
 | Không thấy nút Đổi ngân sách | Thiếu quyền Sửa mục Sử dụng & chi phí (COO chỉ xem) | Xin CEO / FIN-IT đổi, hoặc Quản trị cấp quyền |
-| Thêm mô hình mới nhưng chi phí theo "Hermes báo" | Mô hình chưa có đơn giá trong `Agent:Pricing` | IT thêm `Agent:Pricing:<tên mô hình>` (InputPerMTok, OutputPerMTok – USD / 1 triệu token) |
+| Thêm mô hình mới nhưng giá "Chưa rõ" | Mô hình chưa có đơn giá trong `Agent:Pricing` | IT thêm `Agent:Pricing:<tên mô hình>` (InputPerMTok, OutputPerMTok – USD / 1 triệu token) |
 
 ## 8. Bot Zalo cho khách hàng (AI-19)
 

@@ -1,12 +1,22 @@
 ---
 screens: [hr-my, dash-exec, kpi-daily, ai-tasks, menu-menu, menu-recipe, scm-purchase, scm-po, scm-supplier, scm-supplier-material, scm-ingredient, scm-gr, scm-supplier-return, scm-issue, scm-inv-balance, scm-stockcount, prod-plan, qc-inspection, qc-supplier-issue, log-packaging-norm, scm-uom, scm-warehouse, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=60, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=40-hd, knowledge?folder=80-hdsd, scm-uom-conversion]
 roles: [OPS-SCM, OPS-SCM-HEAD]
-updated: 2026-12-10
+updated: 2026-12-23
 ---
-# 04 – Mua hàng (kế hoạch mua tuần, phiếu mua, gửi NCC, nhà cung cấp)
+# 04 – Mua hàng (phiếu mua, gửi NCC, nhà cung cấp – MH-1 D-217)
 
 ## 1. Bạn là ai
-> **PM-1 (D-180, 10/12/2026) – luồng mua mới:** Mua hàng **tự lập phiếu mua** ở màn **Mua hàng** (`scm-purchase`) → **người có quyền Duyệt phiếu mua** (mặc định COO, CEO) duyệt cả phiếu hoặc từng NCC × ngày giao → Mua hàng **gửi NCC gộp** theo NCC × ngày giao (tin nhắn / Excel / PDF) → Kho nhận hàng như cũ. Hệ thống **không còn tự lập / tự duyệt** đề nghị, đơn mua; không còn duyệt 2 tầng, không còn ngưỡng 50 triệu, không còn tự chốt đơn tuần Thứ 7. Không lập đơn mua tay (mọi đơn mua sinh từ phiếu mua đã duyệt).
+
+> **MH-1 (D-217, 23/12/2026) – Mua hàng đi theo chuỗi kinh doanh** (thay phần "kế hoạch mua tuần / Gửi NCC / Đơn mua hàng" của PM-1 bên dưới):
+> - **Thiếu nguyên liệu tính ngay ở số suất:** tab **Nguyên liệu** của **Đăng ký suất tuần** và **Đơn hàng theo ngày** – Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư** (phần theo suất khách chưa xác nhận ghi riêng). Dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua**. Đơn quá ngày hẹn chưa giao **không** tính là hàng đang về.
+> - **Màn Mua hàng** (`scm-purchase`, tên cũ "Kế hoạch & phiếu mua") = **danh sách phiếu mua**: tab Tất cả · Chờ duyệt · Cần gửi NCC · **NCC trễ hẹn** · **Đề nghị từ kho**. Bấm phiếu → chi tiết theo NCC × ngày giao: gửi NCC (tin, sao chép), NCC xác nhận, **hẹn lại** (bắt buộc lý do), báo giảm / báo thiếu, đóng đơn – làm ngay tại đây. Mục menu **Đơn mua hàng** không còn trên thanh bên của người có Mua hàng (Kho / Kế toán chỉ xem đơn mua vẫn thấy).
+> - **Trang Lập phiếu mua = một bảng:** hàng = nguyên liệu, cột = ngày giao; gõ số trong ô (Enter / mũi tên chuyển ô), chọn NCC trên dòng, ô khác đề xuất tô cam; xem **Theo nguyên liệu** hoặc **Theo NCC**. 4 nguồn: Theo tuần · Theo ngày · **Lập tay (bắt buộc lý do – CEO đọc)** · Từ đề nghị kho.
+> - **Điền NCC 5 bước:** chỉ 1 NCC → điền · ngày đó đã có đơn cùng mặt hàng → theo NCC đang giao · có tỷ lệ chia → chia · có NCC chính → điền · còn lại hệ thống chọn ngẫu nhiên 1 NCC, ghi "Hệ thống tự đề xuất" + chênh giá so NCC rẻ nhất (chọn một lần khi mở phiếu).
+> - **Đơn đã gửi NCC cho ngày đó:** phải chọn **Gộp** (giữ 1 đơn, tab Cần gửi NCC hiện "Báo bổ sung: thêm x, tổng y"; kho nhận 1 lần) hoặc **Tách** (đơn mới, giao riêng) – không chọn sẵn, chưa chọn thì không lập được.
+> - **Đề nghị từ kho:** chọn dòng → **Đưa vào phiếu mua** hoặc **Từ chối (bắt buộc lý do)** – kho nhận tin trả lời. Đây là tiếp nhận, không phải một cấp duyệt.
+> - **Duyệt:** **chỉ CEO** (Phê duyệt › Phiếu mua), duyệt / từ chối **từng nhóm NCC × ngày** (từ chối bắt buộc lý do → phiếu "Duyệt một phần", đơn của nhóm bị từ chối hủy). Người lập không tự duyệt.
+
+> **PM-1 (D-180, 10/12/2026) – luồng mua mới:** Mua hàng **tự lập phiếu mua** ở màn **Mua hàng** (`scm-purchase`) → **người có quyền Duyệt phiếu mua** (mặc định chỉ CEO – MH-1.9, D-217 k) duyệt cả phiếu hoặc từng NCC × ngày giao → Mua hàng **gửi NCC gộp** theo NCC × ngày giao (tin nhắn / Excel / PDF) → Kho nhận hàng như cũ. Hệ thống **không còn tự lập / tự duyệt** đề nghị, đơn mua; không còn duyệt 2 tầng, không còn ngưỡng 50 triệu, không còn tự chốt đơn tuần Thứ 7. Không lập đơn mua tay (mọi đơn mua sinh từ phiếu mua đã duyệt).
 > **BIZ-2.6 – QC xong tự nhập kho:** kết luận QC **Đạt / Đạt một phần** → hệ thống **tự Ghi sổ** phần đạt (lô, tồn, PO) ngay trong thao tác kết luận. **Không đạt** cả phiếu → không nhập, Ghi sổ tay để tạo sự cố NCC. Nút **Ghi sổ** chỉ còn dùng khi tự ghi sổ lỗi.
 
 
@@ -23,56 +33,56 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
 | Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
+| Trang chủ › Trợ lý | `ai-bot-tro-ly` | — | X |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
-| Điều hành › Bảng điều hành | `dash-exec` | — | X |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | X + Thêm (IX) |
-| Điều hành › Giao việc | `ai-tasks` | S | S |
-| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | X (IX) |
-| Mua hàng › Đơn mua hàng | `scm-po` | X (IX) | X (IX) |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | Q | X |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | X |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | Q | Q |
-| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | S (In) |
-| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S |
-| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | X |
-| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | Q (IX) |
-| Quản lý Kho › Chứng từ kho | `scm-docs` | X | X (IX) |
-| Quản lý Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | — | X |
-| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | S (IX) |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | S (IX) |
-| Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | — | S (IX) |
-| Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | — | S (IX) |
-| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | S (IX) |
-| Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | — | S |
+| Ban điều hành › Bảng điều hành | `dash-exec` | — | X |
+| Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | X + Thêm (IX) |
+| Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
+| Khách hàng & NCC › Nhà cung cấp & báo giá | `scm-supplier` | Q | X |
+| Khách hàng & NCC › Nguyên liệu | `scm-ingredient` | Q | Q |
+| Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | X |
+| Kế hoạch kinh doanh › Món ăn | `menu-dish` | X | X |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | X |
+| Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | S (IX) | X (IX) |
+| Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X (IX) | X (IX) |
+| Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | X |
+| Kho › Việc kho hôm nay | `scm-today` | X | S (In) |
+| Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S |
+| Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | X |
+| Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | Q (IX) |
+| Kho › Chứng từ kho | `scm-docs` | X | X (IX) |
+| Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | — | X |
+| Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | S (IX) |
+| Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | S (IX) |
+| Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | — | S (IX) |
+| Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | — | S (IX) |
+| Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | S (IX) |
+| Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | — | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | — | X (IX) |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X | X |
-| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X |
-| Danh mục hệ thống › Đơn vị tính | `scm-uom` | Q | Q |
-| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | X | Q |
-| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | X |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X | S |
-| Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | — | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | — | S (IX) |
-| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | S (IX) |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Danh mục & tài liệu › Danh mục | `sys-catalog` | X | X |
+| Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X |
+| Danh mục & tài liệu › Đơn vị tính | `scm-uom` | Q | Q |
+| Danh mục & tài liệu › Kho & vị trí | `scm-warehouse` | X | Q |
+| Danh mục & tài liệu › Định mức bao bì | `log-packaging-norm` | X | X |
+| Danh mục & tài liệu › Hướng dẫn sử dụng | `user-guide` | X | X |
+| Danh mục & tài liệu › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | X |
+| Danh mục & tài liệu › 40 Kho & Truy xuất | `knowledge?folder=40` | X | S |
+| Danh mục & tài liệu › 60 Kế toán | `knowledge?folder=60` | — | X |
+| Danh mục & tài liệu › 70 Nhân sự | `knowledge?folder=70` | X | X |
+| Danh mục & tài liệu › 80 Đào tạo | `knowledge?folder=80` | X | X |
+| Danh mục & tài liệu › 99 Mẫu | `knowledge?folder=99` | X | X |
+| Danh mục & tài liệu › 15 Họp & giao ban | `knowledge?folder=15` | — | S (IX) |
+| Danh mục & tài liệu › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | S (IX) |
+| Danh mục & tài liệu › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Quản trị hệ thống › Giao xử lý câu hỏi trợ lý | `ai-tasks` | S | S |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày
@@ -117,7 +127,7 @@ Một mục menu, **3 tab**: **Kế hoạch mua tuần · Phiếu mua · Gửi N
 
 ### 4.2 Phê duyệt › Phiếu mua – `wf-inbox?type=scm-pm` (người có quyền duyệt)
 
-- Quyền = **Duyệt** trên mục *Phê duyệt › Phiếu mua* (ma trận quyền, gán theo nhóm – mặc định COO, CEO). Muốn người khác duyệt thay → quản trị gán thêm quyền, không cần sửa phần mềm.
+- Quyền = **Duyệt** trên mục *Phê duyệt › Phiếu mua* (ma trận quyền, gán theo nhóm – mặc định **chỉ CEO**, MH-1.9 D-217 k). Muốn người khác duyệt thay → quản trị gán thêm quyền, không cần sửa phần mềm.
 - **Một cấp duyệt, mọi phiếu** (ngưỡng cấu hình `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 → không phiếu nào tự duyệt).
 - Danh sách mặc định **Chờ duyệt** (phiếu có hàng giao ngày mai lên đầu). Mở phiếu → cùng trang chi tiết, có ô chọn từng nhóm NCC × ngày giao:
   - **Duyệt tất cả** · **Duyệt phần đã chọn** → đơn mua của nhóm đó thành **Đã duyệt** (gộp vào đơn chưa gửi cùng NCC × ngày nếu có).
