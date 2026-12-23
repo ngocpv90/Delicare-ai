@@ -10,7 +10,7 @@ namespace AppDelicare.Services.Interface
     /// <item>Chạy bù: <see cref="SyncOpenShiftsAsync"/> – màn Xuất cho bếp gọi khi mở, Job có thể gọi định kỳ – bắt kịp lượt bị lỡ.</item>
     /// </list>
     /// </summary>
-    public interface IShiftIssueSyncService
+    public partial interface IShiftIssueSyncService
     {
         /// <param name="ingredientIds">Nguyên liệu vừa vào tồn (mã đã sơ chế với hàng qua sơ chế).</param>
         /// <param name="sourceType"><see cref="StockArrivalSource"/>.</param>

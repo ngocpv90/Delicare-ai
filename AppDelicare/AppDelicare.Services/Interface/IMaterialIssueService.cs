@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace AppDelicare.Services.Interface
 {
-    public interface IMaterialIssueService
+    public partial interface IMaterialIssueService
     {
         /// <summary>BIZ-2.5: nhóm phiếu xuất theo ca (IssueKind = SHIFT, nhóm theo kế hoạch × ca) từ ngày cho trước.</summary>
         public Task<IResults<AppDelicare.Model.Model.MaterialIssueShiftGroupModel>> GetShiftGroups(DateTime? fromDate);
