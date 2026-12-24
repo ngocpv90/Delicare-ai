@@ -336,6 +336,24 @@ namespace AppDelicare.Tests.Inventory
                 .GetProperty("warehouseId").GetGuid().Should().Be(x.Wh["A"]);
         }
 
+        // ------------------------------------------------------------------ 2.8 / AC 11: quét sau sơ chế sau khóa cấu hình, mặc định tắt
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("false", false)]
+        [InlineData("true", true)]
+        public async Task Scan_after_prep_follows_config_key_default_off(string? value, bool expected)
+        {
+            using var f = New();
+            f.Settings["BusinessRules:Prep:Mode"] = "FULL";
+            if (value != null)
+            {
+                f.Settings["BusinessRules:Prep:ScanAfterPrep"] = value;
+            }
+            using var c = f.CreateAuthorizedClient();
+            (await c.GetResultAsync($"/api/WarehouseToday/GetIntake?date={Day:yyyy-MM-dd}")).Ok().GetProperty("scanAfterPrep").GetBoolean().Should().Be(expected);
+            (await c.GetResultAsync($"/api/PrepOrder/GetBoard?date={Day:yyyy-MM-dd}")).Ok().GetProperty("scanAfterPrep").GetBoolean().Should().Be(expected);
+        }
+
         // ------------------------------------------------------------------ 2.1 / AC 9: quyền ở máy chủ
         // ------------------------------------------------------------------ 2.1 b: yêu cầu bếp xin thêm có ngày + ca của mẻ
         [Fact]

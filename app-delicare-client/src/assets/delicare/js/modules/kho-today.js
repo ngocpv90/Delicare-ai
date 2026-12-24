@@ -157,7 +157,7 @@
     if (!list.length) return UI.toast(`Không nhập kho được ${U.num(blocked.length)} mặt hàng<br><span class="small">${skipNote}</span>`, 'warn');
     const check = list.filter(r => r.needsCheck), go = list.filter(r => !r.needsCheck);
     if (check.length && !go.length) return checkPost(check[0], m, rerender);
-    Store.act('PrepOrder/PostMany', { json: { listId: go.map(r => r.prepOrderId) }, tables: TABLES, quiet: true }).then(r => {
+    Store.act('PrepOrder/PostMany', { json: { listId: [...new Set(go.map(r => r.prepOrderId))] }, tables: TABLES, quiet: true }).then(r => {
       if (!r.ok) return UI.toast(esc(r.message || 'Không nhập kho được'), 'err');
       const d = r.data || {}, ok = d.listPostedId || [], w = d.listWarning || [];
       rerender();
@@ -334,6 +334,21 @@
         APP.lotTaskScan(el.querySelector('#ktGiveScan'), { placeholder: 'Quét tem hàng thô để giao sơ chế (hoặc gõ mã lô) rồi Enter', manual: 'Mất tem: bấm <b>Giao sơ chế</b> trên dòng (chọn tay).',
           match: d => rows.find(r => r.stage === 'WAIT_GIVE' && r.lotId === d.id) || null, take: r => give([r], m, rerender) });
       }
+      // KHO-FIX-2.8 (D-222 c): Prep:ScanAfterPrep bật → quét tem hàng thô bất kỳ NCC nào của phiếu sơ chế → nhập kho cả phiếu (đếm 1 lần, có hoàn tác);
+      // dòng hao hụt lệch vẫn cân kiểm, lô quá hạn chờ QA không nhận (blockReason), người nhập ≠ người cân (máy chủ chặn). Tắt → chọn dòng / Chọn tất cả → Nhập kho.
+      if (embed === 'post' && m.scanAfterPrep && m.canPost && APP.lotTaskScan && rows.some(r => r.stage === 'WAIT_POST')) {
+        body.insertAdjacentHTML('beforebegin', '<div class="card panel mb" id="ktPostScan"></div>');
+        APP.lotTaskScan(el.querySelector('#ktPostScan'), { placeholder: 'Quét tem hàng thô của phiếu sơ chế (hoặc gõ mã lô) rồi Enter để nhập kho', manual: 'Mất tem: chọn dòng (hoặc Chọn tất cả) → <b>Nhập kho</b> (chọn tay).',
+          match: d => rows.find(r => r.prepOrderId && r.lotId === d.id) || null,
+          take: (r, d, box) => {
+            if (r.stage === 'POSTED') return box.say(`${I('alert')} ${esc(r.ingredientName || '')} – phiếu ${esc(r.prepOrderNumber || '')} đã nhập kho rồi`, 'warn');
+            const grp = rows.filter(x => x.stage === 'WAIT_POST' && x.prepOrderId === r.prepOrderId);
+            const bad = grp.find(x => x.blockReason);
+            if (bad) return box.say(`${I('alert')} ${esc((bad.ingredientName || '') + ': ' + bad.blockReason)}`, 'warn');
+            if (grp.some(x => x.needsCheck)) return checkPost(grp.find(x => x.needsCheck), m, rerender);
+            postAll(grp.slice(0, 1), m, rerender);
+          } });
+      }
       const ab = el.querySelector('#ktAuto'); if (ab) ab.onchange = () => { APP.autoLabelSet(ab.checked); UI.toast(ab.checked ? 'Bật tự in tem khi lưu / nhập kho' : 'Tắt tự in tem – in sau: chọn dòng → In tem', 'ok'); };
       // KHO-3.6 (D-184 b): nhận hàng chỉ mở ở đây – tìm theo số đơn mua / số hóa đơn NCC / tên NCC (cả đơn đã quá ngày) → form nhận gộp các đơn còn mở của NCC đó.
       const hd = embed ? (embed === 'rcv' ? p.headEl : null) : el.querySelector('.heading-actions');
@@ -377,7 +392,7 @@
         ],
         actions: r => rowActs(r, m),
         // Anh báo 12/12: tab Nhận hàng (Việc kho hôm nay) – ô chọn không có tác dụng (nhận hàng mở form theo NCC, Giao sơ chế có nút trên dòng) → bỏ; tab Nhập kho giữ chọn nhiều.
-        select: embed === 'rcv' ? undefined : { set: st.sel,
+        select: embed === 'rcv' ? undefined : { set: st.sel, can: r => !(r.stage === 'WAIT_POST' && r.blockReason), why: r => r.blockReason || '', // KHO-FIX-2.8: lô quá hạn chờ QA / hết tồn không chọn được
           bar: ids => { const sel = rows.filter(r => ids.includes(r.key)), g = sel.filter(r => r.stage === 'WAIT_GIVE').length, po = sel.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId).length, lb = sel.filter(r => r.labelLotId).length;
             return (g && m.canGive ? `<button class="btn sm" data-bk="give">Giao sơ chế ${U.num(g)}</button>` : '') + (po && m.canPost ? `<button class="btn sm primary" data-bk="post">Nhập kho ${U.num(po)}</button>` : '') + (lb && canPrint() ? `<button class="btn sm" data-bk="label">In tem ${U.num(lb)}</button>` : ''); },
           wire: (bar, ids, clear) => bar.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const sel = rows.filter(r => ids.includes(r.key)); clear(); if (b.dataset.bk === 'give') give(sel, m, rerender); else if (b.dataset.bk === 'post') postAll(sel, m, rerender); else printRows(sel, rerender); }) },

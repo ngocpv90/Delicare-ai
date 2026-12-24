@@ -28,7 +28,7 @@ namespace AppDelicare.Services.Implement
                 bool full = _rules.Prep.IsFull;
                 var model = new WarehouseIntakeModel
                 {
-                    Date = day, Now = now, PrepFull = full, UndoSeconds = _rules.Ui.UndoSeconds,
+                    Date = day, Now = now, PrepFull = full, ScanAfterPrep = full && _rules.Prep.ScanAfterPrep, UndoSeconds = _rules.Ui.UndoSeconds,
                     CanReceive = permissionService.IsAllowed(perms, "scm-gr", PermissionAction.Add),
                     CanGive = permissionService.IsAllowed(perms, "scm-today", PermissionAction.Edit) || permissionService.IsAllowed(perms, "scm-gr", PermissionAction.Edit),
                     CanPost = permissionService.IsAllowed(perms, "scm-today", PermissionAction.Edit),
