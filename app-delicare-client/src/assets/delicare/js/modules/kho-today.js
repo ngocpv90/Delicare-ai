@@ -328,6 +328,12 @@
       if (embed && APP.khoTabCount) APP.khoTabCount(embed, rows.filter(r => r.stage !== 'POSTED').length);
       if (p && p.key) return detail(el, f, m, p.key, rerender);
       const body = el.querySelector('#ktBody'); if (!body) return;
+      // KHO-FIX-2.7 (D-182 c): quét tem hàng thô để giao sơ chế – tem không thuộc dòng chờ giao → báo lô đang ở đâu, không nhận; mất tem → nút Giao sơ chế trên dòng.
+      if (embed === 'rcv' && m.canGive && APP.lotTaskScan && rows.some(r => r.stage === 'WAIT_GIVE')) {
+        body.insertAdjacentHTML('beforebegin', '<div class="card panel mb" id="ktGiveScan"></div>');
+        APP.lotTaskScan(el.querySelector('#ktGiveScan'), { placeholder: 'Quét tem hàng thô để giao sơ chế (hoặc gõ mã lô) rồi Enter', manual: 'Mất tem: bấm <b>Giao sơ chế</b> trên dòng (chọn tay).',
+          match: d => rows.find(r => r.stage === 'WAIT_GIVE' && r.lotId === d.id) || null, take: r => give([r], m, rerender) });
+      }
       const ab = el.querySelector('#ktAuto'); if (ab) ab.onchange = () => { APP.autoLabelSet(ab.checked); UI.toast(ab.checked ? 'Bật tự in tem khi lưu / nhập kho' : 'Tắt tự in tem – in sau: chọn dòng → In tem', 'ok'); };
       // KHO-3.6 (D-184 b): nhận hàng chỉ mở ở đây – tìm theo số đơn mua / số hóa đơn NCC / tên NCC (cả đơn đã quá ngày) → form nhận gộp các đơn còn mở của NCC đó.
       const hd = embed ? (embed === 'rcv' ? p.headEl : null) : el.querySelector('.heading-actions');

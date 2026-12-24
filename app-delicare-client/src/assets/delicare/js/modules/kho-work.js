@@ -129,12 +129,13 @@
       if (!list.length) { el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div class="card panel muted">Anh/chị chưa được phân việc kho.</div>'; return; }
       if (!st.tab || !list.some(t => t.k === st.tab)) st.tab = defTab(list);
       const auto = APP.autoLabelOn ? APP.autoLabelOn() : true;
-      const head = (can(ID, 'edit') || can('scm-gr', 'edit')) && APP.autoLabelSet ? `<label class="btn" style="gap:6px"><input type="checkbox" id="kwAuto" ${auto ? 'checked' : ''}> Tự in tem khi lưu</label>` : '';
+      const head = (APP.lotFind ? `<button class="btn" id="kwFind">${I('lot')} Quét tìm lô</button>` : '') + ((can(ID, 'edit') || can('scm-gr', 'edit')) && APP.autoLabelSet ? `<label class="btn" style="gap:6px"><input type="checkbox" id="kwAuto" ${auto ? 'checked' : ''}> Tự in tem khi lưu</label>` : '');
       el.innerHTML = APP.header(f, head, { noNote: true, sub: '<div class="kw-chips" id="kwChips"></div>' })
         // KHO-6.2 (D-192 d): bản cài chưa bật FULL → báo rõ, không ẩn im lặng.
         + (s.prepMode !== 'FULL' && mainKho() ? `<div class="notice info kw-prepoff">${I('info')}<div>Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế (quản trị viên bật trong cài đặt Sơ chế).</div></div>` : '')
         + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="kwTabs">${list.map(t => grpHead(list, t) + `<button type="button" class="tab ${t.k === st.tab ? 'active' : ''}" data-kwt="${t.k}">${esc(t.label)}<span class="dl-c ${WARN.has(t.k) && st.counts[t.k] ? 'w' : ''}">${st.counts[t.k] != null ? U.num(st.counts[t.k]) : ''}</span></button>`).join('')}</div>`
         + `<div class="kw-who" id="kwWho"></div><div id="kwBody"><div class="muted small">Đang tải…</div></div></div>`;
+      const fdb = el.querySelector('#kwFind'); if (fdb) fdb.onclick = () => APP.lotFind(); // KHO-FIX-2.7
       const ab = el.querySelector('#kwAuto'); if (ab) ab.onchange = () => { APP.autoLabelSet(ab.checked); UI.toast(ab.checked ? 'Bật tự in tem khi lưu / nhập kho' : 'Tắt tự in tem – in sau: chọn dòng → In tem', 'ok'); };
       el.querySelectorAll('[data-kwt]').forEach(b => b.onclick = () => { if (st.tab === b.dataset.kwt) return; st.tab = b.dataset.kwt; showTab(el, f, p, list); });
       showTab(el, f, p, list);

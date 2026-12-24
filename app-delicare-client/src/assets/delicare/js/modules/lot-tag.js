@@ -146,6 +146,81 @@
     };
   };
 
+  // ================= KHO-FIX-2.7 (D-222 e): quét cho từng việc kho + Quét tìm lô =================
+  /** Tra lô theo mã / link /l/<lô> (MaterialLot/GetByCode) → { id, lotNumber, ingredientId, ingredientName, unitName, expiryDate, blockReason, listBalance[] }. */
+  APP.lotLookup = code => Store.query('MaterialLot/GetByCode', { code }).then(x => {
+    if (x && x.ok && x.data) return x.data;
+    throw new Error((x && x.message) || 'Không tìm thấy lô');
+  });
+  /** Câu "lô đang ở đâu" – dùng khi tem quét không thuộc việc đang làm (không nhận, chỉ báo chỗ của lô). */
+  APP.lotWhere = d => {
+    const bal = (d && d.listBalance) || [];
+    const at = bal.length ? bal.map(b => `${esc(b.warehouseName || 'Kho')}${b.storageLocationName ? ' · ' + esc(b.storageLocationName) : ''} còn ${U.num(b.onHandQuantity, 3)} ${esc(d.unitName || '')}`).join('; ') : 'không còn tồn ở kho nào (đã xuất hết hoặc chưa nhập kho)';
+    return `Lô <b>${esc(d.lotNumber || '')}</b> – ${esc(d.ingredientName || '')}: ${at}${d.blockReason ? ` · <b class="bad">${esc(d.blockReason)}</b>` : ''}`;
+  };
+  /**
+   * Ô quét cho một việc: quét → tra lô → match(lô) trả mục của việc (null = tem của việc khác → báo lô đang ở đâu, không nhận) → take(mục, lô, box).
+   * manual = câu hướng dẫn "Chọn tay" khi mất tem (việc nào cũng có đường chọn tay).
+   */
+  APP.lotTaskScan = (host, o) => {
+    host.innerHTML = '<div data-lts></div>' + (o.manual ? `<div class="small muted mt">${o.manual}</div>` : '');
+    const box = APP.lotScanBox(host.querySelector('[data-lts]'), code => APP.lotLookup(code).then(d => {
+      const hit = o.match(d);
+      if (hit == null || hit === false) return box.say(`${I('alert')} Tem này không thuộc việc này – không nhận. ${APP.lotWhere(d)}`, 'warn');
+      return o.take(hit, d, box);
+    }, e => box.say(`${I('alert')} ${esc(e.message || 'Không tìm thấy lô')}`, 'err')), { placeholder: o.placeholder, focus: o.focus === true, keepFocus: false });
+    return box;
+  };
+  /** Ca nào (hôm nay, ngày mai) cần nguyên liệu này ở Xuất cho bếp → mở đúng ngày + ca, tô dòng. */
+  APP.khoFindShift = (ingredientId, name) => {
+    const day0 = U.day(Store.ctx.date || new Date()), days = [day0, U.addDays(day0, 1)];
+    const has = (m, ing) => (m.listItem || []).some(it => it.ingredientId === ing);
+    const look = i => {
+      if (i >= days.length) return Promise.resolve(null);
+      return Store.query('WarehouseToday/GetKitchenOut', { date: days[i] }).then(x => {
+        const m = (x && x.ok && x.data) || {}, shifts = (m.listShift || []).map(sh => sh.shiftCode || '');
+        if (has(m, ingredientId)) return { day: days[i], shift: m.shiftCode || '' };
+        return shifts.filter(c => c !== (m.shiftCode || '')).reduce((p, c) => p.then(f => f || Store.query('WarehouseToday/GetKitchenOut', { date: days[i], shiftCode: c })
+          .then(y => (y && y.ok && y.data && has(y.data, ingredientId) ? { day: days[i], shift: c } : null))), Promise.resolve(null));
+      }).then(f => f || look(i + 1));
+    };
+    UI.toast('Đang tìm ca cần mặt hàng này…', 'info');
+    return look(0).then(f => {
+      if (!f) return UI.toast('Hôm nay và ngày mai chưa ca nào cần <b>' + esc(name || '') + '</b> – hàng nằm trong tồn kho, tự vào phiếu khi có ca cần.', 'warn');
+      APP.go('scm-today?tab=out&day=' + encodeURIComponent(f.day) + '&shift=' + encodeURIComponent(f.shift) + '&hl=' + encodeURIComponent(ingredientId));
+    });
+  };
+  /** Quét tìm lô (Việc kho hôm nay, Tình trạng kho): lô ở đâu, đang ở bước nào hôm nay, và nút tới đúng việc của lô. */
+  APP.lotFind = () => UI.modal({
+    title: 'Quét tìm lô', size: 'md',
+    body: '<div id="lfBox"></div><div id="lfRes" class="mt"></div>',
+    foot: '<button class="btn" data-close>Đóng</button>',
+    onMount: (m, close) => {
+      const res = m.querySelector('#lfRes');
+      const STAGE = { WAIT_RECEIVE: 'Chờ nhận hàng', WAIT_GIVE: 'Đã nhận – chưa giao sơ chế', WAIT_PREP: 'Đang sơ chế', WAIT_POST: 'Đã cân – chờ nhập kho', POSTED: 'Đã nhập kho' };
+      const box = APP.lotScanBox(m.querySelector('#lfBox'), code => APP.lotLookup(code).then(d => {
+        box.say('', '');
+        const acts = [`<button class="btn sm" data-lf="lot">Xem lô</button>`];
+        if (Store.perm('scm-issue').access === true && (d.listBalance || []).length) acts.push('<button class="btn sm" data-lf="shift">Tìm ca cần lô này</button>');
+        if (APP.canDispose && APP.canDispose() && (d.listBalance || []).length && APP.disposalPropose) acts.push('<button class="btn sm" data-lf="dispose">Đề xuất hủy</button>');
+        res.innerHTML = `<div class="notice ${d.blockReason ? 'warn' : 'info'}">${I('lot')}<div><div>${APP.lotWhere(d)}</div>${d.expiryDate ? `<div class="small">Hạn dùng ${U.date(d.expiryDate)}</div>` : ''}<div class="small" id="lfStage"></div></div></div><div class="row-flex" style="gap:8px;flex-wrap:wrap">${acts.join('')}</div>`;
+        res.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => {
+          const k = b.dataset.lf; close();
+          if (k === 'lot') APP.go('scm-lot-detail?id=' + d.id);
+          else if (k === 'shift') APP.khoFindShift(d.ingredientId, d.ingredientName);
+          else APP.disposalPropose({ materialLotId: d.id }, () => APP.refresh && APP.refresh());
+        });
+        // Lô đang trong luồng nhận / sơ chế / nhập kho hôm nay → bước hiện tại + nút mở đúng dòng.
+        if (Store.perm('scm-today').access === true) Store.query('WarehouseToday/GetIntake', { date: U.day(Store.ctx.date || new Date()) }).then(x => {
+          const r = ((x && x.ok && x.data && x.data.listRow) || []).find(z => z.lotId === d.id || z.labelLotId === d.id), el = res.querySelector('#lfStage');
+          if (!r || !el) return;
+          el.innerHTML = `Hôm nay: <b>${esc(STAGE[r.stage] || r.stage || '')}</b> <button type="button" class="btn xs" data-lfk>Mở việc của lô</button>`;
+          el.querySelector('[data-lfk]').onclick = () => { close(); APP.go('scm-today?key=' + encodeURIComponent(r.key)); };
+        });
+      }, e => { res.innerHTML = ''; box.say(`${I('alert')} ${esc(e.message || 'Không tìm thấy lô')}`, 'err'); }), { placeholder: 'Quét tem hoặc gõ mã lô rồi Enter' });
+    },
+  });
+
   // ================= In tem =================
   /** Xem trước tem trên màn hình – không ghi "đã in". items: [{ materialLotId, copies }] */
   APP.lotLabelPreview = items => Store.act('MaterialLot/GetLabels', { json: { listItem: items, baseUrl: location.origin } }).then(r => {
