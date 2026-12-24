@@ -18,6 +18,8 @@ namespace AppDelicare.Services.Implement
         /// <summary>BE2.7: tài liệu chung (không gắn chứng từ) theo màn #/adm-document (ScreenMap DocumentFile).</summary>
         public const string DocumentScreen = "adm-document";
 
+        private const string ImportPrefix = MasterImportService.FileResource + "/";
+
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly AppSettingHelper _appSettingHelper = options.Value;
         private readonly AppDelicare.Model.Option.DocumentStorageOptions _storage = storage.Value;
@@ -36,7 +38,7 @@ namespace AppDelicare.Services.Implement
                     result = ConstantHelper.Message.RecordNotFoundMessage;
                 }
                 var delete = _unitOfWork.DocumentFileRepository.GetSingle(x => x.Id == id && !x.IsDeleted);
-                if (delete == null)
+                if (delete == null || delete.FileNameHas?.StartsWith(ImportPrefix, StringComparison.OrdinalIgnoreCase) == true)
                 {
                     result = ConstantHelper.Message.RecordNotFoundMessage;
                 }
@@ -472,6 +474,8 @@ namespace AppDelicare.Services.Implement
 
                 var db = _unitOfWork.DbContext;
                 IQueryable<DocumentFile> query = db.DocumentFile.AsNoTracking().Where(f => !f.IsDeleted);
+                // NAP-1.6: tệp nhập dữ liệu gốc có giá mua, SĐT, CCCD – chỉ màn Nhập dữ liệu gốc cho xem.
+                query = query.Where(f => f.FileNameHas == null || !f.FileNameHas.StartsWith(ImportPrefix));
                 if (prefix != null)
                 {
                     query = query.Where(f => f.FileNameHas != null && f.FileNameHas.StartsWith(prefix));
@@ -537,6 +541,10 @@ namespace AppDelicare.Services.Implement
                 if (key == null)
                 {
                     return Result<FileContentModel>.Fail(ConstantHelper.Message.FileLegacyNotSupported);
+                }
+                if (file.FileNameHas!.StartsWith(ImportPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Forbid<FileContentModel>("Tệp nhập dữ liệu gốc chỉ tải được ở màn Nhập dữ liệu gốc.");
                 }
                 if ((key.Resource != null && CommonRegistry.FindAttachable(key.Resource) is { } keyOwner ? await DenyOwnerAsync(keyOwner, key.RecordId, PermissionAction.View) : await CommonAccess.DenyAsync(_permissionService, _currentActor, DocumentScreen, PermissionAction.View)) is { } deny)
                 {

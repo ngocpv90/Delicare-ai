@@ -49,10 +49,11 @@ INSERT INTO @T VALUES
     (N'#/wf-inbox?type=log-plan', 2, N'#/group/approve', 9927, N'Kế hoạch giao vận', N'P6', 1),
     (N'#/wf-inbox?type=crm-recon-reopen', 2, N'#/group/approve', 9928, N'Mở lại đối soát', N'ACC', 1),
     (N'#/wf-inbox?type=acc-period-unlock', 2, N'#/group/approve', 9929, N'Mở khóa kỳ', N'ACC', 1),
-    (N'#/wf-inbox?type=scm-disposal', 2, N'#/group/approve', 9930, N'Đề xuất hủy hàng', N'KHO', 1),
-    (N'#/wf-inbox?type=dash-waste-std', 2, N'#/group/approve', 9931, N'Chuẩn hao hụt', N'SCB', 1),
-    (N'#/wf-inbox?type=ai-agent-cmd', 2, N'#/group/approve', 9932, N'Lệnh của agent', N'AI', 1),
-    (N'#/wf-inbox?type=kb-sop', 2, N'#/group/approve', 9933, N'Duyệt SOP', N'AI', 1),
+    (N'#/wf-inbox?type=sys-import', 2, N'#/group/approve', 9930, N'Nhập dữ liệu gốc', N'SYS', 1),
+    (N'#/wf-inbox?type=scm-disposal', 2, N'#/group/approve', 9931, N'Đề xuất hủy hàng', N'KHO', 1),
+    (N'#/wf-inbox?type=dash-waste-std', 2, N'#/group/approve', 9932, N'Chuẩn hao hụt', N'SCB', 1),
+    (N'#/wf-inbox?type=ai-agent-cmd', 2, N'#/group/approve', 9933, N'Lệnh của agent', N'AI', 1),
+    (N'#/wf-inbox?type=kb-sop', 2, N'#/group/approve', 9934, N'Duyệt SOP', N'AI', 1),
     (N'#/group/01', 1, NULL, 100, N'Ban điều hành', N'kpi', 1),
     (N'#/dash-exec', 2, N'#/group/01', 101, N'Bảng điều hành', N'', 1),
     (N'#/dash-waste', 2, N'#/group/01', 102, N'Hao hụt & NCC', N'SCB', 1),
@@ -584,6 +585,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/wf-inbox?type=log-plan', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=crm-recon-reopen', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=acc-period-unlock', 1, 0, 1, 0, 0, 0, 0),
+    (N'COO', N'#/wf-inbox?type=sys-import', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-disposal', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=dash-waste-std', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -781,9 +783,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
-    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
-    (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1);
+    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -1282,9 +1284,9 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1);
+    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1);
 INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-dish', 1, 1, 1, 0, 0, 0, 0),

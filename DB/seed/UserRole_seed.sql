@@ -100,6 +100,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=dash-waste-std', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -305,6 +306,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -510,6 +512,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/wf-inbox?type=log-plan', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=crm-recon-reopen', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=acc-period-unlock', 1, 0, 1, 0, 0, 0, 0),
+    (N'COO', N'#/wf-inbox?type=sys-import', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-disposal', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=dash-waste-std', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -562,11 +565,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/scm-issue', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-transfer', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-stockcount', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/scm-disposal', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-label', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-reservation', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
@@ -716,6 +719,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-PLAN', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -921,6 +925,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -1061,13 +1066,13 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/knowledge?folder=98', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=bod', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=05', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/knowledge?folder=05', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/knowledge?folder=15', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=20-hd', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/knowledge?folder=60-ct', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=70-hs', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-SCM', N'#/knowledge?folder=70-hs', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/adm-user', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/adm-usergroup', 0, 0, 0, 0, 0, 0, 0),
@@ -1127,6 +1132,7 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -1332,6 +1338,7 @@ INSERT INTO @R VALUES
     (N'OPS-KSTORE', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -1537,6 +1544,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -1559,7 +1567,8 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM-HEAD', N'#/crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/crm-location', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM-HEAD', N'#/crm-contact', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/crm-contact', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-supplier-material', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM-HEAD', N'#/sal-retail-order', 0, 0, 0, 0, 0, 0, 0),
@@ -1567,8 +1576,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/sal-portal-content', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-set', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/crm-order-week', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/crm-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-purchase', 1, 0, 0, 0, 1, 1, 0),
@@ -1743,6 +1751,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -1948,6 +1957,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -2058,7 +2068,8 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/adm-company', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/adm-position', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/hr-shift', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT-HEAD', N'#/scm-uom', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/scm-uom', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/scm-uom-conversion', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/scm-warehouse', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/scm-zone', 0, 0, 0, 0, 0, 0, 0),
@@ -2068,8 +2079,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT-HEAD', N'#/log-vehicle', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/log-packaging-type', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/log-packaging-norm', 1, 1, 1, 0, 0, 0, 0),
-    (N'OPS-KIT-HEAD', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-KIT-HEAD', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
@@ -2154,6 +2164,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -2359,6 +2370,7 @@ INSERT INTO @R VALUES
     (N'OPS-DRV', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-DRV', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-DRV', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -2557,20 +2569,21 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/wf-inbox?type=scm-lot', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=qc-hold', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=hr-leave', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/wf-inbox?type=hr-swap', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/wf-inbox?type=hr-swap', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-POS', N'#/wf-inbox?type=scm-pr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=adm-user', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=log-load-short', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/wf-inbox?type=kb-sop', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/dash-exec', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-POS', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
@@ -2770,6 +2783,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -2975,6 +2989,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -3055,7 +3070,8 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/qc-temperature', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/qc-cleaning', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/qc-cleaning-result', 1, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/log-plan', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/log-plan', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/log-route', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/log-my-trip', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
@@ -3070,8 +3086,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/crm-reconciliation', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-billing', 1, 0, 0, 0, 1, 1, 0),
     (N'SAL-SALES', N'#/acc-voucher', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/acc-period', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-SALES', N'#/acc-period', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/acc-amis-code', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/acc-amis-recon', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/adm-employee', 0, 0, 0, 0, 0, 0, 0),
@@ -3181,6 +3196,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -3386,6 +3402,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -3554,7 +3571,8 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/ai-flow', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
-    (N'SAL-HEAD', N'#/ai-schedule', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/ai-schedule', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/ai-cost', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/ai-bao-cao-ngay', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/home', 1, 0, 0, 0, 0, 0, 0),
@@ -3571,8 +3589,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-pm', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-CS', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-po', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-po-director', 0, 0, 0, 0, 0, 0, 0),
@@ -3592,6 +3609,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -3797,6 +3815,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -4002,6 +4021,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC-HEAD', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -4052,7 +4072,8 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/scm-wh-status', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/scm-issue', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC-HEAD', N'#/scm-transfer', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC-HEAD', N'#/scm-transfer', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/scm-disposal', 0, 0, 0, 0, 0, 0, 0),
@@ -4072,8 +4093,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC-HEAD', N'#/prod-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/cost-standard', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/cost-actual', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC-HEAD', N'#/qc-record', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-ACC-HEAD', N'#/qc-record', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/qc-review', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/qc-supplier-issue', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC-HEAD', N'#/qc-book', 0, 0, 0, 0, 0, 0, 0),
@@ -4208,6 +4228,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -4413,6 +4434,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR-HEAD', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -4551,7 +4573,8 @@ INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/knowledge?folder=96', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/knowledge?folder=97', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/knowledge?folder=98', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-HR-HEAD', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR-HEAD', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/knowledge?folder=bod', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/knowledge?folder=05', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/knowledge?folder=15', 0, 0, 0, 0, 0, 0, 0),
@@ -4573,8 +4596,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR-HEAD', N'#/int-log', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/kpi-refresh', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/adm-merge-conflict', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-HR-HEAD', N'#/int-outbound', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-HR-HEAD', N'#/int-outbound', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR-HEAD', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
@@ -4619,6 +4641,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -4824,6 +4847,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -5029,6 +5053,7 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC-HEAD', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
@@ -5049,7 +5074,8 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/log-complaint', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-supplier', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
-    (N'SEC-HEAD', N'#/crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC-HEAD', N'#/crm-price-policy', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/crm-location', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/crm-contact', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
@@ -5074,8 +5100,7 @@ INSERT INTO @R VALUES
     (N'SEC-HEAD', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-kstore', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
-    (N'SEC-HEAD', N'#/scm-inv-balance', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SEC-HEAD', N'#/scm-inv-balance', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-docs', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-wh-status', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC-HEAD', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
@@ -5235,6 +5260,7 @@ INSERT INTO @R VALUES
     (N'SEC', N'#/wf-inbox?type=log-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
+    (N'SEC', N'#/wf-inbox?type=sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=scm-disposal', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'SEC', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),

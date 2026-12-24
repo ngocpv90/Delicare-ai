@@ -30,6 +30,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Kế hoạch giao vận | `wf-inbox?type=log-plan` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Mở lại đối soát | `wf-inbox?type=crm-recon-reopen` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Mở khóa kỳ | `wf-inbox?type=acc-period-unlock` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Nhập dữ liệu gốc | `wf-inbox?type=sys-import` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Đề xuất hủy hàng | `wf-inbox?type=scm-disposal` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | — | — | Duyệt | — | Duyệt | Duyệt | — | Duyệt | — | — | — | Duyệt | — | Duyệt | — | — | — | Duyệt | — | — | Duyệt | — | — |
@@ -166,7 +167,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ```
   CEO           vào 148 mục · ô quyền  208
   CEO-PMO       vào 133 mục · ô quyền  157
-  COO           vào 155 mục · ô quyền  219
+  COO           vào 156 mục · ô quyền  221
   OPS-PLAN      vào  58 mục · ô quyền  105
   OPS-SCM       vào  42 mục · ô quyền   84
   OPS-WH        vào  49 mục · ô quyền  128
@@ -190,5 +191,5 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   QA            vào  58 mục · ô quyền  118
   SEC-HEAD      vào   9 mục · ô quyền   10
   SEC           vào   9 mục · ô quyền    9
-  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG; log-plan = COO
+  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; sys-import = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG; log-plan = COO
 ```
