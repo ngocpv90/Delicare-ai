@@ -161,7 +161,7 @@
       ${editHtml(i, s)}
       <div class="small muted" data-progress>Tiến trình: ${esc(i.stepName || '')} – cấp ${i.stepNo}/${i.stepCount}, đang chờ bạn</div>
       <div class="apr-decide">
-        <label class="apr-note">Ý kiến ${plan ? '' : '(bắt buộc khi từ chối)'}<textarea rows="2" data-note maxlength="1000" placeholder="Ctrl + Enter = Duyệt &amp; mở việc tiếp">${esc(H.notes[i.id] || '')}</textarea></label>
+        <label class="apr-note">Ý kiến ${plan ? '' : reasonLines(i).length ? '(bắt buộc – có dòng bất thường)' : '(bắt buộc khi từ chối)'}<textarea rows="2" data-note maxlength="1000" placeholder="Ctrl + Enter = Duyệt &amp; mở việc tiếp">${esc(H.notes[i.id] || '')}</textarea></label>
         ${fl.length ? `<label class="apr-seen"><input type="checkbox" data-seen ${H.seen.has(i.id) ? 'checked' : ''}> Tôi đã xem cảnh báo</label>` : ''}
         ${s.openLink ? `<a class="apr-doc" href="${APP.href(s.openLink)}">Mở chứng từ ↗</a>` : ''}
       </div>
@@ -245,8 +245,16 @@
   }
 
   // ---------- duyệt / từ chối 1 yêu cầu ----------
+  // MUA-01.2: yêu cầu có dòng bất thường (summary.listReasonLine) → duyệt phải ghi lý do; hộp xác nhận liệt kê đủ dòng. Máy chủ kiểm lại.
+  const reasonLines = i => sum(i).listReasonLine || [];
+  const reasonList = rows => `<div class="apr-blist">${rows.map(i => reasonLines(i).map(t => `<div class="apr-bwarn"><b>${esc(noOf(i))}</b> ⚠ ${esc(t)}</div>`).join('')).join('')}</div>`;
+  const REASON_OPT = { size: 'md', ok: 'Vẫn duyệt', input: 'Lý do vẫn duyệt', required: true, minLength: 3, placeholder: 'vd: đã hỏi Bếp trưởng, đúng lọ nhỏ 1 suất' };
   function decide(i, ok, list, next) {
     const note = (H.notes[i.id] || '').trim();
+    if (ok && reasonLines(i).length && note.length < 3) {
+      UI.confirm(`Duyệt <b>${esc(typeOf(i))} ${esc(noOf(i))}</b>? Có <b>${reasonLines(i).length}</b> dòng bất thường:${reasonList([i])}`, v => { H.notes[i.id] = v; decide(i, ok, list, next); }, Object.assign({ title: 'Duyệt yêu cầu có dòng bất thường' }, REASON_OPT));
+      return;
+    }
     if (!ok && !note) { UI.toast('Nhập lý do từ chối', 'err'); openRow(i.id, list, '[data-note]'); return; }
     const proposal = ok ? editedProposal(i) : null;
     if (ok && proposal && !(JSON.parse(proposal).groups || []).length) { UI.toast('Chọn ít nhất 1 nhóm quyền', 'err'); return; }
@@ -296,6 +304,12 @@
     bar.querySelector('[data-b="no"]').onclick = () => UI.confirm(`Từ chối <b>${rows.length}</b> yêu cầu đã chọn với một lý do chung?<div class="apr-blist">${rows.map(i => `<div>• ${esc(typeOf(i))} <b>${esc(noOf(i))}</b> – ${esc(sum(i).title || '')}</div>`).join('')}</div>`,
       note => runBulk(rows, false, note, false), { title: 'Từ chối hàng loạt', input: 'Lý do từ chối (gửi cho từng người gửi)', required: true, danger: true, ok: 'Từ chối ' + rows.length });
     bar.querySelector('[data-b="ok"]').onclick = () => {
+      const need = rows.filter(i => reasonLines(i).length), other = warn.filter(i => !reasonLines(i).length);
+      if (need.length) {
+        UI.confirm(`Duyệt <b>${rows.length}</b> yêu cầu đã chọn? Có <b>${need.length}</b> yêu cầu chứa dòng bất thường:${reasonList(need)}${other.length ? `<div class="mt">Cảnh báo khác:</div><div class="apr-blist">${other.map(i => `<div class="apr-bwarn"><b>${esc(typeOf(i))} ${esc(noOf(i))}</b>${flags(i).map(x => `<div>⚠ ${esc(x.text)}</div>`).join('')}</div>`).join('')}</div>` : ''}`,
+          v => runBulk(rows, true, v, true), Object.assign({ title: 'Duyệt hàng loạt – có dòng bất thường' }, REASON_OPT, { ok: 'Vẫn duyệt ' + rows.length }));
+        return;
+      }
       if (!warn.length) { UI.confirm(`Duyệt <b>${rows.length}</b> yêu cầu đã chọn?<div class="small muted mt">Máy chủ kiểm lại quyền và quy tắc của từng yêu cầu – cái nào không duyệt được sẽ báo riêng và giữ lại.</div>`, () => runBulk(rows, true, null, false), { title: 'Duyệt hàng loạt', ok: 'Duyệt ' + rows.length }); return; }
       UI.modal({ title: 'Duyệt hàng loạt – có yêu cầu cảnh báo', size: 'md',
         body: `<p style="margin-top:0">Trong <b>${rows.length}</b> yêu cầu đã chọn có <b>${warn.length}</b> yêu cầu có cảnh báo:</p>
