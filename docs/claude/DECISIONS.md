@@ -3283,3 +3283,18 @@ Bối cảnh: anh 23/12 00:24 → 15:23 rà tiếp phần kho sau D-217. Rà b�
 | (q) Mockup | `docs/frontend-handoff/assets/nhap-xuat-kho-theo-ca/index.html` (bản 1, 4 vai: NV kho · quản lý kho · NV bếp · bếp trưởng; số liệu bịa). Nút **Ghi chú duyệt** = danh sách nghiệm thu. |
 
 ROADMAP: XNK-1.
+
+## D-221 – **Dải "Thiếu nguyên liệu" và nút Lập phiếu mua không gây hiểu lầm** (OW-PM-1 – anh báo 23/12/2026 trên product: PM-261223-0001 đã lập, Đăng ký suất tuần vẫn gợi ý Lập phiếu mua, bấm vào ra bảng rỗng)
+
+Số quyết định: D-219 = NET-1 (main), D-220 = KHO-FIX-1 (nhánh `fix/KHO-FIX-1`) → quyết định này là D-221.
+
+Nguyên nhân (tái hiện trên DB dev 24/12: tuần 04/01–10/01 báo thiếu 14 nguyên liệu, trang Lập phiếu 0 dòng): `PurchasePlanService.GetSlipDraft` luôn tính 9 ngày từ ngày mai, bỏ mọi ô ngoài khoảng đó – tuần 53 (28/12–03/01): phần trong 9 ngày đã nằm trong PM-261223-0001 (chờ duyệt, đã trừ đúng), phần còn thiếu ở 02–03/01 nằm ngoài khoảng → bảng toàn "–". Dải báo không nói phần đã lên phiếu chờ duyệt và tính cả ô đã quá giờ chốt (không lập được).
+
+| Mục | Quyết định |
+|---|---|
+| (a) "Thiếu n nguyên liệu" | Chỉ phần **còn lập phiếu được**: đã trừ tồn, đơn đang về, phiếu chờ duyệt; ngày chưa quá giờ chốt đặt NCC. Nút **Lập phiếu mua** chỉ khi n > 0. |
+| (b) Đã lên phiếu chờ duyệt | Ghi riêng "n nguyên liệu đã lên phiếu mua chờ duyệt: PM-…" (bấm mở phiếu). Hết phần thiếu → dải xanh dương "Đã lên phiếu mua đủ phần thiếu – chờ duyệt", không nút. |
+| (c) Quá giờ chốt | Ghi riêng "n nguyên liệu thiếu ở ngày đã quá giờ chốt đặt NCC … báo Mua hàng mua gấp"; ô trong bảng có nhãn "quá giờ chốt"; không lên trang Lập phiếu. |
+| (d) Trang Lập phiếu | Mở từ tuần / ngày → cột ngày = đúng kỳ đang xem (`from`, `to` trên đường dẫn → `FromDate`, `Days`); máy chủ tự mở rộng khoảng ngày để phủ mọi ô được chọn (đường dẫn cũ vẫn đúng). Không còn dòng nào → báo "Không còn phần thiếu để lập phiếu…" + Quay lại / Xem phiếu mua, không mở bảng trống. |
+| (e) Phạm vi | Không thêm bảng / cột / API mới (thêm trường đọc trong `PurchasePlan/GetMaterialShortage`: `lateShortCount`, `pendingCount`, `listPendingSlip`, ngày `isLate` / `pending`). |
+| (f) Trạng thái | PROPOSED – BA/PO CONFIRM (anh giao "xây dựng lại quy tắc cho các màn này"). |
