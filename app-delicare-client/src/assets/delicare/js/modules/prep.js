@@ -172,7 +172,7 @@
       const stTag = o => (o.stg === 'POSTED' ? UI.tag(full ? 'Đã nhập kho' : 'Đã ghi số', 'green') : o.stg === 'WEIGHED' ? UI.tag('Đã cân – chờ Kho nhập', 'blue')
         : hrs(o) > overH ? UI.tag(`Quá ${U.num(hrs(o), 1)} giờ`, 'red') : UI.tag('Chờ sơ chế', 'orange'));
       const editable = o => o.stg === 'WAIT' && canEdit && o.canPost && !(o.controlRequired && (o.listLine || []).length > 1);
-      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-pd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="ppDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn sm" data-pd="1" aria-label="Ngày sau">›</button></span>`;
+      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn" data-pd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="ppDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn" data-pd="1" aria-label="Ngày sau">›</button></span>`;
       const save = (o, v) => {
         if (v == null || v <= 0 || v > o.inputQuantity) return UI.toast(`Số sau sơ chế phải lớn hơn 0 và không vượt ${kg(o.inputQuantity)} ${esc(o.unitName || 'kg')}`, 'warn');
         Store.act(full ? 'PrepOrder/SetOutput' : 'PrepOrder/Post', { json: { id: o.id, isControl: false, outputQuantity: v, listLine: [] }, tables: TABLES, quiet: true }).then(r => {

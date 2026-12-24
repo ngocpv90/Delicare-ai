@@ -5,6 +5,15 @@ export type AppTheme = 'delicare' | 'w3crm';
 
 const DELICARE_CSS_ID = 'dc-theme';
 const DELICARE_CSS_HREF = 'assets/delicare/css/app.css';
+const NET_CSS_ID = 'dc-net';
+const NET_CSS_HREF = 'assets/delicare/css/net.css';
+
+/**
+ * NET-1 (D-219): giao diện nét hơn (màu đủ tương phản, dòng nén, xếp lại trang chi tiết – giữ cỡ chữ, cỡ nút).
+ * ĐÚNG MỘT CHỖ bật / tắt: true = gắn lớp `net` ở <html> + nạp net.css SAU app.css (mọi trang: màn nghiệp vụ, đăng nhập…);
+ * false = về đúng giao diện cũ. Mọi quy tắc trong net.css bắt đầu bằng `html.net`.
+ */
+export const NET_UI = true;
 
 /**
  * Toàn bộ ứng dụng dùng theme W3CRM (style.css + custom.css + clinic.css khai báo trong src/index.html).
@@ -33,6 +42,26 @@ export class ThemeService {
     if (dc) {
       dc.disabled = !isDelicare;
     }
+    this.applyNet(dc);
     document.body.classList.toggle('dc-body', isDelicare);
+  }
+
+  /** NET-1: lớp `net` ở <html> + net.css luôn nằm SAU app.css (app.css nạp muộn → chèn app.css trước net.css). */
+  private applyNet(dc: HTMLLinkElement | null): void {
+    document.documentElement.classList.toggle('net', NET_UI);
+    if (!NET_UI) {
+      return;
+    }
+    let net = document.getElementById(NET_CSS_ID) as HTMLLinkElement | null;
+    if (!net) {
+      net = document.createElement('link');
+      net.id = NET_CSS_ID;
+      net.rel = 'stylesheet';
+      net.href = versioned(NET_CSS_HREF);
+      document.head.appendChild(net);
+    }
+    if (dc && dc.compareDocumentPosition(net) & Node.DOCUMENT_POSITION_PRECEDING) {
+      document.head.insertBefore(dc, net);
+    }
   }
 }

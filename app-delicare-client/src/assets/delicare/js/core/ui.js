@@ -254,8 +254,8 @@
       const GF = cfg.group && cfg.group.fold ? (cfg.group.closed = cfg.group.closed || new Set()) : null;
       el.classList.toggle('dl-host', !!L2);
       el.innerHTML = `${tool}${bulk}
-      <div class="table-wrap table-responsive dt-sv"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp${GF ? ' dl-fold' + (GF.has(String(cfg.group.key(r))) ? ' closed' : '') : ''}" data-grp="${esc(cfg.group.key(r))}"${GF ? ` aria-expanded="${!GF.has(String(cfg.group.key(r)))}"` : ''}><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${GF ? `<div class="dl-gfold"><span class="fw-chev" aria-hidden="true">▾</span><div class="dl-gbody">` : ''}${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}${GF ? '</div></div>' : ''}</td></tr>` : '') + (GF && GF.has(String(cfg.group.key(r))) ? '' : `<tr class="${cfg.onRow ? 'clickable' : ''}${GF ? ' dl-sub' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck">${canSel(r) ? `<input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn">` : `<input type="checkbox" disabled aria-label="Không chọn được" title="${esc((SEL.why && SEL.why(r)) || 'Không chọn được')}">`}</td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`)).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
+      <div class="table-wrap table-responsive dt-sv"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}${c.hide ? ' net-hide-' + c.hide : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
+      <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp${GF ? ' dl-fold' + (GF.has(String(cfg.group.key(r))) ? ' closed' : '') : ''}" data-grp="${esc(cfg.group.key(r))}"${GF ? ` aria-expanded="${!GF.has(String(cfg.group.key(r)))}"` : ''}><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${GF ? `<div class="dl-gfold"><span class="fw-chev" aria-hidden="true">▾</span><div class="dl-gbody">` : ''}${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}${GF ? '</div></div>' : ''}</td></tr>` : '') + (GF && GF.has(String(cfg.group.key(r))) ? '' : `<tr class="${cfg.onRow ? 'clickable' : ''}${GF ? ' dl-sub' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck">${canSel(r) ? `<input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn">` : `<input type="checkbox" disabled aria-label="Không chọn được" title="${esc((SEL.why && SEL.why(r)) || 'Không chọn được')}">`}</td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}${c.hide ? ' net-hide-' + c.hide : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`)).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
       ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
       if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
@@ -284,6 +284,7 @@
         const cc = el.querySelector('[data-ckclr]'); if (cc) cc.onclick = () => { selSet.clear(); render(); };
         const bb = el.querySelector('[data-bulk]'); if (bb && SEL.wire) SEL.wire(bb, [...selSet], () => { selSet.clear(); render(); });
       }
+      if (L2) UI.netFit(el);
       cfg.after && cfg.after(el, rows);
     };
     render();
@@ -291,6 +292,25 @@
   };
   /* KH-TEST-1.2 (D-199 g – T4): mọi bảng (UI.table) – bấm dòng ghi màn + địa chỉ (tab / lọc trên URL) + vị trí cuộn + id dòng; ‹ Danh sách (detail-page.js goBack)
    * khôi phục tìm / lọc / trang (UI._tbl), nhảy tới trang có dòng, cuộn tới giữa màn và tô sáng dòng vừa mở. */
+  /* NET-1 (D-219): lớp `net` ở <html> do ThemeService (theme.service.ts NET_UI) gắn – chỉ đọc ở đây.
+   * UI.netFit: bảng khuôn danh sách vừa khung (không cần cuộn ngang) → .table-wrap.net-fit (net.css bỏ khung cuộn để tiêu đề cột
+   * đứng yên theo trang); bảng rộng hơn → giữ khung cuộn ngang như cũ. --net-top = chiều cao thật của thanh trên (vị trí dính).
+   * Ô bảng bị cắt chữ (dấu ba chấm) → di chuột thấy chữ đầy đủ (title gắn khi rê, không đổi nội dung). */
+  UI.isNet = () => document.documentElement.classList.contains('net');
+  const netTop = () => { const h = document.querySelector('.header'); const v = h && getComputedStyle(h).position === 'fixed' ? Math.round(h.getBoundingClientRect().bottom) : 0; document.documentElement.style.setProperty('--net-top', v + 'px'); };
+  UI.netFit = el => {
+    if (!UI.isNet()) return;
+    const w = el && el.querySelector('.table-wrap'); if (!w) return;
+    requestAnimationFrame(() => { w.classList.remove('net-fit'); const t = w.querySelector('table'); if (t && t.scrollWidth <= w.clientWidth + 1) w.classList.add('net-fit'); netTop(); });
+  };
+  let netRz;
+  addEventListener('resize', () => { clearTimeout(netRz); netRz = setTimeout(() => { if (!UI.isNet()) return; netTop(); document.querySelectorAll('.dl-host').forEach(UI.netFit); }, 150); });
+  document.addEventListener('mouseover', e => {
+    if (!UI.isNet()) return;
+    const td = e.target.closest && e.target.closest('table.dt td'); if (!td || td.title) return;
+    const cut = [td, ...td.children].some(x => x.scrollWidth > x.clientWidth + 1);
+    if (cut) td.title = (td.innerText || '').replace(/\s+/g, ' ').trim();
+  });
   UI.rememberRow = id => { if (!window.APP) return; APP._back = { screen: APP.current, hash: location.hash, scroll: window.scrollY, id }; };
   UI.flashRow = tr => {
     tr.classList.add('dl-hl');
