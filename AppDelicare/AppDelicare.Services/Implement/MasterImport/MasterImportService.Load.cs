@@ -40,11 +40,125 @@ namespace AppDelicare.Services.Implement
             MasterImportStatus.Loaded => "Lần này đã nạp xong.",
             _ => "Đã có tệp mới hơn thay tệp này. Mở lại màn để xem tệp mới.",
         };
+        private const string BackupRequired = "Hãy sao lưu cơ sở dữ liệu rồi đánh dấu ô Đã sao lưu.";
+
+        /// <summary>NAP-1.3: nạp thẳng (đợt 1, 2; hoặc danh mục khi đã tắt nạp lần đầu).</summary>
+        public async Task<IResult<MasterImportLoadResultModel>> Load(MasterImportActionRequest request)
+        {
+            var (state, access, error, forbidden) = await FindAsync(request.BatchId);
+            if (state == null) return forbidden ? Forbid<MasterImportLoadResultModel>() : Result<MasterImportLoadResultModel>.Fail(error!);
+            if (!IsImporter(access, state)) return Forbid<MasterImportLoadResultModel>();
+            if (NeedsApproval(state)) return Result<MasterImportLoadResultModel>.Fail($"Đợt {state.Wave} phải gửi duyệt, không nạp thẳng được.");
+            if (!state.Open) return Result<MasterImportLoadResultModel>.Fail(ClosedMessage(state));
+            if (!request.BackedUp) return Result<MasterImportLoadResultModel>.Fail(BackupRequired);
+            return await RunAsync(state.BatchId, access.UserId, null);
+        }
 
         /// <summary>Đợt 3, 4 của lần nạp đầu cần người khác duyệt.</summary>
         private static bool NeedsApproval(MasterImportState s) => s.Initial && s.Wave >= 3;
 
-        public Task<IResult<MasterImportLoadResultModel>> Load(MasterImportActionRequest request) => NotReady<MasterImportLoadResultModel>();
+        /// <summary>
+        /// Nạp nguyên khối: khóa → đọc lại trạng thái → đọc lại đúng tệp (mã băm) → kiểm lại với dữ liệu hiện tại → ghi → đếm lại → ghi nhật ký, tất cả trong MỘT giao dịch.
+        /// Lỗi ở bất kỳ bước nào → hoàn tác hết, lần nạp về "kiểm lại".
+        /// </summary>
+        /// <param name="approverId">Người duyệt (đợt 3, 4); null = nạp thẳng.</param>
+        private async Task<IResult<MasterImportLoadResultModel>> RunAsync(Guid batchId, Guid actorId, Guid? approverId, Func<Task<string?>>? decide = null)
+        {
+            var db = _unitOfWork.DbContext;
+            string? problem;
+            int errors = 0;
+            MasterImportLoadResultModel? done = null;
+            using (var tran = await _unitOfWork.OpenTransaction())
+            {
+                try
+                {
+                    // Một lần nạp tại một thời điểm trên toàn hệ thống: bấm hai lần / hai người cùng duyệt → người sau thấy trạng thái mới.
+                    try { await DbLocks.AcquireAsync(db, "MasterImport"); }
+                    catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 50012)
+                    {
+                        // Lần nạp kia vẫn đang ghi: chỉ báo lại, không đụng trạng thái.
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MasterImportLoadResultModel>.Fail("Đang có một lần nạp chạy dở. Chờ xong rồi tải lại màn này.");
+                    }
+                    var states = await MasterImportLog.ReadAsync(db);
+                    var state = states.First(s => s.BatchId == batchId);
+                    if (approverId != null ? state.Status != MasterImportStatus.Pending : !state.Open)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MasterImportLoadResultModel>.Fail(state.Open ? "Tệp chưa gửi duyệt hoặc đã trả lại." : ClosedMessage(state));
+                    }
+                    (done, problem, errors) = await WriteAllAsync(state, states, actorId, approverId);
+                    if (problem == null && decide != null) problem = await decide();
+                    if (problem == null) _unitOfWork.CommitTransaction();
+                    else _unitOfWork.RollbackTransaction();
+                }
+                catch (Exception ex)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    // Không ghi ex.ToString(): câu lỗi SQL có thể chứa giá trị trong tệp (SĐT, giá).
+                    Serilog.Log.Error("[MasterImport] nạp lỗi {Batch}: {Type} {Stack}", batchId, ex.GetType().Name, ex.StackTrace);
+                    problem = "Hệ thống gặp lỗi khi ghi. Không dòng nào được ghi. Thử lại, nếu vẫn lỗi thì báo Quản trị hệ thống.";
+                }
+            }
+            db.ChangeTracker.Clear();
+            cache.Remove(CacheKey(batchId));
+            if (problem == null) return Result<MasterImportLoadResultModel>.Success(done!, $"Đã nạp {done!.TotalRows:N0} dòng của đợt {done.Wave}.");
+            await RecheckAsync(batchId, actorId, problem, errors);
+            return new Result<MasterImportLoadResultModel> { ResponseCode = 200, ResponseMessage = problem, Data = new MasterImportLoadResultModel { BatchId = batchId, Wave = done?.Wave ?? 0, Loaded = false } };
+        }
+
+        private async Task<(MasterImportLoadResultModel? Result, string? Problem, int Errors)> WriteAllAsync(MasterImportState state, List<MasterImportState> states, Guid actorId, Guid? approverId, bool trial = false)
+        {
+            var db = _unitOfWork.DbContext;
+            if (await CheckOfAsync(state, fresh: true) is not { } check) return (null, FileMissing, 0);
+            if (check.Errors > 0) return (null, $"Dữ liệu trong hệ thống đã đổi: tệp có {check.Errors:N0} lỗi. Không dòng nào được ghi, mở bước Kiểm tra để xem.", check.Errors);
+            int open = check.Items.Count(i => i.Group == MasterImportGroup.Warn && !state.Confirmed.ContainsKey(i.Key ?? ""));
+            if (open > 0) return (null, $"Còn {open:N0} số khác thường chưa ghi lý do. Không dòng nào được ghi.", 0);
+            var loaded = MasterImportProgress.LoadedTables(states);
+            if (state.Initial && state.Wave > 1 && !MasterImportProgress.WaveLoaded(state.Wave - 1, loaded)) return (null, $"Đợt {state.Wave - 1} chưa nạp xong.", 0);
+            if (state.Initial && !_options.InitialLoadEnabled && check.Tables.Any(t => MasterImportSchema.ByCode[t.Table].InitialOnly)) return (null, OffMessage, 0);
+            if (state.Wave == 4 && check.Tables.FirstOrDefault(t => loaded.ContainsKey(t.Table)) is { } again) return (null, $"{again.Name} đã nạp rồi. Nạp lại sẽ cộng dồn nên bị chặn.", 0);
+
+            var writers = services.GetServices<IMasterImportWriter>().ToDictionary(w => w.Table);
+            var missing = check.Tables.Where(t => !writers.ContainsKey(t.Table)).Select(t => t.Name).ToList();
+            if (missing.Count > 0) return (null, $"Chưa nạp được bảng: {string.Join(", ", missing)}.", 0);
+            var context = new MasterImportContext
+            {
+                BatchId = state.BatchId, Wave = state.Wave, Db = db, UnitOfWork = _unitOfWork, GoLiveDate = check.GoLiveDate ?? clock.Today, Now = clock.Now, UploadedBy = state.UploadedBy ?? actorId, ApprovedBy = approverId,
+                Inserted = check.Count("ADD"), Updated = check.Count("EDIT"),
+            };
+            foreach (var table in check.Tables.OrderBy(t => writers[t.Table].Order))
+            {
+                if (await writers[table.Table].WriteAsync(context, table) is { } error) return (null, $"{error} Không dòng nào được ghi.", 0);
+            }
+            var counts = await services.GetRequiredService<IMasterImportReconcileService>().CountAsync(context, check.Tables);
+            if (counts.FirstOrDefault(c => !c.Match) is { } wrong) return (null, $"Đếm lại bảng {wrong.Name}: tệp {wrong.FileRows:N0} dòng, hệ thống {wrong.DbRows:N0} dòng. Không dòng nào được ghi.", 0);
+            if (trial) return (null, null, 0);
+            var byTable = counts.ToDictionary(c => c.Table);
+            MasterImportLog.Add(db, state.BatchId, MasterImportLog.Loaded, state.LastSeq + 1, new
+            {
+                wave = state.Wave, uploadedBy = state.UploadedBy, approvedBy = approverId, backedUp = true, inserted = context.Inserted, updated = context.Updated,
+                tables = check.Tables.Select(t => new { code = t.Table, rows = t.Rows.Count, db = byTable.TryGetValue(t.Table, out var c) ? c.DbRows : t.Rows.Count }),
+            }, clock.Now, actorId);
+            await _unitOfWork.DocumentFileRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+            var names = await CommonAccess.UserNamesAsync(db, [state.UploadedBy, approverId]);
+            return (new MasterImportLoadResultModel
+            {
+                BatchId = state.BatchId, Wave = state.Wave, Loaded = true, LoadedAt = clock.Now, LoadedByName = names.GetValueOrDefault(state.UploadedBy ?? Guid.Empty), ApprovedByName = names.GetValueOrDefault(approverId ?? Guid.Empty),
+                TotalRows = check.TotalRows, Inserted = context.Inserted, Updated = context.Updated, ListNote = context.Notes,
+                ListTable = counts.Count > 0 ? counts : [.. check.Tables.Select(t => new MasterImportCountModel { Table = t.Table, Name = t.Name, FileRows = t.Rows.Count, DbRows = t.Rows.Count })],
+            }, null, 0);
+        }
+
+        /// <summary>Ghi "kiểm lại" ở giao dịch riêng sau khi đã hoàn tác.</summary>
+        private async Task RecheckAsync(Guid batchId, Guid actorId, string reason, int errors)
+        {
+            var db = _unitOfWork.DbContext;
+            var state = (await MasterImportLog.ReadAsync(db, batchId)).First();
+            if (state.Status == MasterImportStatus.Loaded) return;
+            MasterImportLog.Add(db, batchId, MasterImportLog.Recheck, state.LastSeq + 1, new { reason, error = errors }, clock.Now, actorId);
+            await _unitOfWork.DocumentFileRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+        }
         public Task<IResult<MasterImportBatchModel>> Submit(MasterImportActionRequest request) => NotReady<MasterImportBatchModel>();
         public Task<IResult<MasterImportLoadResultModel>> Approve(MasterImportActionRequest request) => NotReady<MasterImportLoadResultModel>();
         public Task<IResult<MasterImportBatchModel>> Return(MasterImportReturnRequest request) => NotReady<MasterImportBatchModel>();
