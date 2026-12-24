@@ -98,6 +98,7 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 
 **Tạo phiên bản mới**
 1. **+ Phiên bản mới** → chọn **Chép từ** (bản đang áp dụng / bản cũ / trống) và **Cách lưu**: *Nháp* (gửi duyệt) hoặc *Áp dụng ngay* (bếp trưởng / COO) → bản **Nháp** mới.
+   - **Định lượng khác thường (MUA-01):** khi **Gửi duyệt** / **Áp dụng**, nếu có dòng vượt mức thường dùng (vd *Sa tế 1 lọ / suất, thường ≤ 0,2*), hệ thống hỏi lại. Nhầm đơn vị → **Hủy** và sửa; đúng → ghi lý do, người duyệt sẽ thấy. Vượt quá xa (gấp 3 lần mức tối đa) thì bị chặn hẳn.
    - *Món đang có bản công thức nháp / chờ duyệt – hoàn tất bản đó trước*.
 2. Trên bản Nháp:
    - Sửa **Định lượng tinh / 100 suất** (lượng sau chế biến) trực tiếp trong bảng (lưu ngay). Bảng hiện thêm **Sau sơ chế** = tinh ÷ (1 − hao hụt chế biến %) và **Lượng mua (trước sơ chế)** = sau sơ chế ÷ (1 − hao hụt sơ chế %) – giống file định lượng (vd. 70 g, 35 %, 5 % → 107,7 g → 113,4 g). Nhu cầu nguyên liệu, phiếu xuất và giá vốn đều tính theo lượng mua.
