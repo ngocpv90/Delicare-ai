@@ -607,8 +607,6 @@ body.apr-has-bulk .apr-main{margin-bottom:84px}
 /* APR-UI-2.4 điện thoại (≤ 768px): dòng xếp dọc, 3 nút xuống hàng dưới (Duyệt to nhất), chi tiết mở bên dưới, thanh hàng loạt cố định đáy. */
 @media(max-width:767.98px){
   .apr-search{min-width:0;width:100%}
-  .apr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}.apr-kpis .card.kpi{padding:10px;gap:10px}
-  .apr-kpis .kpi-icon{width:36px;height:36px}.apr-kpis .kpi-icon svg.i{width:18px;height:18px}.apr-kpis .kpi .kpi-value{font-size:22px}.apr-kpis .kpi-label{font-size:13px}
   .apr-tabs{flex-wrap:nowrap;overflow-x:auto}.apr-tabs button{white-space:nowrap}
   .apr-chips{flex-wrap:nowrap;overflow-x:auto}.apr-chips .chip{white-space:nowrap;flex:none;min-height:40px}.apr-sortnote{display:none}
   .apr-line{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px 10px;align-items:start;padding:12px}
@@ -2488,6 +2486,9 @@ table.dt tr.dl-hl>td{background:#FFF1CF!important;transition:background .8s}
    Chỉ dùng biến / lớp có sẵn (--green-soft, --orange-soft, --blue-soft, --purple-soft, --red-soft, .kpi-icon.*) – không màu mới, không sửa lớp dùng chung. */
 .hm-kpis.kpis.compact{gap:20px;margin:0 0 24px;padding-top:0;border-top:0}
 .hm-kpis .kpi-body{gap:0}
+/* KPI-1: số chính không bao giờ bị cắt; chữ phụ co lại + "…" (Phê duyệt, Bảng điều hành dùng chung khung này) */
+.hm-kpis .kpi .kpi-value{flex:0 0 auto;overflow:visible}
+.hm-kpis .kpi-sub{flex:1 1 auto}
 .hm-kf{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;margin-top:3px;max-height:18px;overflow:hidden;max-width:100%}
 .hm-dot{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:500}
 .hm-dot i{width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -2842,7 +2843,7 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .acts-open>.acts-menu>.btn .i{width:16px;height:16px;margin-right:6px}
 @media(max-width:1199.98px){.ac-acts>.btn.icon,.ac-acts .acts-more{width:44px;min-width:44px;min-height:44px}}
 /* MENU-SET-1 (D-207 a): Danh sách menu – dòng món trong form, dòng trần giá dưới chỉ số */
-.ms-cap{margin:-4px 0 12px}
+
 .ms-line{display:grid;grid-template-columns:120px 1fr auto;gap:8px;align-items:center;margin-bottom:6px}
 .ms-line .ms-lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.ms-line{grid-template-columns:1fr auto}.ms-line .ms-lb{grid-column:1/-1}}
