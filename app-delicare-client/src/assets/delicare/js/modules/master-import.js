@@ -215,7 +215,7 @@
     const fd = new FormData(); fd.append('File', file);
     st.busy = true; onDone(true);
     Store.act('MasterImport/Check', { json: fd }).then(r => {
-      st.busy = false; onDone(false);
+      st.busy = false; onDone(false, r.ok ? '' : r.message || 'Chưa kiểm tra được tệp');
       if (!r.ok || !r.data) return;
       st.ctab = null; st.pg = {};
       UI.toast(r.data.errorCount ? `Đã kiểm tra tệp: ${n0(r.data.errorCount)} lỗi` : 'Đã kiểm tra tệp: 0 lỗi', r.data.errorCount ? 'warn' : 'ok');
@@ -226,7 +226,7 @@
     el.innerHTML = `<div class="imp">${head(f, 'Tải tệp lên', '')}${steps('up', st.ov.currentWave)}<div class="card panel"><div class="imp-pad"><div class="imp-drop" id="impDrop"><b>Thả tệp Excel vào đây</b><span class="muted" id="impHint">Dùng bộ mẫu DELICARE, dạng .xlsx, tối đa ${n0(st.ov.maxFileMb || 20)} MB</span><button class="btn primary" id="impPick">Chọn tệp</button><input type="file" id="impFile" hidden accept=".xlsx"></div>
       <div class="notice info" style="margin-top:14px"><div><b>Bước này chỉ kiểm tra, chưa ghi gì vào hệ thống</b><div class="small">Hệ thống tự nhận bảng nào có dữ liệu và thuộc đợt nào. Bảng để trống được bỏ qua. Dòng ví dụ không được nạp.</div></div></div></div></div></div>`;
     const drop = el.querySelector('#impDrop'), inp = el.querySelector('#impFile'), btn = el.querySelector('#impPick'), hint = el.querySelector('#impHint'), txt = hint.textContent;
-    const go = file => pickFile(file, on => { if (!drop.isConnected) return; btn.disabled = on; btn.textContent = on ? 'Đang kiểm tra…' : 'Chọn tệp'; hint.textContent = on ? file.name : txt; });
+    const go = file => pickFile(file, (on, why) => { if (!drop.isConnected) return; btn.disabled = on; btn.textContent = on ? 'Đang kiểm tra…' : 'Chọn tệp'; hint.textContent = on ? file.name : why ? file.name + ': ' + why : txt; hint.style.color = why ? 'var(--red)' : ''; });
     btn.onclick = () => inp.click();
     inp.onchange = () => { const x = inp.files && inp.files[0]; inp.value = ''; go(x); };
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
