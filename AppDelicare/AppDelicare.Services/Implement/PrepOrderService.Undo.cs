@@ -27,7 +27,10 @@ namespace AppDelicare.Services.Implement
                 Guid me = _currentActor.RequireActor().UserId;
                 var rows = await (from pl in db.PrepOrderLine
                                   join po in db.PrepOrder on pl.PrepOrderId equals po.Id
-                                  where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId != null && ids.Contains(pl.GoodsReceiptLineId.Value)
+                                  where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled
+                                      && ((pl.GoodsReceiptLineId != null && ids.Contains(pl.GoodsReceiptLineId.Value))
+                                          // NAP-1.5: giao từ tồn đầu kỳ – hoàn tác theo lô, chỉ phiếu còn Nháp (lô có thể đã sơ chế một phần ở phiếu trước).
+                                          || (pl.GoodsReceiptLineId == null && pl.LotId != null && ids.Contains(pl.LotId.Value) && po.Status == PrepOrderStatus.Draft))
                                   select new { Line = pl, Order = po }).ToListAsync();
                 string? error = rows.Count == 0 ? ConstantHelper.Message.RecordNotFoundMessage : null;
                 foreach (var r in rows)
@@ -56,7 +59,7 @@ namespace AppDelicare.Services.Implement
                         order.Note = Trim(PurchasingRules.AppendNote(order.Note, "Hủy: hoàn tác giao sơ chế") ?? string.Empty, 1000);
                     }
                 }
-                await PrepHoldLog.AddAsync(db, rows.Select(r => r.Line.GoodsReceiptLineId!.Value), me, now);
+                await PrepHoldLog.AddAsync(db, rows.Where(r => r.Line.GoodsReceiptLineId != null).Select(r => r.Line.GoodsReceiptLineId!.Value), me, now);
                 await db.SaveChangesAsync();
                 _unitOfWork.CommitTransaction();
                 return Result<int>.Success(rows.Count, string.Format(ConstantHelper.Message.UndoDone, $"giao sơ chế {rows.Count} dòng"));

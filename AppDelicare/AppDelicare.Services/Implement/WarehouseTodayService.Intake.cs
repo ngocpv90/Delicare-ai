@@ -1,5 +1,6 @@
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
+using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Services.Interface;
@@ -70,12 +71,24 @@ namespace AppDelicare.Services.Implement
                                        join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
                                        where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId != null && lineIds.Contains(pl.GoodsReceiptLineId.Value)
                                        select new { Line = pl, Order = po }).ToListAsync();
-                var prepByLine = prepLines.GroupBy(x => x.Line.GoodsReceiptLineId!.Value).ToDictionary(g => g.Key, g => g.First());
-                var lotIds = lines.Where(x => x.Line.LotId != null).Select(x => x.Line.LotId!.Value)
+                var prepByLine = prepLines.Where(x => x.Line.GoodsReceiptLineId != null).GroupBy(x => x.Line.GoodsReceiptLineId!.Value).ToDictionary(g => g.Key, g => g.First());
+                // NAP-1.5: lô thô đầu kỳ cần sơ chế (không có phiếu nhận) – phần chờ giao + phần đã giao.
+                var openingLots = full ? await OpeningPrepRules.LotsAsync(db, _rules.Prep) : [];
+                var openingIds = openingLots.Select(l => l.Id).ToList();
+                var openingPending = await OpeningPrepRules.PendingAsync(db, openingLots, _rules.Receiving.RoundingQuantity, warehouseId);
+                if (openingIds.Count > 0)
+                {
+                    prepLines.AddRange(await (from pl in db.PrepOrderLine.AsNoTracking()
+                                              join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
+                                              where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId == null && pl.LotId != null && openingIds.Contains(pl.LotId.Value)
+                                                  && (warehouseId == null || po.WarehouseId == warehouseId) && (po.Status == PrepOrderStatus.Draft || (po.PostedAt >= day && po.PostedAt < end))
+                                              select new { Line = pl, Order = po }).ToListAsync());
+                }
+                var lotIds = lines.Where(x => x.Line.LotId != null).Select(x => x.Line.LotId!.Value).Concat(openingIds)
                     .Concat(prepLines.Where(x => x.Order.OutputLotId != null).Select(x => x.Order.OutputLotId!.Value)).Distinct().ToList();
                 var printed = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.LabelPrintedAt != null);
                 // KHO-FIX-1.3: tồn + hạn lô thô của từng dòng (theo kho nhận) – báo sớm "Lô hết tồn" / "Quá hạn – chờ QA" ngay trên dòng.
-                var rawLotIds = lines.Where(x => x.Line.LotId != null).Select(x => x.Line.LotId!.Value).Distinct().ToList();
+                var rawLotIds = lines.Where(x => x.Line.LotId != null).Select(x => x.Line.LotId!.Value).Concat(openingIds).Distinct().ToList();
                 var rawExpiry = await db.MaterialLot.AsNoTracking().Where(m => rawLotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.ExpiryDate);
                 var rawStock = (await db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted && b.MaterialLotId != null && rawLotIds.Contains(b.MaterialLotId.Value))
                         .GroupBy(b => new { b.WarehouseId, Lot = b.MaterialLotId!.Value }).Select(g => new { g.Key.WarehouseId, g.Key.Lot, Qty = g.Sum(b => b.OnHandQuantity) }).ToListAsync())
@@ -100,6 +113,40 @@ namespace AppDelicare.Services.Implement
                     .ToDictionaryAsync(x => x.Key, x => x.In > 0 ? Math.Round((x.In - x.Out) / x.In * 100m, 2) : (decimal?)null);
                 var standards = await db.Ingredient.AsNoTracking().Where(i => prepIngIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.StandardWastePercent);
                 var weighers = await CommonAccess.UserNamesAsync(db, prepLines.Where(x => x.Order.OutputQuantity != null).Select(x => x.Order.ModifiedBy));
+
+                // Chặng của dòng đã giao sơ chế – chung cho hàng mới nhận và tồn đầu kỳ.
+                void FillPrep(WarehouseIntakeRowModel row, PrepOrder order, PrepOrderLine line, Guid wh, Guid? lot)
+                {
+                    row.PrepOrderId = order.Id;
+                    row.PrepOrderNumber = order.PrepOrderNumber;
+                    row.GivenAt = line.CreatedDate;
+                    row.OutputQuantity = line.OutputQuantity;
+                    row.WastePercent = line.WastePercent;
+                    row.AverageWastePercent = avg.GetValueOrDefault(order.IngredientId);
+                    if (order.Status == PrepOrderStatus.Posted)
+                    {
+                        row.Stage = WarehouseIntakeModel.Posted;
+                        row.LabelLotId = order.OutputLotId;
+                        row.LabelPrinted = order.OutputLotId is { } ol && printed.TryGetValue(ol, out var op) ? op : null;
+                        return;
+                    }
+                    row.BlockReason = BlockOf(wh, lot, line.InputQuantity);
+                    if (order.OutputQuantity == null)
+                    {
+                        row.Stage = WarehouseIntakeModel.InPrep;
+                        if ((now - line.CreatedDate).TotalHours > _rules.Prep.OverdueHours)
+                            row.ListAttention.Add($"Giao > {_rules.Prep.OverdueHours} giờ chưa cân");
+                        return;
+                    }
+                    row.Stage = WarehouseIntakeModel.WaitPost;
+                    row.WeighedAt = order.ModifiedDate;
+                    row.WeighedByName = order.ModifiedBy is { } wb ? weighers.GetValueOrDefault(wb) : null;
+                    // PREP-2.1 (WH-E13-3): chưa có lịch sử → so hao hụt định mức / ngưỡng chung (cùng quy tắc chặn nhập kho).
+                    var chk = order.WastePercent is { } w ? PrepOrderService.CheckBaseline(w, row.AverageWastePercent, standards.GetValueOrDefault(order.IngredientId), _rules) : null;
+                    row.NeedsCheck = chk != null;
+                    if (chk is { } c) row.ListAttention.Add($"Hao hụt {(c.Basis.StartsWith("ngưỡng") ? "vượt" : "lệch")} {c.Basis} {Math.Round(c.Baseline, 1).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} % – cân kiểm");
+                    row.LabelPrinted = null;
+                }
 
                 foreach (var x in lines)
                 {
@@ -128,37 +175,7 @@ namespace AppDelicare.Services.Implement
                     }
                     else if (prepByLine.TryGetValue(gl.Id, out var p))
                     {
-                        row.PrepOrderId = p.Order.Id;
-                        row.PrepOrderNumber = p.Order.PrepOrderNumber;
-                        row.GivenAt = p.Line.CreatedDate;
-                        row.OutputQuantity = p.Line.OutputQuantity;
-                        row.WastePercent = p.Line.WastePercent;
-                        row.AverageWastePercent = avg.GetValueOrDefault(p.Order.IngredientId);
-                        if (p.Order.Status == PrepOrderStatus.Posted)
-                        {
-                            row.Stage = WarehouseIntakeModel.Posted;
-                            row.LabelLotId = p.Order.OutputLotId;
-                            row.LabelPrinted = p.Order.OutputLotId is { } ol && printed.TryGetValue(ol, out var op) ? op : null;
-                        }
-                        else if (p.Order.OutputQuantity == null)
-                        {
-                            row.BlockReason = BlockOf(x.WarehouseId, gl.LotId, p.Line.InputQuantity);
-                            row.Stage = WarehouseIntakeModel.InPrep;
-                            if ((now - p.Line.CreatedDate).TotalHours > _rules.Prep.OverdueHours)
-                                row.ListAttention.Add($"Giao > {_rules.Prep.OverdueHours} giờ chưa cân");
-                        }
-                        else
-                        {
-                            row.Stage = WarehouseIntakeModel.WaitPost;
-                            row.BlockReason = BlockOf(x.WarehouseId, gl.LotId, p.Line.InputQuantity);
-                            row.WeighedAt = p.Order.ModifiedDate;
-                            row.WeighedByName = p.Order.ModifiedBy is { } wb ? weighers.GetValueOrDefault(wb) : null;
-                            // PREP-2.1 (WH-E13-3): chưa có lịch sử → so hao hụt định mức / ngưỡng chung (cùng quy tắc chặn nhập kho).
-                            var chk = p.Order.WastePercent is { } w ? PrepOrderService.CheckBaseline(w, row.AverageWastePercent, standards.GetValueOrDefault(p.Order.IngredientId), _rules) : null;
-                            row.NeedsCheck = chk != null;
-                            if (chk is { } c) row.ListAttention.Add($"Hao hụt {(c.Basis.StartsWith("ngưỡng") ? "vượt" : "lệch")} {c.Basis} {Math.Round(c.Baseline, 1).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} % – cân kiểm");
-                            row.LabelPrinted = null;
-                        }
+                        FillPrep(row, p.Order, p.Line, x.WarehouseId, gl.LotId);
                     }
                     else if (StockOf(x.WarehouseId, gl.LotId) <= _rules.Receiving.RoundingQuantity)
                     {
@@ -186,6 +203,30 @@ namespace AppDelicare.Services.Implement
                     rows.Add(row);
                 }
 
+                // 2b) NAP-1.5: tồn đầu kỳ cần sơ chế – mỗi lô chờ giao 1 dòng (khóa = lô), mỗi dòng phiếu sơ chế đã giao 1 dòng (khóa = dòng phiếu sơ chế).
+                var openingById = openingLots.ToDictionary(l => l.Id);
+                WarehouseIntakeRowModel OpeningRow(MaterialLot lot, Guid key, decimal qty) => new()
+                {
+                    Key = key, IsOpening = true, SupplierId = lot.SupplierId ?? Guid.Empty, IngredientId = lot.IngredientId, RequiresPrep = true, ReceivedQuantity = qty,
+                    ReceivedAt = lot.ReceivedDate, LotId = lot.Id, LabelLotId = lot.Id, LabelPrinted = lot.LabelPrintedAt != null,
+                };
+                foreach (var g in openingPending.GroupBy(p => p.Lot.Id))
+                {
+                    var lot = g.First().Lot;
+                    var row = OpeningRow(lot, lot.Id, g.Sum(p => p.Quantity));
+                    row.Stage = WarehouseIntakeModel.WaitGive;
+                    row.BlockReason = InventoryLotRules.BlockReason(lot, clock.Today);
+                    if (row.BlockReason != null) row.ListAttention.Add(row.BlockReason);
+                    rows.Add(row);
+                }
+                foreach (var p in prepLines.Where(p => p.Line.GoodsReceiptLineId == null && p.Order.WarehouseId != null))
+                {
+                    var row = OpeningRow(openingById[p.Line.LotId!.Value], p.Line.Id, p.Line.InputQuantity);
+                    FillPrep(row, p.Order, p.Line, p.Order.WarehouseId!.Value, p.Line.LotId);
+                    if (row.BlockReason != null) row.ListAttention.Insert(0, row.BlockReason);
+                    rows.Add(row);
+                }
+
                 // 3) Tên + nhóm NCC + đếm tab.
                 var supIds = rows.Select(r => r.SupplierId).Distinct().ToList();
                 var sups = await db.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name);
@@ -196,7 +237,7 @@ namespace AppDelicare.Services.Implement
                     .ToDictionaryAsync(p => p.Id, p => p.PurchaseOrderNumber ?? p.PONo);
                 foreach (var r in rows)
                 {
-                    r.SupplierName = sups.GetValueOrDefault(r.SupplierId);
+                    r.SupplierName = sups.GetValueOrDefault(r.SupplierId) ?? (r.IsOpening ? OpeningPrepRules.SourceName : null);
                     var ing = ings.GetValueOrDefault(r.IngredientId);
                     r.IngredientName = ing?.Name;
                     r.UnitName = ing?.BaseUnitId is { } u ? units.GetValueOrDefault(u) : null;
@@ -240,7 +281,7 @@ namespace AppDelicare.Services.Implement
                     }
                     model.ListSupplier.Add(new WarehouseIntakeSupplierModel
                     {
-                        SupplierId = g.Key, SupplierName = sups.GetValueOrDefault(g.Key), EarliestExpected = earliest, OverdueMinutes = overdue,
+                        SupplierId = g.Key, SupplierName = g.First().SupplierName, EarliestExpected = earliest, OverdueMinutes = overdue,
                         LineCount = g.Count(), WaitReceiveCount = wait.Count,
                     });
                 }

@@ -229,7 +229,7 @@
   // ---------- tab Sổ kho (chỉ xem) ----------
   const TX = { RECEIPT: 'Nhập', ISSUE: 'Xuất', ADJUSTMENT: 'Điều chỉnh', TRANSFER_IN: 'Chuyển đến', TRANSFER_OUT: 'Chuyển đi', WASTE: 'Hủy hàng', RETURN: 'Trả về kho' };
   const REF = { GoodsReceipt: 'Nhập mua', MaterialIssue: 'Xuất cho sản xuất', StockTransfer: 'Chuyển kho', StockCount: 'Chênh lệch kiểm kê', StockDisposal: 'Hủy hàng', LotExpiry: 'Hủy lô hết hạn',
-    PrepOrder: 'Sơ chế', KitchenReturn: 'Bếp trả kho', KitchenSupply: 'Cấp cho bếp', KitchenLeftover: 'Bếp trả dư', ManualAdjustment: 'Điều chỉnh tồn', REVERSAL: 'Đảo bút toán', SupplierReturn: 'Trả nhà cung cấp' };
+    PrepOrder: 'Sơ chế', KitchenReturn: 'Bếp trả kho', KitchenSupply: 'Cấp cho bếp', KitchenLeftover: 'Bếp trả dư', ManualAdjustment: 'Điều chỉnh tồn', REVERSAL: 'Đảo bút toán', OpeningStock: 'Tồn đầu kỳ', SupplierReturn: 'Trả nhà cung cấp' };
   const txType = r => (r.referenceType === 'PrepOrder' ? (r.transactionType === 'RECEIPT' ? 'Nhập sau sơ chế' : 'Xuất đi sơ chế') : REF[r.referenceType] || TX[r.transactionType] || 'Khác');
   const DOC = { GoodsReceipt: 'scm-gr-detail?id=', StockTransfer: 'scm-transfer?id=', StockCount: 'scm-stockcount-detail?id=', PrepOrder: 'scm-prep?id=', StockDisposal: 'scm-disposal?id=' };
   const docLink = r => { const no = r.referenceName || r.transactionNumber || ''; const to = DOC[r.referenceType]; return to && r.referenceId ? `<a href="${APP.href(to + r.referenceId)}" class="ks-doc">${esc(no)}</a>` : esc(no || '–'); };
