@@ -131,7 +131,7 @@ const LIB = `(()=>{ if (window.__netLib) return true; window.__netLib = 1;
     return out; };
   window.__netRows = () => { const tl = topLayer(); const res = [], seen = new Set();
     const ctl = [...document.querySelectorAll('#content .btn, #content button, #content select, #content input.input, #content .input, .modal.overlay .btn, .modal.overlay button, .drawer-wrap .btn')].filter(e => vis(e) && (!tl || tl.contains(e)) && !e.closest('table, .tabs, [class*="-tabs"], .pages, .dp-nav'));
-    const by = new Map(); for (const e of ctl) { const p = e.parentElement; if (!by.has(p)) by.set(p, []); by.get(p).push(e); }
+    const by = new Map(); for (const e of ctl.filter(x => !x.classList.contains('chip'))) { /* nhãn bấm .chip có cỡ riêng (D-219 c giữ) – không so với nút / ô nhập */ const p = e.parentElement; if (!by.has(p)) by.set(p, []); by.get(p).push(e); }
     for (const [p, list] of by) { if (list.length < 2) continue; const rs = list.map(e => e.getBoundingClientRect());
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = rs[i], b = rs[j]; const ov = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         if (ov < Math.min(a.height, b.height) * 0.5) continue; const d = Math.abs(a.height - b.height); if (d <= 2) continue;

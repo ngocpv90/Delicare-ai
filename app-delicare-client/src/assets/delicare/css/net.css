@@ -76,6 +76,43 @@ html.net body.dc-body code{color:var(--net-red-t)}
 /* Bảng kiểu cũ (clinic.css .content-body .table – tiêu đề cột #7E887F 3,57:1) */
 html.net body.dc-body .content-body .table thead th{color:var(--net-muted2)}
 
+/* Lượt đo sau 1.4 còn chữ trên nền màu < 4,5:1 → đổi nền / màu chữ (không đổi cỡ) */
+/* Trang chủ điện thoại: dải chào #F2F5EE trên #5E8126 (4,2:1) → nền đậm hơn 5,5:1 */
+html.net body.dc-body .hm-hero{background:linear-gradient(135deg,#4F6B1F 0%,#3F5718 100%)}
+/* Chuỗi khâu + kết luận ca: chữ trắng trên chấm màu nhạt (#C9D2BC 1,5:1, #E08A12 2,6:1, #4C83B6 4,1:1, #D95C4F 3,7:1) */
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-ch .ci{background:#5F6B63}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-ch.s-ok .ci{background:var(--net-btn)}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-ch.s-run .ci{background:var(--net-blue-t)}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-ch.s-warn .ci{background:var(--net-orange-t)}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-ch.s-bad .ci{background:var(--net-red-t)}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-verdict .vi{background:var(--net-btn)}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-verdict.s-warn .vi{background:var(--net-orange)}
+html.net body.dc-body :is(.hm-root,.ckp-modal) .hm-verdict.s-bad .vi{background:var(--net-red-t)}
+/* Việc cần chú ý trên trang chủ: số / chữ đỏ, cam trên nền nhạt cùng sắc */
+html.net body.dc-body .hm-ar.bad .hm-sv,html.net body.dc-body .hm-ar.bad .hm-an b{color:var(--net-red-t)}
+html.net body.dc-body .hm-ar.warn .hm-sv,html.net body.dc-body .hm-ar.warn .hm-an b{color:var(--net-orange-t)}
+html.net body.dc-body .hm-av.purple{color:#5A3D8F}
+/* Bước đang làm (mws-st.on): quy tắc chữ nhạt .mws-st ở trên thắng .on → trả chữ trắng, nền nút chính */
+html.net body.dc-body .mws-st.on{background:var(--net-btn);color:#fff}
+/* Bước kế toán đã xong: chữ trắng trên #91AF42 (2,5:1) */
+html.net body.dc-body .acc-steps .acc-step.done>b{background:var(--net-btn)}
+/* CSS viết trong JS: dòng phụ phiếu xin hàng (#6B7A70 trên #FFF8F0), cột hôm nay của lịch kế hoạch (#6F9131) */
+html.net body.dc-body .sr-sub{color:var(--net-muted)}
+html.net body.dc-body .pl-grid th.today,html.net body.dc-body .pl-grid th.today a,html.net body.dc-body .pl-grid th.today b{color:var(--net-green-t)}
+
+/* Ô lịch kế hoạch "đã qua" (#8A9386), dải chữ màn khởi động (#A6A6A6), nhãn dữ liệu thử (#B85A17 trên nền cam nhạt) */
+html.net body.dc-body .pl-grid td.cel-g{color:#55625A}
+html.net body.dc-body .dc-boot .text-muted{color:#55625A}
+html.net body.dc-body .demo-ribbon{color:#A84A06}
+
+/* Nút chọn đoạn đang bật (đối soát: rc-seg button.on) chữ trắng trên #91AF42 (2,5:1) → nền nút chính */
+html.net body.dc-body .rc-seg button.on{background:var(--net-btn);color:#fff}
+/* Bước đã xong của thanh bước: quy tắc chữ nhạt .step .dot (khối NET-1.2) thắng .step.done .dot → trả chữ trắng, nền nút chính */
+html.net body.dc-body .step.done .dot{background:var(--net-btn);border-color:var(--net-btn);color:#fff}
+/* Phân ca – ô ngày đã qua: style nội tuyến opacity:.55 làm chữ còn 2,5:1 → nâng lên .9 (đủ 4,5:1 cả ô nghỉ phép đỏ; ngày đã qua vẫn nhận ra nhờ nền + không bấm được).
+   Style nội tuyến thắng mọi bộ chọn → bắt buộc !important. */
+html.net body.dc-body #sfBody td>div[style*="opacity:.55"]{opacity:.9!important}
+
 /* ==== NET-1.2 – SINH BẰNG tools/ui-check/net-colors.mjs, KHÔNG SỬA TAY ==== */
 /* 199 quy tắc màu chữ của app.css có tỷ lệ < 4,5:1 (hoặc chữ dùng biến màu xanh / cam / đỏ / xanh dương) → màu đậm cùng sắc.
    Chỉ đổi color. !important chỉ ở chỗ quy tắc gốc đã có !important (không thì bản ghi đè không thắng). */
@@ -96,6 +133,9 @@ html.net body.dc-body .kpi-foot{color:var(--net-muted)}
 html.net body.dc-body .up{color:var(--net-green-t)}
 html.net body.dc-body .warn{color:var(--net-orange-t)}
 html.net body.dc-body .bad{color:var(--net-red-t)}
+/* Thông báo (toast) có lớp .warn / .err / .bad trùng tên lớp chữ trạng thái ở trên → chữ cam / đỏ trên nền tối. Toast luôn chữ trắng trên nền đậm */
+html.net body.dc-body .dc-toast,html.net body.dc-body .dc-toast.ok,html.net body.dc-body .dc-toast.warn,html.net body.dc-body .dc-toast.err,html.net body.dc-body .dc-toast.bad{color:#fff}
+html.net body.dc-body .dc-toast.warn{background:var(--net-orange,#B84F06)}
 /* Bảng: .table của theme (clinic.css định kiểu trong .content-body; lặp lại cho ngăn kéo / modal) */
 html.net body.dc-body table.dt thead th{color:var(--net-muted)}
 html.net body.dc-body table.dt th.sortable:hover{color:var(--net-green-t)}
@@ -348,6 +388,8 @@ html.net body.dc-body .dl-code{font-family:inherit;color:var(--net-ink);font-var
   html.net body.dc-body .dl-card table.dt tbody td:not(.empty){white-space:nowrap}
   html.net body.dc-body .dl-card table.dt td.dt-sub{max-width:0;width:40%;min-width:14em}
   html.net body.dc-body .dl-card table.dt td.dt-ti{min-width:10em}
+  /* Ô nhiều giá trị (dl-multi – nút nhỏ .sm): app.css cho chữ trong nút xuống dòng → ô một dòng ép cột hẹp làm nút cao 32 → 42–72. Giữ nút một dòng, cắt «…» (giữ cỡ 32) */
+  html.net body.dc-body .dl-card table.dt td .dl-multi .btn{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   html.net body.dc-body .dl-card table.dt td.dt-sub>*,html.net body.dc-body .dl-card table.dt td.dt-ti>*{overflow:hidden;text-overflow:ellipsis}
   html.net body.dc-body .dl-card table.dt td.dt-sub>div,html.net body.dc-body .dl-card table.dt td.dt-sub>span:not(.tag):not(.badge){display:block}
 }

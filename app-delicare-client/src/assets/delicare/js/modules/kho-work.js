@@ -228,7 +228,7 @@
       const shifts = m.listShift || [];
       const view = st.outView === 'batch' ? 'batch' : 'item';
       const bar = box.querySelector('#kwOutBar');
-      bar.innerHTML = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-kd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="kwDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn sm" data-kd="1" aria-label="Ngày sau">›</button></span>`
+      bar.innerHTML = `<span class="row-flex" style="gap:4px"><button type="button" class="btn" data-kd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="kwDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn" data-kd="1" aria-label="Ngày sau">›</button></span>`
         + (shifts.length ? `<select class="select" id="kwShift" style="max-width:220px" aria-label="Ca">${shifts.map(sh => `<option value="${esc(sh.shiftCode || '')}" ${sh.shiftCode === m.shiftCode ? 'selected' : ''}>${esc(sh.shiftName || sh.shiftCode || 'Không ca')}${sh.draftLineCount ? ` – còn ${U.num(sh.draftLineCount)} dòng nháp` : ''}</option>`).join('')}</select>` : '')
         + `<span class="seg" role="group" aria-label="Cách xem"><button type="button" class="seg-b ${view === 'item' ? 'on' : ''}" data-kvw="item" aria-pressed="${view === 'item'}">Theo nguyên liệu</button><button type="button" class="seg-b ${view === 'batch' ? 'on' : ''}" data-kvw="batch" aria-pressed="${view === 'batch'}">Theo mẻ</button></span>`;
       bar.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => { st.day = U.addDays(day, +b.dataset.kd); st.shift = null; re(); });
@@ -416,7 +416,7 @@
       if (!box.isConnected) return;
       if (!x.ok) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được việc đã xong')}</div>`; return; }
       const rows = listOf(x).map((r, i) => Object.assign({ Id: 'd' + i }, r)), re = () => drawDone(box), ksOn = st.setup && st.setup.hasKitchenStore;
-      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-kd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="kwDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn sm" data-kd="1" aria-label="Ngày sau">›</button></span>`;
+      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn" data-kd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="kwDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn" data-kd="1" aria-label="Ngày sau">›</button></span>`;
       UI.table(box, { rows, sort: 'at', dir: -1,
         cols: [{ k: 'at', label: 'Lúc', render: r => esc(hm(r.at)), sortv: r => r.at || '' },
           { k: 'kind', label: 'Việc', render: r => UI.tag((KIND[r.kind] || KIND.OTHER)[0], (KIND[r.kind] || KIND.OTHER)[1]), text: r => (KIND[r.kind] || KIND.OTHER)[0] },

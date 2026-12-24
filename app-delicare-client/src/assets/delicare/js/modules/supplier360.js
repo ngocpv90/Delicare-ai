@@ -184,7 +184,7 @@
     const done = () => APP.refresh();
     box.innerHTML = `<div class="row-flex mb" style="flex-wrap:wrap;gap:8px" data-ptool><input class="input" data-pq placeholder="Tìm nguyên liệu…" value="${esc(pst.q)}" style="max-width:240px" aria-label="Tìm nguyên liệu">
       <select class="select" data-peff style="max-width:240px" aria-label="Hiệu lực">${EFF.map(([k, l]) => `<option value="${k}" ${pst.eff === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
-      ${canEdit && APP.quoteTemplate ? `<button class="btn sm" data-ptpl>${I('down')} Mẫu báo giá</button>` : ''}<span class="grow"></span><span class="small muted" data-pcount></span></div>
+      ${canEdit && APP.quoteTemplate ? `<button class="btn" data-ptpl>${I('down')} Mẫu báo giá</button>` : ''}<span class="grow"></span><span class="small muted" data-pcount></span></div>
       <div class="row-flex mb hide" data-psel style="flex-wrap:wrap;gap:8px"><span class="small" data-pseln></span><button class="btn sm primary" data-pext>Gia hạn</button><button class="btn sm" data-pclr>Bỏ chọn</button></div><div data-pbody>${loading}</div>`;
     const body = box.querySelector('[data-pbody]');
     const tp = box.querySelector('[data-ptpl]'); if (tp) tp.onclick = () => APP.quoteTemplate(id);
