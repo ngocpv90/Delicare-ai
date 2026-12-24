@@ -5,8 +5,8 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 | Mục | Trạng thái |
 |---|---|
 | 1.8 Giao diện | Xong phần làn 2, thử bằng dữ liệu giả theo hợp đồng. **Chưa thử với API thật của làn 1** |
-| 1.7 Đối chiếu, lịch sử | Chưa làm |
-| 1.5 Ghi đợt 4 | Chưa làm |
+| 1.7 Đối chiếu, lịch sử | Xong phần làn 2 (`d79bf546`). Chưa có lần nạp thật nào để đối chiếu |
+| 1.5 Ghi đợt 4 | Xong phần làn 2. Chưa chạy qua `Approve` thật của làn 1 |
 | 1.9 (b) Hướng dẫn nạp trên product | Chưa làm |
 
 ## 1. Việc cần làn 1 làm
@@ -15,6 +15,9 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 3. **Quyền Nhập**: trên bản sao dữ liệu dev, **không nhóm nào** có cờ Nhập ở các màn danh mục, Nhân viên, Chấm công. Nếu seed không cấp thì chỉ quản trị nạp được, và nút nhập ở hai màn kia bị ẩn. Cần seed cờ Nhập theo cột "Người nhập" của mockup.
 4. **Hộp Phê duyệt**: dòng `MASTER_IMPORT` nên có `summary.openLink = "sys-import?batch=<BatchId>"` và `canBulk = false`. Thiếu `openLink` thì giao diện tự ghép từ `businessId`.
 5. `Load` / `Approve` trả `loaded = false`: giao diện hiện `responseMessage` rồi mở lại lần nạp, nên `responseMessage` phải là câu người dùng đọc được.
+
+6. **Bộ đọc** đưa cho bộ ghi bảng 22, 23 và các bảng đối chiếu **mã** đã đổi, không đưa chữ: dạng hàng, bữa, loại khay. `Contract.Name` giữ đúng số hợp đồng giấy trong tệp.
+7. **Tệp đã nạp** lưu ở `DocumentFile` với `Id = BatchId`: mục "Vai trên hệ thống" của đối chiếu đọc lại cột vai trò từ tệp này (GAP-NAP-2: DB không có cột).
 
 ## 2. Quyết định (3 phương án, chọn 1)
 **Q1 – API nhập Excel cũ (`ImportExcel/Import`)**
@@ -33,6 +36,37 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 - b) Thêm ô sao lưu ngay tại hộp: người duyệt không xem từng số khác thường.
 - c) Giữ nút Duyệt rồi báo lỗi: thừa một bước.
 
+**Q4 – Đối chiếu "Số dòng"**
+- a) So số dòng trong tệp với số dòng trong DB **đã ghi vào nhật ký lúc nạp**. **← chọn**: sau khi dùng thật, người dùng thêm bản ghi thì mục này không bị báo sai.
+- b) Đếm lại DB mỗi lần mở: vài ngày sau luôn lệch.
+- c) Chỉ báo "đã nạp": không phát hiện được dòng rơi.
+
+**Q5 – "Vai trên hệ thống"**
+- a) Đọc cột vai trò từ tệp đã nạp. **← chọn**
+- b) Đếm mọi nhân viên chưa có tài khoản: báo thừa công nhân không dùng phần mềm.
+- c) Thêm cột vào DB: cần anh duyệt.
+
+**Q6 – Loại giao dịch của tồn đầu kỳ**
+- a) `RECEIPT`, `ReferenceType = OpeningStock`. **← chọn**
+- b) `ADJUSTMENT`: bị đẩy sang chứng từ kế toán "Kho khác", trùng với số dư kế toán đã có.
+- c) Loại giao dịch mới: phải sửa mọi báo cáo kho.
+
+**Q7 – Hàng thô tồn đầu kỳ còn phải sơ chế**
+- a) Lúc nạp tự lập phiếu sơ chế nháp: có phiếu mà chưa ai giao hàng.
+- b) Hiện ở *Việc kho hôm nay › Nhận hàng*, nhóm "Đã nhận – còn việc"; kho bấm **Giao sơ chế** như hàng mới nhận. **← chọn**
+- c) Cho xuất thẳng cho bếp: bỏ qua cân hao hụt.
+- Lô nhập **trước** ngày `Prep:FullSince` xuất thẳng được theo quy tắc đang có. Ngày nhập để trống = ngày duyệt, nên lô đi qua sơ chế.
+
+**Q8 – Khay đang ở khách**
+- a) Ghi khay ở khách, kèm một dòng bù vào kho cùng số lượng để số khay trong kho đúng bằng số trong tệp. **← chọn**: sổ khay chỉ ghi thêm, số cuối đúng.
+- b) Chỉ ghi khay ở khách: số khay trong kho bị trừ oan.
+- c) Sửa cách tính tồn khay: ảnh hưởng màn khay đang dùng.
+
+**Q9 – Nạp đợt 4 lần hai**
+- a) Chặn khi đã có tồn đầu kỳ hoặc khay đầu kỳ. **← chọn**: sai thì sửa bằng kiểm kê.
+- b) Ghi thêm phần chênh: khó truy.
+- c) Đảo toàn bộ rồi nạp lại: hỏng khi hàng đã xuất.
+
 ## 3. Khác mockup, có chủ ý
 - Đợt 1, 2 chỉ hiện 3 bước vì không có bước Duyệt.
 - Người duyệt thấy "Món · dòng công thức" (mockup "Món · công thức"), vì số trả về là số dòng.
@@ -45,3 +79,13 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 - `responsive-audit`: `sys-import` 8 lượt (màn báo chưa có API và trang tải tệp), `wf-inbox` 4, `hr-attendance` + `adm-employee` 16; 0 lỗi. Các trạng thái có dữ liệu của `sys-import` **chưa quét** bằng công cụ này.
 - Test máy chủ: nhóm Import 16/16, Bot3Backend 4/4. Không chạy `dotnet test` toàn bộ (theo lệnh anh).
 - Trên `AppDelicare_NAP2` em đã bật cờ Nhập của nhóm `uat.fin-hr` ở Chấm công và Nhân viên để thử nút. DB khác không đổi.
+
+## 5. Bằng chứng 1.7
+- Gọi API thật bằng `uat.fin-it`: `GetReconcile` trả đủ 8 mục ở trạng thái chờ, `GetHistory` trả danh sách rỗng; 0 lỗi JS, 0 lỗi máy chủ.
+- Hợp đồng đã chấm dứt không đếm. Giá và hợp đồng kiểm tại ngày muộn hơn giữa hôm nay và ngày chạy thật.
+
+## 6. Bằng chứng 1.5
+- Test: MasterImport 11/11 (có test ghi vào SQL Server LocalDB rồi hoàn tác), sơ chế + việc kho 77/77, tương thích 2022 + cú pháp giao diện + menu + sổ kho 31/31.
+- Trình duyệt, `uat.ops-wh`, 2 lô thử: lô còn hạn → Giao sơ chế → Hoàn tác → trở lại chờ giao; lô hết hạn hiện lý do, không có nút giao. 0 lỗi JS. Hai lô thử đã xóa khỏi `AppDelicare_NAP2`.
+- `responsive-audit`: `scm-today` 8/8, `scm-inv-balance` 8/8. Ảnh: `docs/uat-e2e/2026-12-25/NAP-1.5/`.
+- Có sẵn từ trước, không sửa: lô thô tạo tay không có phiếu nhận và không phải tồn đầu kỳ vẫn không có đường giao sơ chế trên màn này.

@@ -83,6 +83,8 @@ namespace AppDelicare.Model.Model
         public bool CanAdjust { get; set; }
         /// <summary>XNK-1.5 (D-218 b): lô đang giữ chờ khai lại danh mục sơ chế.</summary>
         public bool CatalogHeld { get; set; }
+        /// <summary>NAP-1.5: hàng của tồn đầu kỳ (không có đơn mua / phiếu nhận).</summary>
+        public bool IsOpening { get; set; }
     }
 }
 
