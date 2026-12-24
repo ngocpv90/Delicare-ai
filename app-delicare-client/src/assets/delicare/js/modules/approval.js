@@ -33,6 +33,9 @@
   const typeOf = i => sum(i).typeName || i.stepName || TYPE_VI[i.businessType] || 'Yêu cầu duyệt';
   const noOf = i => sum(i).documentNo || i.requestNo || '';
   const isPlan = i => i.source === 'PLAN';
+  // NAP-1 (D-222): đợt nạp dữ liệu gốc duyệt ở màn riêng (xem từng số khác thường + đánh dấu đã sao lưu) – không duyệt / từ chối tại đây.
+  const isImport = i => i.businessType === 'MASTER_IMPORT';
+  const importLink = i => sum(i).openLink || 'sys-import?batch=' + (i.businessId || '');
   const byId = id => (H.mine || []).find(x => x.id === id);
 
   // ---------- dữ liệu ----------
@@ -140,8 +143,8 @@
         <span class="apr-due ${d.c}">${d.t}</span>
         <div class="apr-btns">
           <button type="button" class="btn apr-more" data-tog aria-expanded="${open}">${open ? 'Ẩn chi tiết ▴' : 'Xem chi tiết ▾'}</button>
-          ${isPlan(i) ? `<a class="btn" href="${APP.href(s.openLink || 'prod-plan')}">Sửa kế hoạch</a>` : '<button type="button" class="btn danger" data-rej>Từ chối</button>'}
-          <button type="button" class="btn primary" data-ok>${okText}</button>
+          ${isImport(i) ? `<a class="btn primary" href="${APP.href(importLink(i))}">Mở để duyệt</a>` : `${isPlan(i) ? `<a class="btn" href="${APP.href(s.openLink || 'prod-plan')}">Sửa kế hoạch</a>` : '<button type="button" class="btn danger" data-rej>Từ chối</button>'}
+          <button type="button" class="btn primary" data-ok>${okText}</button>`}
         </div>
       </div>
       ${open ? detailHtml(i) : ''}
@@ -160,12 +163,12 @@
       ${changes.length ? `<div class="apr-changes"><div class="apr-cap">Thay đổi</div>${changes.map(c => `<div><span class="muted">${esc(c.label)}:</span> ${esc(c.before || '–')} → <b>${esc(c.after || '–')}</b></div>`).join('')}</div>` : ''}
       ${editHtml(i, s)}
       <div class="small muted" data-progress>Tiến trình: ${esc(i.stepName || '')} – cấp ${i.stepNo}/${i.stepCount}, đang chờ bạn</div>
-      <div class="apr-decide">
+      ${isImport(i) ? '' : `<div class="apr-decide">
         <label class="apr-note">Ý kiến ${plan ? '' : '(bắt buộc khi từ chối)'}<textarea rows="2" data-note maxlength="1000" placeholder="Ctrl + Enter = Duyệt &amp; mở việc tiếp">${esc(H.notes[i.id] || '')}</textarea></label>
         ${fl.length ? `<label class="apr-seen"><input type="checkbox" data-seen ${H.seen.has(i.id) ? 'checked' : ''}> Tôi đã xem cảnh báo</label>` : ''}
         ${s.openLink ? `<a class="apr-doc" href="${APP.href(s.openLink)}">Mở chứng từ ↗</a>` : ''}
       </div>
-      <div class="apr-dacts">${plan ? '' : '<button type="button" class="btn danger" data-rej-confirm>Xác nhận từ chối</button>'}<span class="grow"></span><button type="button" class="btn primary" data-ok-next>${I('approve')} Duyệt &amp; mở việc tiếp</button></div>
+      <div class="apr-dacts">${plan ? '' : '<button type="button" class="btn danger" data-rej-confirm>Xác nhận từ chối</button>'}<span class="grow"></span><button type="button" class="btn primary" data-ok-next>${I('approve')} Duyệt &amp; mở việc tiếp</button></div>`}
     </div>`;
   }
   // HR-ACC-1.8 (D-82 f): người duyệt sửa đề xuất trước khi Duyệt – hiện tại: nhóm quyền của tài khoản (summary.edit.kind = groups).
@@ -219,7 +222,7 @@
     q('[data-tog]').onclick = () => { if (H.open.has(id)) { H.open.delete(id); redrawRow(id, list); } else openRow(id, list); };
     const warn = flags(i).length > 0;
     const rej = q('[data-rej]'); if (rej) rej.onclick = () => openRow(id, list, '[data-note]');
-    q('[data-ok]').onclick = () => {
+    if (!isImport(i)) q('[data-ok]').onclick = () => {
       if (warn && !(H.open.has(id) && H.seen.has(id))) { openRow(id, list, '[data-seen]'); UI.toast('Yêu cầu có cảnh báo – đọc và tích "Tôi đã xem cảnh báo" rồi bấm Duyệt', 'warn'); return; }
       decide(i, true, list, false);
     };
@@ -230,6 +233,7 @@
       const steps = x.data.listStepInfo || [];
       if (steps.length) pg.innerHTML = 'Tiến trình: ' + steps.map(st => `${st.stepNo}. ${esc(st.stepName || '')} – ${esc(st.decisionStatusName || '')}${st.approverName ? ' (' + esc(st.approverName) + ')' : ''}${st.isCurrent ? ' <b>← đang chờ bạn</b>' : ''}`).join(' → ');
     });
+    if (isImport(i)) return;
     const note = q('[data-note]');
     note.oninput = () => { H.notes[id] = note.value; };
     note.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); q('[data-ok-next]').click(); } };
