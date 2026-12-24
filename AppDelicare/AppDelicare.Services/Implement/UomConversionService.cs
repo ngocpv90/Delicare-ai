@@ -251,7 +251,8 @@ namespace AppDelicare.Services.Implement
                 var u = queue.Dequeue();
                 if (u == toUnitId)
                 {
-                    return quantity * best[u];
+                    // 1/24 không viết hết được bằng số thập phân: 48 chai ra 2,00…0016 thùng, bước làm tròn LÊN sau đó thành 3 thùng. Cắt phần nhiễu trước khi trả.
+                    return Math.Round(quantity * best[u], 20);
                 }
                 foreach (var e in edges.GetValueOrDefault(u) ?? [])
                 {
