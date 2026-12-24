@@ -171,7 +171,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Số trong ô chữ (mã, SĐT gõ dạng số) → chữ, không dấu phân cách.</summary>
         private static string AsText(XLCellValue v) => (v.IsNumber ? ImportCell.Dec(v.GetNumber()).ToString("0.##########", CultureInfo.InvariantCulture)
-            : v.IsDateTime ? v.GetDateTime().ToString("dd/MM/yyyy") : v.IsBoolean ? (v.GetBoolean() ? "Có" : "Không") : v.IsText ? v.GetText() : string.Empty).Trim();
+            : v.IsDateTime ? v.GetDateTime().ToString("dd/MM/yyyy") : v.IsBoolean ? (v.GetBoolean() ? "Có" : "Không") : v.IsText ? v.GetText() : v.ToString(CultureInfo.InvariantCulture)).Trim();
 
         private static (object? Value, string? Rule, string? Message, string? Fix) Parse(MasterImportColumn column, IXLCell cell, XLCellValue v)
         {

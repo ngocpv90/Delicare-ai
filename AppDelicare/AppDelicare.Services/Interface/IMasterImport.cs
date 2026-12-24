@@ -78,6 +78,8 @@ namespace AppDelicare.Services.Interface
         public required Guid UploadedBy { get; init; }
         /// <summary>null ở đợt 1, 2.</summary>
         public Guid? ApprovedBy { get; init; }
+        /// <summary>Mọi bảng của đợt (vd. bảng 20 cần giá suất ở bảng 21).</summary>
+        public IReadOnlyList<MasterImportTableRows> Tables { get; init; } = [];
         public int Inserted { get; set; }
         public int Updated { get; set; }
         public List<string> Notes { get; } = [];

@@ -59,6 +59,10 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>Tệp không chọn dòng nào của khách làm mặc định thì hệ thống tự chọn một dòng – không coi đó là khác tệp.</summary>
+        private bool Chosen(string table, MasterImportRow row, string column, bool current)
+            => current && !_check.Table(table)!.Rows.Any(r => r.Yes(column) && string.Equals(r.Text("Mã khách"), row.Text("Mã khách"), StringComparison.OrdinalIgnoreCase)) ? row.Yes(column) : current;
+
         private Recipe? RecipeOf(string dish) => db.Dishes.TryGetValue(dish, out var d) ? db.Recipes.GetValueOrDefault(d.Id) : null;
 
         private Dictionary<Guid, Guid>? _roots;
@@ -148,14 +152,14 @@ namespace AppDelicare.Services.Implement
                     return new()
                     {
                         ["Chức vụ"] = k.Position, ["Điện thoại"] = CustomerRules.NormalizePhone(k.Phone), ["Email"] = k.Email, ["Đại diện pháp luật"] = CustomerRules.HasRole(k.Roles, CustomerRules.LegalRep),
-                        ["Chủ doanh nghiệp"] = CustomerRules.HasRole(k.Roles, CustomerRules.Owner), ["Người liên hệ"] = CustomerRules.HasRole(k.Roles, CustomerRules.Contact), ["Liên hệ chính"] = k.IsPrimary == true,
+                        ["Chủ doanh nghiệp"] = CustomerRules.HasRole(k.Roles, CustomerRules.Owner), ["Người liên hệ"] = CustomerRules.HasRole(k.Roles, CustomerRules.Contact), ["Liên hệ chính"] = Chosen(table, r, "Liên hệ chính", k.IsPrimary == true),
                     };
                 }
                 case "19":
                     return db.Locations.GetValueOrDefault(Of("Mã điểm giao")) is not { } loc ? null : new()
                     {
                         ["Tên điểm giao"] = loc.Name, ["Địa chỉ"] = loc.Address, ["Người nhận"] = loc.ContactName, ["SĐT người nhận"] = CustomerRules.NormalizePhone(loc.ContactPhone), ["Nhận từ giờ"] = loc.DeliveryWindowFrom,
-                        ["Đến giờ"] = loc.DeliveryWindowTo, ["Vĩ độ"] = loc.Latitude, ["Kinh độ"] = loc.Longitude, ["Mặc định"] = loc.IsDefault,
+                        ["Đến giờ"] = loc.DeliveryWindowTo, ["Vĩ độ"] = loc.Latitude, ["Kinh độ"] = loc.Longitude, ["Mặc định"] = Chosen(table, r, "Mặc định", loc.IsDefault),
                     };
                 case "20":
                     return db.Contracts.GetValueOrDefault(Of("Số hợp đồng giấy")) is not { } ct ? null : new()

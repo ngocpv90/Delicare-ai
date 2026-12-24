@@ -124,7 +124,7 @@ namespace AppDelicare.Services.Implement
             var context = new MasterImportContext
             {
                 BatchId = state.BatchId, Wave = state.Wave, Db = db, UnitOfWork = _unitOfWork, GoLiveDate = check.GoLiveDate ?? clock.Today, Now = clock.Now, UploadedBy = state.UploadedBy ?? actorId, ApprovedBy = approverId,
-                Inserted = check.Count("ADD"), Updated = check.Count("EDIT"),
+                Inserted = check.Count("ADD"), Updated = check.Count("EDIT"), Tables = check.Tables,
             };
             foreach (var table in check.Tables.OrderBy(t => writers[t.Table].Order))
             {
