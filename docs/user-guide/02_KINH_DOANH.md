@@ -8,6 +8,8 @@ updated: 2026-12-23
 ## 1. Bạn là ai
 
 > **MH-1.2 (D-217 b – 23/12/2026):** **Đăng ký suất tuần** (chi tiết tuần) và **Đơn hàng theo ngày** có thêm tab **Nguyên liệu**: Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư**; mở dòng xem cách ra số (món × suất × định lượng); phần theo suất khách chưa xác nhận ghi riêng. Tab số suất có dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua** (mở trang Lập phiếu mua đã điền sẵn phần thiếu). Sửa số suất → phần thiếu đổi theo. Phiếu mua do **CEO** duyệt (Phê duyệt › Phiếu mua).
+>
+> **OW-PM-1 (24/12/2026):** dải báo nói rõ 3 phần: **Thiếu n nguyên liệu** (còn lập phiếu được → có nút **Lập phiếu mua**) · **n nguyên liệu đã lên phiếu mua chờ duyệt: PM-…** (bấm số phiếu để mở) · **n nguyên liệu thiếu ở ngày đã quá giờ chốt** (không lập phiếu được nữa – báo Mua hàng mua gấp). Đã lên phiếu hết → dải xanh dương "Đã lên phiếu mua đủ phần thiếu – chờ duyệt", không còn nút. Trang Lập phiếu mua mở ra **đúng các ngày của tuần / ngày đang xem**; nếu không còn gì để lập thì báo rõ, không hiện bảng trống.
 
 
 - Nhóm quyền: **SAL-SALES** (2.2 Bán hàng) và **SAL-CON** (2.3 Quản lý hợp đồng / đơn hàng). Cùng một bộ quyền.

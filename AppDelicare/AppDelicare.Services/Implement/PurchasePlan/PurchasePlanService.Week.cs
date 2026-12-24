@@ -281,6 +281,18 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             try
             {
                 request ??= new PurchaseSlipDraftRequest();
+                // OW-PM-1: khoảng ngày của trang Lập phiếu phủ mọi ô được chọn (trước đây luôn 9 ngày từ mai → ô thiếu của tuần sau bị bỏ, trang rỗng).
+                // Có FromDate / Days (tuần, ngày đang xem) → lấy đúng khoảng đó, mở rộng nếu ô nằm ngoài; không có → từ mai tới ô xa nhất (tối thiểu 9 ngày, tối đa 31).
+                var cellDays = (request.ListCellKey ?? []).Select(k => k.Split('|')).Where(p => p.Length == 2 && DateTime.TryParse(p[1], out _)).Select(p => DateTime.Parse(p[1]).Date).ToList();
+                if (cellDays.Count > 0)
+                {
+                    DateTime first = clock.Today.AddDays(1);
+                    DateTime start = (request.FromDate ?? first).Date, end = start.AddDays(Math.Clamp(request.Days ?? WeekPlanDefaultDays, 1, 31) - 1);
+                    start = new[] { start, cellDays.Min() }.Min();
+                    end = new[] { end, cellDays.Max() }.Max();
+                    request.FromDate = start;
+                    request.Days = Math.Clamp((end - start).Days + 1, 1, 31);
+                }
                 var (run, error) = await WeekAsync(request);
                 if (run == null)
                 {

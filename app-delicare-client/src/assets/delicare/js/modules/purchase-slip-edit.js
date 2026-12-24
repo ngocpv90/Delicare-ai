@@ -84,13 +84,24 @@
     E.req.forEach(r => { const k = r.ingredientId + '|' + r.day; if (!cells.includes(k)) cells.push(k); });
     if (src === 'req' && rq.length && !E.req.length) UI.toast('Các dòng đề nghị đã được xử lý (đã lên phiếu hoặc đã từ chối)', 'warn');
     const scope = src === 'hand' || src === 'req' && !cells.length ? 'NONE' : cells.length ? 'CELLS' : (hp.scope || 'ALL').toUpperCase();
-    Store.act('PurchasePlan/GetSlipDraft', { json: { scope, listCellKey: cells }, quiet: true }).then(x => {
+    // OW-PM-1: mở từ tuần / ngày (dải báo Nguyên liệu) → gửi kỳ đang xem; cột ngày = kỳ đó (máy chủ mở rộng nếu ô nằm ngoài).
+    const win = /^\d{4}-\d{2}-\d{2}$/.test(hp.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(hp.to || '')
+      ? { fromDate: hp.from, days: Math.min(31, Math.max(1, Math.round((new Date(hp.to + 'T00:00:00') - new Date(hp.from + 'T00:00:00')) / 86400000) + 1)) } : {};
+    Store.act('PurchasePlan/GetSlipDraft', { json: Object.assign({ scope, listCellKey: cells }, win), quiet: true }).then(x => {
       if (!el.isConnected || E.el !== el) return;
       const box = el.querySelector('#seBox');
       if (!x.ok) { box.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được phần thiếu')}</div>`; return; }
       const d = x.data;
       E.seed = d.pickSeed; E.rule = d.checkRule; E.count = new Set(d.listCountUnitId || []); E.sent = d.listSentOrder || [];
       E.all = (d.listDay || []).filter(z => !z.isLate).map(z => ymd(z.date));
+      // OW-PM-1: mở từ ô thiếu mà máy chủ không còn dòng nào (đã lên phiếu chờ duyệt / quá giờ chốt / số liệu vừa đổi) → nói rõ, không mở bảng trống.
+      if (scope === 'CELLS' && !E.req.length && !(d.listLine || []).some(l => Number(l.quantity) !== 0)) {
+        box.innerHTML = `<div class="pm-pad"><div class="notice info"><div><b>Không còn phần thiếu để lập phiếu cho các ngày đã chọn</b><div class="small" style="margin-top:4px">Có thể đã lên phiếu mua chờ duyệt, đã quá giờ chốt đặt NCC hoặc số suất vừa thay đổi. Xem phiếu ở Mua hàng › Phiếu mua.</div></div></div>`
+          + `<div class="row-flex mt" style="gap:8px"><button class="btn" id="seEmptyBack">‹ Quay lại</button><button class="btn primary" id="seEmptyList">Xem phiếu mua</button></div></div>`;
+        box.querySelector('#seEmptyBack').onclick = () => history.length > 1 ? history.back() : APP.go(SCREEN);
+        box.querySelector('#seEmptyList').onclick = () => APP.go(SCREEN);
+        return;
+      }
       addLines(d.listLine || [], true);
       const has = [...new Set((d.listLine || []).map(l => ymd(l.date)))].sort();
       // Tuần / lập tay: mọi ngày còn nhận phiếu; ngày / đề nghị kho: chỉ ngày có dòng (thêm ngày bằng ô "+ Ngày giao").

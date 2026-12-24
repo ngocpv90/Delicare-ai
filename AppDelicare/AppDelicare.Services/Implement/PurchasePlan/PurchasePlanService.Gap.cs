@@ -4,6 +4,7 @@ using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Interface;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 namespace AppDelicare.Services.Implement.PurchasePlan
@@ -56,6 +57,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 var horizonItems = all.Horizon.ListItem.ToDictionary(i => i.IngredientId);
                 var uses = all.Horizon.ListDishUse.ToLookup(u => (u.IngredientId, u.Date.Date));
                 DateTime first = from > today ? from : tomorrow;
+                // OW-PM-1: ngày đã quá giờ chốt đặt NCC – vẫn hiện số thiếu nhưng không tính vào nút Lập phiếu mua (trang Lập phiếu cũng bỏ ngày này).
+                var lateDays = all.Model.ListDay.Where(d => d.IsLate).Select(d => d.Date.Date).ToHashSet();
                 m.ListWarning = all.Model.ListWarning;
                 foreach (var row in all.Model.ListRow)
                 {
@@ -80,7 +83,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     }
                     foreach (var c in cells)
                     {
-                        var day = new MaterialGapDayModel { Date = c.Date.Date, Need = c.Need, Incoming = c.Approved, Short = c.Short, Surplus = c.Surplus };
+                        var day = new MaterialGapDayModel { Date = c.Date.Date, IsLate = lateDays.Contains(c.Date.Date), Need = c.Need, Incoming = c.Approved, Pending = c.Pending, Short = c.Short, Surplus = c.Surplus };
                         foreach (var u in uses[(row.IngredientId, c.Date.Date)].OrderByDescending(u => u.Gross))
                         {
                             day.ListUse.Add(new MaterialGapUseModel { DishName = u.DishName, Portions = u.Portions, Quantity = u.Gross, PerPortion = u.Portions > 0 ? Round4(u.Gross / u.Portions) : 0m });
@@ -90,7 +93,21 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     m.ListItem.Add(item);
                 }
                 m.ListItem = [.. m.ListItem.OrderByDescending(i => i.Short > 0).ThenByDescending(i => i.Surplus > 0).ThenBy(i => i.IngredientName)];
-                m.ShortCount = m.ListItem.Count(i => i.Short > 0);
+                // OW-PM-1: "thiếu" ở dải báo / nhãn tab = phần còn lập phiếu được; phần quá giờ chốt và phần đã lên phiếu chờ duyệt nêu riêng.
+                m.ShortCount = m.ListItem.Count(i => i.ListDay.Any(c => c.Short > 0 && !c.IsLate));
+                m.LateShortCount = m.ListItem.Count(i => i.Short > 0 && !i.ListDay.Any(c => c.Short > 0 && !c.IsLate));
+                m.PendingCount = m.ListItem.Count(i => i.Pending > 0);
+                if (m.PendingCount > 0)
+                {
+                    var ingIds = m.ListItem.Where(i => i.Pending > 0).Select(i => i.IngredientId).ToList();
+                    var db = unitOfWork.DbContext;
+                    m.ListPendingSlip = await (from p in db.PurchaseRequest.AsNoTracking()
+                                               where !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.RequestKind == PurchaseRequestKind.Slip
+                                                   && db.PurchaseRequestLine.Any(l => l.PurchaseRequestId == p.Id && !l.IsDeleted && ingIds.Contains(l.IngredientId)
+                                                       && l.RequiredDate >= first && l.RequiredDate <= to && (l.DecisionStatus == null || l.DecisionStatus == PurchaseSlipRules.Pending))
+                                               orderby p.CreatedDate
+                                               select new MaterialGapSlipModel { Id = p.Id, Number = p.RequestNumber ?? p.RequestNo }).ToListAsync();
+                }
                 m.SurplusCount = m.ListItem.Count(i => i.Surplus > 0);
                 m.ShortAmount = Math.Round(m.ListItem.Sum(i => i.Short * (i.UnitPrice ?? 0m)), 0);
                 m.UncertainAmount = Math.Round(m.ListItem.Sum(i => i.Uncertain * (i.UnitPrice ?? 0m)), 0);

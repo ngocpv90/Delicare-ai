@@ -20,17 +20,26 @@
       return data;
     });
   }
-  const cells = d => (d.listItem || []).flatMap(i => (i.listDay || []).filter(c => c.short > 0).map(c => i.ingredientId + '|' + String(c.date).slice(0, 10)));
+  // OW-PM-1: chỉ ô còn lập phiếu được (chưa quá giờ chốt) – ô đã có phiếu chờ duyệt phủ máy chủ đã trả thiếu = 0.
+  const cells = d => (d.listItem || []).flatMap(i => (i.listDay || []).filter(c => c.short > 0 && !c.isLate).map(c => i.ingredientId + '|' + String(c.date).slice(0, 10)));
+  /** OW-PM-1: phần đã lên phiếu chờ duyệt (bấm số phiếu mở phiếu) và phần quá giờ chốt – nêu riêng, không gộp vào "Thiếu". */
+  const slipLinks = d => (d.listPendingSlip || []).slice(0, 3).map(p => `<a href="#/scm-purchase?pm=${encodeURIComponent(p.id)}">${esc(p.number || 'phiếu')}</a>`).join(', ') + ((d.listPendingSlip || []).length > 3 ? ` và ${U.num(d.listPendingSlip.length - 3)} phiếu khác` : '');
+  const pendingText = d => d.pendingCount > 0 ? `${U.num(d.pendingCount)} nguyên liệu đã lên phiếu mua chờ duyệt${(d.listPendingSlip || []).length ? ': ' + slipLinks(d) : ''}.` : '';
+  const lateText = d => d.lateShortCount > 0 ? `${U.num(d.lateShortCount)} nguyên liệu thiếu ở ngày đã quá giờ chốt đặt NCC (${esc(d.cutoffTime || '20:00')} hôm trước) – không lập phiếu được nữa, báo Mua hàng mua gấp.` : '';
   const slipBtn = (d, label) => d.canCreateSlip && d.shortCount ? `<button class="btn primary" data-mgslip>${esc(label || `Lập phiếu mua (${U.num(d.shortCount)} nguyên liệu)`)}</button>` : '';
 
-  /** Dải báo ở tab số suất: thiếu → cam + nút Lập phiếu mua; đủ → xanh. */
+  /** Dải báo ở tab số suất (OW-PM-1): còn thiếu lập phiếu được → cam + nút Lập phiếu mua; chỉ còn phần chờ duyệt → xanh dương, không nút;
+   *  chỉ còn phần quá giờ chốt → cam, không nút; đủ → xanh. Phần chờ duyệt / quá giờ luôn ghi riêng. */
   function band(d, note) {
     if (!d || d.error) return d && d.error ? `<div class="notice warn mg-band"><div>${esc(d.error)}</div></div>` : '';
     if (!(d.listItem || []).length) return '';
+    const extra = [pendingText(d), lateText(d)].filter(Boolean).map(t => `<div class="small mg-x" style="margin-top:4px">${t}</div>`).join('');
+    if (!d.shortCount && d.lateShortCount) return `<div class="notice warn mg-band"><div style="flex:1"><b>Không còn nguyên liệu nào lập phiếu được</b>${extra}</div><span class="row-flex" style="gap:8px"><button class="btn" data-mgtab>Xem nguyên liệu</button></span></div>`;
+    if (!d.shortCount && d.pendingCount) return `<div class="notice info mg-band"><div style="flex:1"><b>Đã lên phiếu mua đủ phần thiếu – chờ duyệt</b>${extra}</div><span class="row-flex" style="gap:8px"><button class="btn" data-mgtab>Xem nguyên liệu</button></span></div>`;
     if (!d.shortCount) return `<div class="notice ok mg-band"><div><b>Đủ nguyên liệu</b> theo số suất hiện tại.${note ? ' ' + esc(note) : ''}</div></div>`;
     const un = d.uncertainAmount > 0 ? ` · trong đó ${U.money(d.uncertainAmount)} theo số khách chưa xác nhận` : '';
     return `<div class="notice warn mg-band"><div style="flex:1"><b>Thiếu ${U.num(d.shortCount)} nguyên liệu</b>${d.shortAmount > 0 ? ` · ước tính ${U.money(d.shortAmount)}${un}` : ''}.
-      <span class="small muted">Tính từ thực đơn, số suất và công thức, đã trừ tồn kho và đơn mua đang về.${note ? ' ' + esc(note) : ''}</span></div>
+      <span class="small muted">Tính từ thực đơn, số suất và công thức, đã trừ tồn kho, đơn mua đang về và phiếu mua chờ duyệt.${note ? ' ' + esc(note) : ''}</span>${extra}</div>
       <span class="row-flex" style="gap:8px"><button class="btn" data-mgtab>Xem nguyên liệu</button>${slipBtn(d, 'Lập phiếu mua')}</span></div>`;
   }
 
@@ -57,7 +66,7 @@
         + `<td class="num" data-l="Thiếu">${short}</td><td data-l="Ghi chú">${note}</td></tr>`;
       if (on) h += (i.listDay || []).filter(c => c.need > 0 || c.incoming > 0 || c.short > 0).map(c => `<tr class="mg-sub"><td colspan="2"><b>${dl(c.date)}</b>`
         + `<div class="small muted">${(c.listUse || []).map(x => useText(x, i.unitName)).join('<br>') || `Cần ${q(c.need)} ${u}`}</div></td>`
-        + `<td></td><td class="num" data-l="Đang về">${q(c.incoming)}</td><td class="num" data-l="Thiếu">${c.short > 0 ? q(c.short) : c.surplus > 0 ? 'dư ' + q(c.surplus) : '0'}</td><td></td></tr>`).join('');
+        + `<td></td><td class="num" data-l="Đang về">${q(c.incoming)}</td><td class="num" data-l="Thiếu">${c.short > 0 ? q(c.short) : c.surplus > 0 ? 'dư ' + q(c.surplus) : '0'}</td><td>${c.short > 0 && c.isLate ? '<span class="badge orange">quá giờ chốt</span>' : c.pending > 0 ? `<span class="small muted">${q(c.pending)} chờ duyệt</span>` : ''}</td></tr>`).join('');
       return h;
     }).join('');
     return past + `<div class="table-wrap"><table class="table dc-table mg-table"><thead><tr><th>Nguyên liệu</th><th class="num">Cần</th><th class="num">Tồn dùng được</th><th class="num">Đơn mua đang về</th><th class="num">Thiếu</th><th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table></div>`
@@ -68,10 +77,16 @@
   function bind(root, d, redraw, onTab) {
     if (!root) return;
     root.querySelectorAll('[data-mgtog]').forEach(b => b.onclick = () => { const k = b.dataset.mgtog; open.has(k) ? open.delete(k) : open.add(k); redraw(); });
-    root.querySelectorAll('[data-mgslip]').forEach(b => b.onclick = () => { const c = cells(d); if (c.length) window.APP.go('scm-purchase?view=new&src=' + (String(d.fromDate).slice(0, 10) === String(d.toDate).slice(0, 10) ? 'day' : 'week') + '&cells=' + encodeURIComponent(c.join(','))); });
+    root.querySelectorAll('[data-mgslip]').forEach(b => b.onclick = () => {
+      const c = cells(d);
+      if (!c.length) return window.UI.toast('Không còn ô thiếu lập phiếu được (đã lên phiếu chờ duyệt hoặc quá giờ chốt)', 'warn');
+      // OW-PM-1: gửi kèm kỳ đang xem → cột ngày của trang Lập phiếu = đúng tuần / ngày này (máy chủ mở rộng nếu ô nằm ngoài).
+      const from = String(d.fromDate).slice(0, 10), to = String(d.toDate).slice(0, 10);
+      window.APP.go('scm-purchase?view=new&src=' + (from === to ? 'day' : 'week') + '&from=' + from + '&to=' + to + '&cells=' + encodeURIComponent(c.join(',')));
+    });
     if (onTab) root.querySelectorAll('[data-mgtab]').forEach(b => b.onclick = onTab);
   }
-  const tabLabel = d => d && !d.error && d.shortCount ? `<span class="dl-c w">thiếu ${U.num(d.shortCount)}</span>` : '';
+  const tabLabel = d => d && !d.error && (d.shortCount || d.lateShortCount) ? `<span class="dl-c w">thiếu ${U.num((d.shortCount || 0) + (d.lateShortCount || 0))}</span>` : '';
 
   window.APP.materialGap = { load, band, table, bind, tabLabel };
 })();
