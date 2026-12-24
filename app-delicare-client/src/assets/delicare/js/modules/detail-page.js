@@ -141,7 +141,7 @@
       const body = def.side
         ? `<div class="dc-two dp-two"><div class="card panel dp-side" data-dpside>${D.loading}</div><div class="card panel dp-main"><div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div></div></div>`
         : `<div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div>`;
-      el.innerHTML = `<div class="page-head spread"><div><div class="breadcrumb small">${back} / <span data-dpno></span></div></div>${navHtml}</div>
+      el.innerHTML = `<div class="page-head spread"><div><div class="breadcrumb small${nv ? ' net-dup' : ''}">${back} / <span data-dpno></span></div></div>${navHtml}</div>
         <div class="card d360-top"><div data-dphead>${D.loading}</div><div data-dpsteps></div><div class="kpis compact" data-dpkpi></div></div>
         <div data-dpalerts></div>${body}`;
       el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => goBack(def.screen));

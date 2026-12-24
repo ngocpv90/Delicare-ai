@@ -25,7 +25,7 @@
     const id = params && params.id ? String(params.id).toLowerCase() : '';
     if (!id) { el.innerHTML = APP.header(f, '', { noNote: true }) + failBox('Chưa chọn nhân viên – mở từ danh sách nhân viên.'); return; }
     const local = Store.get('Employee', id);
-    el.innerHTML = `<div class="page-head"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách nhân viên</a> / <span data-e360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
+    el.innerHTML = `<div class="page-head net-dup"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách nhân viên</a> / <span data-e360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-e360head>${local ? headHtml({ employee: local }, true) : loading}</div>
       <div class="kpis compact" data-e360kpi>${APP.employeeKpis(null)}</div><div data-e360onb></div></div>
       <div class="tabs c360-tabs" data-e360tabs></div><div data-e360pane></div>`;
@@ -163,6 +163,7 @@
       <div class="card panel"><h3>Giờ công 30 ngày</h3><div data-hours></div></div>
       <div class="card panel"><div class="spread"><h3>Chấm công gần đây</h3>${can('hr-attendance') ? `<button class="btn xs" data-go="hr-attendance">Xem bảng công</button>` : ''}</div><div data-att></div></div>
     </div></div>`;
+    APP.D360.netLayout(box); // NET-1.4
     UI.wireInfoPanel(box, cfg);
     bindGo(box);
     const docs = box.querySelector('[data-tabdocs]'); if (docs) docs.onclick = () => { const b = [...document.querySelectorAll('.c360-tabs .tab')].find(x => /Tài liệu/.test(x.textContent)); if (b) b.click(); };

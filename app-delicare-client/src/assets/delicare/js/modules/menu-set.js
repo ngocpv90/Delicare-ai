@@ -169,7 +169,7 @@
           const box = m.querySelector('#msLines'), prev = m.querySelector('#msPrev'), go = m.querySelector('#msGo');
           const req = () => ({ id: editing ? r.id : null, name: m.querySelector('#msName').value.trim(), mealTypes: meals.join(','), active, lines: lines.filter(l => l.dishId).map(l => ({ dishId: l.dishId })) });
           const drawLines = () => {
-            box.innerHTML = lines.map((l, i) => `<div class="ms-line"><span class="small muted ms-lb">${esc(l.label)}</span><select class="select" data-ln="${i}" aria-label="${esc(l.label)}">${opts(l.dishId, l.label)}</select><button type="button" class="btn sm icon" data-rm="${i}" title="Bỏ dòng" aria-label="Bỏ dòng ${esc(l.label)}">${I('x')}</button></div>`).join('');
+            box.innerHTML = lines.map((l, i) => `<div class="ms-line"><span class="small muted ms-lb">${esc(l.label)}</span><select class="select" data-ln="${i}" aria-label="${esc(l.label)}">${opts(l.dishId, l.label)}</select><button type="button" class="btn icon" data-rm="${i}" title="Bỏ dòng" aria-label="Bỏ dòng ${esc(l.label)}">${I('x')}</button></div>`).join('');
             box.querySelectorAll('[data-ln]').forEach(s => s.onchange = () => { lines[+s.dataset.ln].dishId = s.value; preview(); });
             box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { lines.splice(+b.dataset.rm, 1); drawLines(); preview(); });
           };

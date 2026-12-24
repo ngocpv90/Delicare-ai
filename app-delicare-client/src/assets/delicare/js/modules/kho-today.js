@@ -334,7 +334,7 @@
       const day = st.day || today(), sups = m.listSupplier || [];
       const supOf = id => sups.find(s => s.supplierId === id) || {};
       [...st.sel].forEach(k => { if (!rows.some(r => r.key === k)) st.sel.delete(k); });
-      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-dd2="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="ktDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn sm" data-dd2="1" aria-label="Ngày sau">›</button></span>`;
+      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn" data-dd2="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="ktDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn" data-dd2="1" aria-label="Ngày sau">›</button></span>`;
       const tbl = UI.table(body, {
         rows, navKey: ID,
         onRow: k => APP.go(ID + '?key=' + encodeURIComponent(k)),
