@@ -65,6 +65,7 @@ namespace AppDelicare.Services.Ioc
             // CUST-1.A (D-205 i): tra cứu MST – bản stub, mặc định tắt (CONFIG_KEYS).
             services.AddOptions<TaxCodeLookupOptions>().Bind(configuration.GetSection(TaxCodeLookupOptions.Section));
             // CUST-1.B (D-205 k, Q3): nhập khách hàng – giới hạn + kho tạm / hàng đợi nền (singleton, worker ở WebApi).
+            services.AddOptions<MasterImportOptions>().Bind(configuration.GetSection(MasterImportOptions.Section)); // NAP-1 (D-222)
             services.AddOptions<CustomerImportOptions>().Bind(configuration.GetSection(CustomerImportOptions.Section));
             services.AddSingleton<AppDelicare.Services.Implement.CustomerImportStore>();
             services.AddSingleton<AppDelicare.Services.Implement.Agent.AssistantFileStore>(); // AI-29.1 (D-216): tệp trợ lý phân tích – thư mục api-docs dùng chung

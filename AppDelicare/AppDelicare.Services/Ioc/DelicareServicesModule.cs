@@ -27,6 +27,9 @@ namespace AppDelicare.Services.Ioc
             // T12: bộ xử lý duyệt theo BusinessType (IApprovalHandler) – registry cho ApprovalRequestService.
             builder.RegisterAssemblyTypes(services)
                 .Where(x => x.IsClass && !x.IsAbstract && typeof(IApprovalHandler).IsAssignableFrom(x)).As<IApprovalHandler>();
+            // NAP-1 (D-222): bộ ghi từng bảng của Nhập dữ liệu gốc.
+            builder.RegisterAssemblyTypes(services)
+                .Where(x => x.IsClass && !x.IsAbstract && typeof(IMasterImportWriter).IsAssignableFrom(x)).As<IMasterImportWriter>();
             // T23: job hằng ngày (IScheduledJob) – JobRunService nhận IEnumerable<IScheduledJob>.
             builder.RegisterAssemblyTypes(services)
                 .Where(x => x.IsClass && !x.IsAbstract && typeof(IScheduledJob).IsAssignableFrom(x)).As<IScheduledJob>();
