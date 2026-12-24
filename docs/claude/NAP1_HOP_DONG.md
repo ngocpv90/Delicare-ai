@@ -1,6 +1,6 @@
 # NAP-1 – Hợp đồng giữa hai làn (NAP-1.0)
 
-Người đọc: cửa sổ 2 (màn hình, đối chiếu, ghi đợt 4) và cửa sổ 1 (máy chủ). Nguồn yêu cầu: ROADMAP mục ★ NAP-1. Quyết định: D-222 (cửa sổ 1 ghi vào DECISIONS khi làm 1.1).
+Người đọc: cửa sổ 2 (màn hình, đối chiếu, ghi đợt 4) và cửa sổ 1 (máy chủ). Nguồn yêu cầu: ROADMAP mục ★ NAP-1. Quyết định: **D-223** (số D-222 anh đã dùng cho "Xuất cho bếp: một lần xuất của ca").
 Đổi hợp đồng → sửa tệp này trong commit riêng `NAP-1 doi hop dong`.
 
 ## 1. Tệp của từng làn
@@ -27,7 +27,7 @@ Mọi API trả `Result<T>` (`responseCode`, `responseMessage`, `data`) hoặc `
 | `GetBatch` | GET | `batchId` | `MasterImportBatchModel` | Người tải tệp, người có Nhập `sys-import`, người duyệt |
 | `GetRows` | GET | `batchId`, `group` = `ERROR`/`WARN`/`ADD`/`EDIT`, `table?`, `page`, `pageSize` (≤ 200) | `Results<MasterImportRowModel>` | như `GetBatch` |
 | `Confirm` | POST | `BatchId`, `Key`, `Reason` (trống = bỏ xác nhận; ≥ 5 ký tự) | `MasterImportBatchModel` | như `Check`, chưa gửi duyệt |
-| `Load` | POST | `BatchId`, `BackedUp=true` | `MasterImportLoadResultModel` | như `Check`; chỉ đợt 1, 2 |
+| `Load` | POST | `BatchId`, `BackedUp=true` | `MasterImportLoadResultModel` | như `Check`; đợt 1, 2. Khi `InitialLoadEnabled = false` thì dùng cả cho món và khách của đợt 3 (không cần duyệt) |
 | `Submit` | POST | `BatchId`, `Note?` | `MasterImportBatchModel` | như `Check`; chỉ đợt 3, 4, 0 lỗi, mọi số lạ có lý do |
 | `Approve` | POST | `BatchId`, `BackedUp=true`, `Note?` | `MasterImportLoadResultModel` | Quyền Duyệt `#/wf-inbox?type=sys-import` (mặc định COO), **khác người tải tệp và người gửi** |
 | `Return` | POST | `BatchId`, `Reason` | `MasterImportBatchModel` | như `Approve` |
@@ -81,7 +81,8 @@ Duyệt từ hộp Phê duyệt chung (`ApprovalRequest/Decide`) cũng chạy đ
  { "group": "ADD", "table": "17", "row": 6, "subject": "KH001", "message": "Công ty Mẫu A · Doanh nghiệp" },
  { "group": "EDIT", "table": "17", "row": 12, "subject": "KH007", "column": "Điện thoại *", "oldValue": "0900000011", "value": "0900000012" } ] }
 ```
-`key` là chuỗi mờ: gửi lại nguyên văn. Tải tệp mới mà dòng và giá trị không đổi thì lý do cũ được giữ.
+`editCount` đếm theo **dòng**; `GetRows` nhóm `EDIT` trả theo **ô** (một dòng sửa hai ô ra hai mục), nên `totalRecords` có thể lớn hơn `editCount`.
+`key` là chuỗi mờ, có phần băm của giá trị: gửi lại nguyên văn. Tải tệp mới mà dòng và giá trị không đổi thì lý do cũ được giữ.
 
 `Load` / `Approve`
 ```json
@@ -119,6 +120,8 @@ Duyệt từ hộp Phê duyệt chung (`ApprovalRequest/Decide`) cũng chạy đ
 | `Loaded` | nạp xong, cùng giao dịch với dữ liệu | `{wave, uploadedBy, approvedBy, backedUp, inserted, updated, tables:[{code, rows, db}]}` |
 | `BookValue` | số kế toán (làn 2; `IdChange` = null) | `{amount, note}` |
 
+Mọi dòng có thêm `seq` (tăng dần trong một lần nạp, dùng để xếp thứ tự vì nhiều dòng cùng giờ). `Checked` có thêm `initial` = tệp tải lên lúc đang bật nạp lần đầu; chỉ lần nạp có `initial = true` mới tính là đã nạp đợt. Đọc nhật ký bằng `MasterImportLog.ReadAsync(db, batchId?)`, không tự đọc JSON.
+
 Lịch sử = gộp theo `IdChange`, trạng thái lấy từ dòng mới nhất (bỏ qua `Confirmed`).
 
 ## 5. Interface ghi từng bảng – `IMasterImportWriter`
@@ -134,6 +137,9 @@ Thứ tự (`Order`): 01→10, 02→20, 05→30, 10→40, 11→50 · 06→110, 0
 ### Việc làn 1 đã kiểm cho đợt 4 (làn 2 không kiểm lại)
 Kho, nguyên liệu, NCC có thật; số lượng > 0; hạn dùng bắt buộc khi quản lý hạn và không trước `GoLiveDate`; giá vốn = 0 phải có lý do; trùng khóa kho + nguyên liệu + dạng hàng + NCC + ngày nhập + hạn dùng = lỗi; đợt 4 đã nạp thì chặn. Dạng `PREPPED`: nguyên liệu phải là hàng Cần sơ chế và đã có mã sơ chế.
 Làn 2 lo: tìm mã sơ chế, tạo lô, bút toán, sổ khay, đường đi của hàng thô cần sơ chế.
+
+- `context.Tables` = toàn bộ bảng của đợt đang ghi, dùng khi bộ ghi cần đọc bảng khác trong cùng tệp.
+- Bảng 22 kiểm quyền Nhập ở màn `scm-inv-txn`, bảng 23 ở `log-packaging-ledger`.
 
 ## 6. Interface đối chiếu – `IMasterImportReconcileService`
 
@@ -166,7 +172,7 @@ Cột "Hàm lõi" là chỗ giữ luật; NAP-1 không viết luật thứ hai. 
 | 17_KhachHang | Mã→`Customer.Code` + `CIF`; Loại→`CustomerType`; MST / CCCD→`TaxCode` / `IdentityNumber`; Tên→`Name`; Tên giao dịch→`DisplayName`; Điện thoại→`PhoneNumber`; Email; Địa chỉ; NV phụ trách→`UserAssignId` (**cần tài khoản**, chưa có → GAP-NAP-3) | `CustomerService.Save`, `CustomerRules` (D-205) | – |
 | 18_LienHe | Mã khách; Họ tên→`CustomerContact.FullName`; Chức vụ→`Position`; Điện thoại; Email; 3 vai→`Roles`; Liên hệ chính→`IsPrimary` | `CustomerService.Save` (`ListContact`) | – |
 | 19_DiemGiao | Mã→`CustomerDeliveryLocation.Code`; Tên; Địa chỉ; Người nhận→`ContactName`; SĐT→`ContactPhone`; Giờ→`DeliveryWindowFrom` / `To`; Tọa độ→`Latitude` / `Longitude`; Mặc định→`IsDefault` | `CustomerService.Save` (`ListLocation`) | Giữ đúng mã điểm giao |
-| 20_HopDong | Số giấy→`Contract.Name` + `Note` (thẻ `Số HĐ giấy: …`); Khách; Ngày ký→`SignedDate`; Hiệu lực→`EffectiveFrom` / `To`; Thời hạn thanh toán→`PaymentTerm`; Tính tiền theo→`ConfigJson` (BillingBasis); Chỉ dùng nguyên liệu chuẩn→`StandardIngredientOnly` | `ContractService.Create`, `ApproveFromEngineAsync` | Khóa = khách + số giấy |
+| 20_HopDong | Số giấy→`Contract.Name` (**đúng số giấy, không thêm chữ**, vì hàm đếm lại tìm theo tên) + `Note` (thẻ `Số HĐ giấy: …`); Khách; Ngày ký→`SignedDate`; Hiệu lực→`EffectiveFrom` / `To`; Thời hạn thanh toán→`PaymentTerm`; Tính tiền theo→`ConfigJson` (BillingBasis); Chỉ dùng nguyên liệu chuẩn→`StandardIngredientOnly` | `ContractService.Create`, `ApproveFromEngineAsync` | Khóa = khách + số giấy |
 | 21_GiaSuat | Số giấy→hợp đồng; Bữa→`ContractMeal.MealType`; Đơn giá→`UnitPrice` | `ContractService.Create` (`ListMeal`) | – |
 | 22_TonDauKy | Kho; Nguyên liệu; Dạng hàng→mã thô / mã sơ chế; Số lượng→`InventoryTransaction.QuantityIn`; Giá vốn→`UnitCost`; NCC→`MaterialLot.SupplierId`; Ngày nhập→`ReceivedDate`; Hạn dùng→`ExpiryDate` | `InventoryLedgerService.PostAsync` | mục 5 |
 | 23_KhayHop | Loại→`PackagingLedger.PackagingType`; Mã khách→`CustomerId`; Số lượng→`Quantity`; Ghi chú→`Note` | `PackagingRules` | – |
@@ -175,4 +181,8 @@ Cột tự hiện, tự tính và cột **Kiểm tra** trong Excel: không đọ
 
 ## 8. Yêu cầu giữa hai làn
 
-_(trống)_
+| # | Từ | Việc | Trạng thái |
+|---|---|---|---|
+| 1 | Làn 1 → 2 | Đổi `D-222` thành `D-223` trong chú thích ở các tệp làn 2: `MasterImportOpeningWriter.cs`, `MasterImportReconcileService.cs`, `InventoryOpeningRules.cs`, `OpeningPrepRules.cs`, `PrepOrderService.Opening.cs`, `approval.js`, `master-import.js`, `delicare-shell.component.ts`, `ImportExcelController.cs`, `MasterDataImportTests.cs`, `r1.1-admin-masterdata.http`. Chỉ là chú thích, không ảnh hưởng chạy | Chờ |
+| 2 | Làn 2 → 1 | Tên menu bỏ "(Excel)"; COO xem được `sys-import`; `openLink` ở hộp duyệt; `Contract.Name` = số giấy (`NAP1_LAN2.md` mục 1) | Xong |
+| 3 | Làn 1 → 2 | Hộp duyệt chung mở `#/sys-import?batch=<BatchId>` theo `summary.openLink` | Xong |
