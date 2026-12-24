@@ -24,21 +24,124 @@
   const setActive = (id, no) => { try { localStorage.setItem(ACTIVE_KEY, JSON.stringify({ id, no, at: Date.now() })); } catch (e) { /* bỏ qua */ } };
   const clearActive = id => { const a = APP.lotActiveIssue(); if (a && a.id === id) try { localStorage.removeItem(ACTIVE_KEY); } catch (e) { /* bỏ qua */ } };
 
-  // ================= Ô quét =================
+  // ================= Ô quét (KHO-FIX-2.4 – D-222 e: thêm camera, dùng chung mọi nơi gọi) =================
+  // Hai cách: "Quét bằng camera" · "Máy quét / gõ mã" – nhớ lựa chọn lần trước (localStorage). Điện thoại / máy tính bảng mặc định camera sau (facingMode environment),
+  // máy tính mặc định ô nhập. Quét liên tục: tem giữ trong khung chỉ tính 1 lần; rung nhẹ khi đọc được; đèn pin nếu máy hỗ trợ. Đọc cả link /l/<lô> lẫn mã trần
+  // (máy chủ LotCodeRules.Parse). Đóng hộp / đổi tab / ẩn ứng dụng → tắt camera. BarcodeDetector có sẵn thì dùng; không có → jsQR 1.4.0 (Apache-2.0) đóng gói
+  // trong ứng dụng (assets/delicare/vendor/jsqr.min.js), chỉ nạp khi mở camera – không gọi mạng ngoài.
+  const MODE_KEY = 'dc.scanMode', JSQR_SRC = 'assets/delicare/vendor/jsqr.min.js?v=1.4.0';
+  const touch = () => { try { return matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } };
+  const camOk = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const modeOf = opt => { if (opt.camera === false || !camOk()) return 'key'; try { const m = localStorage.getItem(MODE_KEY); if (m === 'cam' || m === 'key') return m; } catch (e) { /* bỏ qua */ } return touch() ? 'cam' : 'key'; };
+  let jsqrP = null;
+  const loadJsQR = () => jsqrP || (jsqrP = new Promise((ok, no) => {
+    if (window.jsQR) return ok(window.jsQR);
+    const s = document.createElement('script'); s.src = JSQR_SRC; s.async = true;
+    s.onload = () => (window.jsQR ? ok(window.jsQR) : no(new Error('jsQR'))); s.onerror = () => { jsqrP = null; no(new Error('jsQR')); };
+    document.head.appendChild(s);
+  }));
+  const detectorP = () => {
+    if (!('BarcodeDetector' in window)) return Promise.resolve(null);
+    const BD = window.BarcodeDetector;
+    return Promise.resolve(BD.getSupportedFormats ? BD.getSupportedFormats() : ['qr_code']).then(f => ((f || []).indexOf('qr_code') >= 0 ? new BD({ formats: ['qr_code'] }) : null), () => null);
+  };
+  const CAM_ERR = e => {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Chưa cho phép dùng camera. iPhone: Cài đặt › Safari › Camera › Cho phép (web app đã cài: Cài đặt › tên ứng dụng › Camera). Android: bấm biểu tượng khóa cạnh địa chỉ › Quyền › Camera › Cho phép. Rồi bấm Thử lại.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') return 'Máy không có camera dùng được.';
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'Camera đang được ứng dụng khác dùng – đóng ứng dụng đó rồi bấm Thử lại.';
+    return 'Không mở được camera của máy.';
+  };
+  if (!document.getElementById('ltCamStyle')) {
+    const s = document.createElement('style'); s.id = 'ltCamStyle';
+    s.textContent = `.lt-seg{display:inline-flex;border:1px solid var(--line,#E8ECE5);border-radius:10px;overflow:hidden;margin-bottom:8px;max-width:100%}.lt-seg button{border:0;background:#fff;padding:7px 13px;min-height:40px;font-size:13px;color:#59665D}.lt-seg button.on{background:#EFF5E5;color:#3F5A17;font-weight:700}
+.lt-cam{position:relative;background:#1B2429;border-radius:14px;height:min(290px,38vh);overflow:hidden;display:grid;place-items:center;color:#fff;text-align:center;margin-bottom:8px}.lt-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lt-cam .fr{position:relative;width:min(190px,60%);aspect-ratio:1;max-height:78%;border-radius:16px;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 400px rgba(0,0,0,.35);z-index:1;pointer-events:none}.lt-cam.hit .fr{border-color:#B7DB5C}
+.lt-cam .tip{position:absolute;left:0;right:0;bottom:10px;font-size:13px;z-index:2;padding:0 8px}.lt-cam .fl2{position:absolute;right:10px;top:10px;z-index:2;border:0;border-radius:10px;min-height:40px;padding:6px 12px;background:rgba(255,255,255,.92);color:#263238;font-size:13px;font-weight:600}
+.lt-cam .no{position:relative;padding:20px;max-width:440px;z-index:2;font-size:13.5px}.lt-cam .no .btn{margin:8px 4px 0}@media(max-width:767px){.lt-seg{width:100%}.lt-seg button{flex:1;min-height:44px}}`;
+    document.head.appendChild(s);
+  }
   APP.lotScanBox = (host, onCode, opt = {}) => {
-    host.innerHTML = `<div class="lt-scan" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:0 0 auto">${I('search')}</span><input class="input" data-scan placeholder="${esc(opt.placeholder || 'Quét tem lô (hoặc gõ mã lô) rồi Enter')}" autocomplete="off" style="flex:1 1 220px;min-width:0"><button class="btn sm" data-scan-go>Tìm</button></div><div class="small mt" data-scan-msg></div>`;
-    const input = host.querySelector('[data-scan]'), msg = host.querySelector('[data-scan-msg]');
-    let busy = false;
-    const go = () => {
-      const code = input.value.trim(); if (!code || busy) return;
-      busy = true; input.value = '';
-      Promise.resolve(onCode(code)).finally(() => { busy = false; if (opt.keepFocus !== false) input.focus(); });
+    const camAllowed = opt.camera !== false && camOk();
+    host.innerHTML = (camAllowed ? '<div class="lt-seg" role="group" aria-label="Cách quét"><button type="button" data-sm="cam">Quét bằng camera</button><button type="button" data-sm="key">Máy quét / gõ mã</button></div>' : '')
+      + '<div class="lt-cam" data-cam hidden><video playsinline muted></video><div class="fr"></div><div class="tip" data-cam-tip>Đưa tem lô vào khung</div><button type="button" class="fl2" data-torch hidden>Đèn pin</button></div>'
+      + `<div class="lt-scan" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:0 0 auto">${I('search')}</span><input class="input" data-scan placeholder="${esc(opt.placeholder || 'Bấm cò máy quét, hoặc gõ mã lô rồi Enter')}" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 220px;min-width:0"><button class="btn sm" data-scan-go>Tìm</button></div><div class="small mt" data-scan-msg></div>`;
+    const input = host.querySelector('[data-scan]'), msg = host.querySelector('[data-scan-msg]'), cam = host.querySelector('[data-cam]'), video = cam.querySelector('video');
+    const tip = cam.querySelector('[data-cam-tip]'), torchB = cam.querySelector('[data-torch]');
+    let busy = false, mode = camAllowed ? modeOf(opt) : 'key', stream = null, timer = null, held = '', heldAt = 0, torch = false, gen = 0;
+    const go = (code, fromCam) => {
+      code = String(code || '').trim(); if (!code || busy) return;
+      busy = true; if (!fromCam) input.value = '';
+      Promise.resolve(onCode(code)).finally(() => { busy = false; if (!fromCam && opt.keepFocus !== false && mode === 'key') input.focus(); });
     };
-    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
-    host.querySelector('[data-scan-go]').onclick = go;
-    if (opt.focus !== false) setTimeout(() => input.focus(), 60);
+    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(input.value); } };
+    host.querySelector('[data-scan-go]').onclick = () => go(input.value);
+    const stop = () => {
+      gen++; clearTimeout(timer); timer = null;
+      if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; torch = false;
+      if (video) video.srcObject = null;
+    };
+    const fail = e => {
+      stop();
+      cam.querySelectorAll('.no').forEach(n => n.remove());
+      cam.insertAdjacentHTML('beforeend', `<div class="no">${esc(CAM_ERR(e))}<div><button type="button" class="btn sm" data-cam-retry>Thử lại</button><button type="button" class="btn sm" data-cam-key>Gõ mã</button></div></div>`);
+      cam.querySelector('[data-cam-retry]').onclick = () => start();
+      cam.querySelector('[data-cam-key]').onclick = () => setMode('key');
+      tip.hidden = true;
+    };
+    const start = () => {
+      stop(); const my = gen;
+      cam.querySelectorAll('.no').forEach(n => n.remove()); tip.hidden = false; tip.textContent = 'Đang mở camera…'; torchB.hidden = true;
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(st => {
+        if (my !== gen || !host.isConnected || mode !== 'cam') { st.getTracks().forEach(t => t.stop()); return; }
+        stream = st; video.srcObject = st; const p = video.play(); if (p && p.catch) p.catch(() => {});
+        tip.textContent = 'Đưa tem lô vào khung – đọc được sẽ rung nhẹ';
+        const tr = st.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+        if (caps && caps.torch) { torchB.hidden = false; torchB.onclick = () => { torch = !torch; tr.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); torchB.textContent = torch ? 'Tắt đèn' : 'Đèn pin'; }; }
+        return detectorP().then(det => (det ? { det } : loadJsQR().then(q => ({ q })))).then(eng => loop(my, eng));
+      }).catch(fail);
+    };
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const read = eng => {
+      if (!video.videoWidth) return Promise.resolve(null);
+      if (eng.det) return eng.det.detect(video).then(r => (r && r[0] ? r[0].rawValue : null), () => null);
+      const k = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * k); canvas.height = Math.round(video.videoHeight * k);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height), r = eng.q(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      return Promise.resolve(r ? r.data : null);
+    };
+    const loop = (my, eng) => {
+      if (my !== gen) return;
+      if (!host.isConnected) { stop(); return; } // hộp đóng / đổi tab → tắt camera
+      read(eng).then(code => {
+        if (my !== gen) return;
+        const now = Date.now();
+        if (code) {
+          if (code !== held) { // tem mới vào khung – tem giữ nguyên trong khung chỉ tính 1 lần
+            held = code; heldAt = now;
+            cam.classList.add('hit'); setTimeout(() => cam.classList.remove('hit'), 450);
+            try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* bỏ qua */ }
+            go(code, true);
+          } else heldAt = now;
+        } else if (held && now - heldAt > 1200) held = '';
+        timer = setTimeout(() => loop(my, eng), 160);
+      });
+    };
+    const setMode = m => {
+      mode = m; try { localStorage.setItem(MODE_KEY, m); } catch (e) { /* bỏ qua */ }
+      host.querySelectorAll('[data-sm]').forEach(b => { b.classList.toggle('on', b.dataset.sm === m); b.setAttribute('aria-pressed', b.dataset.sm === m); });
+      cam.hidden = m !== 'cam';
+      if (m === 'cam') start(); else { stop(); setTimeout(() => input.focus(), 30); }
+    };
+    host.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { if (mode !== b.dataset.sm) setMode(b.dataset.sm); });
+    // Ẩn ứng dụng (chuyển ứng dụng / khóa máy) → tắt camera; hiện lại → mở lại nếu hộp còn.
+    const vis = () => { if (!host.isConnected) { document.removeEventListener('visibilitychange', vis); stop(); return; } if (document.hidden) stop(); else if (mode === 'cam' && !stream) start(); };
+    document.addEventListener('visibilitychange', vis);
+    if (mode === 'cam') setMode('cam');
+    else { host.querySelectorAll('[data-sm]').forEach(b => b.classList.toggle('on', b.dataset.sm === 'key')); if (opt.focus !== false) setTimeout(() => input.focus(), 60); }
     return {
-      input,
+      input, stop,
       say: (html, kind) => { msg.className = 'small mt ' + (kind === 'ok' ? 'good' : kind === 'err' ? 'bad' : kind === 'warn' ? 'warn' : 'muted'); msg.innerHTML = html || ''; },
     };
   };
