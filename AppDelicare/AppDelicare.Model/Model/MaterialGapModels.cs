@@ -11,7 +11,13 @@ namespace AppDelicare.Model.Model
         public DateTime ToDate { get; set; }
         /// <summary>Ngày đã qua / hôm nay trong kỳ – chỉ xem, không tính thiếu.</summary>
         public List<DateTime> ListPastDay { get; set; } = [];
+        /// <summary>OW-PM-1: số nguyên liệu còn thiếu ở ngày CÒN lập phiếu được (chưa quá giờ chốt, chưa có phiếu chờ duyệt phủ) – chỉ khi &gt; 0 mới hiện nút Lập phiếu mua.</summary>
         public int ShortCount { get; set; }
+        /// <summary>OW-PM-1: số nguyên liệu chỉ thiếu ở ngày đã quá giờ chốt đặt NCC – không lập phiếu được nữa (mua gấp / báo NCC).</summary>
+        public int LateShortCount { get; set; }
+        /// <summary>OW-PM-1: số nguyên liệu có phần đã lên phiếu mua chờ duyệt trong kỳ + các phiếu đó (để dải báo nêu rõ và mở phiếu).</summary>
+        public int PendingCount { get; set; }
+        public List<MaterialGapSlipModel> ListPendingSlip { get; set; } = [];
         public int SurplusCount { get; set; }
         /// <summary>Tiền ước tính phần thiếu (giá NCC gợi ý) và riêng phần chưa chắc – người duyệt cũng thấy (D-217 b).</summary>
         public decimal ShortAmount { get; set; }
@@ -45,9 +51,19 @@ namespace AppDelicare.Model.Model
         public List<MaterialGapDayModel> ListDay { get; set; } = [];
     }
 
+    /// <summary>OW-PM-1: phiếu mua chờ duyệt có dòng trong kỳ xem.</summary>
+    public class MaterialGapSlipModel
+    {
+        public Guid Id { get; set; }
+        public string? Number { get; set; }
+    }
+
     public class MaterialGapDayModel
     {
         public DateTime Date { get; set; }
+        /// <summary>OW-PM-1: đã quá giờ chốt đặt NCC của ngày này – không lập phiếu được.</summary>
+        public bool IsLate { get; set; }
+        public decimal Pending { get; set; }
         public decimal Need { get; set; }
         public decimal Incoming { get; set; }
         public decimal Short { get; set; }
