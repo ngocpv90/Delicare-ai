@@ -146,6 +146,15 @@ namespace AppDelicare.Tests.Import
 
         private static async Task<string> StatusAsync(HttpClient c, Guid id) => (await c.GetResultAsync($"/api/MasterImport/GetBatch?batchId={id}")).Ok().GetProperty("status").GetString()!;
 
+        /// <summary>Xuất tệp mẫu [DEMO] đủ 23 bảng để bấm thử màn Nhập dữ liệu gốc: đặt <c>NAP1_BOOK_OUT</c> = đường dẫn .xlsx rồi chạy riêng ca này.</summary>
+        [SkippableFact]
+        public async Task Write_demo_book_when_asked()
+        {
+            string? path = Environment.GetEnvironmentVariable("NAP1_BOOK_OUT");
+            Skip.If(string.IsNullOrWhiteSpace(path), "Chưa đặt NAP1_BOOK_OUT.");
+            await File.WriteAllBytesAsync(path!, new MasterImportBook().All().Bytes());
+        }
+
         [SkippableFact]
         public async Task Waves_roll_back_on_failure_load_once_and_reload_changes_nothing()
         {

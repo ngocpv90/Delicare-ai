@@ -151,5 +151,26 @@ namespace AppDelicare.Tests.Import
                 return 0;
             });
         }
+
+        [Fact]
+        public async Task Ac10_with_initial_load_off_catalogs_and_customers_load_but_the_rest_is_refused()
+        {
+            using var k = new MasterImportKit(false);
+            using var admin = k.Admin();
+            await SeedCompanyAsync(k);
+            await LoadAsync(k, admin, new MasterImportBook().Wave1(), 1);
+            await LoadAsync(k, admin, new MasterImportBook().Wave2(), 2);
+            Tick(k);
+            foreach (string table in new[] { "13", "16", "20", "22", "23" })
+            {
+                var book = new MasterImportBook().All();
+                foreach (var t in Services.Implement.MasterImportSchema.Tables.Where(t => t.Code != table)) book.Remove(t.Code);
+                (await LegacyResult.ReadAsync(await UploadAsync(admin, book.Bytes()))).Fail("nạp lần đầu");
+            }
+            var customers = new MasterImportBook().Wave3().Remove("13").Remove("15").Remove("16").Remove("20").Remove("21");
+            await LoadAsync(k, admin, customers, 3);
+            (await k.Factory.QueryAsync(db => db.Customer.CountAsync())).Should().Be(2);
+            (await k.Factory.QueryAsync(db => db.Contract.CountAsync())).Should().Be(0);
+        }
     }
 }
