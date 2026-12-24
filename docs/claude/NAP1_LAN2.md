@@ -4,9 +4,9 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 
 | Mục | Trạng thái |
 |---|---|
-| 1.8 Giao diện | Xong phần làn 2, đã thử với API thật của làn 1 ở đợt 1, 2 (mục 7). Đợt 3, 4, gửi duyệt, duyệt: mới thử bằng dữ liệu giả |
-| 1.7 Đối chiếu, lịch sử | Xong phần làn 2 (`d79bf546`), đã chạy với lần nạp thật đợt 1, 2 |
-| 1.5 Ghi đợt 4 | Xong phần làn 2. Chưa chạy qua `Approve` thật của làn 1 |
+| 1.8 Giao diện | Xong phần làn 2, đã thử đủ 4 đợt với API thật của làn 1 (mục 8) |
+| 1.7 Đối chiếu, lịch sử | Xong phần làn 2 (`d79bf546`), đã chạy với 4 đợt nạp thật |
+| 1.5 Ghi đợt 4 | Xong phần làn 2 (`e5c14508`), đã chạy qua `Approve` thật |
 | 1.9 (b) Hướng dẫn nạp trên product | Xong: `docs/claude/GOLIVE_NAP_DU_LIEU.md`. Lệnh `docker` chưa chạy thử (máy dev không có Docker) |
 
 ## 1. Việc cần làn 1 làm
@@ -20,7 +20,7 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 7. **Tệp đã nạp** lưu ở `DocumentFile` với `Id = BatchId`: mục "Vai trên hệ thống" của đối chiếu đọc lại cột vai trò từ tệp này (GAP-NAP-2: DB không có cột).
 
 8. **Mục 3 ở trên đã xong**: seed của làn 1 (`732f11dc`) cấp quyền Nhập cho các nhóm. Mục 1 (bỏ chữ "(Excel)") và mục 2 (ai thấy menu) vẫn còn.
-9. **Sau khi xong 1.4**: chạy đợt 3 → duyệt → đợt 4 → duyệt trên bản gộp, vì làn 2 chưa có gì để thử đoạn này.
+9. **Commit sửa `Name = no`** ở `MasterImportWriters.Linked.cs`. Trên `ad7457ad`, gửi duyệt đợt 3 bị chặn: "Đếm lại bảng Hợp đồng: tệp 1 dòng, hệ thống 0 dòng", vì tên ghi là "Hợp đồng <số>". Làn 1 đang sửa dở trong worktree, em không đụng.
 
 ## 2. Quyết định (3 phương án, chọn 1)
 **Q1 – API nhập Excel cũ (`ImportExcel/Import`)**
@@ -107,3 +107,19 @@ Ghép thử `feat/NAP-1-lan2` (`e5c14508`) với `feat/NAP-1` (`732f11dc`) ở t
 - Dựng DB trống bằng `db-init.sh` của bản ghép: xong sau 87 giây, 0 lỗi, kiểm menu / quyền 0 lệch. Số liệu "tự có" trong hướng dẫn lấy từ DB này.
 - 9 câu SQL kiểm sau nạp chạy được trên DB trống và `AppDelicare_NAP2`. Câu 6, 8 chưa có dữ liệu đợt 4 để đối chiếu số.
 - Ảnh: `docs/uat-e2e/2026-12-25/NAP-1.9/` (dữ liệu [DEMO]).
+
+## 8. Chạy thử đợt 3, 4 trên bản gộp
+`feat/NAP-1` (`ad7457ad`) + `feat/NAP-1-lan2` (`1e72d2f6`) + dòng sửa `Name = no` ở mục 1.9, thư mục tạm, DB `AppDelicare_NAP2`, tệp [DEMO]:
+
+| Bước | Kết quả |
+|---|---|
+| `uat.fin-it` tải, gửi duyệt đợt 3 (16 dòng), đợt 4 (4 dòng) | Đạt. Người nạp không thấy nút duyệt |
+| `uat.coo` mở từ hộp Phê duyệt, tích sao lưu, duyệt và nạp | Đạt. Đếm lại khớp cả 10 bảng |
+| Nhập số kế toán 2.440.000 rồi 2.500.000 | Đạt, rồi lệch -60.000 đ, đúng |
+| Nạp lại đợt 4 | Bị chặn, có lý do |
+| Hàng thô tồn đầu kỳ | Hiện ở Việc kho hôm nay, chờ giao sơ chế |
+| Câu SQL 6, 7, 8 của hướng dẫn | 2 lô, 2.440.000 đ; 0 lô lệch sổ; khay 500 trong kho, 200 ở khách |
+
+0 lỗi JS, 0 lỗi máy chủ. Các mục đối chiếu còn "Chưa đạt" là do dữ liệu dev cũ trong DB thử.
+
+**Chưa làm:** diễn tập một ngày trên DB trống (1.9 a, làn 1); tệp thật cỡ lớn; `dotnet test` toàn bộ (theo lệnh anh); SQL Server 2022 thật.

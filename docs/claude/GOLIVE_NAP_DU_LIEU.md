@@ -2,7 +2,7 @@
 
 Dành cho anh Phạm và người giữ máy chủ. Làm lần lượt từ mục 1 đến mục 8. Tài liệu chỉ nêu **tên** biến; giá trị khóa và mật khẩu chỉ nằm trong tệp `.env` trên máy chủ.
 
-> **Điều kiện bắt đầu:** NAP-1 đã gộp và chạy thử đủ 4 đợt trên máy dev. Lúc viết tài liệu này, đợt 3 và đợt 4 **chưa** chạy thử trọn luồng. Câu SQL ở mục 6 đã chạy được trên DB trống và DB dev; các lệnh `docker` chưa chạy thử vì máy dev không có Docker.
+> **Điều kiện bắt đầu:** NAP-1 đã gộp và diễn tập đủ một ngày trên DB trống (NAP-1.9 a). Lúc viết tài liệu này, 4 đợt đã chạy thử bằng tệp nhỏ trên DB dev riêng, chưa thử với tệp thật. Câu SQL ở mục 6 đã chạy được trên DB trống và DB dev; các lệnh `docker` chưa chạy thử vì máy dev không có Docker.
 
 Lệnh dưới đây chạy trong thư mục repo trên máy chủ (nơi có `docker-compose.yml` và `.env`).
 
