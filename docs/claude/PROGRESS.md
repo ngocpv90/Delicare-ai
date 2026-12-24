@@ -670,6 +670,57 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### KHO-FIX-1 – Lô quá hạn khi hàng đang sơ chế bị job 00:15 hủy tồn, phiếu sơ chế kẹt (24/12/2026; nhánh `fix/KHO-FIX-1` từ `origin/product` = **`3f41ab0f`**, worktree `wt-kho-fix`) · **DONE (chờ anh đưa lên product)**
+Sự cố: lô `LO-261218-NCCHTXDONGCAO-06` 630 kg trong SC-261218-0006, job 00:15 22/12 hủy (GD-261222-0001) → Nhập kho báo "chỉ còn 0 kg". Quyết định **D-220**.
+
+**Nguyên nhân – đối chiếu mục "Nguyên nhân" ROADMAP với code:** đúng cả. `MaterialLotService.ProcessExpired` ghi WASTE toàn bộ tồn lô, không trừ phần nằm trong phiếu sơ chế Nháp; Hủy hàng / Chuyển kho / Trả NCC / Điều chỉnh / Đảo bút toán / Nhận về cũng không kiểm. Thông báo "chỉ còn 0 kg … rồi Kho giao lại" lấy từ số tồn, không nói ai đã trừ. Không có nhánh nào khác đã sửa.
+
+**Bảng các đường trừ tồn (1.0):**
+| Đường | Trước sửa có giữ phần đang sơ chế? | Sau sửa |
+|---|---|---|
+| Job hủy lô hết hạn `ProcessExpired` (00:15) | không | giữ phần đang sơ chế, báo QLK + QA 1 lần (1.1, 1.2) |
+| Hủy hàng – đề xuất / duyệt / xác nhận | không | chặn sớm + chặn ở sổ (1.1) |
+| Chuyển kho – chọn lô tự động | không | trừ phần đang sơ chế khi chọn + chặn ở sổ |
+| Chuyển kho 1 bước, Trả NCC, Điều chỉnh tồn tay, Đảo bút toán, Nhận về (`MaterialIssue.Receive`) | không | chặn chung ở sổ kho `PostCoreAsync` (`LOT_IN_PREP`) |
+| Sửa số nhận (XNK) | – | được phép (`AllowInPrep`), không đổi |
+| Xuất kho cho bếp, Kiểm kê | có (khả dụng đã trừ phần sơ chế) | không đổi |
+| Kho bếp | không dùng lô kho | không đổi |
+| Chính phiếu sơ chế (nhập kho) | tự tiêu thụ | được phép (`AllowInPrep`) |
+| Tách hàng lỗi khi nhận | giảm dòng sơ chế riêng | không đổi |
+
+**Commit:** 1.1 `4456773a` chặn mất tồn · 1.2 `1f1e25a3` chặn nhập kho + QA kết luận · 1.3 `6de6c5d5` cảnh báo sớm + lý do từ sổ · 1.4 `ba77b2e2` SQL chỉ đọc + gỡ thử · 1.5 (commit này) tài liệu.
+
+**Quyết định tự chọn (mỗi vấn đề 3 phương án):**
+- *Chặn ở đâu:* (a) sửa từng đường; (b) **chặn chung ở sổ kho + kiểm sớm ở đường có màn riêng** ← chọn: không đường nào lọt kể cả đường mới sau này, thông báo vẫn sớm; (c) giữ chỗ bằng `MaterialReservation` – sai nghĩa bảng, phải đổi nhiều chỗ tính khả dụng.
+- *Lô sơ chế một phần:* (a) giữ cả lô; (b) **giữ phần đang sơ chế, hủy phần còn lại như cũ** ← chọn: đúng sổ, không giữ hàng quá hạn ngoài kho; (c) hủy cả lô rồi báo – chính là lỗi hiện tại.
+- *Ai kết luận, ở đâu:* (a) Quản lý kho; (b) **QA ở Hậu kiểm › Sự cố (quyền `qc-review` Sửa)** ← chọn: an toàn thực phẩm là việc QA, màn đã có hàng việc; (c) màn mới – trái D-75.
+- *Không dùng:* (a) chỉ đánh dấu, người làm tay hủy; (b) **bỏ lô khỏi phiếu + hủy tồn một lần trong cùng giao dịch** ← chọn: không để phiếu kẹt, không hủy 2 lần; (c) hủy cả phiếu sơ chế – mất các lô khác cùng phiếu.
+- *Thông báo:* (a) mỗi lần job chạy; (b) **một lần mỗi lô (khóa `LOT_EXP_PREP:<lô>`), người có quyền Tình trạng kho + Hậu kiểm** ← chọn: không làm phiền, không gán theo tên nhóm; (c) chỉ hiện trên màn – dễ bỏ sót lúc 00:15.
+
+**8 AC:**
+1. ✓ Phiếu Nháp (đã cân / chưa cân) + lô quá hạn, job chạy 2 lần → tồn, trạng thái giữ, đúng 1 thông báo (test `Expiry_job_keeps_stock…` ×2, `…alerts_once…`).
+2. ✓ Lô quá hạn ngoài sơ chế vẫn hủy; lô tạm giữ vẫn bỏ qua (test).
+3. ✓ Sơ chế một phần: giữ phần sơ chế, hủy phần còn lại, ghi chú "InPrepNote" (test).
+4. ✓ Hủy hàng không lấy phần sơ chế ở cả 3 bước (test).
+5. ✓ Nhập kho chặn ở máy chủ; QA Dùng được → nhập kho được (test + trình duyệt DB dev: SC-261224-0002 [DEMO] bị chặn "Quá hạn 22/12 – chờ QA" → uat.qa Dùng được 25/12 → uat.ops-wh Nhập kho OK, lô sau sơ chế hạn 25/12); QA Không dùng → đúng 1 bút toán hủy, bấm lại báo không còn chờ (test + gỡ thử SC-261218-0008).
+6. ✓ MEASURE / OFF không đổi (test).
+7. ✓ Hủy phiếu khi lô hết tồn → không quay lại Chờ giao, giao lại báo "đã hết tồn" kèm bút toán (test).
+8. ✓ Vai trò NV kho / Tổ sơ chế / QA / QLK, ảnh 1366 / 820 / 390 (ngoài repo `D:\Duan\Delicare\KHO-FIX-1-anh\`, 20 ảnh), 0 lỗi JS / HTTP; QLK gọi DecideExpiry → 403; responsive-audit `scm-today,qc-review` 16 lượt · 0 lỗi; `ng build` xanh; `dotnet test` (xem dưới); full-flow (xem dưới).
+
+**Kiểm:** 14 test `KhoFix1ExpiryPrepTests` đỏ trên `3f41ab0f`, xanh sau sửa; 319 test nhóm Prep / WarehouseToday / Kho / Xnk / Qc / Inventory / Purchasing xanh. `dotnet test` toàn bộ: 1424–1427 / 1446 mỗi lượt, nhóm lỗi **đổi theo lượt** (hết giờ chờ HTTP khi máy tải nặng); chạy riêng 19 lớp lỗi → 119/119 xanh – không phải hồi quy. full-flow [DEMO] 2027-01-15 / 2027-01-17: 258/260 – 2 bước lỗi là 17.1 / 17.3 phân ca "từ 10 phút trước" do chạy lúc 00:00–00:10 (rơi về 23/12), không liên quan kho. Chạy lại lúc 00:11 (2027-01-18): **260/260 đạt**.
+- Dữ liệu thử trên DB dev: lô [DEMO] `LO-261224-NC00396-04` được lùi hạn bằng SQL về 22/12 để chụp trạng thái chặn (chỉ lô [DEMO] của lượt seed này), sau đó QA kết luận qua giao diện.
+- SQL chỉ đọc tìm phiếu kẹt: `DB/scripts/CHECK_prep_stuck_lot.sql` (khai báo `deploy/db/scripts.merged`). Trên DB dev: SC-261218-0008 (lô -02 5,03 kg, -07 0,13 kg, GD-261222-0001) → gỡ thử cả 2 cách → chạy lại = 0 dòng.
+
+**Cách gỡ phiếu đang kẹt:** (1) Hàng đã hỏng / không dùng: QA **Không dùng** – bỏ lô khỏi phiếu, không hủy thêm (đã hủy rồi). (2) Hàng còn dùng được: Admin **đảo bút toán** hủy (Kho › Chứng từ kho, kỳ chưa khóa – khóa thì xin mở kỳ) → QA **Dùng được** (hạn mới + căn cứ) → Tổ sơ chế cân sau → Kho nhập kho. (3) Lô bị trừ bởi đường khác (chuyển kho / điều chỉnh…): đảo chứng từ đó hoặc hủy phiếu sơ chế (dòng không quay lại Chờ giao).
+
+**Chưa làm / còn rủi ro:**
+- Lô thô quá hạn **trước khi** giao sơ chế: job vẫn hủy như cũ (chỉ báo, theo ROADMAP).
+- Phiếu đã kẹt trên product chưa gỡ – anh chạy `CHECK_prep_stuck_lot.sql` trên product sau khi triển khai, gỡ theo cách trên.
+- Đảo bút toán hủy ghi ngày hôm nay; kỳ đã khóa thì phải xin mở kỳ.
+- Thông báo web cần kênh WEB (IntegrationChannel) đang hoạt động – product đã có.
+- Gộp về main: main có DECISIONS (D-219) / PROGRESS / ROADMAP chưa commit của anh và BUSINESS_FLOW_MAP chưa theo dõi → xung đột ở cuối DECISIONS (D-219 / D-220) và dòng PROGRESS: giữ cả hai.
+- Chưa kiểm trên SQL Server 2022 thật (không có thay đổi SQL ngoài script chỉ đọc; `SqlServer2022CompatibilityTests` xanh).
+
 ### DRV-KM-1 – Báo cáo quãng đường & nhiên liệu theo chuyến / xe / tài xế (22/12/2026; nhánh `feat/DRV-KM-1-bao-cao-km-nhien-lieu`) · **PARTIAL**
 Anh yêu cầu: km mỗi chuyến phải thành báo cáo, tính tới việc đối chiếu hóa đơn xăng dầu.
 - Đã có: `Travel()` (DRV-TRACK-1) tính km + đếm đoạn đứt. Bổ sung: `DeliveryEventService.Fuel.cs` (`GetTripFuelReport`, `ExportTripFuelReport` – chỉ đọc), 2 action ở `DeliveryEventController`, `TripFuelModels.cs`, `TripFuelReportRequest.cs`, 3 khóa cấu hình `BusinessRules:Delivery:Fuel*`, tab **Km & nhiên liệu** ở Sổ giao hàng (`log-track.js` fuelTab, `log-today.js`).

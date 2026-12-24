@@ -60,7 +60,7 @@ namespace AppDelicare.Services.Implement
                                        && (warehouseId == null || r.WarehouseId == warehouseId)
                                    select new
                                    {
-                                       Line = gl, r.SupplierId, r.PurchaseOrderId, ReceiptId = r.Id, No = r.ReceiptNumber ?? r.ReceiptNo, r.Status, r.ReceiptDate, r.CreatedDate,
+                                       Line = gl, r.SupplierId, r.PurchaseOrderId, ReceiptId = r.Id, No = r.ReceiptNumber ?? r.ReceiptNo, r.Status, r.ReceiptDate, r.CreatedDate, r.WarehouseId,
                                    }).ToListAsync();
                 var lineIds = lines.Select(x => x.Line.Id).ToList();
                 var ingIds = lines.Select(x => x.Line.IngredientId).Concat(open.Select(o => o.IngredientId)).Distinct().ToList();
@@ -74,6 +74,21 @@ namespace AppDelicare.Services.Implement
                 var lotIds = lines.Where(x => x.Line.LotId != null).Select(x => x.Line.LotId!.Value)
                     .Concat(prepLines.Where(x => x.Order.OutputLotId != null).Select(x => x.Order.OutputLotId!.Value)).Distinct().ToList();
                 var printed = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.LabelPrintedAt != null);
+                // KHO-FIX-1.3: tồn + hạn lô thô của từng dòng (theo kho nhận) – báo sớm "Lô hết tồn" / "Quá hạn – chờ QA" ngay trên dòng.
+                var rawLotIds = lines.Where(x => x.Line.LotId != null).Select(x => x.Line.LotId!.Value).Distinct().ToList();
+                var rawExpiry = await db.MaterialLot.AsNoTracking().Where(m => rawLotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.ExpiryDate);
+                var rawStock = (await db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted && b.MaterialLotId != null && rawLotIds.Contains(b.MaterialLotId.Value))
+                        .GroupBy(b => new { b.WarehouseId, Lot = b.MaterialLotId!.Value }).Select(g => new { g.Key.WarehouseId, g.Key.Lot, Qty = g.Sum(b => b.OnHandQuantity) }).ToListAsync())
+                    .ToDictionary(x => (x.WarehouseId, x.Lot), x => x.Qty);
+                decimal StockOf(Guid wh, Guid? lot) => lot is { } id ? rawStock.GetValueOrDefault((wh, id)) : 0m;
+                string? BlockOf(Guid wh, Guid? lot, decimal input)
+                {
+                    if (lot is { } id && rawExpiry.GetValueOrDefault(id) is { } exp && exp < clock.Today)
+                        return string.Format(ConstantHelper.Message.IntakeLotExpiredQa, exp.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture));
+                    decimal have = StockOf(wh, lot);
+                    return have <= _rules.Receiving.RoundingQuantity ? ConstantHelper.Message.IntakeLotEmpty
+                        : have + 0.0005m < input ? string.Format(ConstantHelper.Message.IntakeLotShort, have.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) : null;
+                }
                 // TB hao hụt N ngày theo nguyên liệu (giống PrepOrderService.BuildAsync).
                 DateTime avgFrom = day.AddDays(-Math.Max(_rules.Waste.AvgDays, 1));
                 var prepIngIds = prepLines.Select(x => x.Order.IngredientId).Distinct().ToList();
@@ -127,6 +142,7 @@ namespace AppDelicare.Services.Implement
                         }
                         else if (p.Order.OutputQuantity == null)
                         {
+                            row.BlockReason = BlockOf(x.WarehouseId, gl.LotId, p.Line.InputQuantity);
                             row.Stage = WarehouseIntakeModel.InPrep;
                             if ((now - p.Line.CreatedDate).TotalHours > _rules.Prep.OverdueHours)
                                 row.ListAttention.Add($"Giao > {_rules.Prep.OverdueHours} giờ chưa cân");
@@ -134,6 +150,7 @@ namespace AppDelicare.Services.Implement
                         else
                         {
                             row.Stage = WarehouseIntakeModel.WaitPost;
+                            row.BlockReason = BlockOf(x.WarehouseId, gl.LotId, p.Line.InputQuantity);
                             row.WeighedAt = p.Order.ModifiedDate;
                             row.WeighedByName = p.Order.ModifiedBy is { } wb ? weighers.GetValueOrDefault(wb) : null;
                             // PREP-2.1 (WH-E13-3): chưa có lịch sử → so hao hụt định mức / ngưỡng chung (cùng quy tắc chặn nhập kho).
@@ -143,12 +160,23 @@ namespace AppDelicare.Services.Implement
                             row.LabelPrinted = null;
                         }
                     }
+                    else if (StockOf(x.WarehouseId, gl.LotId) <= _rules.Receiving.RoundingQuantity)
+                    {
+                        // KHO-FIX-1.3: lô đã hết tồn (bị hủy / xuất sau khi nhận, kể cả phiếu sơ chế đã hủy) – không quay lại "Chờ giao sơ chế".
+                        row.Stage = WarehouseIntakeModel.Posted;
+                        row.BlockReason = ConstantHelper.Message.IntakeLotEmpty;
+                        row.ListAttention.Add(ConstantHelper.Message.IntakeLotEmpty);
+                    }
                     else
                     {
                         row.Stage = WarehouseIntakeModel.WaitGive;
                         row.Held = held.Contains(gl.Id);
                         if ((now - x.CreatedDate).TotalHours > (double)_rules.Prep.UnsentAlertHours)
                             row.ListAttention.Add($"Nhận > {_rules.Prep.UnsentAlertHours:0.#} giờ chưa giao sơ chế");
+                    }
+                    if (row.BlockReason != null && !row.ListAttention.Contains(row.BlockReason))
+                    {
+                        row.ListAttention.Insert(0, row.BlockReason);
                     }
                     // Phiếu ngày trước: chỉ giữ dòng còn dở.
                     if (x.ReceiptDate < day && row.Stage == WarehouseIntakeModel.Posted)

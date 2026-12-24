@@ -217,6 +217,12 @@ namespace AppDelicare.Model.Model
         public int TransactionCount { get; set; }
         /// <summary>Lý do bỏ qua (vd. lô đang tạm giữ) – null = đã / sẽ xử lý.</summary>
         public string? SkippedReason { get; set; }
+        /// <summary>KHO-FIX-1 (D-220): lượng giữ lại vì đang nằm trong phiếu sơ chế Nháp (không hủy, chờ QA kết luận).</summary>
+        public decimal InPrepQuantity { get; set; }
+        /// <summary>KHO-FIX-1: số phiếu sơ chế đang giữ lô (để báo Kho / QA).</summary>
+        public List<string> ListPrepOrderNumber { get; set; } = [];
+        /// <summary>KHO-FIX-1: lô có một phần đang sơ chế – câu giải thích phần giữ lại (phần còn lại vẫn hủy).</summary>
+        public string? InPrepNote { get; set; }
     }
 
     public class LotExpiryResultModel
