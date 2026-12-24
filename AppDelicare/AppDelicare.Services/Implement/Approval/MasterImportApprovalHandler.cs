@@ -59,7 +59,7 @@ namespace AppDelicare.Services.Implement.Approval
                 ],
                 LineHeaders = ["Bảng", "Số dòng", "Số khác thường"],
                 Lines = [.. s.Tables.Select(t => new ApprovalLineModel { Cells = [MasterImportSchema.ByCode[t.Code].Name, ApprovalSummaries.Num(t.Rows), ApprovalSummaries.Num(t.Warn)], Highlight = t.Warn > 0 })],
-                LineCount = s.Tables.Count,
+                LineCount = s.Tables.Count, OpenLink = $"{MasterImportService.ScreenId}?batch={businessId}",
             };
             if (s.Confirmed.Count > 0) model.Flags.Add(new ApprovalFlagModel { Text = $"{s.Confirmed.Count:N0} số khác thường đã được giữ kèm lý do" });
             return model;

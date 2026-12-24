@@ -469,6 +469,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=60-ct', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/sys-import', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/home', 1, 0, 0, 0, 0, 0, 0),
@@ -532,9 +533,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
-    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1);
+    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
@@ -1033,9 +1034,9 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1);
+    (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1);
 INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),

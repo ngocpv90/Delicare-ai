@@ -528,6 +528,7 @@ public static class PermissionStandard
             ["#/knowledge?folder=40-hd"] = "1000110",
             ["#/knowledge?folder=60-ct"] = "1000110",
             ["#/knowledge?folder=80-hdsd"] = "1000000",
+            ["#/sys-import"] = "1000000",
             ["#/ai-flow"] = "1000000",
             ["#/ai-tasks"] = "1110000",
         },

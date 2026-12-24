@@ -215,7 +215,7 @@ INSERT INTO @T VALUES
     (N'#/adm-permission', 2, N'#/group/10', 1003, N'Phân quyền', N'', 0),
     (N'#/adm-objectmenu', 2, N'#/group/10', 1004, N'Cấu hình menu', N'', 1),
     (N'#/ai-agents', 2, N'#/group/10', 1005, N'Vận hành trợ lý', N'AI', 1),
-    (N'#/sys-import', 2, N'#/group/10', 1006, N'Nhập dữ liệu gốc (Excel)', N'P0', 1),
+    (N'#/sys-import', 2, N'#/group/10', 1006, N'Nhập dữ liệu gốc', N'P0', 1),
     (N'#/adm-document', 2, N'#/group/10', 1007, N'Tài liệu đính kèm', N'', 1),
     (N'#/adm-job', 2, N'#/group/10', 1008, N'Job tự động', N'P0', 1),
     (N'#/adm-audit', 2, N'#/group/10', 1009, N'Nhật ký hệ thống', N'', 1),

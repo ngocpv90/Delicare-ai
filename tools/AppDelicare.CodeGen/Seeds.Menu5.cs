@@ -237,7 +237,7 @@ public static partial class Seeds
         ["wf-task"] = ("Giao việc", "P8"), // HOME-1 (D-200 g): danh sách đủ việc được giao (WorkTask)
         ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)
         ["adm-job"] = ("Job tự động", "P0"),
-        ["sys-import"] = ("Nhập dữ liệu gốc (Excel)", "P0"),
+        ["sys-import"] = ("Nhập dữ liệu gốc", "P0"),
         // ACC-1 (D-131 b): nhóm Kế toán – Chứng từ kế toán (ACC-2), Khớp mã AMIS (ACC-1), Đối chiếu với AMIS (ACC-8), Khóa kỳ (ACC-4).
         ["acc-voucher"] = ("Chứng từ kế toán", "ACC"),
         ["wf-inbox?type=crm-recon-reopen"] = ("Mở lại đối soát", "ACC"), // ACC-3 (D-131 g)
@@ -431,7 +431,7 @@ public static partial class Seeds
         G("CEO-PMO", ViewR, ["adm-orgunit", "wf-inbox"]);
         G("COO", ViewR, business);
         G("COO", ix, Kpi);
-        G("COO", ViewR, ["int-outbound", "wf-inbox"]);
+        G("COO", ViewR, ["int-outbound", "wf-inbox", "sys-import"]); // sys-import: NAP-1.6 (D-222) người duyệt mở màn để xem dữ liệu rồi duyệt; tải tệp lên vẫn chỉ FIN-IT
 
         G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
         G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng

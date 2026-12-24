@@ -56,7 +56,7 @@ namespace AppDelicare.Tests.Import
             // Hộp duyệt chung: thấy yêu cầu nhưng không duyệt được, kể cả quản trị viên.
             var inbox = (await coo.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=sys-import")).ListData.EnumerateArray().Should().ContainSingle().Subject;
             var request = await k.Factory.QueryAsync(db => db.ApprovalRequest.SingleAsync(a => a.BusinessId == id));
-            inbox.ToString().Should().Contain("Nạp dữ liệu gốc đợt 3");
+            inbox.ToString().Should().Contain("Nạp dữ liệu gốc đợt 3").And.Contain("sys-import?batch=" + id);
             (await coo.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", request.Id), ("Approve", true))).Fail("Mở màn Nhập dữ liệu gốc");
             (await admin.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", request.Id), ("Approve", true))).Fail("Mở màn Nhập dữ liệu gốc");
             (await StatusAsync(coo, id)).Should().Be("PENDING");

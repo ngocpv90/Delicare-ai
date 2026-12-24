@@ -252,7 +252,7 @@ namespace AppDelicare.Services.Implement
                 string no = r.Text("Số hợp đồng giấy")!;
                 var created = await service.Create(new ContractCreateRequest
                 {
-                    CustomerId = customers[r.Text("Mã khách")!], Name = "Hợp đồng " + no, SignedDate = r.Date("Ngày ký"), EffectiveFrom = r.Date("Hiệu lực từ")!.Value, EffectiveTo = r.Date("Hiệu lực đến"), PaymentTerm = r.Text("Thời hạn thanh toán"),
+                    CustomerId = customers[r.Text("Mã khách")!], Name = no, SignedDate = r.Date("Ngày ký"), EffectiveFrom = r.Date("Hiệu lực từ")!.Value, EffectiveTo = r.Date("Hiệu lực đến"), PaymentTerm = r.Text("Thời hạn thanh toán"),
                     BillingBasis = r.Text("Tính tiền theo"), StandardIngredientOnly = r.Yes("Chỉ dùng nguyên liệu chuẩn"), Note = MasterImportLookup.PaperNoTag + no,
                     ListMeal = [.. meals[no].Select(m => new ContractMealCreateRequest { MealType = m.Text("Bữa"), UnitPrice = m.Number("Đơn giá chưa VAT (đ / suất)") })],
                 });

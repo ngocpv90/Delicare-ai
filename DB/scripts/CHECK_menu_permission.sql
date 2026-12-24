@@ -210,7 +210,7 @@ INSERT INTO @T VALUES
     (N'#/adm-permission', 2, N'#/group/10', 1003, N'Phân quyền', N'', 0),
     (N'#/adm-objectmenu', 2, N'#/group/10', 1004, N'Cấu hình menu', N'', 1),
     (N'#/ai-agents', 2, N'#/group/10', 1005, N'Vận hành trợ lý', N'AI', 1),
-    (N'#/sys-import', 2, N'#/group/10', 1006, N'Nhập dữ liệu gốc (Excel)', N'P0', 1),
+    (N'#/sys-import', 2, N'#/group/10', 1006, N'Nhập dữ liệu gốc', N'P0', 1),
     (N'#/adm-document', 2, N'#/group/10', 1007, N'Tài liệu đính kèm', N'', 1),
     (N'#/adm-job', 2, N'#/group/10', 1008, N'Job tự động', N'P0', 1),
     (N'#/adm-audit', 2, N'#/group/10', 1009, N'Nhật ký hệ thống', N'', 1),
@@ -712,6 +712,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=60-ct', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/sys-import', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/home', 1, 0, 0, 0, 0, 0, 0),
@@ -775,9 +776,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
-    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1);
+    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
@@ -1276,9 +1277,9 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1);
+    (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1);
 INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),

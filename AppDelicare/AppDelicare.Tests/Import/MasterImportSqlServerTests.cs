@@ -76,7 +76,7 @@ namespace AppDelicare.Tests.Import
                 using var scope = Services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
                 var admin = await db.User.Where(u => u.UserName == "admin").Select(u => u.Id).SingleAsync();
-                var group = await (from r in db.UserRole join m in db.ObjectMenu on r.ObjectMenuId equals m.Id where m.MetaLink == link && r.AllowAccess == true select r.UserGroupId).FirstAsync();
+                var group = await (from r in db.UserRole join m in db.ObjectMenu on r.ObjectMenuId equals m.Id where m.MetaLink == link && r.AllowAccess == true && (r.AllowImport == true || r.AllowEdit == true) select r.UserGroupId).FirstAsync();
                 var id = Guid.NewGuid();
                 using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(admin)))
                 {
@@ -147,13 +147,14 @@ namespace AppDelicare.Tests.Import
         private static async Task<string> StatusAsync(HttpClient c, Guid id) => (await c.GetResultAsync($"/api/MasterImport/GetBatch?batchId={id}")).Ok().GetProperty("status").GetString()!;
 
         [SkippableFact]
-        public async Task Waves_1_to_3_roll_back_on_failure_load_once_and_reload_changes_nothing()
+        public async Task Waves_roll_back_on_failure_load_once_and_reload_changes_nothing()
         {
             await using var k = await StartAsync();
             using var it = await k.UserAsync("nap.it", "#/sys-import");
             using var coo = await k.UserAsync("nap.coo", "#/wf-inbox?type=sys-import");
             using var coo2 = await k.UserAsync("nap.coo2", "#/wf-inbox?type=sys-import");
 
+            Forbidden(await UploadAsync(coo, new MasterImportBook().Wave1().Bytes())); // người duyệt xem được màn nhưng không tải tệp lên
             // Đợt 1, 2: bảng cuối ghi xong thì hỏng → không còn dòng nào; bấm nạp lại → được.
             foreach (var (book, last) in new[] { (new MasterImportBook().Wave1(), "11"), (new MasterImportBook().Wave2(), "14") })
             {
@@ -221,6 +222,28 @@ namespace AppDelicare.Tests.Import
                 var b = await CheckAsync(it, book);
                 (Int(b, "errorCount"), Int(b, "addCount"), Int(b, "editCount")).Should().Be((0, 0, 0), string.Join("\n", (await RowsAsync(it, Id(b), "EDIT")).Concat(await RowsAsync(it, Id(b), "ERROR")).Concat(await RowsAsync(it, Id(b), "ADD"))));
             }
+
+            // Đợt 4 (AC 1, 9): lô hết hạn trước ngày chạy bị chặn; lỗi ở bảng khay hoàn tác cả tồn; nạp xong giá trị tồn = tổng tệp; nạp lần hai bị chặn.
+            var stale = await CheckAsync(it, new MasterImportBook().Wave4().Set("22", 0, "Hạn dùng", MasterImportBook.GoLive.AddDays(-1)));
+            Int(stale, "errorCount").Should().Be(1);
+            var wave4 = await UploadCleanAsync(k, it, new MasterImportBook().Wave4());
+            (await Do(it, "Submit", wave4)).Ok();
+            var empty = await k.CountsAsync();
+            k.Tick();
+            FailTable = "23";
+            (await Do(coo, "Approve", wave4)).Ok().GetProperty("loaded").GetBoolean().Should().BeFalse();
+            FailTable = null;
+            Diff(empty, await k.CountsAsync()).Should().BeEmpty();
+            k.Tick();
+            (await Do(it, "Submit", wave4)).Ok();
+            k.Tick();
+            var four = await Do(coo, "Approve", wave4);
+            four.Ok().GetProperty("loaded").GetBoolean().Should().BeTrue(four.Message);
+            four.Data.GetProperty("listTable").EnumerateArray().Select(t => t.GetProperty("fileRows").GetInt32() - t.GetProperty("dbRows").GetInt32()).Should().Equal(0, 0);
+            (await k.QueryAsync(db => db.InventoryTransaction.SumAsync(t => t.QuantityIn * t.UnitCost))).Should().Be(50 * 20000m + 48 * 30000m);
+            k.Tick();
+            (await LegacyResult.ReadAsync(await UploadAsync(it, new MasterImportBook().Wave4().Bytes()))).Fail("cộng dồn nên bị chặn");
+            foreach (var row in (await it.GetResultAsync("/api/MasterImport/GetReconcile")).Ok().EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array).SelectMany(p => p.Value.EnumerateArray())) output.WriteLine(row.ToString());
 
             // AC 6: đơn mua cho ngày 28/12 lấy được giá đã nạp, số đặt theo chai và theo thùng.
             using var admin = k.CreateClient();

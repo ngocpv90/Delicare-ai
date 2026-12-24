@@ -142,7 +142,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Vận hành trợ lý | `ai-agents` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
-| Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
+| Quản trị hệ thống › Nhập dữ liệu gốc | `sys-import` | — | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Job tự động | `adm-job` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Nhật ký hệ thống | `adm-audit` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
@@ -167,7 +167,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ```
   CEO           vào 148 mục · ô quyền  208
   CEO-PMO       vào 133 mục · ô quyền  157
-  COO           vào 156 mục · ô quyền  221
+  COO           vào 157 mục · ô quyền  222
   OPS-PLAN      vào  58 mục · ô quyền  105
   OPS-SCM       vào  42 mục · ô quyền   84
   OPS-WH        vào  49 mục · ô quyền  128

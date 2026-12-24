@@ -666,7 +666,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/adm-permission', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-objectmenu', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/sys-import', 0, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/sys-import', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-document', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-job', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-audit', 0, 0, 0, 0, 0, 0, 0),

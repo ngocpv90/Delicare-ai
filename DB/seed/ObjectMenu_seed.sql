@@ -672,7 +672,7 @@ INSERT INTO @P VALUES
     (N'#/adm-permission', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1003, N'', N'', 0),
     (N'#/adm-objectmenu', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1004, N'', N'', NULL),
     (N'#/ai-agents', 2, NULL, 0, -1, N'Trung tâm Agent|Trung tâm agent', N'#/group/10', 1005, N'Vận hành trợ lý', N'AI', NULL),
-    (N'#/sys-import', 2, NULL, 0, -1, N'', N'#/group/10', 1006, N'Nhập dữ liệu gốc (Excel)', N'P0', NULL),
+    (N'#/sys-import', 2, NULL, 0, -1, N'', N'#/group/10', 1006, N'Nhập dữ liệu gốc', N'P0', NULL),
     (N'#/adm-document', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1007, N'', N'', NULL),
     (N'#/adm-job', 2, NULL, 0, -1, N'', N'#/group/10', 1008, N'Job tự động', N'P0', NULL),
     (N'#/adm-audit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1009, N'', N'', NULL),
