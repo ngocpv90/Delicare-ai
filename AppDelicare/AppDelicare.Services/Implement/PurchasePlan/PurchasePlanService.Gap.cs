@@ -74,6 +74,9 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         Need = Round4(cells.Sum(c => c.Need)), Incoming = Round4(cells.Sum(c => c.Approved)), Pending = Round4(cells.Sum(c => c.Pending)),
                         Short = Round4(cells.Sum(c => c.Short)), Surplus = Round4(cells.Sum(c => c.Surplus)),
                     };
+                    // MUA-01.1: nêu món có định lượng / suất khác thường ngay ở bảng thiếu (các ngày còn phải mua).
+                    var portions = cells.Where(c => c.Need > 0 && c.PortionWarning != null).SelectMany(c => c.PortionWarning!.Split("; ")).Distinct().ToList();
+                    item.PortionWarning = portions.Count == 0 ? null : string.Join("; ", portions);
                     item.Uncertain = Round4(Math.Max(0m, item.Short - cells.Sum(c => sureShort.GetValueOrDefault((row.IngredientId, c.Date.Date)))));
                     // Tồn dùng được đầu kỳ xem = tồn xuất được + hàng về tới ngày đầu − hàng về đúng ngày đầu − tồn an toàn − nhu cầu các ngày trước (từ mai).
                     if (horizonItems.GetValueOrDefault(row.IngredientId)?.ListDay.FirstOrDefault(c => c.Date.Date == first) is { } hc)

@@ -261,6 +261,12 @@ namespace AppDelicare.Services.Implement.Approval
             var history = await PurchaseLineCheck.HistoryAsync(db, ctx.Rules, lines.Select(l => l.IngredientId), ctx.Now.Date, pr.Id);
             var ingNames = await db.Ingredient.AsNoTracking().Where(i => lines.Select(l => l.IngredientId).Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name ?? i.Code ?? string.Empty);
             var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
+            // MUA-01.2: dòng bắt lý do đứng đầu cờ (Flags chỉ giữ 3) và gửi đủ ở ListReasonLine cho hộp xác nhận.
+            s.ListReasonLine = [.. (await PurchaseRequestService.SlipReasonLinesAsync(db, ctx.Rules, ctx.Now.Date, pr, lines)).Select(x => x.Text)];
+            foreach (string text in s.ListReasonLine)
+            {
+                Flag(s, text, "high");
+            }
             foreach (var g in pending)
             {
                 bool decrease = g.Lines.Any(PurchaseSlipRules.IsDecrease);
@@ -273,10 +279,13 @@ namespace AppDelicare.Services.Implement.Approval
                 {
                     Guid unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId;
                     if (PurchaseLineCheck.Warning(ingNames.GetValueOrDefault(l.IngredientId), g.Day, PurchaseSlipRules.Signed(l), PurchaseSlipRules.PriceOf(l), unitNames.GetValueOrDefault(unit),
-                            history.GetValueOrDefault((l.IngredientId, unit)), ctx.Rules) is { } w)
+                            history.GetValueOrDefault((l.IngredientId, unit)), ctx.Rules, PurchaseSlipRules.IsDecrease(l) ? null : PurchaseLineCheck.PortionOf(l.Note)) is { } w)
                     {
                         unusual = true;
-                        Flag(s, w);
+                        if (!s.ListReasonLine.Contains(w))
+                        {
+                            Flag(s, w);
+                        }
                     }
                 }
                 rows.Add(new ApprovalLineModel
@@ -483,6 +492,17 @@ namespace AppDelicare.Services.Implement.Approval
                 OpenLink = "menu-recipe?id=" + id,
                 LineHeaders = ["Nguyên liệu", old == null ? "Định lượng" : "Trước", old == null ? "Đơn vị" : "Sau"],
             };
+            // MUA-01.2: định lượng / suất khác thường + lý do người gửi → người duyệt thấy ngay.
+            decimal servings = r.StandardOutputQty is > 0 ? r.StandardOutputQty.Value : ctx.Rules.RecipeStandardServings;
+            bool packaging = await db.Dish.AsNoTracking().AnyAsync(d => d.Id == r.DishId && d.Code != null && d.Code.StartsWith(PackagingNormService.DishPrefix)); // định mức bao bì: 1 hộp / suất là bình thường
+            foreach (var f in packaging ? [] : RecipePortionRules.Evaluate(await RecipePortionRules.LoadAsync(db, id), servings, ctx.Rules))
+            {
+                Flag(s, "Định lượng khác thường: " + f.Full);
+            }
+            if (s.Flags.Count > 0 && RecipePortionRules.ReasonOf(r.Note) is { } portionReason)
+            {
+                s.Info.Add(new() { Label = "Lý do định lượng", Value = portionReason });
+            }
             var rows = new List<ApprovalLineModel>();
             foreach (var l in now)
             {

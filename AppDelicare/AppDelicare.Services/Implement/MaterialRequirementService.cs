@@ -254,6 +254,8 @@ namespace AppDelicare.Services.Implement
             public decimal Purchase { get; set; }
             public bool Incomplete { get; set; }
             public List<string> Warnings { get; } = [];
+            /// <summary>MUA-01.1: món có định lượng / suất vượt ngưỡng của nguyên liệu này ("Cá basa rim sa tế: Sa tế 1 lọ / suất, thường ≤ 0,2").</summary>
+            public List<string> Portions { get; } = [];
             public MaterialRequirementSupplierModel? Supplier { get; set; }
             /// <summary>Bảng giá NCC gợi ý (ưu tiên → giá thấp → giao nhanh) và MOQ quy về đơn vị cơ sở.</summary>
             public SupplierMaterial? Best { get; set; }
@@ -556,7 +558,7 @@ namespace AppDelicare.Services.Implement
                     && (r.Status == RecipeStatus.Locked || r.Status == RecipeStatus.Obsolete || r.Status == RecipeStatus.Approved))
                 .ToListAsync();
             var inputs = new List<(Guid DishId, decimal Portions, decimal Servings, RecipeLineInput Line)>();
-            var portionChecks = new List<(string DishName, string? Version, decimal Servings, List<RecipeLineInput> Lines)>();
+            var portionChecks = new List<(Guid DishId, string DishName, string? Version, decimal Servings, List<RecipeLineInput> Lines)>();
             foreach (var (dishId, qty) in portions.OrderBy(p => dishes.GetValueOrDefault(p.Key)?.Name))
             {
                 var dish = dishes.GetValueOrDefault(dishId);
@@ -609,7 +611,7 @@ namespace AppDelicare.Services.Implement
                     warnings.Add($"Cảnh báo: món {dish?.Name} – {ConstantHelper.Message.MrpRecipeNotLocked}");
                 }
                 decimal servings = recipe.StandardOutputQty is > 0 ? recipe.StandardOutputQty.Value : _rules.RecipeStandardServings;
-                portionChecks.Add((dish?.Name ?? dishId.ToString(), model.RecipeVersion, servings, lines));
+                portionChecks.Add((dishId, dish?.Name ?? dishId.ToString(), model.RecipeVersion, servings, lines));
                 if (lines.Any(l => !string.IsNullOrWhiteSpace(l.SubstituteGroup)))
                 {
                     lines = await SubstituteAsync(c, date, dishId, qty, servings, lines);
@@ -624,14 +626,29 @@ namespace AppDelicare.Services.Implement
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var unitMeta = await db.UnitMeasure.AsNoTracking().Select(u => new { u.Id, u.Code, u.Name, u.DecimalPrecision }).ToDictionaryAsync(u => u.Id);
             var unitNames = unitMeta.Values.ToDictionary(u => u.Id, u => (string?)(u.Name ?? u.Code));
-            // KIT4-E08-1: định lượng / suất vượt mức chặn (công thức khóa trước khi có luật chặn) → cảnh báo trên kế hoạch mua / MRP, không tự sửa số.
-            foreach (var (dishName, version, servings, lines) in portionChecks)
+            // KIT4-E08-1 → MUA-01.1: định lượng / suất vượt ngưỡng trên (cả mức cảnh báo, không chỉ mức chặn) → báo trên kế hoạch mua / MRP và gắn vào đúng nguyên liệu
+            // (kèm nguyên liệu thay thế cùng nhóm) để bảng thiếu / phiếu mua nêu tên món; không tự sửa số.
+            var portionOf = new Dictionary<(Guid DishId, Guid IngredientId), string>();
+            var portionOfGroup = new Dictionary<(Guid DishId, string Group), string>();
+            foreach (var (checkDishId, dishName, version, servings, lines) in portionChecks)
             {
-                var found = RecipePortionRules.Blocking([.. lines.Select(l => new RecipePortionRules.Line(Guid.NewGuid(), ingredients.GetValueOrDefault(l.IngredientId)?.Name,
-                    unitMeta.GetValueOrDefault(l.UnitId)?.Code, unitMeta.GetValueOrDefault(l.UnitId)?.Name, unitMeta.GetValueOrDefault(l.UnitId)?.DecimalPrecision, l.Quantity))], servings, _rules);
+                var keyed = lines.Select(l => (Id: Guid.NewGuid(), Line: l)).ToList();
+                var found = RecipePortionRules.Evaluate([.. keyed.Select(k => new RecipePortionRules.Line(k.Id, ingredients.GetValueOrDefault(k.Line.IngredientId)?.Name,
+                    unitMeta.GetValueOrDefault(k.Line.UnitId)?.Code, unitMeta.GetValueOrDefault(k.Line.UnitId)?.Name, unitMeta.GetValueOrDefault(k.Line.UnitId)?.DecimalPrecision, k.Line.Quantity))], servings, _rules)
+                    .Where(f => f.Over).ToList();
+                foreach (var f in found)
+                {
+                    var bad = keyed.First(k => k.Id == f.LineId).Line;
+                    string text = $"{dishName}: {f.Full}";
+                    portionOf[(checkDishId, bad.IngredientId)] = text;
+                    if (!string.IsNullOrWhiteSpace(bad.SubstituteGroup))
+                    {
+                        portionOfGroup[(checkDishId, bad.SubstituteGroup)] = text;
+                    }
+                }
                 if (found.Count != 0)
                 {
-                    string message = string.Format(ConstantHelper.Message.MrpRecipePortionAbnormal, dishName, version, string.Join("; ", found.Select(f => f.Message)));
+                    string message = string.Format(ConstantHelper.Message.MrpRecipePortionAbnormal, dishName, version, string.Join("; ", found.Select(f => f.Full)));
                     if (!warnings.Contains(message))
                     {
                         warnings.Add(message);
@@ -654,6 +671,13 @@ namespace AppDelicare.Services.Implement
                 {
                     item = new ItemCalc { IngredientId = needId, UnitId = BaseUnitOf(ingredient, line.UnitId) };
                     items[needId] = item;
+                }
+                string? portion = portionOf.GetValueOrDefault((dishId, line.IngredientId))
+                    ?? (string.IsNullOrWhiteSpace(line.SubstituteGroup) ? null : portionOfGroup.GetValueOrDefault((dishId, line.SubstituteGroup)));
+                if (portion != null && !item.Portions.Contains(portion))
+                {
+                    item.Portions.Add(portion);
+                    item.Warnings.Add("Định lượng khác thường – " + portion);
                 }
                 decimal? converted = await converter.ConvertAsync(gross, line.UnitId, item.UnitId);
                 if (converted == null)

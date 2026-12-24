@@ -531,6 +531,10 @@ namespace AppDelicare.Model.Helper
             /// <summary>KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị) → chặn gửi duyệt / khóa / áp dụng công thức.</summary>
             public static readonly string RecipePortionBlocked = "Định lượng bất thường – có thể nhập nhầm đơn vị (vd số gam ghi thành kg): {0}. Định lượng công thức tính cho {1} suất – sửa dòng rồi gửi lại";
             /// <summary>KIT4-E08-1: kế hoạch mua / MRP – món dùng công thức có định lượng / suất bất thường (nhu cầu có thể sai).</summary>
+            /// <summary>MUA-01.2: {0} = các dòng định lượng khác thường.</summary>
+            public static readonly string RecipePortionReasonRequired = "Định lượng khác thường: {0}. Sửa lại nếu nhầm đơn vị; nếu đúng, ghi lý do rồi gửi lại";
+            /// <summary>MUA-01.2: {0} = các dòng bất thường.</summary>
+            public static readonly string PurchaseSlipReasonRequired = "Có dòng mua bất thường – ghi lý do mới duyệt được: {0}";
             public static readonly string MrpRecipePortionAbnormal = "Cảnh báo: món {0} ({1}) có định lượng bất thường – {2}. Nhu cầu mua có thể sai, báo Bếp trưởng sửa công thức trước khi đặt hàng";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
             // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
@@ -618,7 +622,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseSlipNoPrice = "{0} chưa có giá hiệu lực cho {1} ngày giao {2} – chọn NCC khác hoặc cập nhật Bảng giá NCC";
             public static readonly string PurchaseSlipNoConversion = "Giá của {0} cho {1} tính theo {2}, không quy đổi được sang {3} – nhập giá theo {3} ở Nguyên liệu › Giá nhà cung cấp hoặc chọn NCC khác";
             // SCM4-E08-1: cảnh báo dòng bất thường (không chặn).
-            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra đơn vị tính của giá NCC trước khi duyệt:";
+            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra định lượng công thức, đơn vị và giá trước khi duyệt:";
             public static readonly string PurchaseSlipCreated = "Đã lập phiếu mua {0} ({1} dòng) – đã gửi người có quyền duyệt ({2})";
             public static readonly string PurchaseSlipAutoApproved = "Đã lập phiếu mua {0} – tự duyệt (dưới ngưỡng cấu hình), phần duyệt chuyển sang Gửi NCC";
             public static readonly string PurchaseSlipNotPending = "Phiếu mua {0} không còn chờ duyệt";

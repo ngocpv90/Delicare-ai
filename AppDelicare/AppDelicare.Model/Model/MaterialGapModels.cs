@@ -37,6 +37,8 @@ namespace AppDelicare.Model.Model
         public Guid UnitId { get; set; }
         public string? UnitName { get; set; }
         public string? SupplierName { get; set; }
+        /// <summary>MUA-01.1: món có định lượng / suất vượt ngưỡng dùng nguyên liệu này trong kỳ (null = bình thường).</summary>
+        public string? PortionWarning { get; set; }
         public decimal? UnitPrice { get; set; }
         public decimal Need { get; set; }
         /// <summary>Tồn dùng được đầu kỳ = tồn xuất được − tồn an toàn − phần đã cần cho các ngày trước trong kỳ tính (≥ 0).</summary>
