@@ -353,6 +353,8 @@ namespace AppDelicare.Services.Implement
                                 TransactionType = InventoryLedgerService.AdjustmentType, TransactionNumber = number + "-DC", WarehouseId = receipt.WarehouseId, StorageLocationId = b.StorageLocationId,
                                 IngredientId = line.IngredientId, MaterialLotId = lot.Id, UnitId = b.UnitId, QuantityOut = take, UnitCost = stockCost,
                                 ReferenceType = ReceivingCode.GoodsReceiptReference, ReferenceId = receipt.Id, TransactionDate = now, Reason = reason, Note = note,
+                                // KHO-FIX-1: hàng sơ chế chưa cân – số giao sơ chế giảm cùng lượng ngay dưới (cùng giao dịch).
+                                AllowInPrep = prep.Count > 0,
                             });
                             left -= take;
                         }

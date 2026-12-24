@@ -59,6 +59,24 @@ namespace AppDelicare.Services.Implement
             }
             var receipts = await db.GoodsReceiptLine.AsNoTracking().Where(l => lineIds.Contains(l.Id)).Select(l => new { l.Id, l.GoodsReceiptId }).ToListAsync();
             var pending = (await PendingLineIdsAsync(db, [.. receipts.Select(r => r.GoodsReceiptId).Distinct()])).ToHashSet();
+            // KHO-FIX-1.3: dòng được chọn mà lô đã hết tồn → nêu đúng lý do (bút toán đã trừ) thay cho "không có gì để giao".
+            var notPending = receipts.Where(r => !pending.Contains(r.Id)).Select(r => r.Id).ToList();
+            if (notPending.Count > 0 && !receipts.Any(r => pending.Contains(r.Id)))
+            {
+                var empty = await (from l in db.GoodsReceiptLine.AsNoTracking()
+                                   join r in db.GoodsReceipt.AsNoTracking() on l.GoodsReceiptId equals r.Id
+                                   join m in db.MaterialLot.AsNoTracking() on l.LotId equals m.Id
+                                   join i in db.Ingredient.AsNoTracking() on l.IngredientId equals i.Id
+                                   where notPending.Contains(l.Id) && l.AcceptedQuantity > ReceivingService.DefaultRules.RoundingQuantity
+                                       && !db.PrepOrderLine.Any(pl => pl.GoodsReceiptLineId == l.Id && !pl.IsDeleted && db.PrepOrder.Any(po => po.Id == pl.PrepOrderId && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled))
+                                       && (db.InventoryBalance.Where(b => !b.IsDeleted && b.MaterialLotId == l.LotId && b.WarehouseId == r.WarehouseId).Sum(b => (decimal?)b.OnHandQuantity) ?? 0m) <= ReceivingService.DefaultRules.RoundingQuantity
+                                   select new { r.WarehouseId, LotId = m.Id, No = m.LotNumber ?? m.LotNo, i.Name }).FirstOrDefaultAsync();
+                if (empty != null)
+                {
+                    string why = await InventoryLotRules.LastOutWhyAsync(db, empty.WarehouseId, empty.LotId) ?? ConstantHelper.Message.PrepLotNoStockWhyUnknown;
+                    return Result<PrepSendResultModel>.Fail(string.Format(ConstantHelper.Message.PrepLotNoStockGive, empty.No, empty.Name, why));
+                }
+            }
             var model = new PrepSendResultModel();
             foreach (var g in receipts.Where(r => pending.Contains(r.Id)).GroupBy(r => r.GoodsReceiptId))
             {
@@ -92,6 +110,8 @@ namespace AppDelicare.Services.Implement
                               join r in db.GoodsReceipt.AsNoTracking() on l.GoodsReceiptId equals r.Id
                               where receiptIds.Contains(r.Id) && !l.IsDeleted && !r.IsDeleted && r.Status == GoodsReceiptStatus.Posted
                                   && l.LotId != null && l.AcceptedQuantity > dust && !sent.Contains(l.Id)
+                                  // KHO-FIX-1.3: lô còn tồn ở kho nhận (lô đã bị hủy / xuất hết không quay lại hàng chờ giao).
+                                  && db.InventoryBalance.Where(b => !b.IsDeleted && b.MaterialLotId == l.LotId && b.WarehouseId == r.WarehouseId).Sum(b => (decimal?)b.OnHandQuantity) > dust
                               select new { l.Id, l.IngredientId }).ToListAsync();
             return [.. rows.Where(r => intake.Contains(r.IngredientId)).Select(r => r.Id)];
         }

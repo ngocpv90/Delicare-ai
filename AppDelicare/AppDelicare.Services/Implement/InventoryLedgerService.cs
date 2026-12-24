@@ -190,6 +190,12 @@ namespace AppDelicare.Services.Implement
                 throw new BusinessRuleException(422, "INSUFFICIENT_STOCK",
                     $"Không đủ tồn: hiện có {onHand:0.####}, cần xuất {-delta:0.####}.", "quantityOut");
             }
+            // KHO-FIX-1 (D-220): chặn cuối ở sổ kho – không đường nào (hủy, chuyển, trả NCC, điều chỉnh, đảo, lô hết hạn…) trừ vào phần lô đang sơ chế.
+            if (r.QuantityOut > 0 && r.MaterialLotId is { } guardLot && !r.AllowInPrep
+                && await InventoryLotRules.PrepGuardAsync(db, r.WarehouseId, guardLot, r.QuantityOut) is { } inPrep)
+            {
+                throw new BusinessRuleException(422, "LOT_IN_PREP", inPrep, "quantityOut");
+            }
 
             var entity = new InventoryTransaction
             {

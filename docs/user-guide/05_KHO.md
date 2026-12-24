@@ -136,7 +136,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 
 | Giờ | Việc | Màn |
 |---|---|---|
-| 00:15 | Hệ thống tự chuyển lô quá hạn → **Hết hạn** + ghi hủy tồn | tự động |
+| 00:15 | Hệ thống tự chuyển lô quá hạn → **Hết hạn** + ghi hủy tồn. **Trừ phần lô đang sơ chế** (phiếu sơ chế Nháp): giữ nguyên tồn, báo Quản lý kho + QA một lần, chờ QA kết luận (KHO-FIX-1, D-220 – mục 20) | tự động |
 | Sáng | Xem cận date / dưới tồn tối thiểu (chuông, thông báo) | Tồn kho (tab Theo nguyên liệu / Theo lô) |
 | Khi hàng về | **Kho hôm nay › Chờ nhận** → **Nhận hàng** (cân, nhiệt độ, lô) → **Lưu**; QA kết luận sau | `scm-today` |
 | Trước giờ nấu | **Xuất kho** phần nguyên liệu đã giữ chỗ cho lệnh SX | `scm-issue` |
@@ -205,7 +205,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
   - **Truy xuất** → chuỗi *Nhà cung cấp → Đơn mua → Phiếu nhập → Lô → Phiếu xuất → Lệnh SX → Mẻ (+ "truy ngược mẻ") → Nhiệt độ → Lệnh đóng gói → Đơn hàng → Đơn giao → Khách hàng*.
   - **Tạm giữ** (lô Khả dụng): bắt buộc lý do – lô tạm giữ không được gợi ý, không xuất được.
   - **Mở giữ** (lô Tạm giữ): lô trở lại khả dụng.
-- **Xử lý lô hết hạn** (đầu trang): xem trước danh sách lô quá hạn (+ lô sắp hết hạn), giá trị hủy ước tính → **Chuyển hết hạn và hủy tồn N lô** → ghi chú → xác nhận. Lô đang tạm giữ được bỏ qua (xử lý riêng).
+- **Xử lý lô hết hạn** (đầu trang): xem trước danh sách lô quá hạn (+ lô sắp hết hạn), giá trị hủy ước tính → **Chuyển hết hạn và hủy tồn N lô** → ghi chú → xác nhận. Lô đang tạm giữ được bỏ qua (xử lý riêng). **Lô đang sơ chế** được bỏ qua với lý do "Đang sơ chế (phiếu …) – giữ tồn, chờ QA kết luận"; lô sơ chế một phần chỉ hủy phần chưa giao (mục 20).
 
 ### 4.7 Giữ chỗ nguyên liệu – Xuất kho › tab **Giữ chỗ nguyên liệu** (nhân viên kho bấm được **Giữ chỗ bổ sung**)
 1. Khối **Giữ chỗ theo kế hoạch sản xuất**: bấm nút kế hoạch (`KS-…` · ngày) → bảng giữ chỗ mọi lệnh (Cần, Đang giữ, **Chưa giữ được**, trạng thái); bấm số lệnh để mở lệnh.
@@ -557,3 +557,13 @@ Hệ thống tự lấy theo tài khoản đăng nhập, **không gõ tay**. M�
 
 - Phiếu bao bì không có bước **Bếp nhận**.
 - Người sửa số nhận chỉ hiện khi dòng **có** sửa sau lúc lập phiếu.
+
+## 20. Lô quá hạn khi hàng đang sơ chế (KHO-FIX-1, D-220 – 24/12/2026)
+Hàng đã **giao sơ chế** nhưng chưa **nhập kho** mà lô thô quá hạn dùng thì **không bị tự hủy** nữa.
+- **Job 00:15** giữ nguyên tồn và trạng thái phần lô đang nằm trong phiếu sơ chế Nháp. Quản lý kho (người có quyền **Tình trạng kho**) và QA (quyền **Hậu kiểm**) nhận **một** thông báo cho mỗi lô; chạy lại không báo lại. Lô chỉ giao sơ chế một phần: phần chưa giao vẫn hủy như lô hết hạn.
+- **Việc kho hôm nay › Nhập kho:** dòng có nhãn đỏ **Quá hạn dd/MM – chờ QA**; bấm Nhập kho báo "Lô … quá hạn dd/MM – chờ QA kết luận". Dòng bị chặn không mở hộp cân kiểm; **Nhập kho nhiều dòng** bỏ qua dòng bị chặn và nêu lý do.
+- **QA kết luận** ở **Hậu kiểm QA › Sự cố & phản ánh**, dòng "Lô … quá hạn … khi đang sơ chế":
+  - **Dùng được** → chọn **hạn dùng mới** (sau hôm nay) + căn cứ → Kho nhập kho bình thường; hạn lô sau sơ chế không vượt hạn mới.
+  - **Không dùng** → lý do → lô bị bỏ khỏi phiếu sơ chế (phiếu hết dòng thì tự Hủy), tồn được hủy **đúng một lần**.
+- **Lô hết tồn** (bị hủy / xuất / điều chỉnh sau khi giao sơ chế): dòng có nhãn **Lô hết tồn**; bấm Nhập kho báo rõ bút toán đã trừ (loại, số, giờ). Hủy phiếu sơ chế xong, dòng **không** quay lại "Chờ giao sơ chế"; giao lại báo "Lô … đã hết tồn".
+- **Hủy hàng / chuyển kho / trả NCC / điều chỉnh** không lấy được phần lô đang sơ chế ("Lô … có x kg đang sơ chế (phiếu …) – chỉ trừ được y kg"). Muốn trừ: nhập kho hoặc hủy phiếu sơ chế trước.

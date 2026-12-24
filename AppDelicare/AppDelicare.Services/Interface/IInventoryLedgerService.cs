@@ -23,6 +23,11 @@ namespace AppDelicare.Services.Interface
         public string? Reason { get; init; }
         public string? Note { get; init; }
         public DateTime? TransactionDate { get; init; }
+        /// <summary>
+        /// KHO-FIX-1 (D-220): bút toán xuất CHỦ ĐỘNG lấy phần đang sơ chế (nhập kho phiếu sơ chế; sửa số nhận giảm luôn dòng sơ chế trong cùng giao dịch)
+        /// → bỏ qua chặn "không trừ vào hàng đang sơ chế" ở sổ kho. Mặc định false: mọi đường khác không trừ được phần đang sơ chế.
+        /// </summary>
+        public bool AllowInPrep { get; init; }
     }
 
     /// <summary>
