@@ -161,6 +161,78 @@ namespace AppDelicare.Services.Implement
         /// <inheritdoc/>
         public Task<List<XnkOrderNeedModel>> XnkOrderNeedsAsync(IReadOnlyCollection<Guid> productionOrderIds) => _shiftSync.Value.GetOrderNeedsAsync(productionOrderIds);
 
+        /// <summary>
+        /// KHO-FIX-2.1 d (D-222 b): hủy cả lần xuất của ca (mọi phiếu ca Đã ghi sổ của kế hoạch × ca, × kho nếu gửi). Kiểm hết trước: một phiếu không hủy được
+        /// (bếp đã nhận, mẻ đã nấu, kỳ đã khóa) → không hủy phiếu nào, báo từng phiếu và lý do. Hủy trong MỘT transaction ngoài (Cancel từng phiếu dùng chung) –
+        /// hàng về tồn, giữ chỗ lại cho ca như MaterialIssue/Cancel.
+        /// </summary>
+        public async Task<IResult<int>> CancelShift(XnkShiftCancelRequest request)
+        {
+            string? reason = request.Reason?.Trim();
+            if (string.IsNullOrEmpty(reason) || reason.Length < 3)
+            {
+                return Result<int>.Fail(ConstantHelper.Message.IssueCancelReasonRequired, 0);
+            }
+            var db = _unitOfWork.DbContext;
+            try
+            {
+                if (ShiftTagOf((request.Tag ?? string.Empty).Trim()) is not { } t)
+                {
+                    return Result<int>.Fail(ConstantHelper.Message.ShiftIssueNothing, 0);
+                }
+                Guid? wh = request.WarehouseId is { } w && w != Guid.Empty ? w : null;
+                var planIds = await db.ProductionPlan.AsNoTracking().Where(p => p.PlanNumber == t.Plan || p.PlanNo == t.Plan).Select(p => (Guid?)p.Id).ToListAsync();
+                var issues = await db.MaterialIssue.AsNoTracking()
+                    .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Issued && i.IssueKind == MaterialIssueKind.Shift && i.ShiftCode == t.Shift && planIds.Contains(i.ProductionPlanId)
+                        && (wh == null || i.WarehouseId == wh))
+                    .OrderBy(i => i.IssueNumber).ToListAsync();
+                if (issues.Count == 0)
+                {
+                    return Result<int>.Fail(ConstantHelper.Message.ShiftCancelNothing, 0);
+                }
+                var blocked = new List<string>();
+                foreach (var i in issues)
+                {
+                    string no = i.IssueNumber ?? i.IssueNo ?? "Phiếu xuất";
+                    if (await AccountingPeriodRules.LockedMessageAsync(db, i.IssueDate, "hủy phiếu xuất") is { } locked)
+                    {
+                        blocked.Add(no + ": " + locked);
+                    }
+                    else if (await CancelBlockedAsync(db, i) is { } why)
+                    {
+                        blocked.Add(no + ": " + why);
+                    }
+                }
+                if (blocked.Count > 0)
+                {
+                    return Result<int>.Fail(string.Format(ConstantHelper.Message.ShiftCancelBlocked, string.Join("; ", blocked)), 0);
+                }
+                await using var outer = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+                foreach (var i in issues)
+                {
+                    var r = await Cancel(new MaterialIssueCancelRequest { Id = i.Id, Reason = reason });
+                    if (r.ResponseCode != 200)
+                    {
+                        if (outer != null)
+                        {
+                            await outer.RollbackAsync();
+                        }
+                        return Result<int>.Fail(string.Format(ConstantHelper.Message.ShiftCancelBlocked, (i.IssueNumber ?? i.IssueNo) + ": " + r.ResponseMessage), 0);
+                    }
+                }
+                if (outer != null)
+                {
+                    await outer.CommitAsync();
+                }
+                return Result<int>.Success(issues.Count, string.Format(ConstantHelper.Message.ShiftCancelDone, issues.Count));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CancelShift: ", ex.ToString()));
+                throw;
+            }
+        }
+
         private async Task<IResult<int>> PostShiftCoreAsync(string tag, Guid? warehouseId)
         {
             {

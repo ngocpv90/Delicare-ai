@@ -141,6 +141,8 @@ namespace AppDelicare.Services.Implement
                     {
                         ShiftCode = g.Key.Length == 0 ? null : g.Key, ShiftName = g.First().ShiftName ?? "Ngoài ca", BatchCount = g.Count(),
                         DraftLineCount = lines.Count(l => l.Status == MaterialIssueStatus.Draft && g.Any(b => b.ProductionOrderId == l.ProductionOrderId)),
+                        PendingItemCount = lines.Where(l => l.Status == MaterialIssueStatus.Draft && l.IssueKind == MaterialIssueKind.Shift && l.Quantity > 0 && g.Any(b => b.ProductionOrderId == l.ProductionOrderId))
+                            .Select(l => (l.WarehouseId, l.IngredientId)).Distinct().Count(),
                     })
                     .OrderBy(s => batches.Where(b => (b.ShiftCode ?? string.Empty) == (s.ShiftCode ?? string.Empty)).Min(b => b.ShiftStart ?? TimeSpan.MaxValue))
                     .ThenBy(s => s.ShiftName)];

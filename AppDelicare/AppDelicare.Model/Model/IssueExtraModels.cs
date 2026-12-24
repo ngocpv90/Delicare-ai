@@ -23,6 +23,10 @@ namespace AppDelicare.Model.Model
         public Guid? BatchId { get; set; }
         public string? BatchNumber { get; set; }
         public string? DishName { get; set; }
+        /// <summary>KHO-FIX-2.1 b: ngày nấu (mẻ) + ca – yêu cầu của ngày khác không lẫn vào hôm nay.</summary>
+        public DateTime? BatchDate { get; set; }
+        public string? ShiftCode { get; set; }
+        public string? ShiftName { get; set; }
         public Guid WarehouseId { get; set; }
         public string? WarehouseName { get; set; }
         /// <summary>"Gạo Nhật 5 kg, Dầu ăn 1 lít".</summary>

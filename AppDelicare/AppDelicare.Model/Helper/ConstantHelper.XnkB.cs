@@ -21,6 +21,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string XnkBDiffLossDone = "Đã ghi hao hụt {0} {1} {2}";
             public static readonly string XnkBDiffWrongIssueReason = "Kho xuất sai – sửa theo số bếp nhận";
             public static readonly string XnkBIssueCancelled = "Đã hủy phiếu xuất – hàng về tồn, giữ chỗ lại cho ca";
+            // KHO-FIX-2.1 (D-222): quét / hủy cả lần xuất của ca.
+            public static readonly string ShiftCancelNothing = "Ca này chưa có phiếu xuất nào đã ghi sổ để hủy";
+            /// <summary>{0} = danh sách phiếu: lý do.</summary>
+            public static readonly string ShiftCancelBlocked = "Không hủy được lần xuất này – chưa hủy phiếu nào. {0}";
+            /// <summary>{0} = số phiếu đã hủy.</summary>
+            public static readonly string ShiftCancelDone = "Đã hủy lần xuất của ca ({0} phiếu) – hàng về tồn, giữ chỗ lại cho ca";
         }
     }
 }
