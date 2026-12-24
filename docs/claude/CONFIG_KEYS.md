@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **475 khóa** trong 17 section.
+Tổng: **479 khóa** trong 17 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -186,6 +186,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Prep:Mode` | string | Off | – | – |
 | `BusinessRules:Prep:FullSince` | DateTime? | – | KHO-6 (D-192 a, e): ngày bắt đầu chạy FULL – chỉ lô mã thô cần sơ chế nhận TỪ ngày này là "Đang nhập – sơ chế"; lô nhận trước đó (chế độ OFF / MEASURE, đã vào kho thô) giữ là tồn thô xuất được – không chuyển ngược. Tr… | D-192 |
 | `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
+| `BusinessRules:Prep:ScanAfterPrep` | bool | – | KHO-FIX-2.8 (D-222 f): Cân sau sơ chế + Nhập kho có ô quét tem hàng nhận (rổ sơ chế có tem). Mặc định false – chọn tay là chính, không hiện ô quét, không nhắc tem. Bật khi kho dán tem lên rổ sơ chế; vẫn giữ chọn tay. … | D-222 |
 | `BusinessRules:Prep:KitchenReceiveTolerancePercent` | decimal | 2m | SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2). | – |
 | `BusinessRules:Prep:KitchenReceiveAlertGroups` | string[] | ["OPS-WH"] | SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho). | – |
 | `BusinessRules:Prep:DefaultHoldHoursPrepped` | int | 24 | Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài. | – |
@@ -252,6 +253,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Delivery:TrackMinMoveMeters` | decimal | 30m | DRV-TRACK-1: hai vị trí cách nhau dưới số mét này coi là xe đứng yên – không cộng vào quãng đường. | – |
 | `BusinessRules:Delivery:TrackMaxSpeedKmh` | double | 120 | DRV-TRACK-1: đoạn có tốc độ suy ra vượt ngưỡng này (km/h) là định vị lệch – không cộng vào quãng đường. | – |
 | `BusinessRules:Delivery:TrackGapMinutes` | int | 10 | DRV-TRACK-1: hai lần ghi liền nhau cách quá số phút này = đứt quãng (tài xế tắt màn hình / mất mạng). | – |
+| `BusinessRules:Delivery:FuelLitersPer100Km` | decimal | – | DRV-KM-1 (GAP-FUEL-01, PROPOSED – BA/PO CONFIRM): định mức nhiên liệu mặc định, lít / 100 km. 0 = chưa đặt (báo cáo chỉ có km). | – |
+| `BusinessRules:Delivery:FuelLitersPer100KmByType` | Dictionary<string, decimal> | [] | DRV-KM-1: định mức riêng theo loại xe (khóa = Vehicle.VehicleType, không phân biệt hoa thường) – ưu tiên hơn định mức mặc định. | – |
+| `BusinessRules:Delivery:FuelPricePerLiter` | decimal | – | DRV-KM-1: giá nhiên liệu, đồng / lít. 0 = chưa đặt (báo cáo có lít, không có tiền). | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |
 | `BusinessRules:Issue:FefoToleranceDaysDry` | int | 30 | LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30). | D-197 |
 | `BusinessRules:Issue:FefoToleranceDaysFresh` | int | 1 | LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1). | D-197 |

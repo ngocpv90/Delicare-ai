@@ -69,7 +69,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** –
 - **Việc duyệt:** Đơn sửa sau chốt · Công thức · Thực đơn · Đổi món · Kế hoạch SX · Điều chỉnh tồn · Kiểm kê cấp 1 · Nghỉ / đổi ca · Mở lại đối soát · Mở khóa kỳ · Xếp xe thiếu thực đơn · Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** Công thức MON-0423-V2 – Chả rim mắm · Công thức MA-00558-V1 – [DEMO] Bò kho DEMOSQCNQ0BOKHO · Công thức MA-00559-V1 – [DEMO] Cơm trắng DEMOSQCNQ0COM · Điều chỉnh tồn [DEMO] Thịt bò DEMOSQCNQ0BO +50 [DEMO] kg SQCNQ0 – [DEMO] Kho hàng hóa DEMOSQCNQ0K – lô LO-261210-NC00331-01 – lý do: [DEMO] Tồn đầu kỳ (lô hết hạn) · Điều chỉnh tồn [DEMO] Thịt bò DEMOSQCNQ0BO +30 [DEMO] kg SQCNQ0 – [DEMO] Kho hàng hóa DEMOSQCNQ0K – lô LO-261210-NC00331-02 – lý do: [DEMO] Tồn đầu kỳ (lô KHONG_DAT) · Công thức MA-00568-V1 – [DEMO] Bò kho DEMOSQDCS9BOKHO · Công thức MA-00569-V1 – [DEMO] Cơm trắng DEMOSQDCS9COM · Điều chỉnh tồn [DEMO] Thịt bò DEMOSQDCS9BO +50 [DEMO] kg SQDCS9 – [DEMO] Kho hàng hóa DEMOSQDCS9K – lô LO-261211-NC00336-01 – lý do: [DEMO] Tồn đầu kỳ (lô hết hạn) … (+1)
-- **Luồng cần thử:** Duyệt kế hoạch SX bị giữ lại (D+3) · Duyệt từng phần / từ chối phiếu mua [UAT-L3PM] · Duyệt đơn sửa sau chốt [UAT-L1] (cùng TP kinh doanh) · Duyệt / từ chối đơn nghỉ (cùng TP nhân sự) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Duyệt kế hoạch SX bị giữ lại (D+3) · Duyệt từng phần / từ chối phiếu mua [UAT-L3PM] · Duyệt đơn sửa sau chốt [UAT-L1] (cùng TP kinh doanh) · Duyệt / từ chối đơn nghỉ (cùng TP nhân sự) · KHO-FIX-2 (D-222): Xuất cho bếp chỉ xem (không quét, không ghi sổ – máy chủ chặn) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### FIN-HR-HEAD · `uat.fin-hr-head`
 
@@ -150,7 +150,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Khách hàng & NCC · Giao vận · Kế toán
 - **Việc duyệt:** Lệnh agent
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Bếp hôm nay, mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · XK-1 (D-195): Bếp hôm nay › Xin xuất thêm · XNK-1 (D-218): Bếp hôm nay › nhận hàng một lần cho cả ca (chỉ sửa dòng lệch); không tự xử lý lệch · Đơn nghỉ của mình đang chờ TP nhân sự – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Bếp hôm nay, mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · XK-1 (D-195): Bếp hôm nay › Xin xuất thêm · XNK-1 (D-218): Bếp hôm nay › nhận hàng một lần cho cả ca (chỉ sửa dòng lệch); không tự xử lý lệch · Đơn nghỉ của mình đang chờ TP nhân sự · KHO-FIX-2 (D-222): không có tab Xuất cho bếp; Sơ chế – gõ số cân trên dòng (bật Prep:ScanAfterPrep → quét tem tới ô cân) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-SCM-HEAD · `uat.ops-scm-head`
 
@@ -159,7 +159,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Giao vận · Kế toán · Nhân sự
 - **Việc duyệt:** Kiểm kê cấp 1 · Xếp xe thiếu thực đơn · Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Việc kho hôm nay, Tình trạng kho, duyệt kiểm kê cấp 1, thiếu hàng lên xe · XNK-1 (D-218): sửa số nhận (lý do, lịch sử cũ → mới) · xử lý lệch bếp nhận · xem Người làm trên chi tiết / bản in phiếu nhận, phiếu xuất · Kế hoạch & phiếu mua, NCC chỉ xem (mua hàng sang Nhân viên kinh doanh – D-202 e) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Việc kho hôm nay, Tình trạng kho, duyệt kiểm kê cấp 1, thiếu hàng lên xe · XNK-1 (D-218): sửa số nhận (lý do, lịch sử cũ → mới) · xử lý lệch bếp nhận · xem Người làm trên chi tiết / bản in phiếu nhận, phiếu xuất · Kế hoạch & phiếu mua, NCC chỉ xem (mua hàng sang Nhân viên kinh doanh – D-202 e) · KHO-FIX-2 (D-222): Xuất cho bếp như Nhân viên kho (quét, ghi sổ, hủy lần xuất) · Xuất bổ sung loại Khác cần lý do – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-WH · `uat.ops-wh`
 
@@ -168,7 +168,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Giao vận · Kế toán · Nhân sự
 - **Việc duyệt:** Lệnh agent
 - **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) · PO chờ nhận PO-261214-0004 (quá hạn) · PO chờ nhận PO-261214-0005 (quá hạn) · PO chờ nhận PO-261214-0006 (quá hạn) … (+89)
-- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất) · Xuất kho, tồn kho, lô · Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2) · XNK-1 (D-218): nhận 2 loại hàng (khô vào tồn ngay · tươi qua sơ chế rồi Nhập kho) · phiếu xuất ca tự thêm khi hàng vào tồn · xử lý lệch bếp nhận > 2 % (Kho xuất sai / Hao hụt) · hủy phiếu chưa bếp nhận · cột Người làm ở Chứng từ kho – kịch bản tools/uat/xnk-1-e2e.mjs – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất) · Xuất kho, tồn kho, lô · Kho bảo quản hôm nay – nhận dư, cấp cho mẻ (gộp từ Nhân viên kho bảo quản – ROLE-2) · XNK-1 (D-218): nhận 2 loại hàng (khô vào tồn ngay · tươi qua sơ chế rồi Nhập kho) · phiếu xuất ca tự thêm khi hàng vào tồn · xử lý lệch bếp nhận > 2 % (Kho xuất sai / Hao hụt) · hủy phiếu chưa bếp nhận · cột Người làm ở Chứng từ kho – kịch bản tools/uat/xnk-1-e2e.mjs · KHO-FIX-2 (D-222): Việc kho hôm nay › Xuất cho bếp – quét tem cả ca (camera điện thoại / máy quét), Ghi sổ xuất ca một lần, Hủy lần xuất này · Quét tìm lô · quét ở Kiểm kê, Chuyển kho, Giao sơ chế, Cấp cho mẻ, Đề xuất hủy (có Chọn tay) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-LOG · `uat.ops-log`
 

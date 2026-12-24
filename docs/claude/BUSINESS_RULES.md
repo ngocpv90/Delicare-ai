@@ -156,6 +156,15 @@ Mọi giá trị số đặt trong `appsettings.json` → section `BusinessRules
   - **Tem:** số tem điền sẵn = số kiện (hàng cân – đơn vị thuộc `Receiving:WeighUnitCodes` – 1 tem / lô; có quy cách kiện → theo số kiện), sửa được. In PDF **không** tự ghi Đã in – chỉ ghi khi người dùng xác nhận "tem đã ra đủ".
   - **Ghi người làm:** tự lấy theo tài khoản, không gõ tay – người nhận từ NCC, người sửa số nhận, người cân sau sơ chế, người nhập kho, người lập / người xuất, người bếp nhận, người hủy: **tên · vai trò · giờ** trên màn, chi tiết phiếu và bản in (Chứng từ kho). Phiếu cũ trước XNK-1 hiện "–".
   - Khóa cấu hình (`BusinessRules`): `Issue:ShiftAutoTopUp` (true) · `Issue:ShiftTopUpDaysAhead` (1) · `Issue:KitchenDiffAlertGroups` (["OPS-WH","OPS-SCM-HEAD"]) · `Prep:KitchenReceiveTolerancePercent` (2) · `Receiving:NearExpiryWarnDays` (30) · `Receiving:WeighUnitCodes`.
+- **KHO-FIX-2 (D-222, 25/12/2026) – xuất cho bếp một lần cho cả ca, quét tem bằng camera:**
+  - **Một lần xuất cho ca:** phiếu theo món vẫn giữ bên dưới (giá thành, truy xuất); người dùng thấy tổng theo nguyên liệu × kho. Quét tem một lần → lô áp cho **mọi phiếu ca cùng nguyên liệu** (`MaterialIssue/ScanShiftLot`); **Ghi sổ xuất ca** một lần cho mọi kho, mỗi phiếu một giao dịch, bấm hai lần / mất mạng / hai người cùng lúc **không trừ hai lần**.
+  - **Bắt quét hàng tươi / sơ chế** giữ nguyên (`Issue:RequireScanFresh`, D-197 e); tem quét ở Xuất cho bếp = **tem lô in lúc nhập kho sau sơ chế** (D-222 d).
+  - **Hàng về muộn** (nhập kho sau khi phiếu ca đã lập) tự thêm vào phiếu ca, có nhãn "Vừa nhập kho, tự thêm"; **xuất thêm** gắn mẻ (ngày + ca), xuất vượt định mức cảnh báo, loại **Khác** bắt buộc lý do (D-222 b). Xuất thêm đã ghi sổ không làm nhỏ phiếu ca – lần bổ sung tự động tính cả số đã xuất thêm, nên không xuất trùng.
+  - **Hủy lần xuất này:** hàng về tồn, giữ chỗ lại cho ca, **lập lại phiếu nháp** cho ca; máy chủ **chặn** khi bếp đã nhận hoặc mẻ đã nấu.
+  - **Quét ở các việc khác (KHO-FIX-2.6, 2.7):** Kiểm kê, Chuyển kho (lập / nhận), Chứng từ kho › Theo lô, Giao sơ chế, Cấp cho mẻ (kho bảo quản), Đề xuất hủy, Trả NCC (mở từ quét lô) + **Quét tìm lô**. Mỗi việc có **Chọn tay** (mất tem); tem của việc khác → báo lô đang ở đâu, **không nhận**.
+  - **Sơ chế (D-222 c):** hàng sơ chế chưa có tem → **chọn tay là chính** (Ghi số cân trên dòng; Nhập kho: chọn dòng / Chọn cả trang). `Prep:ScanAfterPrep` = true → thêm ô quét tem hàng nhận (Sơ chế: tới ô cân; Nhập kho: nhập cả phiếu nhiều NCC, đếm một lần), vẫn giữ chọn tay. Cả hai chế độ: hao hụt lệch vẫn **cân kiểm**; lô **quá hạn chờ QA / hết tồn không chọn được**; người nhập kho ≠ người cân (máy chủ chặn).
+  - **Camera:** trình duyệt dùng sẵn BarcodeDetector, không có thì tải **jsQR 1.4.0** (Apache-2.0, tải khi cần); camera chỉ mở trên **https** (hoặc localhost); tắt hẳn camera khi đóng hộp / đổi màn / ẩn ứng dụng; lỗi quyền → hướng dẫn cho phép + Thử lại / Gõ mã.
+  - Khóa cấu hình: `Prep:ScanAfterPrep` (false) · giữ `Issue:RequireScanFresh` · `Issue:ShiftTopUpDaysAhead` (1).
 
 ## 6. Sản xuất
 

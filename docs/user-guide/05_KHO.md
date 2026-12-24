@@ -567,3 +567,39 @@ Hàng đã **giao sơ chế** nhưng chưa **nhập kho** mà lô thô quá hạ
   - **Không dùng** → lý do → lô bị bỏ khỏi phiếu sơ chế (phiếu hết dòng thì tự Hủy), tồn được hủy **đúng một lần**.
 - **Lô hết tồn** (bị hủy / xuất / điều chỉnh sau khi giao sơ chế): dòng có nhãn **Lô hết tồn**; bấm Nhập kho báo rõ bút toán đã trừ (loại, số, giờ). Hủy phiếu sơ chế xong, dòng **không** quay lại "Chờ giao sơ chế"; giao lại báo "Lô … đã hết tồn".
 - **Hủy hàng / chuyển kho / trả NCC / điều chỉnh** không lấy được phần lô đang sơ chế ("Lô … có x kg đang sơ chế (phiếu …) – chỉ trừ được y kg"). Muốn trừ: nhập kho hoặc hủy phiếu sơ chế trước.
+
+## 21. Xuất cho bếp một lần cho cả ca – quét tem bằng camera (KHO-FIX-2, D-222 – 25/12/2026)
+
+### 21.1 Màn Xuất cho bếp (Việc kho hôm nay › tab **Xuất cho bếp**)
+- Đầu màn: **ngày** (bấm để đổi) + **nút ca** (mỗi nút ghi *chờ xuất n* / *chờ hàng về n* / *đã xuất đủ*). Số trên tab = số mặt hàng còn chờ.
+- Bảng theo **kho** → **nguyên liệu**: Cần · Lô gợi ý · Số lấy · Trạng thái (*Chưa quét* / *Đã quét tem*). Phiếu theo từng món vẫn có ở bên dưới (xem bằng **Theo mẻ**), bạn không phải mở từng phiếu.
+- Hàng **tươi / sơ chế / mát / đông**: bấm nút chính **Quét tem n mặt hàng** (hoặc **Quét tem** trên dòng) → quét tem lô (tem in lúc nhập kho sau sơ chế). **Một lần quét áp cho mọi phiếu của ca cùng nguyên liệu**, kể cả ở nhiều kho. Hàng khô không bắt quét.
+- Thanh dưới cùng lúc nào cũng chỉ **một nút chính**: còn hàng chưa quét → **Quét tem n mặt hàng**; quét xong → **Ghi sổ xuất ca** → hộp chọn kho (mặc định các kho ghi sổ được; báo hàng chưa quét / còn thiếu / kho bảo quản chưa cấp) → Ghi sổ từng kho, kho lỗi được báo riêng. Bấm hai lần hoặc mất mạng giữa chừng **không trừ kho hai lần**.
+- Hàng về sau khi đã lập phiếu: tự thêm, có nhãn **Vừa nhập kho, tự thêm**. Yêu cầu của **ngày khác** nằm ở khối riêng, không lẫn vào ca đang xem.
+- Bếp xin thêm: khối **Việc phát sinh** → **Lập phiếu xuất** / **Không xuất**. **Xuất bổ sung / khác**: chọn mẻ (ngày + ca); vượt định mức có cảnh báo; loại **Khác** bắt buộc lý do.
+- Nhầm: **Hủy lần xuất này** (ghi lý do) → hàng về tồn, giữ chỗ lại, phiếu nháp của ca được lập lại. Bếp **đã nhận** hoặc mẻ **đã nấu** → không hủy được.
+- Từ tab **Nhập kho**, dòng đã nhập kho có nút **Xem ở phiếu ca** → mở đúng ca, tô dòng nguyên liệu.
+- **In phiếu ca**: một tờ gộp cho cả ca. Giám đốc vận hành chỉ xem, không có nút quét / ghi sổ.
+
+### 21.2 Cách quét: camera hay máy quét
+- Hộp quét có 2 nút: **Quét bằng camera** · **Máy quét / gõ mã**. Điện thoại / máy tính bảng mặc định camera; máy tính mặc định máy quét. Máy nhớ lựa chọn lần sau.
+- Camera: đưa tem vào khung; đọc được thì máy rung nhẹ (máy có hỗ trợ) và tự xác nhận; cùng một tem quét liền nhau chỉ tính một lần. Chỗ tối: nút **Đèn pin** (máy có hỗ trợ).
+- Đóng hộp, đổi màn hoặc chuyển sang ứng dụng khác → camera **tắt hẳn** (đèn camera tắt).
+- Tem rách / mất: gõ mã lô (chữ dưới QR) rồi Enter, hoặc **Chọn tay** trên dòng.
+
+### 21.3 Cho phép camera
+- Camera chỉ mở khi vào ứng dụng bằng địa chỉ **https://**. Vào bằng http → hộp quét ghi *Camera chỉ mở được khi vào ứng dụng bằng địa chỉ https://* – dùng máy quét / gõ mã.
+- **iPhone / iPad (Safari):** lần đầu bấm **Cho phép**. Lỡ bấm Không: **Cài đặt › Safari › Camera › Cho phép** (hoặc trên Safari: **aA › Cài đặt trang web › Camera › Cho phép**). Ứng dụng đã **Thêm vào MH chính**: **Cài đặt › tên ứng dụng › Camera**; nếu không có mục đó, mở bằng Safari rồi cho phép.
+- **Android (Chrome):** lần đầu bấm **Cho phép**. Lỡ chặn: bấm biểu tượng **khóa / cài đặt** cạnh địa chỉ › **Quyền** › **Camera** › **Cho phép**, rồi tải lại trang. Ứng dụng đã cài: **Cài đặt máy › Ứng dụng › Chrome › Quyền › Camera**.
+- **Máy tính (Chrome / Edge):** biểu tượng camera trên thanh địa chỉ › **Luôn cho phép**.
+- Báo lỗi trong hộp quét: *Chưa cho phép dùng camera…* (làm như trên rồi bấm **Thử lại**) · *Máy không có camera dùng được* · *Camera đang được ứng dụng khác dùng* (đóng ứng dụng kia, **Thử lại**). Lúc nào cũng có nút **Gõ mã** để làm tiếp.
+
+### 21.4 Quét ở các việc khác + Quét tìm lô
+- Ô quét có ở: **Kiểm kê** (tới dòng của lô), **Chuyển kho** (lập: thêm dòng; nhận: tô dòng đã thấy), **Chứng từ kho / Tình trạng kho › Theo lô** (quét → chọn việc: Chuyển kho · Đề xuất hủy · Kiểm kê · Trả NCC · In tem), **Giao sơ chế** (tab Nhận hàng), **Cấp cho mẻ** (Kho bảo quản), **Đề xuất hủy**.
+- Tem **không thuộc việc đang làm** → *Tem này không thuộc việc này – không nhận* + lô đang ở đâu. Mỗi việc vẫn **Chọn tay** được.
+- Nút **Quét tìm lô** (đầu Việc kho hôm nay, Tình trạng kho): lô ở kho nào, còn bao nhiêu, hạn dùng, hôm nay đang ở bước nào → **Mở việc của lô** / **Xem lô** / **Tìm ca cần lô này** / **Đề xuất hủy**.
+
+### 21.5 Sơ chế: chọn tay hay quét (`Prep:ScanAfterPrep`)
+- **Mặc định (tắt):** hàng sau sơ chế chưa có tem → tổ sơ chế **gõ số cân** trên dòng + Enter; kho **chọn dòng** (hoặc ô Chọn cả trang) → **Nhập kho**. Không có ô quét.
+- **Bật** (quản trị đổi cấu hình, không cần sửa phần mềm): thêm ô quét tem hàng nhận của phiếu – ở Sơ chế quét → con trỏ tới ô cân; ở Nhập kho quét tem của bất kỳ NCC nào trong phiếu → nhập kho **cả phiếu một lần** (có Hoàn tác). Chọn tay vẫn dùng được.
+- Cả hai chế độ: hao hụt lệch → **Cân kiểm**; lô **quá hạn chờ QA / hết tồn** không chọn được (rê chuột vào ô chọn để xem lý do); người nhập kho phải khác người cân.
