@@ -4,10 +4,10 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 
 | Mục | Trạng thái |
 |---|---|
-| 1.8 Giao diện | Xong phần làn 2, thử bằng dữ liệu giả theo hợp đồng. **Chưa thử với API thật của làn 1** |
-| 1.7 Đối chiếu, lịch sử | Xong phần làn 2 (`d79bf546`). Chưa có lần nạp thật nào để đối chiếu |
+| 1.8 Giao diện | Xong phần làn 2, đã thử với API thật của làn 1 ở đợt 1, 2 (mục 7). Đợt 3, 4, gửi duyệt, duyệt: mới thử bằng dữ liệu giả |
+| 1.7 Đối chiếu, lịch sử | Xong phần làn 2 (`d79bf546`), đã chạy với lần nạp thật đợt 1, 2 |
 | 1.5 Ghi đợt 4 | Xong phần làn 2. Chưa chạy qua `Approve` thật của làn 1 |
-| 1.9 (b) Hướng dẫn nạp trên product | Chưa làm |
+| 1.9 (b) Hướng dẫn nạp trên product | Xong: `docs/claude/GOLIVE_NAP_DU_LIEU.md`. Lệnh `docker` chưa chạy thử (máy dev không có Docker) |
 
 ## 1. Việc cần làn 1 làm
 1. **Tên menu**: bỏ chữ "(Excel)" ở mục `#/sys-import` (nguồn CodeGen `Seeds.Menu5.cs`, `catalog.js` sinh theo) – mockup và màn mới là "Nhập dữ liệu gốc".
@@ -18,6 +18,9 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 
 6. **Bộ đọc** đưa cho bộ ghi bảng 22, 23 và các bảng đối chiếu **mã** đã đổi, không đưa chữ: dạng hàng, bữa, loại khay. `Contract.Name` giữ đúng số hợp đồng giấy trong tệp.
 7. **Tệp đã nạp** lưu ở `DocumentFile` với `Id = BatchId`: mục "Vai trên hệ thống" của đối chiếu đọc lại cột vai trò từ tệp này (GAP-NAP-2: DB không có cột).
+
+8. **Mục 3 ở trên đã xong**: seed của làn 1 (`732f11dc`) cấp quyền Nhập cho các nhóm. Mục 1 (bỏ chữ "(Excel)") và mục 2 (ai thấy menu) vẫn còn.
+9. **Sau khi xong 1.4**: chạy đợt 3 → duyệt → đợt 4 → duyệt trên bản gộp, vì làn 2 chưa có gì để thử đoạn này.
 
 ## 2. Quyết định (3 phương án, chọn 1)
 **Q1 – API nhập Excel cũ (`ImportExcel/Import`)**
@@ -67,6 +70,12 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 - b) Ghi thêm phần chênh: khó truy.
 - c) Đảo toàn bộ rồi nạp lại: hỏng khi hàng đã xuất.
 
+**Q10 – Bật / tắt nạp lần đầu trên máy chủ**
+Compose chưa đưa `MasterImport:InitialLoadEnabled` vào container, nên trên máy chủ không bật được.
+- a) Thêm biến `MASTER_IMPORT_INITIAL_LOAD` (mặc định `false`) vào 3 compose và tệp `.env` mẫu. **← chọn**: bật tắt chỉ sửa `.env`.
+- b) Sửa `appsettings.json` rồi dựng lại: phải đẩy code hai lần, dễ quên tắt.
+- c) Đặt công tắc trên màn: thêm chỗ lưu trong DB, thêm quyền.
+
 ## 3. Khác mockup, có chủ ý
 - Đợt 1, 2 chỉ hiện 3 bước vì không có bước Duyệt.
 - Người duyệt thấy "Món · dòng công thức" (mockup "Món · công thức"), vì số trả về là số dòng.
@@ -89,3 +98,12 @@ Nhánh `feat/NAP-1-lan2`, tách từ `b0676754` "NAP-1.0 hop dong". DB `AppDelic
 - Trình duyệt, `uat.ops-wh`, 2 lô thử: lô còn hạn → Giao sơ chế → Hoàn tác → trở lại chờ giao; lô hết hạn hiện lý do, không có nút giao. 0 lỗi JS. Hai lô thử đã xóa khỏi `AppDelicare_NAP2`.
 - `responsive-audit`: `scm-today` 8/8, `scm-inv-balance` 8/8. Ảnh: `docs/uat-e2e/2026-12-25/NAP-1.5/`.
 - Có sẵn từ trước, không sửa: lô thô tạo tay không có phiếu nhận và không phải tồn đầu kỳ vẫn không có đường giao sơ chế trên màn này.
+
+## 7. Bằng chứng ghép thử hai làn và 1.9 (b)
+Ghép thử `feat/NAP-1-lan2` (`e5c14508`) với `feat/NAP-1` (`732f11dc`) ở thư mục tạm, không commit:
+- Không xung đột; build 0 lỗi; test MasterImport + menu + tương thích 2022: 64/64.
+- Trình duyệt, `uat.fin-it`, API thật, tệp [DEMO] từ `MasterImportBook` của làn 1, DB `AppDelicare_NAP2`: đợt 1 nạp 12 dòng, đợt 2 nạp 11 dòng (1 số cần xác nhận phải ghi lý do), đếm lại khớp cả 13 bảng; Đối chiếu và Lịch sử ra đúng số; 0 lỗi JS, 0 lỗi máy chủ.
+- Lỗi tìm ra và đã sửa: tệp bị từ chối thì lý do chỉ hiện thoáng qua. Nay nằm lại trên trang tải tệp.
+- Dựng DB trống bằng `db-init.sh` của bản ghép: xong sau 87 giây, 0 lỗi, kiểm menu / quyền 0 lệch. Số liệu "tự có" trong hướng dẫn lấy từ DB này.
+- 9 câu SQL kiểm sau nạp chạy được trên DB trống và `AppDelicare_NAP2`. Câu 6, 8 chưa có dữ liệu đợt 4 để đối chiếu số.
+- Ảnh: `docs/uat-e2e/2026-12-25/NAP-1.9/` (dữ liệu [DEMO]).
