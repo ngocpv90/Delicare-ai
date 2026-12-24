@@ -17,7 +17,7 @@ namespace AppDelicare.Services.Implement
     }
 
     /// <summary>
-    /// NAP-1.1 (D-222): định nghĩa cố định của bộ mẫu 23 bảng (docs/frontend-handoff/assets/nhap-du-lieu-goc). Tên cột = tiêu đề dòng 4 bỏ dấu *.
+    /// NAP-1.1 (D-223): định nghĩa cố định của bộ mẫu 23 bảng (docs/frontend-handoff/assets/nhap-du-lieu-goc). Tên cột = tiêu đề dòng 4 bỏ dấu *.
     /// Cột tự hiện / tự tính / "Kiểm tra" của Excel không khai ở đây nên không đọc – máy chủ tự kiểm lại toàn bộ.
     /// </summary>
     public static class MasterImportSchema

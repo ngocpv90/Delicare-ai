@@ -111,7 +111,7 @@ namespace AppDelicare.Services.Implement
             {
                 throw new ArgumentException($"{kind} là chứng từ – dùng NextAsync(kind, date).", nameof(kind));
             }
-            // NAP-1 (D-222): lần nhập dữ liệu gốc giữ mã trong tệp – ngoại lệ D-63 chỉ mở trong ImportCodeScope.
+            // NAP-1 (D-223): lần nhập dữ liệu gốc giữ mã trong tệp – ngoại lệ D-63 chỉ mở trong ImportCodeScope.
             if (ImportCodeScope.Take(kind) is { } imported)
             {
                 return Task.FromResult(imported);

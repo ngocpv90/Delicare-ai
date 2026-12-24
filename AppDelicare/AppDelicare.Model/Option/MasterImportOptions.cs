@@ -1,6 +1,6 @@
 namespace AppDelicare.Model.Option
 {
-    /// <summary>NAP-1 (D-222): nhập dữ liệu gốc bằng bộ mẫu 23 bảng – section <c>MasterImport</c>.</summary>
+    /// <summary>NAP-1 (D-223): nhập dữ liệu gốc bằng bộ mẫu 23 bảng – section <c>MasterImport</c>.</summary>
     public sealed class MasterImportOptions
     {
         public const string Section = "MasterImport";

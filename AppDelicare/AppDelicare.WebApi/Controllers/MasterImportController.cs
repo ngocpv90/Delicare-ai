@@ -10,7 +10,7 @@ using System.Net;
 namespace AppDelicare.WebApi.Controllers
 {
     /// <summary>
-    /// NAP-1 (D-222): màn Nhập dữ liệu gốc (<c>sys-import</c>) – bộ mẫu 23 bảng: kiểm tra → xác nhận → duyệt → nạp → đối chiếu.
+    /// NAP-1 (D-223): màn Nhập dữ liệu gốc (<c>sys-import</c>) – bộ mẫu 23 bảng: kiểm tra → xác nhận → duyệt → nạp → đối chiếu.
     /// Quyền phụ thuộc bảng trong tệp và người nạp / người duyệt nên service tự kiểm (trả 403), action dùng SkipPermission.
     /// </summary>
     [SkipPermission]

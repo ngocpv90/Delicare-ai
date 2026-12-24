@@ -6,7 +6,7 @@ using ClosedXML.Excel;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// NAP-1.1 (D-222): đọc ô Excel dùng chung cho mọi chỗ nhập. Ô số đọc đúng giá trị; số gõ dạng chữ mà dấu phân cách hiểu được hai cách
+    /// NAP-1.1 (D-223): đọc ô Excel dùng chung cho mọi chỗ nhập. Ô số đọc đúng giá trị; số gõ dạng chữ mà dấu phân cách hiểu được hai cách
     /// ("125.000" = 125 nghìn hay 125?) → không đọc (báo người dùng gõ lại dạng số). Phần trăm ghi 15 = 15 %, 0,5 = 0,5 %.
     /// </summary>
     public static partial class ImportCell

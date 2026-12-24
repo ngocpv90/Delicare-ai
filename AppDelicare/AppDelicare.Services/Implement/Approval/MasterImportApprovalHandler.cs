@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement.Approval
     }
 
     /// <summary>
-    /// NAP-1.6 (D-222): duyệt nạp dữ liệu gốc đợt 3, 4 – <c>MASTER_IMPORT</c>, mục <c>#/wf-inbox?type=sys-import</c>. BusinessId = mã lần nạp.
+    /// NAP-1.6 (D-223): duyệt nạp dữ liệu gốc đợt 3, 4 – <c>MASTER_IMPORT</c>, mục <c>#/wf-inbox?type=sys-import</c>. BusinessId = mã lần nạp.
     /// Duyệt là ghi dữ liệu thật nên chỉ duyệt được ở màn Nhập dữ liệu gốc (đối chiếu + đánh dấu đã sao lưu); trả lại thì hộp duyệt chung cũng làm được.
     /// </summary>
     public class MasterImportApprovalHandler(IUnitOfWork unitOfWork, IClock clock) : IApprovalHandler

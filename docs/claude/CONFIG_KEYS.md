@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **475 khóa** trong 17 section.
+Tổng: **484 khóa** trong 18 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -252,6 +252,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Delivery:TrackMinMoveMeters` | decimal | 30m | DRV-TRACK-1: hai vị trí cách nhau dưới số mét này coi là xe đứng yên – không cộng vào quãng đường. | – |
 | `BusinessRules:Delivery:TrackMaxSpeedKmh` | double | 120 | DRV-TRACK-1: đoạn có tốc độ suy ra vượt ngưỡng này (km/h) là định vị lệch – không cộng vào quãng đường. | – |
 | `BusinessRules:Delivery:TrackGapMinutes` | int | 10 | DRV-TRACK-1: hai lần ghi liền nhau cách quá số phút này = đứt quãng (tài xế tắt màn hình / mất mạng). | – |
+| `BusinessRules:Delivery:FuelLitersPer100Km` | decimal | – | DRV-KM-1 (GAP-FUEL-01, PROPOSED – BA/PO CONFIRM): định mức nhiên liệu mặc định, lít / 100 km. 0 = chưa đặt (báo cáo chỉ có km). | – |
+| `BusinessRules:Delivery:FuelLitersPer100KmByType` | Dictionary<string, decimal> | [] | DRV-KM-1: định mức riêng theo loại xe (khóa = Vehicle.VehicleType, không phân biệt hoa thường) – ưu tiên hơn định mức mặc định. | – |
+| `BusinessRules:Delivery:FuelPricePerLiter` | decimal | – | DRV-KM-1: giá nhiên liệu, đồng / lít. 0 = chưa đặt (báo cáo có lít, không có tiền). | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |
 | `BusinessRules:Issue:FefoToleranceDaysDry` | int | 30 | LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30). | D-197 |
 | `BusinessRules:Issue:FefoToleranceDaysFresh` | int | 1 | LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1). | D-197 |
@@ -494,6 +497,17 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Knowledge:MaxFileMb` | int | 20 | AI-22.2 (§7.9 luật 7): dung lượng tối đa 1 tệp gốc tải lên kho (MB). | – |
 | `Knowledge:UserGuidePath` | string? | – | AI-22.3 (§7.11): thư mục nguồn Hướng dẫn sử dụng (docs/user-guide). Trống = tìm "docs/user-guide" đi ngược lên từ thư mục chạy (máy dev); Docker: /app/user-guide (mount chỉ đọc). | – |
 | `Knowledge:ContractExpiryNoticeDays` | int | 30 | AI-22.5 (D-141 i): nhắc hợp đồng (khách / NCC / lao động) sắp hết hạn trước bao nhiêu ngày (thêm mốc 7 và 1 ngày). | D-141 |
+
+## MasterImport
+
+| Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
+|---|---|---|---|---|
+| `MasterImport:InitialLoadEnabled` | bool | – | Đang trong lần nạp đầu. Tắt → màn Nhập dữ liệu gốc không nạp được hợp đồng, giá suất, công thức, giá NCC, tồn đầu kỳ, khay hộp (kiểm ở máy chủ). | – |
+| `MasterImport:MaxFileMb` | int | 20 | Dung lượng tối đa của tệp .xlsx (MB) – nginx MAX_UPLOAD_MB phải lớn hơn. | – |
+| `MasterImport:EnvironmentLabel` | string? | – | Nhãn môi trường trên màn; trống = Production → "Hệ thống chạy thật", còn lại → "Bản thử". | – |
+| `MasterImport:PriceDeviationPct` | decimal | 50m | Giá NCC lệch hơn số % này so với giá thấp nhất / cao nhất của NCC khác (cùng nguyên liệu, quy về ĐVT kho) → cần xác nhận + lý do. | – |
+| `MasterImport:WasteSuspectBelowPct` | decimal | 1m | Hao hụt lớn hơn 0 và nhỏ hơn số % này → cần xác nhận (nghi gõ 0,15 thay vì 15). | – |
+| `MasterImport:CheckCacheMinutes` | int | 30 | Kết quả kiểm tra giữ trong bộ nhớ để xem theo trang (phút); hết hạn tự kiểm lại từ tệp đã lưu. | – |
 
 ## Messaging
 

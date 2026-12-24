@@ -4,7 +4,7 @@ using AppDelicare.Services.Interface;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// NAP-1 (D-222): ngoại lệ D-63 / D-205 CHỈ cho lần nhập dữ liệu gốc – bản ghi mới giữ đúng mã trong tệp (mã AMIS) thay vì mã máy chủ cấp.
+    /// NAP-1 (D-223): ngoại lệ D-63 / D-205 CHỈ cho lần nhập dữ liệu gốc – bản ghi mới giữ đúng mã trong tệp (mã AMIS) thay vì mã máy chủ cấp.
     /// Bộ ghi mở phạm vi quanh đúng một lần Save; <see cref="DocumentNumberService.NextCodeAsync"/> lấy mã này một lần rồi thôi (mã con tự tạo trong cùng lần lưu vẫn do máy cấp).
     /// </summary>
     internal static class ImportCodeScope

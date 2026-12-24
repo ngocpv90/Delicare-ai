@@ -1738,7 +1738,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string TaxCodeLookupDisabled = "Tra cứu mã số thuế chưa được bật – nhập tay thông tin doanh nghiệp";
             public static readonly string TaxCodeLookupNotFound = "Không tìm thấy thông tin cho mã số thuế {0}";
             // CUST-1.B (D-205 j–l): nhập khách hàng từ Excel.
-            /// <summary>NAP-1 (D-222): nhập dữ liệu gốc.</summary>
+            /// <summary>NAP-1 (D-223): nhập dữ liệu gốc.</summary>
             public static readonly string MasterImportNotReady = "Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên.";
             public static readonly string CustomerImportWrongTemplate = "File không đúng mẫu nhập khách hàng ({0}). Vui lòng tải lại file mẫu mới.";
             public static readonly string CustomerImportTooBig = "File vượt quá {0} MB.";

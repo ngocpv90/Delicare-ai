@@ -670,6 +670,68 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### NAP-1 – Làm lại Nhập dữ liệu gốc (25/12/2026; nhánh `feat/NAP-1` từ `origin/product` = `47e53da7`, worktree `wt-nap`, đã gộp làn 2) · **PARTIAL – đủ để chạy thử chiều 26/12**
+Quyết định **D-223** (số D-222 anh đã dùng cho "Xuất cho bếp"). Hợp đồng hai làn: `NAP1_HOP_DONG.md`. Sổ làn 2: `NAP1_LAN2.md`. Hướng dẫn chạy thật: `GOLIVE_NAP_DU_LIEU.md`.
+
+**Kế hoạch đã làm:** 1.0 hợp đồng → 1.1 đọc + kiểm tra → 1.2 số khác thường → 1.3 ghi đợt 1 – 2 → 1.6 gửi duyệt, duyệt, nạp → 1.4 ghi đợt 3 → gộp làn 2 (1.5, 1.7, 1.8, 1.9 b) → 1.9 (a) diễn tập.
+
+**Tệp chính:** `Services/Implement/MasterImport/*`, `Approval/MasterImportApprovalHandler.cs`, `ImportCell.cs`, `ImportCodeScope.cs`, `MasterImportController.cs`; màn `modules/master-import.js` (làn 2).
+
+**13 tiêu chí nghiệm thu:**
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1. Nạp 4 đợt trên DB trống, khớp 100 %, nạp lại không đổi | Đạt | `MasterImportSqlServerTests.Waves_roll_back…` trên SQL thật: số dòng khớp, nạp lại đợt 1 – 3 = 0 thêm, 0 sửa |
+| 2. Một ô sai → không ghi dòng nào; lỗi giữa lúc ghi → hoàn tác | Đạt | Cùng ca test: giả lập lỗi ở cả 4 đợt; bấm thật với giá gõ chữ "125.000" ở đợt 3 → nút Gửi duyệt khóa |
+| 3. Đọc số, phần trăm | Đạt | Test Import (bộ nhớ) |
+| 4. Sa tế 100 lọ / 100 suất; đơn vị không quy đổi được | Đạt | Test Import (bộ nhớ); bấm thật với hao hụt 0,5 % → phải ghi lý do, COO thấy lý do |
+| 5. Rau 12 kg / 100 suất → 141,18 kg ở OFF, MEASURE, FULL | Đạt | `MasterImportLinkedTests.Wave_3_is_ready_to_run…` (bộ nhớ) |
+| 6. Giá thùng 24 chai, đơn mua 28/12 có giá | Đạt | SQL thật: 48 chai = 2 thùng × 720.000 đ. **Tìm ra và sửa lỗi có sẵn:** trước đó ra 3 thùng |
+| 7. Tự duyệt, không có quyền | Đạt | Test 403 / báo lỗi; bấm thật: Quản trị không có nút duyệt |
+| 8. Bấm duyệt hai lần, hai người cùng duyệt, dữ liệu đổi giữa chừng | Đạt | SQL thật: ba lệnh duyệt đồng thời → ghi một lần |
+| 9. Giá trị tồn, lô hết hạn, hàng thô tồn đầu kỳ | Đạt | SQL thật + một ngày chạy: 50 kg khoai thô tồn đầu kỳ → sơ chế → nấu |
+| 10. Tắt nạp lần đầu | Đạt | Test chặn 13, 16, 20 – 23; danh mục và khách vẫn nạp |
+| 11. 4.000 dòng công thức + 1.500 dòng giá | Đạt trên máy dev | Kiểm tra 1,6 giây; gửi duyệt 28,2 giây; duyệt + nạp 26,1 giây. nginx trong repo chờ 300 giây; **nginx ngoài cùng trên máy chủ chưa kiểm** |
+| 12. Giao diện + test + full-flow + build + quét màn | Đạt, trừ 2 ca test không do NAP-1 (dưới) | Bấm thật 28/28 bước, 0 lỗi JS, ảnh `docs/uat-e2e/2026-12-25/NAP-1.9/gop-*`; `responsive-audit` 72 lượt / 8 màn / 5 vai: 0 lỗi; `ng build` đạt; full-flow 260/260 trên DB trống và trên DB đã nạp |
+| 13. Nhật ký không lộ dữ liệu | Đạt với tệp mẫu | 11 số điện thoại / giấy tờ / MST mẫu và mật khẩu thử: 0 lần xuất hiện. **Chưa kiểm với tệp thật** |
+
+**Diễn tập 1.9 (a):** DB trống dựng bằng `Deploy-Database.ps1` (48 giây; kiểm menu / quyền = 0 lệch) → nạp 4 đợt → một ngày 28/12 chỉ dùng dữ liệu đã nạp:
+- bằng admin 51/51 bước; bằng 8 tài khoản vai trò (`--roles`) 52/52 bước. Riêng bước tính nhu cầu chạy bằng admin, vì ngoài đời là việc tự động.
+- Chạy lại: `tools/uat/nap-day.mjs` (một ngày), `tools/uat/nap-ui.mjs` (bấm màn nạp), ca test `Write_demo_book_when_asked` xuất tệp mẫu [DEMO] đủ 23 bảng.
+
+**Test toàn bộ:** 1.523 ca. Lượt lớn chạy chung máy với phiên KHO-FIX-2 nên 134 ca hết giờ chờ và nhiều ca SQL bị bỏ qua vì API chưa kịp lên. Chạy lại riêng: 134 ca đều đạt; ca SQL đạt 63. Còn 2 ca lỗi, không do NAP-1:
+- `SeedTests.Seeds_are_idempotent…`: đòi 33 đơn vị, seed trên `origin/product` có 17.
+- `WasteOverviewHhn1SqlServerTests`: cần dữ liệu lệch kiểm kê, DB thử không có.
+
+**Quyết định tự chọn** (đã cân 3 phương án, ghi phương án chọn):
+1. Controller / Service riêng, không mở rộng `ImportExcel` cũ: hai luồng khác hẳn nhau, tránh làm hỏng nút nhập đang dùng.
+2. Lần nạp lưu ở `DocumentFile` + `AuditChange` thay vì xin bảng mới (GAP-NAP-1).
+3. Cả đợt một giao dịch; hàm lưu cũ tự nhập vào giao dịch ngoài, không chép luật ra chỗ khác.
+4. Lúc gửi duyệt ghi thử rồi hoàn tác: lỗi lộ ra với người nạp, không đợi tới người duyệt.
+5. Đợt 1 – 2 nạp thẳng, đợt 3 – 4 phải duyệt. Khi tắt nạp lần đầu, món và khách vẫn nạp được và không cần duyệt.
+6. Ô trống khi nạp lại = giữ giá trị cũ, không xóa.
+7. Đợt tính là xong khi đủ bảng bắt buộc; 04, 06, 08, 18, 23 được để trống.
+8. Đợt 4 chỉ nạp một lần; sai thì sửa bằng kiểm kê.
+9. Hợp đồng đã có mà tệp khác → lỗi, không sửa hợp đồng đang hiệu lực. Tên hợp đồng = số hợp đồng giấy.
+10. Tệp đang chờ duyệt thì chặn tệp mới cùng đợt.
+11. Lý do đã ghi được giữ khi tải tệp mới mà giá trị không đổi.
+12. Hộp Phê duyệt chung chỉ mở sang màn nạp, không duyệt tại chỗ, vì thiếu ô "Đã sao lưu".
+13. Công thức hiệu lực từ ngày chạy thật (hoặc hôm nay nếu muộn hơn).
+14. Khách không tự gán người duyệt làm người phụ trách (GAP-NAP-3).
+15. "Vai trên hệ thống" → lập yêu cầu cấp tài khoản, IT xử lý như bình thường.
+16. Quy đổi đơn vị giữ 20 chữ số lẻ để không dư một thùng.
+17. COO được Xem màn; chỉ Quản trị hệ thống tải tệp. Người của bộ phận có quyền Nhập ở màn của bảng nào thì nạp được tệp chỉ có bảng đó.
+18. Đổi số quyết định từ D-222 sang D-223 vì trùng với quyết định anh đang soạn.
+
+**Chưa làm / còn rủi ro:**
+- **Chưa thử với tệp dữ liệu thật** của các bộ phận: đây là rủi ro lớn nhất, việc chính của buổi chiều 26/12.
+- Chưa chạy trên SQL Server 2022 thật và chưa chạy các lệnh `docker` trong hướng dẫn: máy dev không có Docker. Mới qua test quét cú pháp.
+- nginx ngoài cùng trên máy chủ: chưa kiểm thời gian chờ (cần ≥ 60 giây) và cỡ tệp (cần ≥ 20 MB).
+- Khách chưa có người phụ trách cho tới khi cấp tài khoản cho Kinh doanh (GAP-NAP-3).
+- Chỗ lấy hệ số cho 1 đơn vị rồi nhân và làm tròn lên (`MaterialRequirement`, `PurchasePlan`) vẫn có thể dư một ít khi đơn vị kho lớn hơn đơn vị công thức. Chưa sửa, vì ngoài phạm vi.
+- Chú thích trong tệp làn 2 còn ghi D-222 (đã yêu cầu ở `NAP1_HOP_DONG.md` mục 8).
+- MUA-01 ở nhánh riêng, không gộp. NAP-1.10 để sau.
+- DB `AppDelicare` chung chưa chạy seed menu mới (NAP-1 dùng DB riêng theo lệnh anh). Chưa push, chưa gộp `product`.
+
 ### KHO-FIX-1 – Lô quá hạn khi hàng đang sơ chế bị job 00:15 hủy tồn, phiếu sơ chế kẹt (24/12/2026; nhánh `fix/KHO-FIX-1` từ `origin/product` = **`3f41ab0f`**, worktree `wt-kho-fix`) · **DONE (chờ anh đưa lên product)**
 Sự cố: lô `LO-261218-NCCHTXDONGCAO-06` 630 kg trong SC-261218-0006, job 00:15 22/12 hủy (GD-261222-0001) → Nhập kho báo "chỉ còn 0 kg". Quyết định **D-220**.
 

@@ -23,7 +23,7 @@ namespace AppDelicare.Services.Implement
     }
 
     /// <summary>
-    /// NAP-1.1 (D-222): kiểm một đợt với dữ liệu hệ thống – chưa ghi gì. Luật nghiệp vụ gọi lại hàm của form (CodeRules, CustomerRules, EmployeeRules, RecipePortionRules,
+    /// NAP-1.1 (D-223): kiểm một đợt với dữ liệu hệ thống – chưa ghi gì. Luật nghiệp vụ gọi lại hàm của form (CodeRules, CustomerRules, EmployeeRules, RecipePortionRules,
     /// ProductionRules, SupplierMaterialService…). Lúc gửi duyệt còn ghi thử rồi hoàn tác để chắc mọi luật của Service đều qua.
     /// </summary>
     public sealed partial class MasterImportChecker(MasterImportFile file, MasterImportLookup db, BusinessRulesOptions rules, MasterImportOptions options, DateTime today)

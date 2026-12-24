@@ -17,7 +17,7 @@ using Serilog;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// NAP-1 (D-222): nhập dữ liệu gốc bằng bộ mẫu 23 bảng – đọc tệp, kiểm tra, xác nhận số khác thường, gửi duyệt, nạp nguyên khối.
+    /// NAP-1 (D-223): nhập dữ liệu gốc bằng bộ mẫu 23 bảng – đọc tệp, kiểm tra, xác nhận số khác thường, gửi duyệt, nạp nguyên khối.
     /// Tệp giữ ở kho tệp đính kèm (ngoài wwwroot), nhật ký ở AuditChange (MasterImportLog). Hợp đồng: docs/claude/NAP1_HOP_DONG.md.
     /// </summary>
     public partial class MasterImportService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock, IMemoryCache cache, IHostEnvironment environment

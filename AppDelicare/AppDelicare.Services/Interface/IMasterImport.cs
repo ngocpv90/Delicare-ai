@@ -6,7 +6,7 @@ using AppDelicare.Model.Request.Custom;
 
 namespace AppDelicare.Services.Interface
 {
-    /// <summary>NAP-1 (D-222): màn Nhập dữ liệu gốc – đọc tệp, kiểm tra, xác nhận, gửi duyệt, nạp. Làn 1.</summary>
+    /// <summary>NAP-1 (D-223): màn Nhập dữ liệu gốc – đọc tệp, kiểm tra, xác nhận, gửi duyệt, nạp. Làn 1.</summary>
     public interface IMasterImportService
     {
         Task<IResult<MasterImportOverviewModel>> GetOverview();
