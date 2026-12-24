@@ -123,3 +123,7 @@ Ghép thử `feat/NAP-1-lan2` (`e5c14508`) với `feat/NAP-1` (`732f11dc`) ở t
 0 lỗi JS, 0 lỗi máy chủ. Các mục đối chiếu còn "Chưa đạt" là do dữ liệu dev cũ trong DB thử.
 
 **Chưa làm:** diễn tập một ngày trên DB trống (1.9 a, làn 1); tệp thật cỡ lớn; `dotnet test` toàn bộ (theo lệnh anh); SQL Server 2022 thật.
+
+---
+
+SẴN SÀNG GỘP 85b00d49
