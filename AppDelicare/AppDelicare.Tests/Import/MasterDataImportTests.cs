@@ -124,7 +124,7 @@ namespace AppDelicare.Tests.Import
             ingResult.GetProperty("inserted").GetInt32().Should().Be(1);
             ingResult.GetProperty("listError")[0].GetProperty("message").GetString().Should().Contain("hạn dùng");
             var nl1 = await _factory.QueryAsync(db => db.Ingredient.AsNoTracking().SingleAsync(x => x.Code == "[DEMO]-IMP-NL1"));
-            nl1.StandardWastePercent.Should().Be(5, "0,05 là tỷ lệ → 5%");
+            nl1.StandardWastePercent.Should().Be(0.05m, "NAP-02 (NAP-1.1): ghi sao đọc vậy – 0,05 = 0,05 %, muốn 5 % thì ghi 5");
             nl1.BaseUnitId.Should().NotBeNull();
             nl1.BaseUomId.Should().Be(nl1.BaseUnitId, "ghi song song cột cũ");
 
