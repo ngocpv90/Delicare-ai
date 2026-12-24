@@ -215,8 +215,8 @@
     if (r.canAdjust && Store.perm('scm-gr').edit === true) b.push(`<button class="btn xs" data-ka="adj" data-k="${esc(r.key)}">Sửa số nhận</button>`);
     // XNK-1.5 (D-218 b): lô giữ chờ khai lại danh mục sơ chế – gỡ giữ khi danh mục đã sửa.
     if (r.catalogHeld && Store.perm('scm-gr').edit === true) b.push(`<button class="btn xs" data-ka="rel" data-k="${esc(r.key)}">Gỡ giữ lô</button>`);
-    // XK-1 (D-195, mockup bảng B 4.8): dòng đã nhập kho → Xuất cho bếp… (hộp Lập phiếu xuất điền sẵn kho, mặt hàng, lô).
-    if (r.stage === 'POSTED' && r.labelLotId && APP.issueForm && Store.perm('scm-issue').add === true) b.push(`<button class="btn xs" data-ka="iss" data-k="${esc(r.key)}">Xuất cho bếp…</button>`);
+    // KHO-FIX-2.3 (D-222 c): dòng đã nhập kho → "Xem ở phiếu ca" (mở Xuất cho bếp đúng ngày + ca, tô dòng) – bỏ đường lập phiếu xuất BỔ SUNG từ dòng nhập (dễ xuất dư).
+    if (r.stage === 'POSTED' && r.labelLotId && Store.perm('scm-issue').access === true) b.push(`<button class="btn xs" data-ka="iss" data-k="${esc(r.key)}">Xem ở phiếu ca</button>`);
     return b.join('');
   };
 
@@ -246,16 +246,28 @@
     wireActs(el, m, rows, rerender);
   }
 
-  // XK-1: lấy tồn của lô vừa nhập (kho, số khả dụng) rồi mở APP.issueForm loại Bổ sung cho bếp (chọn mẻ trong hộp).
-  function issueRow(r, rerender) {
-    Store.query('InventoryBalance/GetByLot', { MaterialLotId: r.labelLotId, IncludeZero: false }).then(x => {
-      if (!x.ok) return UI.toast(x.message || 'Không tải được tồn của lô', 'error');
-      const l = (x.list && x.list.length ? x.list : (x.data && x.data.listData) || x.listData || []).find(z => z.onHandQuantity > 0 && !z.isIntake);
-      if (!l) return UI.toast('Lô này không còn tồn để xuất', 'warn');
-      if (l.isBlocked) return UI.toast('Lô đang bị chặn xuất (tạm giữ / hết hạn / chưa đạt kiểm tra)', 'warn');
-      const q = l.availableQuantity > 0 ? l.availableQuantity : l.onHandQuantity;
-      APP.issueForm({ kind: 'EXTRA', warehouseId: l.warehouseId, done: rerender, lines: [{ ingredientId: l.ingredientId, qty: q, unitId: l.unitId, unitName: l.unitName, materialLotId: l.materialLotId, lot: { materialLotId: l.materialLotId, lotNumber: l.lotNumber, expiryDate: l.expiryDate, availableQuantity: q } }] });
-    });
+  // KHO-FIX-2.3: tìm ca (hôm nay → ngày mai) có mặt hàng của lô trong phiếu xuất ca → mở Xuất cho bếp đúng ngày + ca, tô dòng. Không ca nào cần → nói rõ.
+  function issueRow(r) {
+    const day0 = U.day(Store.ctx.date || new Date()), days = [day0, U.addDays(day0, 1)];
+    const lotIng = Store.query('InventoryBalance/GetByLot', { MaterialLotId: r.labelLotId, IncludeZero: true }).then(x => {
+      const l = ((x && (x.list || (x.data && x.data.listData) || x.listData)) || [])[0];
+      return (l && l.ingredientId) || r.ingredientId;
+    }, () => r.ingredientId);
+    const has = (m, ing) => (m.listItem || []).find(it => it.ingredientId === ing);
+    const look = (ing, i) => {
+      if (i >= days.length) return Promise.resolve(null);
+      return Store.query('WarehouseToday/GetKitchenOut', { date: days[i] }).then(x => {
+        const m = (x && x.ok && x.data) || {}, shifts = (m.listShift || []).map(sh => sh.shiftCode || '');
+        if (has(m, ing)) return { day: days[i], shift: m.shiftCode || '' };
+        return shifts.filter(c => c !== (m.shiftCode || '')).reduce((p, c) => p.then(f => f || Store.query('WarehouseToday/GetKitchenOut', { date: days[i], shiftCode: c })
+          .then(y => (y && y.ok && y.data && has(y.data, ing) ? { day: days[i], shift: c } : null))), Promise.resolve(null));
+      }).then(f => f || look(ing, i + 1));
+    };
+    UI.toast('Đang tìm ca cần mặt hàng này…', 'info');
+    lotIng.then(ing => look(ing, 0).then(f => {
+      if (!f) return UI.toast('Hôm nay và ngày mai chưa ca nào cần <b>' + esc(r.ingredientName || '') + '</b> – hàng nằm trong tồn kho, tự vào phiếu khi có ca cần.', 'warn');
+      APP.go('scm-today?tab=out&day=' + encodeURIComponent(f.day) + '&shift=' + encodeURIComponent(f.shift) + '&hl=' + encodeURIComponent(ing));
+    }));
   }
 
   // XNK-1.6 (D-218 m): sửa số nhận – lý do bắt buộc; máy chủ ghi bút toán điều chỉnh (không xóa bút toán cũ), tính lại trạng thái đơn mua.
