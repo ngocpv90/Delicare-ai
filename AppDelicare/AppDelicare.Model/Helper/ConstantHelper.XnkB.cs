@@ -26,7 +26,7 @@ namespace AppDelicare.Model.Helper
             /// <summary>{0} = danh sách phiếu: lý do.</summary>
             public static readonly string ShiftCancelBlocked = "Không hủy được lần xuất này – chưa hủy phiếu nào. {0}";
             /// <summary>{0} = số phiếu đã hủy.</summary>
-            public static readonly string ShiftCancelDone = "Đã hủy lần xuất của ca ({0} phiếu) – hàng về tồn, giữ chỗ lại cho ca";
+            public static readonly string ShiftCancelDone = "Đã hủy lần xuất của ca ({0} phiếu) – hàng về tồn, giữ chỗ và lập lại phiếu nháp cho ca";
         }
     }
 }

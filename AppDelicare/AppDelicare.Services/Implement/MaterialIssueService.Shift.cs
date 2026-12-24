@@ -224,6 +224,16 @@ namespace AppDelicare.Services.Implement
                 {
                     await outer.CommitAsync();
                 }
+                // Hủy đã giữ chỗ lại cho ca (RestoreReservationsAfterCancelAsync) nhưng chạy bù chỉ đặt phần giữ MỚI lên phiếu → lập lại phiếu Nháp từ giữ chỗ đang có
+                // (giữ − đang ở phiếu Nháp, lặp lại không nhân đôi) để kho quét / ghi sổ lại ngay.
+                try
+                {
+                    await _shiftSync.Value.CreateShiftDraftsAsync([.. issues.Select(i => i.ProductionOrderId).Where(o => o != Guid.Empty).Distinct()]);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(string.Concat("[", GetType().Name, "]", " CancelShift – lập lại phiếu Nháp: ", ex.Message));
+                }
                 return Result<int>.Success(issues.Count, string.Format(ConstantHelper.Message.ShiftCancelDone, issues.Count));
             }
             catch (Exception ex)

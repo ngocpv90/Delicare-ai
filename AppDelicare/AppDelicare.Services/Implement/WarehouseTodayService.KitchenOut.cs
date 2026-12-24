@@ -108,13 +108,15 @@ namespace AppDelicare.Services.Implement
                                          ShiftCode = s != null ? s.Code : null, ShiftName = s != null ? s.Name : null, ShiftStart = s != null ? s.StartTime : null,
                                      }).ToListAsync();
                 var orderIds = batches.Select(b => b.ProductionOrderId).Distinct().ToList();
+                // KHO-FIX-2: kế hoạch phát hành / ghi sổ sớm (> 3 ngày trước ngày nấu) vẫn thấy phiếu – mốc lọc tính từ ngày sớm hơn giữa hôm nay và ngày xem.
+                DateTime lookFrom = (day < clock.Today.Date ? day : clock.Today.Date).AddDays(-IssueLookbackDays);
                 var lines = orderIds.Count == 0 ? [] : await WarehouseScope.Apply(
                         from i in db.MaterialIssue.AsNoTracking()
                         join l in db.MaterialIssueLine.AsNoTracking() on i.Id equals l.MaterialIssueId
                         where orderIds.Contains(i.ProductionOrderId) && !i.IsDeleted && !l.IsDeleted
                               && (i.Status == MaterialIssueStatus.Draft || i.Status == MaterialIssueStatus.Issued)
                               // UF2-Y (WH2-E15-2): phiếu đã ghi sổ từ lâu (lệnh SX cũ có mẻ dời ngày) không hiện lẫn vào ngày đang xem.
-                              && (i.Status == MaterialIssueStatus.Draft || i.IssueDate >= day.AddDays(-IssueLookbackDays))
+                              && (i.Status == MaterialIssueStatus.Draft || i.IssueDate >= lookFrom)
                         select new
                         {
                             i.WarehouseId, i.ProductionOrderId, i.ProductionPlanId, i.IssueKind, i.ShiftCode, IssueId = i.Id, IssueNo = i.IssueNumber ?? i.IssueNo, i.Status,
@@ -232,7 +234,8 @@ namespace AppDelicare.Services.Implement
                 // Nhóm phiếu xuất ca còn Nháp của ca đang chọn → nút "Ghi sổ xuất ca" (PostShift theo khóa nhóm kế hoạch × ca).
                 var pickOrders = pick.Select(b => b.ProductionOrderId).ToHashSet();
                 var drafts = lines.Where(l => l.Status == MaterialIssueStatus.Draft && l.IssueKind == MaterialIssueKind.Shift && pickOrders.Contains(l.ProductionOrderId)).ToList();
-                var planIds = drafts.Where(l => l.ProductionPlanId != null).Select(l => l.ProductionPlanId!.Value).Distinct().ToList();
+                // KHO-FIX-2: cả phiếu ca đã ghi sổ (khóa "Hủy lần xuất này" khi không còn phiếu Nháp).
+                var planIds = lines.Where(l => l.IssueKind == MaterialIssueKind.Shift && l.ProductionPlanId != null && pickOrders.Contains(l.ProductionOrderId)).Select(l => l.ProductionPlanId!.Value).Distinct().ToList();
                 var planNos = await db.ProductionPlan.AsNoTracking().Where(p => planIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PlanNumber ?? p.PlanNo);
                 model.ListPost = [.. drafts.GroupBy(l => (l.ProductionPlanId, l.ShiftCode))
                     .Select(g =>

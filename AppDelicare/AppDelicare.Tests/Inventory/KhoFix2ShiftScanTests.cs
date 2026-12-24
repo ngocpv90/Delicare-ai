@@ -250,6 +250,11 @@ namespace AppDelicare.Tests.Inventory
             (await OnHandAsync(f, x.Ing["gao"])).Should().Be(30m);
             (await OnHandAsync(f, x.Ing["ga"])).Should().Be(40m);
             (await f.QueryAsync(db => db.MaterialIssue.AsNoTracking().Where(i => i.IssueKind == MaterialIssueKind.Shift && i.Status == MaterialIssueStatus.Issued).CountAsync())).Should().Be(0);
+            // Chạy bù (màn tự gọi sau khi hủy) → ca có lại phiếu Nháp để quét / ghi sổ lại.
+            (await c.PostFormAsync("/api/MaterialIssue/SyncShiftIssues", ("Date", Day))).Ok();
+            var again = (await KitchenOutAsync(c, x)).GetProperty("listItem").EnumerateArray().ToList();
+            again.Single(i => i.GetProperty("ingredientId").GetGuid() == x.Ing["gao"]).GetProperty("draftQuantity").GetDecimal().Should().Be(18m);
+            again.Single(i => i.GetProperty("ingredientId").GetGuid() == x.Ing["ga"]).GetProperty("draftQuantity").GetDecimal().Should().Be(27m);
         }
 
         // ------------------------------------------------------------------ 2.0: nghi vấn xuất dư
@@ -304,6 +309,31 @@ namespace AppDelicare.Tests.Inventory
             lp.GetProperty("issueCount").GetInt32().Should().Be(2);
             lp.GetProperty("kitchenReceived").GetBoolean().Should().BeFalse();
             lp.GetProperty("cancelBlockedReason").ValueKind.Should().Be(JsonValueKind.Null);
+        }
+
+        [Fact]
+        public async Task Shift_posted_days_ahead_still_shows_as_posted()
+        {
+            // Ghi sổ sớm hơn ngày nấu > 3 ngày: dải "đã xuất" + Hủy lần xuất này vẫn phải hiện (lọc phiếu cũ tính từ ngày sớm hơn giữa hôm nay và ngày xem).
+            using var f = New();
+            var x = await SeedAsync(f, "KFB", TwoChickenDishes, [new("ga", "B", 40), new("gao", "A", 30)]);
+            using var c = f.CreateAuthorizedClient();
+            await LockAsync(c);
+            // Kế hoạch phát hành sớm 5 ngày (vd. lập kế hoạch cả tuần): phiếu xuất ca mang ngày tạo sớm.
+            await f.SeedAsync(async db => { foreach (var i in await db.MaterialIssue.ToListAsync()) i.IssueDate = Day.AddDays(-5).AddHours(9); await db.SaveChangesAsync(); });
+            f.Clock.FixedNow = Day.AddDays(-5).AddHours(10);
+            var ko = await KitchenOutAsync(c, x);
+            (await c.PostFormAsync("/api/MaterialIssue/PostShiftByWarehouse", ("Tag", TagOf(ko)), ("WarehouseId", x.Wh["A"]))).Ok();
+            var after = await KitchenOutAsync(c, x);
+            after.GetProperty("lastPosted").ValueKind.Should().Be(JsonValueKind.Object);
+            // Ghi sổ hết mọi kho (không còn phiếu Nháp) → khóa lần xuất vẫn đúng, Hủy lần xuất này hủy được.
+            (await c.PostFormAsync("/api/MaterialIssue/ScanShiftLot", ("Tag", TagOf(ko)), ("Code", x.Lot["ga@B"]))).Ok();
+            (await c.PostFormAsync("/api/MaterialIssue/PostShiftByWarehouse", ("Tag", TagOf(ko)), ("WarehouseId", x.Wh["B"]))).Ok();
+            var lp = (await KitchenOutAsync(c, x)).GetProperty("lastPosted");
+            lp.GetProperty("tag").GetString().Should().Be(TagOf(ko));
+            (await c.PostFormAsync("/api/MaterialIssue/CancelShift", ("Tag", lp.GetProperty("tag").GetString()!), ("Reason", "thử hủy"))).Ok();
+            after.GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == x.Ing["gao"])
+                .GetProperty("warehouseId").GetGuid().Should().Be(x.Wh["A"]);
         }
 
         // ------------------------------------------------------------------ 2.1 / AC 9: quyền ở máy chủ
