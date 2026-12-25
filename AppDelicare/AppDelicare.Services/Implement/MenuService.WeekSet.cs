@@ -142,18 +142,19 @@ namespace AppDelicare.Services.Implement
             model.ListHistory = marks.Select(x => new MenuWeekHistoryModel { At = x.At, By = x.By, Action = MarkAction(x.Mark), Note = x.Text }).Reverse().ToList();
             if (menu.CreatedBy is { } cb)
             {
-                model.CreatedByName = (await CommonAccess.UserNamesAsync(db, [cb])).GetValueOrDefault(cb);
+                model.CreatedByName = (_weekPre?.UserNames ?? await CommonAccess.UserNamesAsync(db, [cb])).GetValueOrDefault(cb);
             }
 
             var setIds = lines.Where(l => l.SourceMenuId != null).Select(l => l.SourceMenuId!.Value).Distinct().ToList();
-            var sets = await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToDictionaryAsync(m => m.Id);
-            var dishes = await SetDishesAsync(lines.Select(l => l.DishId));
-            var recent = await RecentSetsAsync(monday, menu.Id);
+            // PERF-1 đợt 3: danh sách tuần (_weekPre) – lấy từ dữ liệu đọc trước cho cả trang, cùng điều kiện.
+            var sets = _weekPre?.Sets ?? (await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToListAsync()).ToDictionary(m => m.Id, m => (m.Code, m.Name));
+            var dishes = _weekPre?.SetDishes ?? await SetDishesAsync(lines.Select(l => l.DishId));
+            var recent = _weekPre != null ? RecentSetsOf(_weekPre, monday, menu.Id) : await RecentSetsAsync(monday, menu.Id);
             DateTime end = monday.AddDays(7);
-            var changes = await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
+            var changes = _weekPre != null ? _weekPre.ChangesOf(menu.Id, monday) : await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
                 && (r.RequestStatus == MenuChangeStatus.Approved || r.RequestStatus == MenuChangeStatus.Pending)).ToListAsync();
             var newIds = changes.Where(c => c.RequestedDishId != null).Select(c => c.RequestedDishId!.Value).Distinct().ToList();
-            var newNames = await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var newNames = _weekPre?.DishNames ?? await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
             bool Meal(MenuLine l, string m) => string.Equals(l.MealType, m, StringComparison.OrdinalIgnoreCase);
 
             foreach (string m in MenuSetRules.Meals)
@@ -229,7 +230,19 @@ namespace AppDelicare.Services.Implement
             model.DuplicateMain = model.DupMainCells;
             var fcs = model.ListSetCell.Where(c => c.FcPct != null).Select(c => c.FcPct!.Value).ToList();
             model.AvgFcPct = fcs.Count > 0 ? Math.Round(fcs.Average(), 1) : null;
-            model.ListExtra = await WeekExtrasAsync(menu.Id, monday, lines, sets.ToDictionary(x => x.Key, x => (x.Value.Code, x.Value.Name)));
+            model.ListExtra = await WeekExtrasAsync(menu.Id, monday, lines, sets);
+        }
+
+        /// <summary>PERF-1 đợt 3: cùng phép lọc với <see cref="RecentSetsAsync"/> trên dòng đã đọc trước (điều kiện chữ đã lọc trong SQL).</summary>
+        private HashSet<Guid> RecentSetsOf(WeekPre pre, DateTime monday, Guid? exceptMenuId)
+        {
+            DateTime since = monday.AddDays(-7 * Math.Max(0, _rules.Menu.NoRepeatWeeks));
+            if (since >= monday)
+            {
+                return [];
+            }
+            return pre.Recent.Where(r => r.MenuId != exceptMenuId && r.From < monday && r.From >= since.AddDays(-6))
+                .Where(r => r.From.Date.AddDays(r.Day - 1) >= since && r.From.Date.AddDays(r.Day - 1) < monday).Select(r => r.SetId).ToHashSet();
         }
 
         /// <summary>Menu đã dùng trong <c>NoRepeatWeeks</c> tuần trước tuần đang lập (không tính chính thực đơn này).</summary>
@@ -254,7 +267,9 @@ namespace AppDelicare.Services.Implement
         {
             var db = _unitOfWork.DbContext;
             DateTime end = monday.AddDays(7);
-            var rows = await (from l in db.OrderLine.AsNoTracking()
+            var rows = _weekPre != null
+                ? _weekPre.Extras.Where(r => r.MenuId == menuId && r.MealDate >= monday && r.MealDate < end).Select(r => (r.MealDate, r.MealType, r.Option, r.Customer, r.Location, r.Quantity)).ToList()
+                : (await (from l in db.OrderLine.AsNoTracking()
                               join o in db.Order.AsNoTracking() on l.OrderId equals o.Id
                               join c in db.Customer.AsNoTracking() on o.CustomerId equals c.Id
                               join dl in db.CustomerDeliveryLocation.AsNoTracking() on o.DeliveryLocationId equals dl.Id into dlj
@@ -262,7 +277,7 @@ namespace AppDelicare.Services.Implement
                               where !l.IsDeleted && !o.IsDeleted && l.MenuId == menuId && l.MenuOptionNo >= 2 && o.Status != OrderStatus.Cancelled
                                     && o.MealDate >= monday && o.MealDate < end && l.Quantity > 0
                               select new { o.MealDate, l.MealType, Option = l.MenuOptionNo!.Value, Customer = c.DisplayName ?? c.Name, Location = dl != null ? dl.Name : null, l.Quantity })
-                             .ToListAsync();
+                             .ToListAsync()).Select(r => (r.MealDate, r.MealType, r.Option, r.Customer, r.Location, r.Quantity)).ToList();
             return rows.GroupBy(r => (r.MealDate.Date, Meal: (r.MealType ?? string.Empty).ToUpperInvariant(), r.Option, r.Customer, r.Location))
                 .Select(g =>
                 {

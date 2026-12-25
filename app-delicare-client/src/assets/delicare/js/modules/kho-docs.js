@@ -53,11 +53,13 @@
       }),
       open: r => (r.led ? ledgerDlg(r) : APP.go('scm-gr-detail?id=' + r.Id)) },
     { k: 'issue', screen: 'scm-issue', label: 'Xuất kho', c3: 'Cho',
-      load: () => Promise.all([Store.ensure(['MaterialIssue', 'MaterialIssueLine', 'ProductionOrder', 'Ingredient']), Store.query('MaterialIssue/GetActorList', { fromDate: U.addDays(today(), -89) })]).then(([, ax]) => {
-        const from = U.addDays(today(), -89), lines = {}, who = actorMap(ax);
-        Store.rows('MaterialIssueLine').forEach(l => { (lines[l.MaterialIssueId] = lines[l.MaterialIssueId] || []).push(l); });
-        return Store.rows('MaterialIssue').filter(r => !r.IsDeleted && dayOf(r.IssueDate || r.CreatedDate) >= from).map(r => ({ Id: r.Id, src: issueSrc(r), over: /Vượt định mức/.test(r.Note || ''), no: r.IssueNumber || r.IssueNo, at: r.IssueDate || r.CreatedDate,
-          c3: r.ProductionOrderId && !/^0{8}-/.test(r.ProductionOrderId) ? Store.label('ProductionOrder', r.ProductionOrderId) : (r.Note || ''), // XK-1: phiếu không gắn lệnh lưu Guid rỗng → hiện Ghi chú (lý do) wh: Store.label('Warehouse', r.WarehouseId), kinds: [whKind(whTypeOf(r.WarehouseId))],
+      // PERF-1 đợt 3: MaterialIssue/GetDocList = phiếu 90 ngày + dòng + lệnh sản xuất tham chiếu (trước đây tải nguyên 3 bảng); nhãn vẫn qua Store.label như cũ.
+      load: () => Promise.all([Store.ensure(['Ingredient']), Store.query('MaterialIssue/GetDocList', { fromDate: U.addDays(today(), -89) }), Store.query('MaterialIssue/GetActorList', { fromDate: U.addDays(today(), -89) })]).then(([, dx, ax]) => {
+        const from = U.addDays(today(), -89), lines = {}, who = actorMap(ax), d = (dx && dx.ok && dx.data) || {};
+        const pos = {}; (d.listProductionOrder || []).forEach(o => { const p = Store.fromApi('ProductionOrder', o); pos[p.Id] = p; });
+        (d.listLine || []).map(l => Store.fromApi('MaterialIssueLine', l)).filter(l => !l.IsDeleted).forEach(l => { (lines[l.MaterialIssueId] = lines[l.MaterialIssueId] || []).push(l); });
+        return (d.listIssue || []).map(r => Store.fromApi('MaterialIssue', r)).filter(r => !r.IsDeleted && dayOf(r.IssueDate || r.CreatedDate) >= from).map(r => ({ Id: r.Id, src: issueSrc(r), over: /Vượt định mức/.test(r.Note || ''), no: r.IssueNumber || r.IssueNo, at: r.IssueDate || r.CreatedDate,
+          c3: r.ProductionOrderId && !/^0{8}-/.test(r.ProductionOrderId) ? (pos[r.ProductionOrderId] ? Store.label('ProductionOrder', pos[r.ProductionOrderId]) : '(đã xóa)') : (r.Note || ''), // XK-1: phiếu không gắn lệnh lưu Guid rỗng → hiện Ghi chú (lý do) wh: Store.label('Warehouse', r.WarehouseId), kinds: [whKind(whTypeOf(r.WarehouseId))],
           text: [...new Set((lines[r.Id] || []).map(l => Store.label('Ingredient', l.IngredientId)))].join(', '), st: UI.statusVi('MaterialIssue', 'Status', r.Status) || r.Status,
           tone: r.Status === 'Draft' ? 'orange' : r.Status === 'Cancelled' ? 'gray' : 'green', open: r.Status === 'Draft', raw: r, lines: lines[r.Id] || [], who: who[r.Id] }));
       }),

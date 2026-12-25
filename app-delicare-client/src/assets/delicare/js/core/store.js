@@ -444,6 +444,8 @@
     idle() { const p = Object.values(inflight); return p.length ? Promise.all(p).then(() => Store.idle()) : Promise.resolve(); },
     // ---- Đọc ----
     rows(t, withDeleted) { Store.ensure(t); return (data[t] || []).filter(r => withDeleted || !r.IsDeleted); },
+    // PERF-1 đợt 3: đổi 1 bản ghi API (camelCase) sang dòng bảng như Store.rows – cho màn tự tải danh sách lọc theo kỳ thay vì cả bảng.
+    fromApi(t, obj) { return S.tables[t] ? fromApi(t, obj) : obj; },
     get(t, id) { Store.ensure(t); return idx[t] && idx[t][id]; },
     where(t, fn) { return Store.rows(t).filter(fn); },
     by(t, col, val) { return Store.rows(t).filter(r => r[col] === val); },

@@ -261,9 +261,15 @@ namespace AppDelicare.Services.Implement.Approval
             // SCM4-E08-1: dòng giá / tiền bất thường so lịch sử mua (không tính đơn của chính phiếu) → cờ cảnh báo cho người duyệt.
             var history = await PurchaseLineCheck.HistoryAsync(db, ctx.Rules, lines.Select(l => l.IngredientId), ctx.Now.Date, pr.Id);
             var ingNames = await db.Ingredient.AsNoTracking().Where(i => lines.Select(l => l.IngredientId).Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name ?? i.Code ?? string.Empty);
-            var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
+            // PERF-1 đợt 3: bảng đơn vị tính đọc 1 lần cho cả danh sách hộp duyệt (ctx.Memo); lịch sử giá / tên / đơn vị chuyển luôn cho kiểm tra lý do (trước đây đọc lại lần 2).
+            var unitNames = ctx.Memo != null && ctx.Memo.TryGetValue("UnitNames", out var un) ? (Dictionary<Guid, string>)un
+                : await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
+            if (ctx.Memo != null)
+            {
+                ctx.Memo["UnitNames"] = unitNames;
+            }
             // MUA-01.2: dòng bắt lý do đứng đầu cờ (Flags chỉ giữ 3) và gửi đủ ở ListReasonLine cho hộp xác nhận.
-            s.ListReasonLine = [.. (await PurchaseRequestService.SlipReasonLinesAsync(db, ctx.Rules, ctx.Now.Date, pr, lines)).Select(x => x.Text)];
+            s.ListReasonLine = [.. (await PurchaseRequestService.SlipReasonLinesAsync(db, ctx.Rules, ctx.Now.Date, pr, lines, history, ingNames, unitNames)).Select(x => x.Text)];
             foreach (string text in s.ListReasonLine)
             {
                 Flag(s, text, "high");

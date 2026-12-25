@@ -96,20 +96,21 @@ namespace AppDelicare.Services.Implement
                 FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
             };
             DateTime end = monday.AddDays(7);
-            model.CustomerCount = await db.Contract.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && c.EffectiveFrom < end && (c.EffectiveTo == null || c.EffectiveTo >= monday))
+            // PERF-1 đợt 3: trong danh sách tuần (_weekPre) các câu đọc dưới đây lấy từ dữ liệu đã đọc trước cho cả trang – cùng điều kiện, cùng phép tính.
+            model.CustomerCount = _weekPre != null ? _weekPre.CustomerCount(monday) : await db.Contract.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && c.EffectiveFrom < end && (c.EffectiveTo == null || c.EffectiveTo >= monday))
                 .Select(c => c.CustomerId).Distinct().CountAsync();
             // MENU-SET-6 (D-209 b, d ②): tuần đã qua đọc cả thực đơn Hết hiệu lực (chỉ xem).
             bool past = IsPastWeek(monday);
             model.IsPast = past;
-            var menu = await WeekMenuAsync(monday, past);
-            var prices = await MealPricesAsync(monday);
-            var categories = await db.DishCategory.AsNoTracking().Where(c => !c.IsDeleted).Select(c => new { c.Id, c.Name }).ToListAsync();
-            string? CatName(Guid? id) => id is { } g ? categories.FirstOrDefault(c => c.Id == g)?.Name : null;
-            var lines = menu == null ? [] : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7).ToListAsync();
+            var menu = _weekPre != null ? _weekPre.WeekMenu(monday, past) : await WeekMenuAsync(monday, past);
+            var prices = _weekPre != null ? _weekPre.MealPrices(monday) : await MealPricesAsync(monday);
+            var categories = _weekPre?.Categories ?? (await db.DishCategory.AsNoTracking().Where(c => !c.IsDeleted).Select(c => new { c.Id, c.Name }).ToListAsync()).Select(c => (c.Id, c.Name)).ToList();
+            string? CatName(Guid? id) => id is { } g ? categories.Where(c => c.Id == g).Select(c => c.Name).FirstOrDefault() : null;
+            var lines = menu == null ? [] : _weekPre != null ? _weekPre.LinesOf(menu.Id, 1) : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7).ToListAsync();
             // Tuần trước (để đánh dấu món chính trùng qua cuối tuần).
-            var prevMenu = await WeekMenuAsync(monday.AddDays(-7), IsPastWeek(monday.AddDays(-7)));
-            var prevLines = prevMenu == null || prevMenu.Id == menu?.Id ? [] : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == prevMenu.Id && !l.IsDeleted && l.DayOfWeek >= 5).ToListAsync();
-            var dishes = await DishInfoAsync(lines.Select(l => l.DishId).Concat(prevLines.Select(l => l.DishId)));
+            var prevMenu = _weekPre != null ? _weekPre.WeekMenu(monday.AddDays(-7), IsPastWeek(monday.AddDays(-7))) : await WeekMenuAsync(monday.AddDays(-7), IsPastWeek(monday.AddDays(-7)));
+            var prevLines = prevMenu == null || prevMenu.Id == menu?.Id ? [] : _weekPre != null ? _weekPre.LinesOf(prevMenu.Id, 5) : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == prevMenu.Id && !l.IsDeleted && l.DayOfWeek >= 5).ToListAsync();
+            var dishes = _weekPre?.DishInfo ?? await DishInfoAsync(lines.Select(l => l.DishId).Concat(prevLines.Select(l => l.DishId)));
             if (menu != null)
             {
                 model.MenuId = menu.Id;
@@ -152,7 +153,7 @@ namespace AppDelicare.Services.Implement
                     var rowCats = ol.OrderBy(l => l.SortOrder).Select(l => dishes.TryGetValue(l.DishId, out var d) ? d.CategoryId : null).Distinct().ToList();
                     if (rowCats.Count == 0 && BlankTemplate.TryGetValue(mealType, out var t))
                     {
-                        rowCats = t.Groups.Select(g => (Guid?)categories.FirstOrDefault(c => string.Equals(c.Name, g, StringComparison.OrdinalIgnoreCase))?.Id).ToList();
+                        rowCats = t.Groups.Select(g => categories.Where(c => string.Equals(c.Name, g, StringComparison.OrdinalIgnoreCase)).Select(c => (Guid?)c.Id).FirstOrDefault()).ToList();
                         if (rowCats.All(c => c == null))
                         {
                             rowCats = [null];
@@ -227,10 +228,10 @@ namespace AppDelicare.Services.Implement
             if (menu != null)
             {
                 // UI-6.13 (D-91): đổi món cho mọi khách (yêu cầu không gắn đơn) – ô hiện món mới + dấu "đã đổi"; chờ duyệt → dấu chờ.
-                var changes = await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
+                var changes = _weekPre != null ? _weekPre.ChangesOf(menu.Id, monday) : await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
                     && (r.RequestStatus == MenuChangeStatus.Approved || r.RequestStatus == MenuChangeStatus.Pending)).ToListAsync();
                 var newIds = changes.Where(c => c.RequestedDishId != null).Select(c => c.RequestedDishId!.Value).Distinct().ToList();
-                var newNames = await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+                var newNames = _weekPre?.DishNames ?? await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
                 foreach (var meal in model.ListMeal)
                 {
                     foreach (var cell in meal.ListOption.SelectMany(o => o.ListRow).SelectMany(r => r.ListCell).Where(c => c.DishId != null))

@@ -40,6 +40,7 @@ namespace AppDelicare.Services.Implement
             public Dictionary<(Guid By, string? Type), int>? Rejected;
             public HashSet<Guid> Absent = [];
             public Dictionary<(string?, Guid), string?> Titles = [];
+            public Dictionary<string, object> Memo = []; // PERF-1 đợt 3: ApprovalSummaryContext.Memo
         }
 
         private async Task<SummaryPrefetch> PrefetchSummaryAsync(IReadOnlyCollection<ApprovalRequest> rows)
@@ -95,7 +96,7 @@ namespace AppDelicare.Services.Implement
                     s = await handler.GetSummaryAsync(bid, new ApprovalSummaryContext
                     {
                         Db = db, Rules = _rules, Now = _clock.Now, RequestedBy = r.RequestedBy, ProposalJson = UnwrapPayload(r.PayloadJson).Proposal,
-                        StepNo = stepNo, StepCount = stepCount, StepScreenId = screen,
+                        StepNo = stepNo, StepCount = stepCount, StepScreenId = screen, Memo = pre?.Memo,
                     });
                 }
                 catch (Exception ex)
