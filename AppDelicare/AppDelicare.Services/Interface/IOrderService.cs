@@ -66,6 +66,7 @@ namespace AppDelicare.Services.Interface
         // MENU-SET-3 (D-207 f, g): menu thêm theo điểm giao.
         public Task<IResults<AppDelicare.Model.Model.MenuWeekSetOptionModel>> GetWeekSetOptions(AppDelicare.Model.Request.Custom.OrderWeekSetRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekSet(AppDelicare.Model.Request.Custom.OrderWeekSetRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekCopySetModel>> CopyPreviousSets(AppDelicare.Model.Request.Custom.OrderWeekRequest request, bool apply);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> FillWeekFromForecast(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipBatchResultModel>> ImportWeekSlips(DateTime? weekStart, IReadOnlyList<(string Name, System.IO.Stream File)> files);
         /// <summary>UI-6.15 (D-96): đơn hàng theo ngày + thêm đơn phát sinh.</summary>

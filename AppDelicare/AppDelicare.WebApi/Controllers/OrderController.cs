@@ -640,6 +640,44 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>TDM-7 (D-224 o): danh sách menu riêng của điểm giao ở tuần trước sẽ chép (dòng không chép được có lý do). Quyền Xem.</summary>
+        [HttpGet("GetCopyPreviousSets")]
+        public async Task<IActionResult> GetCopyPreviousSets([FromQuery] AppDelicare.Model.Request.Custom.OrderWeekRequest request)
+        {
+            try
+            {
+                if (null == request || request.CustomerId == Guid.Empty || request.DeliveryLocationId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CopyPreviousSets(request, false));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCopyPreviousSets: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>TDM-7 (D-224 o): chép menu riêng của điểm giao từ tuần trước (các dòng chép được – như thêm menu từng ô). Quyền Sửa.</summary>
+        [HttpPost("CopyPreviousSets")]
+        public async Task<IActionResult> CopyPreviousSets([FromForm] AppDelicare.Model.Request.Custom.OrderWeekRequest request)
+        {
+            try
+            {
+                if (null == request || !ModelState.IsValid || request.CustomerId == Guid.Empty || request.DeliveryLocationId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CopyPreviousSets(request, true));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopyPreviousSets: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.6: xác nhận nhiều điểm một lần (đơn Nháp / khách gửi của tuần, trước giờ chốt). JSON body. Quyền Sửa.</summary>
         [HttpPost("ConfirmWeekPoints")]
         public async Task<IActionResult> ConfirmWeekPoints([FromBody] AppDelicare.Model.Model.OrderWeekConfirmRequest request)

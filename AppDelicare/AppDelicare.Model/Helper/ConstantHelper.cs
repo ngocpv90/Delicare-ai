@@ -756,6 +756,21 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderSetDayLocked = "{0} – thêm / đổi menu sau giờ chốt dùng Đổi món";
             public static readonly string OrderSetNoMenu = "Ngày {0} chưa có thực đơn tuần cho bữa này";
             public static readonly string OrderSetSaved = "Đã lưu: {0} – {1} suất (mặc định còn {2})";
+            // TDM-7 (D-224 o): lấy menu riêng của khách từ tuần trước.
+            public static readonly string OrderCopySetNone = "Tuần trước điểm giao này không có menu riêng nào để chép";
+            public static readonly string OrderCopySetDone = "Đã chép {0} / {1} menu riêng từ tuần trước";
+            public static readonly string OrderCopySetNothing = "Không có menu riêng nào chép được – xem lý do từng dòng";
+            public static readonly string OrderCopySetDayLocked = "Ngày đã chốt: {0}";
+            public static readonly string OrderCopySetNoServe = "Bữa Không phục vụ";
+            public static readonly string OrderCopySetNoMeal = "Tuần này không còn bữa này trong hợp đồng";
+            public static readonly string OrderCopySetNoMenu = "Tuần này chưa có thực đơn cho bữa";
+            public static readonly string OrderCopySetExists = "Tuần này đã có menu này";
+            public static readonly string OrderCopySetIsDefault = "Là menu mặc định của bữa tuần này";
+            public static readonly string OrderCopySetShort = "Mặc định chỉ còn {0} suất – cần {1}";
+            public static readonly string OrderCopySetFill = "Lấy luôn số suất tuần trước ({0})";
+            public static readonly string MenuSetStopped = "Menu đã ngừng dùng";
+            public static readonly string MenuSetNoRecipe = "Món {0} chưa có công thức khóa";
+            public static readonly string MenuSetDishStopped = "Món {0} đã ngừng dùng";
             public static readonly string OrderSetRemoved = "Đã bỏ menu thêm – {0} suất trở về menu mặc định";
             public static readonly string MenuWeekSetUnusable = "Menu \"{0}\" đang ngừng hoặc có món chưa có công thức khóa – không dùng được";
             public static readonly string MenuWeekSetWrongMeal = "Menu \"{0}\" không gắn bữa {1}";

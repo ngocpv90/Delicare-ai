@@ -44,6 +44,8 @@ namespace AppDelicare.Services.Interface
         // MENU-SET-3: menu thêm theo khách (lựa chọn LC2.. của thực đơn tuần) – gọi từ OrderService.
         public Task<List<AppDelicare.Model.Model.MenuWeekSetOptionModel>> SetOptionsForMealAsync(string mealType);
         public Task<(int? OptionNo, bool Created, string? Error)> EnsureSetOptionAsync(Guid menuId, string mealType, DateTime mealDate, Guid setId);
+        /// <summary>TDM-7: menu (SET) còn dùng được không – (tên, bữa gắn, lý do không dùng được hoặc null).</summary>
+        public Task<Dictionary<Guid, (string? Name, List<string> Meals, string? Reason)>> SetCopyCheckAsync(IEnumerable<Guid> setIds);
         public Task<int> CleanupSetOptionsAsync(Guid menuId, DateTime mealDate);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekMarginModel>> GetWeekMargin(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SuggestWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);

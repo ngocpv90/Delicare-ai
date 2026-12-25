@@ -146,4 +146,32 @@ namespace AppDelicare.Model.Model
         public int? MenuOptionNo { get; set; }
         public decimal Quantity { get; set; }
     }
+
+    /// <summary>TDM-7 (D-224 o): một menu riêng (menu thêm) của điểm giao ở tuần trước – chép được hay không + lý do.</summary>
+    public class OrderWeekCopySetItemModel
+    {
+        public DateTime MealDate { get; set; }
+        public string? DayName { get; set; }
+        public string? MealType { get; set; }
+        public string? MealName { get; set; }
+        public string? ShiftName { get; set; }
+        public Guid SetId { get; set; }
+        public string? SetName { get; set; }
+        public decimal Quantity { get; set; }
+        public bool CanCopy { get; set; }
+        /// <summary>Chép được: ghi chú (vd lấy luôn số suất tuần trước); không chép được: lý do.</summary>
+        public string? Reason { get; set; }
+        public bool Copied { get; set; }
+        public Guid ContractMealId { get; set; }
+        public Guid? ShiftId { get; set; }
+    }
+
+    public class OrderWeekCopySetModel
+    {
+        public DateTime WeekStart { get; set; }
+        public DateTime PreviousWeekStart { get; set; }
+        public int CanCopyCount { get; set; }
+        public int CopiedCount { get; set; }
+        public List<OrderWeekCopySetItemModel> ListItem { get; set; } = [];
+    }
 }
