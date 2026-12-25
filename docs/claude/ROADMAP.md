@@ -656,7 +656,7 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - `PARTIAL` (phần máy chủ đạt hết; đo token / chi phí thật chưa làm – không có khóa model) **AI-29.9 Nghiệm thu:** sinh ≥ 12 tệp bịa cài sẵn lỗi biết trước (đủ loại 29.4, lệch 29.5, tệp sạch không lỗi, tệp chứa câu lệnh giả, tệp có cột lương, tệp lớn, tệp hỏng). Ngưỡng: lỗi mức "Chắc chắn" báo sai = 0; tìm ra ≥ 90 % lỗi cài sẵn; tệp sạch không bị báo lỗi chắc chắn; số trong câu trả lời khớp số máy tính 100 %; người khác không mở được tệp (kể cả đoán đường dẫn); số hệ thống ngoài quyền không lộ. Đo token và chi phí thật từng kịch bản, so với ước tính ≤ 5.000 đ.
 - `DONE` **AI-29.10 Tài liệu + báo cáo:** build, `dotnet test`, full-flow, build FE xanh; `responsive-audit` 7 cỡ; ảnh so mockup; `docs/uat-e2e/<ngày>/AI-29.md`; HDSD 15 / 16 (cách chuẩn bị tệp, ý nghĩa 3 mức, giới hạn lãi theo ngày); `CONFIG_KEYS.md`. Bảng tổng đầu PROGRESS như AI-28.12, kèm **việc anh cần làm**.
 
-## ★ NET-FIX-2 – PHỐI MÀU SÁNG TOÀN ỨNG DỤNG, NÚT CHÍNH XANH SÁNG CÓ ĐỘ BÓNG (D-226, anh giao 2026-12-26 03:58) · `TODO`
+## ★ NET-FIX-2 – PHỐI MÀU SÁNG TOÀN ỨNG DỤNG, NÚT CHÍNH XANH SÁNG CÓ ĐỘ BÓNG (D-226, anh giao 2026-12-26 03:58) · `PARTIAL` (AC 10: full-flow chưa chạy được – không có ngày ăn trống; xem PROGRESS)
 
 Đọc D-226 · D-219 (b đã thay; c, d, e, f, k còn hiệu lực) · D-210 c. Mockup `docs/frontend-handoff/assets/phoi-mau-sang/index.html`: ba màn Trang chủ, Danh sách, Hồ sơ; nút **Sau (đã chọn)** là bản duyệt. CSS đề xuất nằm trong thẻ `<style id="moi">`; lớp `sang`, `nutsang` chỉ để bật / tắt trong mockup, không đưa vào ứng dụng. Mockup lệch D-226 thì theo D-226.
 
@@ -675,11 +675,11 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 | Ảnh hướng dẫn sử dụng | Ảnh còn màu cũ | Liệt kê ảnh cần chụp lại, không chặn việc |
 | Không ảnh hưởng | Số liệu, quyền, API, cỡ chữ, cỡ nút, cổng bán lẻ, bản in, email, Excel | Không sửa |
 
-- `TODO` **NET-FIX-2.0 Ảnh trước + danh sách:** chụp mọi màn mà `net-audit` quét ở 390 / 820 / 1366 / 1920 và 2560 (tỷ lệ điểm ảnh 1 và 1,5). Quét lại màu ghi cứng ở **mọi** tệp JS, TS, CSS; bảng: tệp · dòng · dùng cho gì · đổi / giữ.
-- `TODO` **NET-FIX-2.1 Biến màu và nút:** thay khối biến trong `net.css` theo D-226, tách ba biến xanh; nút chính, nút trong dòng, nút phụ, nút cam, nút xóa, nút bị khóa, nút đang chạy, khung chọn bằng phím. Không sửa `app.css`, `clinic.css`.
-- `TODO` **NET-FIX-2.2 Màu ghi cứng:** đổi theo danh sách 2.0. Tìm `#4F6B1F`, `#3F5718`, `#3F5A17` trong JS / TS còn lại phải có lý do giữ.
-- `TODO` **NET-FIX-2.3 Chữ, nhãn, thẻ, bảng, menu, thanh trên:** theo D-226 d, e, f. Độ mờ kính của thanh trên chỉ bật từ 992 px và khi trình duyệt hỗ trợ; đo cuộn bảng 100 dòng, chậm hơn thì bỏ, dùng nền trắng.
-- `TODO` **NET-FIX-2.4 Kiểm:** đủ AC; cập nhật `net-audit.mjs`, CLAUDE.md §4.4, PROGRESS, danh sách ảnh HDSD cần chụp lại.
+- `DONE` **NET-FIX-2.0 Ảnh trước + danh sách:** chụp mọi màn mà `net-audit` quét ở 390 / 820 / 1366 / 1920 và 2560 (tỷ lệ điểm ảnh 1 và 1,5). Quét lại màu ghi cứng ở **mọi** tệp JS, TS, CSS; bảng: tệp · dòng · dùng cho gì · đổi / giữ.
+- `DONE` **NET-FIX-2.1 Biến màu và nút:** thay khối biến trong `net.css` theo D-226, tách ba biến xanh; nút chính, nút trong dòng, nút phụ, nút cam, nút xóa, nút bị khóa, nút đang chạy, khung chọn bằng phím. Không sửa `app.css`, `clinic.css`.
+- `DONE` **NET-FIX-2.2 Màu ghi cứng:** đổi theo danh sách 2.0. Tìm `#4F6B1F`, `#3F5718`, `#3F5A17` trong JS / TS còn lại phải có lý do giữ.
+- `DONE` **NET-FIX-2.3 Chữ, nhãn, thẻ, bảng, menu, thanh trên:** theo D-226 d, e, f. Độ mờ kính của thanh trên chỉ bật từ 992 px và khi trình duyệt hỗ trợ; đo cuộn bảng 100 dòng, chậm hơn thì bỏ, dùng nền trắng.
+- `PARTIAL` **NET-FIX-2.4 Kiểm:** đủ AC; cập nhật `net-audit.mjs`, CLAUDE.md §4.4, PROGRESS, danh sách ảnh HDSD cần chụp lại.
 
 **AC:**
 1. Trang chủ, Khách hàng, Hồ sơ khách hàng giống mockup **Sau (đã chọn)** ở 1366 và 1920.

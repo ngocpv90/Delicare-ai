@@ -182,11 +182,33 @@ if (argv.includes('--list')) {
   md += `\n## Từng chỗ\n\n| Tệp | Dòng | Màu | Dùng cho | Đổi / giữ | Lý do | Đoạn mã |\n|---|---:|---|---|---|---|---|\n`;
   for (const r of rows) md += `| \`${r.file.replace('app-delicare-client/src/', '')}\` | ${r.line} | ${r.color} | ${r.use} | ${r.act} | ${r.why} | \`${r.ctx.slice(0, 70)}\` |\n`;
   fs.writeFileSync(out, md); console.log(`${rows.length} chỗ (Đổi ${by('Đổi')} · Giữ ${by('Giữ')} · Xem ${by('Xem')}) → ${path.relative(REPO, out)}`);
-} else if (argv.includes('--write') || argv.includes('--check')) {
+}
+// Quy tắc trạng thái của app.css (X.on / X.active / X:hover …) có màu chữ riêng nhưng bị net.css đè do
+// «html.net body.dc-body X{color}» có độ ưu tiên cao hơn (vd nút đoạn đang chọn mất chữ trắng) → --check báo.
+// Sửa: thêm quy tắc «html.net body.dc-body X.on{color:…}» (viết tay ở cuối net.css).
+function shadowed() {
+  const strip = c => c.replace(/\/\*[\s\S]*?\*\//g, '');
+  const parse = c => { const o = []; const re = /([^{}]+)\{([^{}]*)\}/g; let m; while ((m = re.exec(strip(c)))) o.push({ sel: m[1].trim(), body: m[2] }); return o; };
+  const colorOf = b => (b.match(/(?:^|;)\s*color\s*:([^;]+)/) || [])[1];
+  const PFX = /^html\.net\s+body\.dc-body\s+/;
+  const net = new Map(); for (const r of parse(fs.readFileSync(NET_FILE, 'utf8'))) { if (!colorOf(r.body)) continue; for (const s of r.sel.split(',').map(x => x.trim())) if (PFX.test(s)) net.set(s.replace(PFX, ''), 1); }
+  const out = [];
+  for (const r of parse(fs.readFileSync(path.join(CSS, 'app.css'), 'utf8'))) {
+    if (!colorOf(r.body)) continue;
+    for (const s of r.sel.split(',').map(x => x.trim())) {
+      if (net.has(s)) continue;
+      const base = s.replace(/(\.(on|active|sel|selected|cur|is-on|open|done|ok|err|warn|bad|good|act|today|now)|:(hover|focus|focus-visible|active|checked|disabled)|\[[^\]]+\])+$/, '');
+      if (base !== s && net.has(base)) out.push(s);
+    }
+  }
+  return out;
+}
+if (argv.includes('--write') || argv.includes('--check')) {
   const check = argv.includes('--check'); let bad = 0;
   const g = genAppCss();
   if (g.next !== g.cur) { if (check) { console.log('net.css: khối NET-FIX-2 cần sinh lại'); bad++; } else { fs.writeFileSync(NET_FILE, g.crlf ? g.next.replace(/\n/g, '\r\n') : g.next); console.log(`net.css: ${g.n} quy tắc ghi đè app.css`); } }
   for (const f of jsFiles()) { const t = fs.readFileSync(f, 'utf8'); const r = fixJs(t); if (!r.n) continue;
     if (check) { console.log(`${path.relative(REPO, f)}: ${r.n} chỗ còn màu cũ`); bad += r.n; } else { fs.writeFileSync(f, r.text); console.log(`${path.relative(REPO, f)}: đổi ${r.n} chỗ`); } }
-  if (check) { console.log(bad ? `Còn ${bad} chỗ` : 'Sạch: không còn màu cũ phải đổi'); process.exit(bad ? 1 : 0); }
-} else { console.log('Dùng --list | --write | --check'); process.exit(2); }
+  if (check) { const sh = shadowed(); for (const x of sh) console.log(`net.css đè màu chữ trạng thái của app.css: ${x}`); bad += sh.length;
+    console.log(bad ? `Còn ${bad} chỗ` : 'Sạch: không còn màu cũ phải đổi, không đè màu trạng thái'); process.exit(bad ? 1 : 0); }
+} else if (!argv.includes('--list')) { console.log('Dùng --list | --write | --check'); process.exit(2); }
