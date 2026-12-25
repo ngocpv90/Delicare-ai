@@ -41,8 +41,10 @@ const MAX = +arg('--max', '0') || Infinity;
 const NET_MODE = arg('--net', '');
 // --part i/n: chia danh sách màn cho n tiến trình chạy song song (màn thứ k thuộc phần k mod n); trang ngoài khung chỉ ở phần 0
 const [PART, PARTS] = arg('--part', '0/1').split('/').map(Number); // '' = như ứng dụng, 'on' / 'off' = ép
-const SIZES_ALL = { 320: { w: 320, h: 640, touch: true }, 390: { w: 390, h: 844, touch: true }, 768: { w: 768, h: 1024, touch: true }, 820: { w: 820, h: 1180, touch: true }, 1024: { w: 1024, h: 768, touch: true }, 1200: { w: 1200, h: 800, touch: false }, 1366: { w: 1366, h: 768, touch: false }, 1440: { w: 1440, h: 900, touch: false }, 1920: { w: 1920, h: 1080, touch: false } };
-const SIZES = arg('--sizes', '390,820,1366').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
+const SIZES_ALL = { 320: { w: 320, h: 640, touch: true }, 390: { w: 390, h: 844, touch: true }, 768: { w: 768, h: 1024, touch: true }, 820: { w: 820, h: 1180, touch: true }, 1024: { w: 1024, h: 768, touch: true }, 1200: { w: 1200, h: 800, touch: false }, 1366: { w: 1366, h: 768, touch: false }, 1440: { w: 1440, h: 900, touch: false }, 1920: { w: 1920, h: 1080, touch: false }, 2560: { w: 2560, h: 1440, touch: false } };
+// NET-FIX-2.0 (D-226 f): --dpr 1,1.5 → mỗi cỡ chạy ở từng tỷ lệ điểm ảnh (màn 2K / 4K có phóng to); nhãn cỡ "2560@1.5"
+const DPRS = arg('--dpr', '1').split(',').map(Number).filter(x => x > 0);
+const SIZES = arg('--sizes', '390,820,1366').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean).flatMap(s => DPRS.map(d => ({ ...s, dpr: d, tag: s.w + (d !== 1 ? '@' + d : '') })));
 const ONLY = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
 const EXTRA = arg('--routes', '') ? arg('--routes').split(',').map(s => s.trim()).filter(Boolean) : [];
 const AS_ADMIN = flag('--admin');
@@ -81,7 +83,7 @@ async function usePage(touch) {
 }
 async function setSize(s) {
   await usePage(s.touch);
-  await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.touch, screenWidth: s.w, screenHeight: s.h });
+  await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: s.dpr || 1, mobile: s.touch, screenWidth: s.w, screenHeight: s.h });
   await send('Emulation.setTouchEmulationEnabled', { enabled: s.touch, maxTouchPoints: s.touch ? 5 : 0 });
 }
 async function settle(max = 9000) {
@@ -205,7 +207,7 @@ const results = []; const done = new Set(); const t0 = Date.now();
 async function shot(slug, s) {
   if (!SHOTS) return '';
   fs.mkdirSync(SHOTS, { recursive: true });
-  const f = `${slug}-${s.w}.png`; const p = await send('Page.captureScreenshot', { format: 'png' });
+  const f = `${slug}-${s.tag || s.w}.png`; const p = await send('Page.captureScreenshot', { format: 'png' });
   if (p.result?.data) fs.writeFileSync(path.join(SHOTS, f), Buffer.from(p.result.data, 'base64'));
   return f;
 }
@@ -217,9 +219,9 @@ async function runVariant(v, s, user) {
   await sleep(250);
   const r = await measure();
   const f = await shot(v.slug, s);
-  const row = { user, id: v.id, name: v.name, group: v.group || '', variant: v.label, kind: v.kind || 'màn', size: s.w, js: [...new Set(jsErr)], shot: f, url: await js('location.hash'), ...r };
+  const row = { user, id: v.id, name: v.name, group: v.group || '', variant: v.label, kind: v.kind || 'màn', size: s.tag || s.w, js: [...new Set(jsErr)], shot: f, url: await js('location.hash'), ...r };
   results.push(row);
-  process.stdout.write(`  ${v.name} · ${v.label} · ${s.w}: tương phản ${r.low.length} · đổi cỡ ${r.sizeDiff.length} · lệch ${r.rows.length} · dòng ${r.vis}\n`);
+  process.stdout.write(`  ${v.name} · ${v.label} · ${s.tag || s.w}: tương phản ${r.low.length} · đổi cỡ ${r.sizeDiff.length} · lệch ${r.rows.length} · dòng ${r.vis}\n`);
   return row;
 }
 // Trang ngoài khung (D-219, bảng phủ màn): đăng nhập, không có quyền, chấm công QR (mã thử không hợp lệ – chỉ xem màu trang báo lỗi)
@@ -287,7 +289,7 @@ const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const tot = k => results.reduce((a, r) => a + r[k].length, 0);
 let md = `# NET_AUDIT – tương phản, so cỡ bật / tắt lớp \`net\`, nút lệch (D-219, NET-1)\n\n> Sinh tự động bởi \`node tools/ui-check/net-audit.mjs\` – không sửa tay.\n\n`;
 md += `- Lúc chạy: ${now} (giờ VN) · commit \`${commit}\` · FE ${FE} · ${Math.round((Date.now() - t0) / 60000)} phút\n`;
-md += `- Tài khoản: ${USERS.map(u => u.user).join(', ')} · cỡ: ${SIZES.map(s => s.w + (s.touch ? ' (cảm ứng)' : '')).join(', ')} · lớp \`net\` khi đo tương phản: ${NET_MODE || 'như ứng dụng'}\n`;
+md += `- Tài khoản: ${USERS.map(u => u.user).join(', ')} · cỡ: ${SIZES.map(s => (s.tag || s.w) + (s.touch ? ' (cảm ứng)' : '')).join(', ')} · lớp \`net\` khi đo tương phản: ${NET_MODE || 'như ứng dụng'}\n`;
 md += `- Số màn: ${new Set(results.map(r => r.id)).size} · lượt đo: ${results.length} · chữ đã đo: ${results.reduce((a, r) => a + r.checked, 0)}\n\n`;
 md += `| Chỉ tiêu | Tổng | Lượt có lỗi |\n|---|---:|---:|\n`;
 md += `| Chữ < 4,5:1 (chỗ khác nhau) | ${tot('low')} | ${results.filter(r => r.low.length).length} |\n`;

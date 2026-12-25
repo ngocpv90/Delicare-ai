@@ -3291,7 +3291,7 @@ Bối cảnh: anh 23/12 yêu cầu chữ nét, dễ đọc, màn hiển thị nh
 | Mục | Quyết định |
 |---|---|
 | (a) Phạm vi | **Chỉ trình bày**: màu, độ đậm chữ, khoảng cách, thứ tự khối. **Không đổi cỡ chữ, không đổi kích thước nút, ô nhập** (mục c). Không thêm / bớt tính năng, nút, cột dữ liệu, quyền, luồng, API, bảng / cột. **Không bước nào trong BUSINESS_FLOW_MAP đổi.** Muốn đổi thao tác → nêu riêng cho anh. |
-| (b) Màu | Nút chính `#4F6B1F` (rê chuột `#3F5718`), nút cam `#B84F06`, chữ phụ và tiêu đề cột `#55625A` / `#45514A`, nhãn xanh chữ `#3F5A17`, nhãn cam nền `#FFF1E3` chữ `#A84A06`, nhãn đỏ chữ `#A12B1F`, nhãn xanh dương chữ `#2F5F8C`. **`#91AF42` giữ** cho logo, gạch chân tab, biểu đồ, đường kẻ, nền nhạt; không đặt chữ trắng lên nó. Mọi chữ ≥ **4,5:1** (trừ nút đang mờ). Không dùng riêng màu để báo trạng thái. |
+| (b) Màu – **đã thay bằng D-226 (26/12/2026)** | Nút chính `#4F6B1F` (rê chuột `#3F5718`), nút cam `#B84F06`, chữ phụ và tiêu đề cột `#55625A` / `#45514A`, nhãn xanh chữ `#3F5A17`, nhãn cam nền `#FFF1E3` chữ `#A84A06`, nhãn đỏ chữ `#A12B1F`, nhãn xanh dương chữ `#2F5F8C`. **`#91AF42` giữ** cho logo, gạch chân tab, biểu đồ, đường kẻ, nền nhạt; không đặt chữ trắng lên nó. Mọi chữ ≥ **4,5:1** (trừ nút đang mờ). Không dùng riêng màu để báo trạng thái. |
 | (c) Chữ và nút: **giữ cỡ cũ** (anh chốt 23/12 20:55) | Giữ **Be Vietnam Pro** và **mọi cỡ chữ đang chạy**, ở mọi cỡ màn, kể cả chữ nhỏ. Nút, ô nhập, ô chọn, nhãn bấm giữ chiều cao, lề trong, bo góc, cỡ chữ đang chạy (`.btn` 36, `.btn.sm` 32, `.btn.xs` 30 px; màn cảm ứng 44 px). Chữ nét hơn nhờ **màu đủ tương phản và độ đậm**, không nhờ phóng to. Được làm: tên chính đậm, số dùng chữ số đều cột, mã dùng cùng phông với bảng. **Nút cùng hàng bị lệch chiều cao là lỗi**: tìm chỗ gây lệch (lề thừa, nút bị kéo giãn, chữ xuống dòng trong nút) và trả về cỡ chuẩn cũ, không đặt cỡ mới. |
 | (d) Danh sách | Mỗi bản ghi **tối đa hai hàng chữ**: dòng 46 px trên máy tính, ≥ 52 px trên máy tính bảng. Tên dài cắt bằng dấu ba chấm, di chuột xem đủ. Ngày hết hạn và "còn n ngày" chung một hàng. Tiêu đề cột đứng yên khi cuộn trên máy tính. Trạng thái bình thường chỉ còn chấm và chữ, trạng thái khác giữ nhãn màu. Nút trên dòng giữ cỡ cũ (mục c); màn cảm ứng vẫn ≥ 44 px (D-156). Màn hẹp ẩn **cột phụ** (D-156 c), xem đủ ở hồ sơ. |
 | (e) Trang chi tiết 360 | Cảnh báo lên trên cùng; 4 chỉ số thành một dải liền, không biểu tượng, số không bị cắt; máy tính 3 cột (Thông tin · Điểm giao và liên hệ · Hợp đồng + biểu đồ), Đơn hàng hết chiều ngang; máy tính bảng 2 cột; ẩn dòng đường dẫn trùng nút "‹ Danh sách". |
@@ -3360,3 +3360,20 @@ Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xu
 | GAP-NAP-1 | Không có bảng cho lần nạp dữ liệu | Tệp ở `DocumentFile` (Id = mã lần nạp), nhật ký ở `AuditChange` | Giữ như vậy: màn chỉ dùng vài lần, không đáng thêm bảng |
 | GAP-NAP-2 | Nhân viên không có cột "Vai trên hệ thống" | Lập yêu cầu cấp tài khoản từ cột này; mục đối chiếu đọc lại từ tệp đã nạp | Giữ như vậy; vai thật nằm ở nhóm quyền của tài khoản |
 | GAP-NAP-3 | "NV phụ trách" của khách trỏ tới **tài khoản**, trong khi lúc nạp nhân viên chưa có tài khoản | Khách nạp được, để trống người phụ trách, có ghi chú trong kết quả nạp | Cấp tài khoản cho nhóm Kinh doanh xong thì nạp lại tệp khách (chỉ sửa ô này), hoặc chọn tay trên màn Khách hàng |
+
+## D-226 – **Phối màu sáng, nút chính xanh sáng có độ bóng, áp toàn ứng dụng** (anh chốt – 2026-12-26 03:58) · thay bảng màu ở D-219 (b)
+
+✅ **Anh chọn 2026-12-26:** "màu chính là sáng nhẹ và bóng", sửa trên toàn hệ thống. Lý do: bảng màu D-219 b (nút `#4F6B1F`, chữ gần đen) làm màn hình nặng. Mockup `docs/frontend-handoff/assets/phoi-mau-sang/index.html` (nút **Sau (đã chọn)**).
+
+| # | Đã chốt |
+|---|---|
+| (a) Nút chính | Nền chuyển `#62A33A` → `#579730`, viền `#529030`, chữ trắng 600, sáng mép trên và bóng mềm. Rê chuột `#579730` → `#4C8829`. **Chỉ dùng cho việc chính của màn, hộp thoại, ngăn kéo.** |
+| (b) Nút lặp trong dòng, trong thẻ | Nền `#EDF6E6`, viền `#CFE5C0`, chữ `#3D7420`. Nút phụ: trắng, viền `#DCE1E6`, chữ `#3B4652`, 500. Nút xóa trong dòng: xám, rê chuột mới đỏ. |
+| (c) Chữ xanh, nền xanh nhỏ | **Chữ** xanh luôn dùng `#3D7420`. Nền xanh **nhỏ** có chữ trắng (số trang đang chọn, số bước, nút chuyển đang bật) dùng `#468524`. Không dùng màu nút (a) cho hai loại này. |
+| (d) Chữ | Thường `#333E4A`, mạnh `#1F2937`, phụ `#616C78`. Tên và tiêu đề khối 600, số lớn và tên màn 700. |
+| (e) Nhãn | Xanh `#EDF6E6` / `#3D7420` · cam `#FFF4E8` / `#A9520A` · đỏ `#FDF0EE` / `#C2382D` · xanh dương `#EDF5FD` / `#2F6DB0` · tím `#F4F0FC` / `#6B4FB3`. Nút cam `#C2560C`. |
+| (f) Nền, viền | Nền `#F6F8F8`, viền thẻ `#E9EDF0`, đầu bảng `#FAFBFC`, bóng nhẹ. Màn điểm ảnh ≥ 1,5: viền thẻ, nút, bảng 0,5 px. |
+| (g) Độ rõ chữ | Giữ **4,5 : 1** cho mọi chữ. **Một ngoại lệ:** chữ trắng trên nút chính (a) từ **3,0 : 1** (đo 3,08 – 3,57), anh chấp nhận đổi lấy màu sáng. Không mở ngoại lệ cho chỗ khác. |
+| (h) Giữ nguyên | Cỡ chữ, cỡ nút, bố cục (D-219 c). `#91AF42` cho logo, gạch chân tab, biểu đồ. **Không đổi:** cổng bán lẻ (bảng màu riêng), bản in, email, tệp Excel. |
+
+ROADMAP: NET-FIX-2.

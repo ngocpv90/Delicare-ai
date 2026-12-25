@@ -670,6 +670,12 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### NET-FIX-2 – Phối màu sáng toàn ứng dụng, nút chính xanh sáng có độ bóng (D-226; 26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **ĐANG LÀM – chưa push / gộp / triển khai**
+
+**Kế hoạch:** 2.0 ảnh trước + bảng màu ghi cứng (`tools/ui-check/net-palette.mjs --list` → `NET_PALETTE.md`) → 2.1 biến màu + nút ở `net.css` (tách 3 biến xanh) → 2.2 màu ghi cứng (sinh ghi đè `app.css` vào `net.css`, đổi tại chỗ trong JS) → 2.3 chữ, nhãn, thẻ, bảng, menu, thanh trên (đo cuộn 100 dòng khi bật kính mờ) → 2.4 kiểm AC, `net-audit` thêm ngoại lệ nút chính, CLAUDE.md §4.4.
+
+**2.0 (xong):** ảnh trước ngoài repo `D:\Duan\Delicare\NETFIX2-anh\truoc\` – 58 màn (54 mục menu quản trị + đăng nhập, chấm công QR, không có quyền, 404) × 5 cỡ 390 / 820 / 1366 / 1920 / 2560 × tỷ lệ điểm ảnh 1 và 1,5 = 590 ảnh; `truoc-ac1\` Trang chủ, Khách hàng, Hồ sơ khách hàng. `net-audit.mjs` thêm cỡ 2560 và `--dpr 1,1.5`. Đo lượt trước (mốc so sánh): chữ < 4,5:1 = 131 chỗ (có sẵn, nhiều nhất `#A6A6A6` trên trắng ở 390), đổi cỡ 6 (nút Tìm ô quét lô màn Kho hôm nay – QĐ-NET-5 có sẵn), lỗi JS 0. Bảng màu ghi cứng: 414 chỗ (Đổi 320 · Giữ 94) ở `docs/claude/NET_PALETTE.md`.
+
 ### NET-FIX-1 – Ô chỉ số bị dính vào nhau: tách từng ô ở 26 màn (D-219 k; 25/12/2026; nhánh `feat/NET-1`, worktree `wt-net`) · **PARTIAL – đủ 5 AC, chưa chạy `full-flow.http`; chưa push / gộp / triển khai**
 
 **Đã làm:** `net.css` thay khối "một dải liền" (một chỗ, không sửa từng màn, không đổi `font-size`, không sửa `app.css`, không đụng `.d360-top`) · ghi chú `scopeNote` và 29 chỗ thông báo khác có chữ đậm giữa câu nằm liền câu · công cụ mới `tools/ui-check/kpi-tiles.mjs` · luật 9 ô trong `responsive-audit.mjs`.
