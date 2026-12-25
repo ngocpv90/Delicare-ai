@@ -14,7 +14,7 @@
     UI.modal({ title: r.id ? 'Sửa đơn vị đóng gói' : 'Tạo đơn vị đóng gói', sub: 'Mỗi kích cỡ là một đơn vị riêng (vd "thùng 10 kg", "bao 25 kg") – quy đổi đúng cho mọi nguyên liệu', size: 'md',
       body: `<div class="form-grid"><div class="field"><label>Loại bao bì <span class="req">*</span></label><select class="select" id="pkT">${PACKS.map(p => `<option ${p === (r.packType || 'thùng') ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
         <div class="field"><label>1 đơn vị = <span class="req">*</span></label><div class="row-flex"><input type="number" min="0" step="any" class="input" id="pkQ" style="max-width:120px" value="${r.factor || ''}"><select class="select" id="pkB">${bases.map(u => `<option value="${esc(u.Id)}" ${u.Id === (r.toUnitId || o.baseUnitId) ? 'selected' : ''}>${esc(u.Code || u.Name || '')}</option>`).join('')}</select></div></div></div>
-        <div class="notice info mt">${I('help')}<div>Tên đơn vị: <b id="pkName">–</b>. Đã có đơn vị cùng kích cỡ thì hệ thống chọn lại đơn vị đó, không tạo trùng.${r.id ? ' Đơn vị đã dùng thì không đổi được kích cỡ – tạo đơn vị mới.' : ''}</div></div>`,
+        <div class="notice info mt">${I('help')}<div><div>Tên đơn vị: <b id="pkName">–</b>. Đã có đơn vị cùng kích cỡ thì hệ thống chọn lại đơn vị đó, không tạo trùng.${r.id ? ' Đơn vị đã dùng thì không đổi được kích cỡ – tạo đơn vị mới.' : ''}</div></div></div>`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="pkOk">Lưu</button>',
       onMount: (m, close) => {
         const g = s => m.querySelector(s);

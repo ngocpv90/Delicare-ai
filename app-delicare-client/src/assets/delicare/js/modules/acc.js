@@ -112,8 +112,8 @@
       el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st.kind = b.dataset.k; st.filter = 'need'; rerender(); });
       table(body, m, rerender);
       const cfg = el.querySelector('#acCfg');
-      if (st.kind === 'product') cfg.innerHTML = `<div class="notice info">${I('help')}<div>Thành phẩm theo buổi / loại suất khớp bằng cấu hình <b>Integration:Misa:ProductByMeal</b> (IT khai trên máy chủ) – mã AMIS phải có trong danh sách vật tư hàng hóa đã nhận.</div></div>`;
-      else if (st.kind === 'warehouse') cfg.innerHTML = `<div class="notice info">${I('help')}<div>Kho Delicare → kho AMIS khai ở cấu hình <b>Integration:Misa:WarehouseMap</b>. Nhiều kho cùng 1 mã AMIS thì chuyển kho nội bộ giữa chúng không gửi sang AMIS.</div></div>`;
+      if (st.kind === 'product') cfg.innerHTML = `<div class="notice info">${I('help')}<div><div>Thành phẩm theo buổi / loại suất khớp bằng cấu hình <b>Integration:Misa:ProductByMeal</b> (IT khai trên máy chủ) – mã AMIS phải có trong danh sách vật tư hàng hóa đã nhận.</div></div></div>`;
+      else if (st.kind === 'warehouse') cfg.innerHTML = `<div class="notice info">${I('help')}<div><div>Kho Delicare → kho AMIS khai ở cấu hình <b>Integration:Misa:WarehouseMap</b>. Nhiều kho cùng 1 mã AMIS thì chuyển kho nội bộ giữa chúng không gửi sang AMIS.</div></div></div>`;
     });
   });
 })();
@@ -354,7 +354,7 @@
           + (d.note ? row('Ghi chú', esc(d.note)) : '') + (d.postedAt ? row('Ghi sổ', U.dt(d.postedAt)) : '') + '</div>'
           + '<div class="panel-title mt">Lịch sử</div>' + ((d.listHistory || []).map(h => `<div class="small" style="border-bottom:1px solid var(--line);padding:4px 0">${U.dt(h.at)} · <b>${esc(h.actionName)}</b>${h.by ? ' – ' + esc(h.by) : ''}${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}</div>`).join('') || '<div class="muted small">–</div>')
           + '<div class="panel-title mt">Ảnh hàng lỗi / biên bản</div><div id="sdDocs" class="mt"></div>'
-          + (d.state === 'RETURN_POSTED' ? `<div class="notice info mt">${I('link')}<div>Đã ghi sổ kho (Trả lại). Kế toán thấy chứng từ <b>Trả lại hàng mua</b> ở <a href="#/acc-voucher?tab=purchase">Chứng từ kế toán › Mua hàng</a>.</div></div>` : ''),
+          + (d.state === 'RETURN_POSTED' ? `<div class="notice info mt">${I('link')}<div><div>Đã ghi sổ kho (Trả lại). Kế toán thấy chứng từ <b>Trả lại hàng mua</b> ở <a href="#/acc-voucher?tab=purchase">Chứng từ kế toán › Mua hàng</a>.</div></div></div>` : ''),
         foot: '<button class="btn" data-close>Đóng</button>'
           + (edit && d.canCancel ? '<button class="btn" id="sdCancel">Hủy phiếu</button>' : '')
           + (edit && d.canConfirm ? '<button class="btn" id="sdRefuse">NCC không nhận</button><button class="btn primary" id="sdAgree">NCC đồng ý</button>' : '')

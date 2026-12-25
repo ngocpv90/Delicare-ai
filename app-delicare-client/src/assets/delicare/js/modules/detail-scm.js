@@ -84,7 +84,7 @@
     overview: (box, o) => {
       const d = o.detail || {}, po = d.purchaseOrder || {};
       const canToday = (d.allowedActions || []).includes('receive'), todayLk = D.can('scm-today') ? `<a class="lk" data-gotoday>Mở Kho hôm nay ›</a>` : '';
-      box.innerHTML = warns(d.listWarning) + (canToday ? `<div class="notice info mb">${I('package')}<div>Nhận hàng làm ở <b>Kho hôm nay</b> (cân bắt buộc, giao sơ chế, Hoàn tác). ${todayLk}</div></div>` : '') + D.split(
+      box.innerHTML = warns(d.listWarning) + (canToday ? `<div class="notice info mb">${I('package')}<div><div>Nhận hàng làm ở <b>Kho hôm nay</b> (cân bắt buộc, giao sơ chế, Hoàn tác). ${todayLk}</div></div></div>` : '') + D.split(
         D.block('Thông tin đơn', D.kv([['Số PO', esc(po.purchaseOrderNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
           ['Điện thoại', esc(d.supplierPhone || '')], ['Email', esc(d.supplierEmail || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
           ['Gửi NCC', d.sentAt ? esc(U.dt(d.sentAt)) + (d.sentChannelName ? ' qua ' + esc(d.sentChannelName) : '') + (d.sentByName ? ' · ' + esc(d.sentByName) : '') : '<span class="muted">Chưa gửi</span>'],

@@ -276,7 +276,7 @@
     const items = list.map(l => ({ materialLotId: l.id, copies: 1, openPack: true }));
     UI.modal({
       title: 'In tem bao dở', sub: 'Bao đã mở còn hàng: dán tem mới lên bao, để bao dở phía trước để lần sau lấy trước.',
-      body: `<div class="notice">${I('lot')}<div>${list.map(l => `<b>${esc(l.lotNumber || '')}</b>${l.ingredientName ? ' – ' + esc(l.ingredientName) : ''}`).join('<br>')}<div class="small muted mt">Tem giữ nguyên mã lô / QR, ghi "BAO DỞ – mở ngày …", không ghi số kg.</div></div></div>`,
+      body: `<div class="notice">${I('lot')}<div><div>${list.map(l => `<b>${esc(l.lotNumber || '')}</b>${l.ingredientName ? ' – ' + esc(l.ingredientName) : ''}`).join('<br>')}</div><div class="small muted mt">Tem giữ nguyên mã lô / QR, ghi "BAO DỞ – mở ngày …", không ghi số kg.</div></div></div>`,
       foot: `<button class="btn" data-close>Để sau</button><button class="btn" id="opPv">Xem tem</button><button class="btn" id="opDl">Tải PDF</button><button class="btn primary" id="opGo">${I('export')} In tem</button>`,
       onMount: (m, close) => {
         // LOTX-1b: In tem = hộp thoại in (chọn máy in); Tải PDF = lưu tệp (như hộp In tem lô) – cùng MaterialLot/PrintLabels.

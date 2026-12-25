@@ -72,7 +72,7 @@
   function orderBox(row, cell, s, done) {
     const title = `${esc(row.dishName || '')} · ${esc(s.shiftName || s.shiftCode || '')}`;
     if (!cell.listOrder.length) {
-      return UI.modal({ title, size: 'sm', body: `<div class="notice info">${I('help')}<div>${U.num(cell.portions)} suất – kế hoạch <b>chưa ra lệnh</b> ca này. Bấm <b>Ra lệnh SX</b> ở đầu trang để hệ thống chia mẻ, giữ chỗ nguyên liệu và lập phiếu xuất.</div></div>`, foot: '<button class="btn" data-close>Đóng</button>' });
+      return UI.modal({ title, size: 'sm', body: `<div class="notice info">${I('help')}<div><div>${U.num(cell.portions)} suất – kế hoạch <b>chưa ra lệnh</b> ca này. Bấm <b>Ra lệnh SX</b> ở đầu trang để hệ thống chia mẻ, giữ chỗ nguyên liệu và lập phiếu xuất.</div></div></div>`, foot: '<button class="btn" data-close>Đóng</button>' });
     }
     const o = cell.listOrder[0], more = cell.listOrder.slice(1);
     const acts = o.allowedActions || [], edit = canEdit();

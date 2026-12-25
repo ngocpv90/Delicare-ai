@@ -147,7 +147,7 @@
         const box = body.querySelector('#roBulk'), sel = rows.filter(o => st.sel.has(o.id)); if (!box) return;
         // Làm hàng loạt chỉ khi các đơn chọn cùng trạng thái (cùng bước tiếp theo).
         const same = sel.length && sel.every(o => o.orderStatus === sel[0].orderStatus) ? sel[0].orderStatus : null;
-        box.innerHTML = sel.length ? `<div class="notice info mb">${I('check')}<div style="flex:1">Đã chọn <b>${sel.length}</b> đơn${same ? '' : ' – chọn các đơn cùng trạng thái để làm hàng loạt'}.</div>
+        box.innerHTML = sel.length ? `<div class="notice info mb">${I('check')}<div style="flex:1"><div>Đã chọn <b>${sel.length}</b> đơn${same ? '' : ' – chọn các đơn cùng trạng thái để làm hàng loạt'}.</div></div>
           ${same ? (NEXT[same] || []).filter(t => t !== 'Cancelled').map(t => `<button class="btn sm primary" data-bulk="${t}">${ACT[t]} ${sel.length} đơn</button>`).join(' ') : ''}
           <button class="btn sm" data-bclr>Bỏ chọn</button></div>` : '';
         box.querySelectorAll('[data-bulk]').forEach(b => b.onclick = () => transit(sel, b.dataset.bulk, () => { st.sel.clear(); re(); }));
@@ -200,8 +200,8 @@
     const early = ['Delivering', 'Completed'].includes(to) ? list.filter(o => U.day(o.deliveryDate) > today()) : [];
     const cash = to === 'Completed' ? list.filter(o => o.paymentMethod !== 'BANK' && o.paymentStatus !== 'PAID') : [];
     const msg = [to === 'Completed' ? `Hoàn thành ${who}? Đơn chuyển sang <b>Đã thanh toán</b>.` : `${ACT[to]} ${who}?`];
-    if (early.length) msg.push(`<div class="notice warn mt">${early.length === 1 && one ? 'Đơn' : early.length + ' đơn'} nhận ngày ${[...new Set(early.map(o => U.date(o.deliveryDate)))].join(', ')} – <b>chưa tới ngày giao</b>. Chỉ làm khi đã gọi khách đồng ý giao sớm.</div>`);
-    if (cash.length) msg.push(`<div class="notice mt">Thu tiền mặt khi nhận: <b>${vnd(cash.reduce((t, o) => t + (+o.totalAmount || 0), 0))}</b>${cash.length > 1 ? ' (' + cash.length + ' đơn)' : ''}. Bấm xác nhận = <b>đã thu đủ</b> – hệ thống ghi tên người thu.</div>`);
+    if (early.length) msg.push(`<div class="notice warn mt"><div><div>${early.length === 1 && one ? 'Đơn' : early.length + ' đơn'} nhận ngày ${[...new Set(early.map(o => U.date(o.deliveryDate)))].join(', ')} – <b>chưa tới ngày giao</b>. Chỉ làm khi đã gọi khách đồng ý giao sớm.</div></div></div>`);
+    if (cash.length) msg.push(`<div class="notice mt"><div><div>Thu tiền mặt khi nhận: <b>${vnd(cash.reduce((t, o) => t + (+o.totalAmount || 0), 0))}</b>${cash.length > 1 ? ' (' + cash.length + ' đơn)' : ''}. Bấm xác nhận = <b>đã thu đủ</b> – hệ thống ghi tên người thu.</div></div></div>`);
     UI.confirm(msg.join(''), () => run(Object.assign(early.length ? { ConfirmEarly: true } : {}, cash.length ? { CashCollected: true } : {})), { ok: cash.length ? 'Đã thu đủ – Hoàn thành' : early.length ? 'Giao sớm' : ACT[to] });
   }
   /** RETAIL-2: khối Giao hàng trong chi tiết đơn – chuyến đang gán + chọn chuyến cùng ngày nhận (đơn chưa Hoàn thành / Hủy). */
