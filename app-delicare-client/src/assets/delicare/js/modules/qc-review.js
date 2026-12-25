@@ -122,11 +122,13 @@
           { k: 'at', label: 'Lúc', render: r => dhm(r.at), sortv: r => r.at || '' },
           { k: 'status', label: 'Trạng thái', render: r => UI.tag(r.status || '', TONE[r.tone] || 'gray') + (r.isOverdue && r.kind !== 'HOLD' && !/Quá hạn/.test(r.status || '') ? ' ' + UI.tag('Quá hạn', 'red') : '') },
         ],
-        actions: r => (r.kind === 'HOLD' ? (b.canDecideHold ? `<div class="qr-acts"><button class="btn xs primary" data-qhr="${esc(r.id)}">Thả</button><button class="btn xs" data-qhd="${esc(r.id)}">Đề xuất hủy</button></div>` : '<span class="small muted">COO quyết</span>')
+        actions: r => (r.kind === 'EXP' ? (b.canReview ? `<div class="qr-acts"><button class="btn xs primary" data-qeu="${esc(r.id)}">Dùng được</button><button class="btn xs" data-qed="${esc(r.id)}">Không dùng</button></div>` : '<span class="small muted">QA kết luận</span>')
+          : r.kind === 'HOLD' ? (b.canDecideHold ? `<div class="qr-acts"><button class="btn xs primary" data-qhr="${esc(r.id)}">Thả</button><button class="btn xs" data-qhd="${esc(r.id)}">Đề xuất hủy</button></div>` : '<span class="small muted">COO quyết</span>')
           : r.link ? `<button class="btn xs" data-qopen="${esc(r.Id)}">Mở</button>` : ''),
-        list2: { item: 'việc', unit: 'việc', placeholder: 'Tìm lô, NCC, khách, nội dung…', filters: [{ k: 'kind', label: 'Loại', get: r => ({ HOLD: 'Tạm giữ khẩn cấp', NCC: 'Sự cố nhà cung cấp', KH: 'Phản ánh khách hàng' })[r.kind] || 'Khác' }] },
+        list2: { item: 'việc', unit: 'việc', placeholder: 'Tìm lô, NCC, khách, nội dung…', filters: [{ k: 'kind', label: 'Loại', get: r => ({ HOLD: 'Tạm giữ khẩn cấp', EXP: 'Lô quá hạn khi đang sơ chế', NCC: 'Sự cố nhà cung cấp', KH: 'Phản ánh khách hàng' })[r.kind] || 'Khác' }] },
         after: root => {
           root.querySelectorAll('[data-qopen]').forEach(x => x.onclick = e => { e.stopPropagation(); goRow(list.find(r => r.Id === x.dataset.qopen)); });
+          root.querySelectorAll('[data-qeu],[data-qed]').forEach(x => x.onclick = e => { e.stopPropagation(); decideExpiry(list.find(r => r.kind === 'EXP' && String(r.id) === (x.dataset.qeu || x.dataset.qed)), !!x.dataset.qeu, re); });
           root.querySelectorAll('[data-qhr],[data-qhd]').forEach(x => x.onclick = e => { e.stopPropagation(); decideHold(list.find(r => String(r.id) === (x.dataset.qhr || x.dataset.qhd)), x.dataset.qhr ? 'RELEASE' : 'DISPOSE', re); });
         },
       });
@@ -191,6 +193,32 @@
           if (!on('#qnS') && !on('#qnT') && !assign && !on('#qnE')) return UI.toast('Chọn ít nhất một hành động', 'warn');
           const json = { item: { kind: r.kind, listId: r.listId }, reason, supplierIssue: on('#qnS'), supplierReturn: on('#qnT'), assigneeGroupId: assign || null, dueHours: +v('#qnH').value, emergencyHold: on('#qnE') };
           Store.act('QcReview/Fail', { json }).then(x => { if (!x.ok) return; close(); UI.toast(esc(x.message || 'Đã ghi Không đạt'), 'ok'); re(); });
+        };
+      },
+    });
+  }
+  // KHO-FIX-1.2 (D-220): lô thô quá hạn khi đang sơ chế – Dùng được (hạn mới sau hôm nay + lý do) / Không dùng (bỏ khỏi phiếu sơ chế + hủy tồn 1 lần).
+  function decideExpiry(h, use, re) {
+    if (!h) return;
+    if (!use) {
+      return UI.confirm(`Không dùng <b>${esc(h.item || '')}</b>? Lô bị bỏ khỏi phiếu sơ chế và hủy tồn một lần (bút toán hủy hàng).`,
+        note => Store.act('MaterialLot/DecideExpiry', { form: { Id: h.id, Decision: 'DISCARD', Note: note || '' } }).then(x => { if (x.ok) { UI.toast(esc(x.message || 'Đã hủy'), 'ok'); re(); } }),
+        { title: 'Không dùng lô quá hạn', input: 'Lý do (vd cảm quan có mùi lạ)', required: true, ok: 'Không dùng – hủy', danger: true });
+    }
+    const t = new Date(Date.now() + 86400000), tomorrow = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    UI.modal({
+      title: 'Dùng được lô quá hạn', sub: esc(h.item || ''), size: 'sm',
+      body: `<div class="field"><label>Hạn dùng mới <span class="req">*</span></label><input type="date" class="input" id="qeD" min="${tomorrow}" value="${tomorrow}"></div>
+        <div class="field"><label>Căn cứ kết luận <span class="req">*</span></label><textarea class="input" rows="2" id="qeN" placeholder="Vd: cảm quan đạt, nhiệt độ bảo quản 2 °C suốt thời gian giữ"></textarea></div>
+        <div class="small muted">Sau khi ghi, Kho nhập kho bình thường; hạn lô sau sơ chế không vượt hạn mới.</div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="qeOk">Ghi hạn mới</button>',
+      onMount: (m, close) => {
+        const v = id => m.querySelector(id);
+        v('#qeOk').onclick = () => {
+          const date = v('#qeD').value, note = v('#qeN').value.trim();
+          if (!date) return UI.toast('Chọn hạn dùng mới', 'warn');
+          if (note.length < 3) return UI.toast('Nhập căn cứ kết luận', 'warn');
+          Store.act('MaterialLot/DecideExpiry', { form: { Id: h.id, Decision: 'USE', NewExpiryDate: date, Note: note } }).then(x => { if (!x.ok) return; close(); UI.toast(esc(x.message || 'Đã ghi hạn mới'), 'ok'); re(); });
         };
       },
     });

@@ -8,6 +8,8 @@ namespace AppDelicare.Model.Model
         public DateTime Now { get; set; }
         /// <summary>Chế độ sơ chế FULL (có các chặng sơ chế); khác FULL: Chờ nhận → Đã nhập kho.</summary>
         public bool PrepFull { get; set; }
+        /// <summary>KHO-FIX-2.8: BusinessRules:Prep:ScanAfterPrep – tab Nhập kho có ô quét tem (mặc định tắt).</summary>
+        public bool ScanAfterPrep { get; set; }
         public int UndoSeconds { get; set; }
         public bool CanReceive { get; set; }
         public bool CanGive { get; set; }
@@ -72,6 +74,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Kho bỏ tích "giao sơ chế" khi nhận (để lại).</summary>
         public bool Held { get; set; }
         public List<string> ListAttention { get; set; } = [];
+        /// <summary>KHO-FIX-1.3: dòng không nhập kho được (lô hết tồn / quá hạn chờ QA) – không mở hộp cân kiểm, nhập kho hàng loạt bỏ qua và nêu lý do.</summary>
+        public string? BlockReason { get; set; }
         /// <summary>XNK-1.5 (D-218 i): người nhận từ NCC · người sửa số nhận gần nhất · người cân sau sơ chế · người nhập kho (tên, vai trò, giờ).</summary>
         public XnkActorModel? ReceivedBy { get; set; }
         public XnkActorModel? AdjustedBy { get; set; }
@@ -81,6 +85,8 @@ namespace AppDelicare.Model.Model
         public bool CanAdjust { get; set; }
         /// <summary>XNK-1.5 (D-218 b): lô đang giữ chờ khai lại danh mục sơ chế.</summary>
         public bool CatalogHeld { get; set; }
+        /// <summary>NAP-1.5: hàng của tồn đầu kỳ (không có đơn mua / phiếu nhận).</summary>
+        public bool IsOpening { get; set; }
     }
 }
 

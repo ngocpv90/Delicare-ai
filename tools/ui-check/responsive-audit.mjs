@@ -132,6 +132,7 @@ const HEAD_ACTS = flag('--head-acts');
 const CHECK = touch => `(()=>{
   const W = document.documentElement.clientWidth, H = innerHeight, TOUCH = ${touch};
   const vis = e => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
+  const botBar = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if ((s.position === 'sticky' || s.position === 'fixed') && s.bottom !== 'auto') return p; } return null; };
   const fixedAnc = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.position === 'fixed' || s.position === 'sticky') return p; } return null; };
   const inScroll = (e, axis) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); const o = axis === 'x' ? s.overflowX : s.overflowY; if (/(auto|scroll|hidden|clip)/.test(o)) return true; } return false; };
   const nm = e => { const t = (e.innerText || e.value || e.getAttribute('aria-label') || e.getAttribute('title') || e.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim().slice(0, 28); const c = typeof e.className === 'string' ? e.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.') : ''; return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (c ? '.' + c : '') + (t ? ' «' + t + '»' : ''); };
@@ -156,6 +157,9 @@ const CHECK = touch => `(()=>{
   out.overlap = [];
   for (let i = 0; i < ctl.length && out.overlap.length < 30; i++) for (let j = i + 1; j < ctl.length; j++) {
     const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i]) || hit(ctl[i]).contains(ctl[j]) || hit(ctl[j]).contains(ctl[i])) continue;
+    // KHO-FIX-2.9: thanh nút dính đáy (sticky / fixed có bottom – theo mockup, vd #koBar Xuất cho bếp) nổi trên nội dung đang cuộn, cuộn là thấy → không tính chồng
+    // với phần tử nội dung bên dưới (như toast KHO-4.6). Nút chính bị che vẫn bắt ở out.covered; hai nút cùng trong thanh vẫn xét.
+    const ba = botBar(ctl[i]), bb = botBar(ctl[j]); if (ba !== bb && (ba || bb)) continue;
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (w > 4 && h > 4 && w * h > 0.3 * Math.min(a.width * a.height, b.width * b.height)) {
       // liên kết trong dòng chữ xuống dòng: khung bao 2 dòng trùm link bên cạnh dù chữ không đè – so từng dòng (getClientRects) (RESP-1.6)

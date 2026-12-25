@@ -248,3 +248,9 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 - Kho **hủy phiếu đã xuất** chỉ khi bếp **chưa nhận**. Bếp đã nhận hoặc mẻ đã nấu → trả hàng dư qua **Giao dư** (mục *Hàng dư và kho bảo quản*).
 - Người bấm nhận và giờ nhận được hệ thống ghi theo tài khoản, hiện ở phiếu xuất (dòng **Bếp nhận**), cột **Bếp nhận** từng dòng, và bản in phiếu xuất (HDSD 05 mục 19.8). Phiếu cũ chưa có thì hiện **–**.
 - Xin xuất thêm giữ như mục 4.8 bước 7. Nếu kho tách phiếu (phần hàng tươi chưa quét), phiếu mới giữ nguyên số mẻ, lý do, người xin.
+
+## 10. Kho xuất một lần cho cả ca – Bếp cần biết gì (KHO-FIX-2, D-222 – 25/12/2026)
+- Kho quét tem và ghi sổ **một lần cho cả ca**; bếp vẫn **Nhận hàng cả ca** ở **Bếp hôm nay** như mục 9. Nhân viên bếp **không có** tab Xuất cho bếp.
+- Cần thêm: **Xin xuất thêm** trên mẻ → kho lập phiếu bổ sung gắn mẻ. Kho chỉ hủy được lần xuất khi bếp **chưa nhận** và mẻ **chưa nấu**.
+- **Sơ chế** (tổ sơ chế): gõ số cân sau sơ chế trên dòng + Enter. Khi quản trị bật `Prep:ScanAfterPrep`, màn Sơ chế có thêm ô quét tem hàng nhận của phiếu – quét → con trỏ tới ô cân của phiếu đó; tem của việc khác → báo lô đang ở đâu, không nhận. Mất tem: gõ số trên dòng như cũ.
+- Cho phép camera trên iPhone / Android: xem **05_KHO.md mục 21.3**.

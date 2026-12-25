@@ -48,6 +48,8 @@ namespace AppDelicare.Model.Model
         public List<WarehouseKitchenOutNoteModel> ListAutoAdded { get; set; } = [];
         /// <summary>XNK-1.1 (D-218 f): ca đã giảm suất sau chốt mà phiếu Nháp còn nhiều hơn số bếp cần (chưa chọn Lấy số mới / Giữ số cũ sau lần giảm mới nhất).</summary>
         public List<WarehouseKitchenOutDecreaseModel> ListDecrease { get; set; } = [];
+        /// <summary>KHO-FIX-2.2: lần ghi sổ xuất ca gần nhất của ca đang chọn (dải xanh "Đã xuất n mặt hàng lúc … – Hủy lần xuất này"); null = chưa ghi sổ.</summary>
+        public WarehouseKitchenOutPostedModel? LastPosted { get; set; }
         /// <summary>Kế hoạch SX của ca đang chọn (nút Lấy số mới / Giữ số cũ – MaterialIssue/ResolveShiftDecrease).</summary>
         public Guid? ProductionPlanId { get; set; }
         /// <summary>Số suất đã giảm sau chốt của ca đang chọn (0 = không giảm).</summary>
@@ -85,6 +87,16 @@ namespace AppDelicare.Model.Model
         public List<WarehouseKitchenOutIssueRefModel> ListDraftIssue { get; set; } = [];
         /// <summary>Phần còn thiếu đang ở đâu (Chờ NCC giao, hẹn … / Đang sơ chế / Chờ nhập kho / Chờ giao bù / Chưa có nguồn).</summary>
         public List<WarehouseKitchenOutWhereModel> ListWhere { get; set; } = [];
+        /// <summary>KHO-FIX-2.2 (D-197 e): hàng tươi / sơ chế / mát / đông – phải quét tem trước khi ghi sổ (không có đường chọn tay).</summary>
+        public bool MustScan { get; set; }
+        /// <summary>Số "Xuất lần này" chưa quét tem (dòng có lô chưa xác nhận).</summary>
+        public decimal UnscannedQuantity { get; set; }
+        /// <summary>Món dùng nguyên liệu trong ca, vd "Gà kho · Gà rang".</summary>
+        public string? DishText { get; set; }
+        /// <summary>Có dòng hệ thống vừa tự thêm khi hàng vào kho.</summary>
+        public bool AutoAdded { get; set; }
+        /// <summary>KHO-FIX-2.2: phiếu Nháp nhiều hơn bếp cần sau giảm suất (số dư theo dòng).</summary>
+        public decimal ExcessQuantity { get; set; }
     }
 
     public sealed class WarehouseKitchenOutIssueRefModel
@@ -109,6 +121,9 @@ namespace AppDelicare.Model.Model
         public int DraftCount { get; set; }
         public int DraftLineCount { get; set; }
         public int UnconfirmedLineCount { get; set; }
+        /// <summary>KHO-FIX-2.2: số mặt hàng chờ xuất của kho / số mặt hàng phải quét mà chưa quét.</summary>
+        public int ItemCount { get; set; }
+        public int UnscannedItemCount { get; set; }
     }
 
     public sealed class WarehouseKitchenOutNoteModel
@@ -117,8 +132,21 @@ namespace AppDelicare.Model.Model
         public string? Text { get; set; }
     }
 
+    public sealed class WarehouseKitchenOutPostedModel
+    {
+        public string? Tag { get; set; }
+        public DateTime? PostedAt { get; set; }
+        public string? PostedByName { get; set; }
+        public int IssueCount { get; set; }
+        public int ItemCount { get; set; }
+        public bool KitchenReceived { get; set; }
+        /// <summary>Lý do không hủy được (bếp đã nhận / mẻ đã nấu); null = hủy được (MaterialIssue/CancelShift).</summary>
+        public string? CancelBlockedReason { get; set; }
+    }
+
     public sealed class WarehouseKitchenOutDecreaseModel
     {
+        public Guid IngredientId { get; set; }
         public string? IngredientName { get; set; }
         public string? UnitName { get; set; }
         /// <summary>Bếp cần (sau giảm suất, đã trừ kho bảo quản cấp và đã xuất).</summary>
@@ -133,6 +161,8 @@ namespace AppDelicare.Model.Model
         public string? ShiftName { get; set; }
         public int BatchCount { get; set; }
         public int DraftLineCount { get; set; }
+        /// <summary>KHO-FIX-2.1 c: số MẶT HÀNG (kho × nguyên liệu) còn chờ xuất của ca – số trên thẻ ca / tab, khớp bảng.</summary>
+        public int PendingItemCount { get; set; }
     }
 
     public sealed class WarehouseKitchenOutPostModel

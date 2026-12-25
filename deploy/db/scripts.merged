@@ -41,8 +41,10 @@ DB/scripts/UI64_hide_price_policy_menu.sql  # đã gộp – D-134
 DB/scripts/CHECK_menu_permission.sql        # tự kiểm – D-134 (SYNC-1.5)
 DB/scripts/CHECK_sidebar_fingerprint.sql    # công cụ so 2 DB – dấu vân tay sidebar theo vai trò (SYNC-1.6, chỉ đọc)
 DB/scripts/CHECK_count_unit_recipe.sql      # chỉ đọc – KBEP-1: định mức đơn vị đếm bất thường gửi Bếp trưởng
+DB/scripts/CHECK_recipe_portion_locked.sql  # chỉ đọc – MUA-01.3: công thức đã khóa có định lượng / suất vượt ngưỡng (đọc SnapshotJson) gửi Bếp trưởng
 DB/scripts/CHECK_menu_dish_recipe.sql       # chỉ đọc – GOLIVE-1.4 (PLAN-3.6-1): món trong thực đơn 7 ngày tới chưa có công thức duyệt
 DB/scripts/CHECK_prep_integrity.sql         # chỉ đọc – PREP-2: dòng nhập trùng / số lẻ phiếu sơ chế, đơn mua kẹt số lẻ (kỳ vọng 0)
+DB/scripts/CHECK_prep_stuck_lot.sql         # chỉ đọc – KHO-FIX-1.4: phiếu sơ chế Nháp kẹt vì lô thiếu / hết tồn + bút toán đã trừ (kỳ vọng 0)
 DB/scripts/CHECK_deleted_customer_contracts.sql # chỉ đọc – KH-TEST-1 (D-199 d): hợp đồng của khách đã xóa (DuocDon CO / KHONG) – danh sách dọn gửi anh duyệt
 #
 # ---- Chỉ báo cáo / quy trình riêng ----

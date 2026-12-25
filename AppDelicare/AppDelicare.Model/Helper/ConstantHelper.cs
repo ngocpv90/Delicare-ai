@@ -531,6 +531,10 @@ namespace AppDelicare.Model.Helper
             /// <summary>KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị) → chặn gửi duyệt / khóa / áp dụng công thức.</summary>
             public static readonly string RecipePortionBlocked = "Định lượng bất thường – có thể nhập nhầm đơn vị (vd số gam ghi thành kg): {0}. Định lượng công thức tính cho {1} suất – sửa dòng rồi gửi lại";
             /// <summary>KIT4-E08-1: kế hoạch mua / MRP – món dùng công thức có định lượng / suất bất thường (nhu cầu có thể sai).</summary>
+            /// <summary>MUA-01.2: {0} = các dòng định lượng khác thường.</summary>
+            public static readonly string RecipePortionReasonRequired = "Định lượng khác thường: {0}. Sửa lại nếu nhầm đơn vị; nếu đúng, ghi lý do rồi gửi lại";
+            /// <summary>MUA-01.2: {0} = các dòng bất thường.</summary>
+            public static readonly string PurchaseSlipReasonRequired = "Có dòng mua bất thường – ghi lý do mới duyệt được: {0}";
             public static readonly string MrpRecipePortionAbnormal = "Cảnh báo: món {0} ({1}) có định lượng bất thường – {2}. Nhu cầu mua có thể sai, báo Bếp trưởng sửa công thức trước khi đặt hàng";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
             // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
@@ -618,7 +622,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseSlipNoPrice = "{0} chưa có giá hiệu lực cho {1} ngày giao {2} – chọn NCC khác hoặc cập nhật Bảng giá NCC";
             public static readonly string PurchaseSlipNoConversion = "Giá của {0} cho {1} tính theo {2}, không quy đổi được sang {3} – nhập giá theo {3} ở Nguyên liệu › Giá nhà cung cấp hoặc chọn NCC khác";
             // SCM4-E08-1: cảnh báo dòng bất thường (không chặn).
-            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra đơn vị tính của giá NCC trước khi duyệt:";
+            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra định lượng công thức, đơn vị và giá trước khi duyệt:";
             public static readonly string PurchaseSlipCreated = "Đã lập phiếu mua {0} ({1} dòng) – đã gửi người có quyền duyệt ({2})";
             public static readonly string PurchaseSlipAutoApproved = "Đã lập phiếu mua {0} – tự duyệt (dưới ngưỡng cấu hình), phần duyệt chuyển sang Gửi NCC";
             public static readonly string PurchaseSlipNotPending = "Phiếu mua {0} không còn chờ duyệt";
@@ -857,6 +861,33 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepLotShort = "Lô {0} chỉ còn {1} {3} để sơ chế (cần {2} {3}) – {4}. Cách gỡ: Bếp hủy phiếu {5} rồi Kho giao lại.";
             public static readonly string PrepLotWhyDuplicate = "phiếu {0} có cùng lô hai lần (trùng dòng)";
             public static readonly string PrepLotWhyOther = "lô đang nằm trong phiếu sơ chế khác: {0}";
+            /// <summary>KHO-FIX-1 (D-220): xuất / hủy / chuyển / trả / điều chỉnh không được lấn vào phần lô đang nằm trong phiếu sơ chế Nháp.</summary>
+            public static readonly string LotInPrepGuard = "Lô {0} có {1} {2} đang sơ chế (phiếu {3}) – chỉ trừ được {4} {2} (tồn {5} {2}). Nhập kho hoặc hủy phiếu sơ chế trước.";
+            /// <summary>KHO-FIX-1 (D-220): job / nút Xử lý lô hết hạn bỏ qua phần đang sơ chế (giữ tồn, chờ QA kết luận).</summary>
+            public static readonly string LotExpiryInPrepSkipped = "Đang sơ chế (phiếu {0}) – giữ tồn, chờ QA kết luận (không tự hủy)";
+            /// <summary>KHO-FIX-1 (D-220): lô có một phần đang sơ chế – phần ngoài sơ chế vẫn hủy như lô hết hạn.</summary>
+            public static readonly string LotExpiryInPrepPartial = "Giữ {0} đang sơ chế (phiếu {1}) – chờ QA kết luận; phần còn lại hủy như lô hết hạn";
+            /// <summary>KHO-FIX-1.2 (D-220): lô thô quá hạn khi đang sơ chế → chặn nhập kho tới khi QA kết luận.</summary>
+            public static readonly string PrepLotExpiredWaitQa = "Lô {0} quá hạn {1} – chờ QA kết luận. Phiếu {2} chưa nhập kho được (QA: Dùng được → ghi hạn mới; Không dùng → hủy).";
+            public static readonly string LotExpiryQaAlert = "⚠ Lô {0} ({1}) quá hạn {2} khi đang sơ chế: {3} trong phiếu {4}. Hàng giữ nguyên tồn, chưa nhập kho được – QA vào Hậu kiểm › Sự cố để kết luận Dùng được (ghi hạn mới) hoặc Không dùng (hủy).";
+            public static readonly string LotExpiryDecisionInvalid = "Kết luận không hợp lệ – chọn Dùng được hoặc Không dùng.";
+            public static readonly string LotExpiryNotWaiting = "Lô {0} không ở trạng thái chờ QA kết luận (chưa quá hạn hoặc không còn trong phiếu sơ chế Nháp).";
+            public static readonly string LotExpiryNoteRequired = "Nhập lý do kết luận của QA.";
+            public static readonly string LotExpiryNewDateRequired = "Dùng được: chọn hạn dùng mới sau hôm nay.";
+            public static readonly string LotExpiryUsed = "Đã ghi hạn mới {1} cho lô {0} – Kho nhập kho bình thường.";
+            public static readonly string LotExpiryDiscarded = "Đã kết luận không dùng lô {0}: bỏ khỏi phiếu sơ chế {1}, {2}.";
+            public static readonly string LotExpiryDiscardNoStock = "lô đã hết tồn – không hủy thêm";
+            public static readonly string LotExpiryUsedNote = "QA kết luận dùng được (hạn cũ {0} → hạn mới {1}): {2}";
+            public static readonly string LotExpiryDiscardNote = "QA kết luận không dùng (quá hạn {0} khi đang sơ chế): {1}";
+            /// <summary>KHO-FIX-1.3: lý do thiếu tồn tra từ sổ kho – {0} loại, {1} số chứng từ, {2} lúc, {3} số lượng.</summary>
+            public static readonly string PrepLotWhyLedger = "lô đã bị trừ {3} bởi {0} {1} lúc {2}";
+            /// <summary>KHO-FIX-1.3: lô đã hết tồn – không gợi ý "hủy rồi giao lại" (giao lại cũng không có hàng).</summary>
+            public static readonly string PrepLotEmpty = "Lô {0} đã hết tồn – {1}. Phiếu {2} không nhập kho được: Bếp hủy phiếu {2} (lô hết tồn không giao sơ chế lại được).";
+            public static readonly string PrepLotNoStockGive = "Lô {0} ({1}) đã hết tồn – {2}. Không giao sơ chế được.";
+            public static readonly string PrepLotNoStockWhyUnknown = "không còn tồn trong kho";
+            public static readonly string IntakeLotEmpty = "Lô hết tồn";
+            public static readonly string IntakeLotExpiredQa = "Quá hạn {0} – chờ QA";
+            public static readonly string IntakeLotShort = "Lô chỉ còn {0}";
             public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
@@ -1711,6 +1742,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string TaxCodeLookupDisabled = "Tra cứu mã số thuế chưa được bật – nhập tay thông tin doanh nghiệp";
             public static readonly string TaxCodeLookupNotFound = "Không tìm thấy thông tin cho mã số thuế {0}";
             // CUST-1.B (D-205 j–l): nhập khách hàng từ Excel.
+            /// <summary>NAP-1 (D-223): nhập dữ liệu gốc.</summary>
+            public static readonly string MasterImportNotReady = "Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên.";
             public static readonly string CustomerImportWrongTemplate = "File không đúng mẫu nhập khách hàng ({0}). Vui lòng tải lại file mẫu mới.";
             public static readonly string CustomerImportTooBig = "File vượt quá {0} MB.";
             public static readonly string CustomerImportTooMany = "File có {0} khách hàng – tối đa {1} khách mỗi lần nhập. Hãy chia nhỏ file.";

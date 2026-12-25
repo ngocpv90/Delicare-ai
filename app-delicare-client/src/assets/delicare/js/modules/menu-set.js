@@ -32,8 +32,8 @@
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Màn này chỉ chạy với dữ liệu thật.</h2></div>'; return; }
     const perm = Store.perm(SCREEN), canAdd = perm.add !== false, canEdit = perm.edit !== false;
     el.innerHTML = APP.header(f, canAdd ? `<button class="btn primary" id="msNew">${I('plus')} Tạo menu</button>` : '',
-      { noNote: true, sub: 'Bộ món lập sẵn cho một bữa, gắn một hoặc nhiều bữa. Thực đơn tuần chọn menu từ danh sách này. Menu không cần duyệt – dùng được ngay nếu trong trần giá.' })
-      + '<div id="msHead"></div><div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="msBody"><div class="small muted">Đang tải…</div></div></div>';
+      { noNote: true, noSub: true }) /* UI-FIX (anh 24/12/2026): bỏ dòng mô tả + dòng trần giá dưới tiêu đề, như các màn khác */
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="msBody"><div class="small muted">Đang tải…</div></div></div>';
     const st = { data: null, tbl: null, over: APP.params && APP.params.over === '1' };
     const re = () => load(el, st);
     const nb = el.querySelector('#msNew'); if (nb) nb.onclick = () => setForm(null, re);
@@ -42,26 +42,15 @@
 
   let seq = 0;
   function load(el, st) {
-    const body = el.querySelector('#msBody'), head = el.querySelector('#msHead'); if (!body) return;
+    const body = el.querySelector('#msBody'); if (!body) return;
     const my = ++seq;
     Store.query('Menu/GetSetList', { Status: 'ALL' }).then(x => {
       if (!body.isConnected || my !== seq) return;
       if (!x.ok || !x.data) return notReady(body, x.message);
       st.data = x.data;
-      head.innerHTML = headHtml(x.data);
       if (st.tbl) { st.tbl.render(); return; }
       drawTable(el, st, body);
     });
-  }
-
-  function headHtml(d) {
-    const need = d.needPerPair || 14;
-    const caps = (d.listCap || []).filter(c => c.cap);
-    const capLine = caps.length
-      ? `Trần = giá suất chuẩn × FC ${pct(d.fcTargetPct)}: ${caps.map(c => `${esc(c.mealName)} ${vnd(c.cap)} đ`).join(' · ')}`
-      : `Chưa đặt giá suất chuẩn của bữa – chưa tính trần, chỉ hiện giá nguyên liệu (FC mục tiêu ${pct(d.fcTargetPct)}).`;
-    // MENU-SET-UI (anh 21/12/2026): bỏ hàng thẻ chỉ số – Đang dùng / Vượt trần là tab (có số), Menu Trưa + Tối / Sáng + Đêm là bộ lọc "Cặp bữa" (số + đủ / thiếu 1 tuần).
-    return `<div class="small muted ms-cap">${capLine} Cần ≥ ${need} menu mỗi cặp bữa để 1 tuần không lặp.</div>`;
   }
 
   function drawTable(el, st, body) {

@@ -123,9 +123,9 @@
   };
   UI.confirm = (msg, onOk, opt = {}) => UI.modal({
     title: opt.title || 'Xác nhận thao tác', size: opt.size || 'sm',
-    body: `<p style="margin-top:0">${msg}</p>${opt.input ? `<div class="field"><label>${opt.input}${opt.required ? ' <span class="req">*</span>' : ''}</label><textarea class="input" rows="3" id="cfmInput" placeholder="${opt.placeholder || ''}"></textarea><span class="err hide" id="cfmErr">Vui lòng nhập nội dung</span></div>` : ''}`,
+    body: `<p style="margin-top:0">${msg}</p>${opt.input ? `<div class="field"><label>${opt.input}${opt.required ? ' <span class="req">*</span>' : ''}</label><textarea class="input" rows="3" id="cfmInput" placeholder="${opt.placeholder || ''}"></textarea><span class="err hide" id="cfmErr">${opt.minLength > 1 ? `Nhập ít nhất ${opt.minLength} ký tự` : 'Vui lòng nhập nội dung'}</span></div>` : ''}`,
     foot: `<button class="btn" data-close>Hủy</button><button class="btn ${opt.danger ? 'danger' : 'primary'}" id="cfmOk">${opt.ok || 'Đồng ý'}</button>`,
-    onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && !v) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
+    onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && (!v || v.length < (opt.minLength || 1))) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
   });
   // ---------- Drawer ----------
   UI.drawer = ({ title, sub, badge, tabs, foot, onMount, width }) => {

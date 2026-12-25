@@ -220,8 +220,28 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>KHO-FIX-1.2 (D-220): QA kết luận lô quá hạn khi đang sơ chế (Dùng được → hạn mới; Không dùng → hủy 1 lần). Quyền Sửa Hậu kiểm QA.</summary>
+        [Security.Permission("qc-review", PermissionAction.Edit)]
+        [HttpPost("DecideExpiry")]
+        public async Task<IActionResult> DecideExpiry([FromForm] MaterialLotExpiryDecideRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.DecideExpiry(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DecideExpiry: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
         /// <summary>LOT-TAG-1 (D-152 e): tra lô theo mã / link QR (route /l/&lt;mã lô&gt;, ô quét Xuất / Kiểm kê / Chuyển kho). Quyền Xem lô hoặc màn kho liên quan.</summary>
-        [Security.Permission("scm-inv-balance", PermissionAction.View, OrScreens = ["scm-issue", "scm-stockcount", "scm-gr", "scm-transfer"])]
+        [Security.Permission("scm-inv-balance", PermissionAction.View, OrScreens = ["scm-issue", "scm-stockcount", "scm-gr", "scm-transfer", "scm-today", "scm-kstore", "scm-disposal", "scm-supplier-return"])] // KHO-FIX-2.7: quét ở các việc kho + Quét tìm lô
         [HttpGet("GetByCode")]
         public async Task<IActionResult> GetByCode(string? code)
         {

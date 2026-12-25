@@ -4,6 +4,104 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ NAP-1 – LÀM LẠI NHẬP DỮ LIỆU GỐC: NẠP DỮ LIỆU THẬT CÓ KIỂM TRA, DUYỆT, ĐỐI CHIẾU (anh duyệt 2026-12-24 23:06) · `PARTIAL` (code xong, chờ chạy thử với tệp thật) · **mốc 12:00 Thứ Bảy 26/12**
+
+Đọc D-63 · D-103 · D-161 b · D-180 · D-182 (c, h, p) · D-183 · D-205 (j – l) · GAP-PREP-1. Mockup đã duyệt `docs/frontend-handoff/assets/nhap-du-lieu-goc/index.html` (thanh đen dưới = điều khiển mockup, **không** làm vào app; nút **Ghi chú duyệt** = giữ / thêm / bỏ + từng bước × màn × người làm). Bộ mẫu đã duyệt `docs/frontend-handoff/assets/nhap-du-lieu-goc/DELICARE_Mau_nhap_du_lieu_that.xlsx` (23 bảng; dòng 4 tiêu đề, dòng 5 ví dụ, dữ liệu từ dòng 6; sheet LIEN_KET, DANH_MUC).
+
+**Bối cảnh:** dữ liệu product hiện là chạy thử, sẽ thay bằng cơ sở dữ liệu mới. Chủ nhật 27/12 nạp dữ liệu thật, **ngày phục vụ đầu tiên Thứ Hai 28/12** (chốt suất + mua hàng trước 20:00 Chủ nhật). Màn `sys-import` cũ chưa dùng được cho dữ liệu thật. Chat rà code `wt-product` (chỉ đọc, chưa chạy), `MasterDataImportService.cs`:
+
+| Mã | Lỗi | Chỗ |
+|---|---|---|
+| NAP-01 | Ô dạng chữ `125.000` đọc thành 125 | `TryDecimal` |
+| NAP-02 | % ≤ 1 bị nhân 100: 0,5 → 50 %, 1 → 100 % | `TryPercent` |
+| NAP-03 | Công thức không qua luật định lượng / suất (`RecipePortionRules`), không chặn mã thô cần sơ chế như `RecipeLineService` | `RecipeLineAsync` |
+| NAP-04 | Mã trống nạp lại → tạo bản ghi mới; không báo trùng mã trong tệp, trùng tên | `CodeOrNewAsync`, `Finish` |
+| NAP-05 | Giá ghi đè giá cũ, bỏ qua `PriceRulesAsync` (tháng đã chốt, chồng ngày, quy đổi) | `UpsertSupplierMaterialAsync` |
+| NAP-06 | API `Import` không có xem trước; dòng lỗi bỏ qua, dòng đúng vẫn ghi | `ImportExcelController.Import` |
+| NAP-07 | Đơn vị gõ sai → tự tạo đơn vị mới | `UnitAsync` |
+| NAP-08 | Nguyên liệu không theo luật form (nhóm, ĐVT, bảo quản), thiếu Cần sơ chế, giờ giữ, ĐVT mua / xuất | `IngredientAsync` |
+| NAP-09 | Dòng ví dụ [DEMO] vẫn nạp; không có lịch sử lần nạp | `ImportTemplateAsync` |
+
+Ví dụ hậu quả: `DB/data/real1/05_DinhMucCongThuc.xlsx` ghi Sa tế 100 LO / 100 suất ở MON-0087, MON-0108 (MON-0326 ghi 1 LO); MON-0553 ghi 10.000 HU / 100 suất. **Không nạp lại tệp này.**
+
+**Quy tắc áp dụng (ghi thành quyết định mới; số kế tiếp phải kiểm ở mọi nhánh, D-221 đã dùng):**
+1. **Mỗi đợt nạp nguyên khối:** còn 1 lỗi → không ghi dòng nào. Cả đợt một giao dịch.
+2. **Thứ tự:** đợt 1 (01, 02, 05, 10, 11) → đợt 2 (03, 04, 06 – 09, 12, 14) → đợt 3 (13, 15 – 21) → đợt 4 (22, 23). Đợt sau khóa tới khi đợt trước nạp xong. Một tệp có nhiều đợt → chỉ xử lý đợt đang tới lượt, báo rõ phần chưa nạp.
+3. **Một luật, một chỗ:** dùng lại luật của form nhập tay (Service sẵn có), không viết luật thứ hai. Khách / liên hệ / điểm giao dùng luật D-205.
+4. **Mã:** giữ **đúng mã trong tệp** cho mọi bảng, vì nguyên liệu, NCC, khách dùng mã AMIS. Đây là ngoại lệ D-63 / D-205 chỉ cho màn này. Trùng mã = cập nhật, hiện cũ → mới; mã trống = lỗi. CIF = mã khách như cũ. Số hợp đồng vẫn do máy cấp, số giấy ghi Ghi chú và dùng để nhận ra hợp đồng khi nạp lại.
+5. **Tách nhiệm:** đợt 3, 4 cần duyệt; người duyệt khác người nạp, **chặn ở máy chủ**. COO duyệt cả đợt, gồm cả hợp đồng (bình thường CEO duyệt).
+6. **Chỉ cho lần nạp đầu:** khóa cấu hình `MasterImport:InitialLoadEnabled`, mặc định `false`. Tắt → không nạp được hợp đồng, công thức, giá, tồn đầu kỳ, khay qua màn này; ngoại lệ mục 5 hết hiệu lực. Danh mục đợt 1, 2 và khách vẫn nạp được theo quyền Nhập của từng màn.
+7. Không tự tạo đơn vị, nhóm, kho từ chỗ gõ sai. Mã chưa có = lỗi.
+
+### Chia hai cửa sổ Claude Code song song (anh 2026-12-24 23:11)
+
+| | Cửa sổ 1 – Máy chủ | Cửa sổ 2 – Màn hình |
+|---|---|---|
+| Mục | 1.0 → 1.1 → 1.2 → 1.3 → 1.6 → 1.4, gộp hai làn, rồi 1.9 (a) | **MUA-01** → 1.8 → 1.7 → 1.5 → 1.9 (b) |
+| Nhánh · worktree | `feat/NAP-1` · `wt-nap` (từ `origin/product`) | `fix/MUA-01` · `wt-mua01` (từ `origin/product`); `feat/NAP-1-lan2` · `wt-nap2` (từ mốc hợp đồng của `feat/NAP-1`) |
+| DB dev · cổng | `AppDelicare_NAP` · API 5201 | `AppDelicare_NAP2` · API 5202, web 4202 |
+| Chỉ làn này sửa | Bộ đọc + kiểm tra, ghi đợt 1 – 3, duyệt; `appsettings`, `ConstantHelper`, `Program.cs`, tệp CodeGen sinh ra, `PROGRESS.md` | `sys-import` (tệp JS / CSS mới, bỏ khối cũ trong `ghep.js`), đối chiếu + lịch sử, tệp ghi đợt 4 riêng, mọi tệp của MUA-01 |
+
+1. **Hợp đồng trước:** cửa sổ 1 làm 1.0 đầu tiên, commit tên `NAP-1.0 hop dong` gồm `docs/claude/NAP1_HOP_DONG.md` (danh sách API, model vào / ra có ví dụ JSON, mã quyền, khóa cấu hình, interface ghi từng bảng, interface đối chiếu) + các interface / model rỗng build được. Đổi hợp đồng sau đó → commit riêng `NAP-1 doi hop dong`, sửa tệp này cùng lúc.
+2. Cửa sổ 2 làm MUA-01 trong lúc chờ. Xong mà chưa có hợp đồng → dựng 1.8 bằng dữ liệu giả theo mockup, chưa nối API.
+3. Cần sửa tệp của làn kia → ghi vào `docs/claude/NAP1_LAN2.md` (cửa sổ 2) hoặc `NAP1_HOP_DONG.md` (cửa sổ 1), không sửa hộ.
+4. Hai worktree chung một kho git trên máy → đọc nhánh của nhau tại chỗ, **không cần push**. Cửa sổ 1 gộp `feat/NAP-1-lan2` vào `feat/NAP-1`. MUA-01 để nhánh riêng, không gộp vào NAP-1.
+5. Không chạy `dotnet test` toàn bộ cùng lúc (đã từng lỗi hết giờ khi máy tải nặng): mỗi làn chạy test liên quan; cửa sổ 1 chạy toàn bộ + full-flow sau khi gộp. Không dùng DB dev `AppDelicare` đang phục vụ phiên khác.
+
+### Phần 1 – Bắt buộc trước Chủ nhật
+
+- `DONE` **NAP-1.0 Rà + bảng ánh xạ:** nhánh `feat/NAP-1` từ `origin/product`, worktree `D:\Duan\Delicare\wt-nap`. Bảng 23 sheet × cột mẫu × bảng.cột DB × Service / hàm lõi dùng lại × luật chưa có. Nhiều `Save` tự mở giao dịch (`RecipeService`, `ContractService`, `SupplierMaterialService`, `IngredientService`) → tách / dùng hàm lõi để cả đợt chung một giao dịch, không gọi lồng. Cột mẫu không có chỗ lưu → GAP, không bỏ qua im lặng.
+- `DONE` **NAP-1.1 Đọc tệp + kiểm tra (chưa ghi gì):** chỉ nhận .xlsx, tối đa 20 MB (kiểm cả giới hạn nginx), nhận bảng theo tên sheet và cột theo tiêu đề; thiếu cột bắt buộc, cột trùng tên → câu báo rõ, không 500. Bỏ dòng 5 và dòng trống. **Kiểm lại toàn bộ ở máy chủ**, không tin cột Kiểm tra trong Excel. Sửa NAP-01, NAP-02 ngay ở hàm đọc số dùng chung (mọi chỗ nhập khác được hưởng; giữ test cũ hoặc nêu lý do đổi): số dạng chữ có dấu phân cách mơ hồ → lỗi "gõ lại dạng số"; % ghi 15 = 15 %, 0,5 = 0,5 %. Ô công thức lỗi (#N/A…) = lỗi. Bắt trùng khóa trong tệp và với DB. Kết quả 4 nhóm: Lỗi · Cần xác nhận · Thêm mới · Sửa (cũ → mới).
+- `DONE` **NAP-1.2 Số khác thường phải xác nhận + lý do:** định lượng / suất (ngưỡng `RecipePackUnitPerPortionMax`, `RecipeMeasureUnitPerPortionMax`, `RecipeCountUnitPerPortionMax`; mức chặn cũ vẫn chặn) · giá lệch NCC khác · giá hoặc hợp đồng hiệu lực muộn hơn ngày cần dùng · hao hụt > 0 và < 1 % · trùng tên · khách nhiều hợp đồng · giá vốn tồn = 0. Ngưỡng vào cấu hình. Cột "Bếp trưởng xác nhận đúng = Có" trong tệp **không** thay cho lý do ở màn.
+- `DONE` **NAP-1.3 Ghi đợt 1 – 2:** đơn vị (cha trước con), chức vụ, nhân viên (đồng bộ Person D-82, trưởng đơn vị), xe + tài xế, ĐVT, quy cách = đơn vị đóng gói + quy đổi (luật `UnitMeasureService.Pack`), kho, khu, dây chuyền, nhóm món gắn dây chuyền, NCC, nguyên liệu. Nguyên liệu Cần sơ chế → tạo mã Đã sơ chế trong cùng giao dịch (`EnsureFormAsync`), không chờ job 05:00. Cột **Vai trên hệ thống:** nếu luồng cấp tài khoản D-150 dùng lại được thì lập yêu cầu cấp hàng loạt; không kịp thì xuất danh sách cho IT, ghi rõ trong PROGRESS. Không ghi mật khẩu vào tệp hay log.
+- `DONE` **NAP-1.4 Ghi đợt 3:** giá NCC qua luật B (không ghi đè); món; công thức V1 rồi **khóa** (snapshot, giá thành chuẩn như duyệt thường); khách / liên hệ / điểm giao; hợp đồng + giá suất → Hiệu lực. Định lượng trong mẫu là **lượng tinh**, mã trong mẫu là **mã thô**: nguyên liệu Cần sơ chế khi `Prep` bật → trỏ mã Đã sơ chế, hao hụt sơ chế **không tính hai lần**. Lưu vết người nạp, người duyệt, lần nạp.
+- `DONE` **NAP-1.5 Ghi đợt 4:** mỗi dòng tồn = 1 lô (`LO-…-TDK-NN`, hạn, giá vốn, NCC nếu có) + bút toán qua `InventoryLedgerService`, một lần duyệt cho cả đợt. Hàng Đã sơ chế → mã sơ chế. **Kiểm riêng:** hàng thô Cần sơ chế ở tồn đầu kỳ khi `Prep:Mode = FULL` có giao sơ chế / xuất được không (không có phiếu nhận hàng nên `PendingLineIdsAsync` sẽ không thấy) → phải có đường đi, không để tồn chết. Khay ở bếp và ở khách → sổ khay hộp. Nạp lại đợt 4 → chặn, không cộng dồn.
+- `DONE` **NAP-1.6 Gửi duyệt, duyệt, nạp:** dùng `ApprovalRequest` sẵn có. Tệp lưu ở kho tệp đính kèm có kiểm quyền, **không** để trong `wwwroot` (tệp có giá mua, số điện thoại). Lúc duyệt: đọc lại đúng tệp đã gửi (so mã băm), **kiểm lại với DB hiện tại** rồi mới ghi; DB đã đổi làm phát sinh lỗi → không ghi, trả về bước Kiểm tra. Chặn bấm hai lần, hai người cùng duyệt, hai lần nạp song song. API khởi động lại giữa chừng không mất yêu cầu, không ghi dở. Trả lại bắt lý do. Hộp xác nhận có ô "Đã sao lưu", ghi vào nhật ký.
+- `DONE` **NAP-1.7 Đếm lại, đối chiếu, lịch sử:** đếm từ DB so với tệp theo từng bảng; tab Đối chiếu 8 dòng như mockup (giá trị tồn so với số kế toán nhập tay); lịch sử nạp + tải lại tệp, dùng `AuditChange` như D-205 l.
+- `DONE` **NAP-1.8 Giao diện:** thay màn `sys-import` theo mockup, trên khung NET-1, giữ mã màn + quyền; người của bộ phận chỉ thấy bảng mình có quyền Nhập. Nhãn "Hệ thống chạy thật / Bản thử" lấy từ môi trường máy chủ, không viết cứng. Bỏ 3 loại đọc tệp cũ khỏi màn (Rule Menu × 2, Tổng hợp báo giá). Nút nhập đang dùng ở màn Nhân viên, trang Khách, máy chấm công **giữ chạy**; đưa Máy chấm công về màn Chấm công. API `ImportExcel/Import` cũ: chặn các bảng đã chuyển sang luồng mới.
+- `PARTIAL` **NAP-1.9 Diễn tập + hướng dẫn:** *(còn: lệnh `docker` chưa chạy thử, tệp thật chưa có – PROGRESS)* (a) dựng DB trống trên máy dev bằng đúng `db-init` / `migrate`, nạp đủ 4 đợt bằng tệp mẫu điền [DEMO], rồi chạy full-flow một ngày: suất → mua → nhận → sơ chế → nhập kho → xuất → nấu → giao → đối soát. (b) Viết `docs/claude/GOLIVE_NAP_DU_LIEU.md` để **anh** chạy trên product: sao lưu, đổi `DB_NAME`, dữ liệu tự có sau khi dựng, dữ liệu **phải cấu hình lại** (tài khoản, kênh thông báo, giá trị cấu hình đặt trong DB), bật / tắt `MasterImport:InitialLoadEnabled`, ghi lại `Prep:Mode` đang dùng, câu SQL chỉ đọc kiểm sau nạp, cách quay về. Chỉ nêu **tên** biến, không ghi giá trị khóa.
+
+### Phần 2 – Làm sau khi đã chạy thật
+
+- `TODO` **NAP-1.10** Tải bộ mẫu kèm mã đang có · tệp trả về tô đỏ ô lỗi · chạy nền + báo khi xong · thử mẫu báo giá NCC (`ImportQuote`) với giá có số lẻ, vì code bỏ dấu chấm trước khi đọc số.
+
+**AC Phần 1:**
+1. Tệp đủ 23 bảng, 0 lỗi → nạp 4 đợt trên DB trống; số dòng từng bảng khớp 100 %. Nạp lại cùng tệp đợt 1 – 3 → 0 thêm, 0 sửa.
+2. Một ô sai ở dòng cuối đợt 3 → **không dòng nào** của đợt 3 được ghi. Lỗi giữa lúc ghi (giả lập) → hoàn tác hết.
+3. `"125.000"` chữ → lỗi; ô số 125000 → 125.000 đ; hao hụt 0,5 → 0,5 %; 15 → 15 %.
+4. Sa tế 100 LO / 100 suất trong món nhiều dòng → phải có lý do mới gửi duyệt được. ĐVT không quy đổi được → lỗi, không tạo đơn vị mới.
+5. Rau 12 kg tinh / 100 suất, hao hụt sơ chế 15 % → 1.000 suất cần mua **141,18 kg** ở cả `Prep:Mode` OFF, MEASURE, FULL.
+6. Giá mua thùng 24 chai → giá / chai và số đặt đúng. Đơn mua cho ngày 28/12 có giá.
+7. Người nạp tự duyệt → 403 / báo lỗi ở máy chủ. Người không có quyền gọi API tải tệp, lịch sử, duyệt → 403.
+8. Bấm duyệt hai lần, hai người cùng duyệt → chỉ ghi một lần. Sửa DB giữa lúc gửi và lúc duyệt → kiểm lại đúng.
+9. Tổng giá trị tồn sau nạp = tổng trong tệp; lô hết hạn trước ngày 28/12 bị chặn; hàng thô cần sơ chế ở tồn đầu kỳ đi tiếp được.
+10. `InitialLoadEnabled = false` → đúng quy tắc 6, kiểm ở máy chủ.
+11. 4.000 dòng công thức + 1.500 dòng giá: kiểm tra ≤ 60 giây, nạp không hết giờ chờ (đo, ghi số).
+12. Màn khớp mockup ở 1366 / 820 / 390, 0 lỗi JS, không tràn ngang. `dotnet test`, full-flow, `ng build`, `responsive-audit` xanh. Nút nhập cũ ở Nhân viên, Khách, Chấm công vẫn chạy.
+13. Log và ảnh không chứa giá mua, SĐT, CCCD thật.
+
+**Thứ tự khi thiếu giờ:** 1.0 → 1.1 → 1.2 → 1.3 → 1.4 → 1.5 → 1.6 → 1.7 → 1.8 → 1.9; được chia làn song song như D-126. **12:00 Thứ Bảy 26/12** báo anh: mục đạt, mục chưa, có đủ để chạy thử chiều cùng ngày không. **Không bỏ** 1.1, 1.2, kiểm lại lúc duyệt và diễn tập 1.9 (a) để kịp giờ.
+
+**Tự quyết:** chỗ chưa rõ → nêu 3 phương án, chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn". Không áp dụng cho phần Giới hạn.
+
+**Giới hạn:** không bảng / cột mới, thiếu → GAP PROPOSED · chỉ DB dev, **không chạm máy chủ / DB product, không xóa dữ liệu product** · không đọc, in, commit khóa · **không commit tệp dữ liệu thật** của các bộ phận · không dừng, không sửa tệp của phiên khác (KHO-FIX-2 đang dùng `kho-*.js`, `ShiftIssueSyncService`, `MaterialIssueService`) · mỗi mục một commit · **không push, không gộp `product` / `main`, không triển khai** khi chưa có lệnh anh.
+
+## ★ MUA-01 – CHẶN ĐỊNH LƯỢNG SAI ĐI THẲNG VÀO PHIẾU MUA (PM-261223-0001: 10.431 lọ sa tế; anh giao 2026-12-24 23:11) · `PARTIAL` (gộp `main` 25/12/2026; còn 1.3 chạy câu kiểm trên product)
+
+Đọc D-137 · D-180 (d) · D-217 · DECISIONS "UAT-FULL-3-FIX" (KIT3-E16-1) · KIT4-E08-1 · SCM4-E08-1.
+
+**Nguyên nhân (chat đọc code `wt-product`, chưa chạy):** `RecipePortionRules.Evaluate` cảnh báo bao gói > 0,2 / suất nhưng chỉ **chặn** khi > 30 / suất (`RecipeCountUnitPerPortionMax` 10 × `RecipePortionBlockFactor` 3) → 1 lọ / suất vẫn khóa được. `MaterialRequirementService` (≈ 628 – 634) chỉ lấy mức chặn nên bảng thiếu / phiếu mua không báo. `PurchaseLineCheck` có báo tiền gấp n lần nhưng câu chỉ dẫn "kiểm tra đơn vị tính của **giá**"; hộp Duyệt tất cả không nhắc cảnh báo, Duyệt phần đã chọn không hỏi lại (`purchase-slip.js` ≈ 218, 242 – 243). Dữ liệu nguồn sai: `DB/data/real1/05_DinhMucCongThuc.xlsx` MON-0087, MON-0108.
+
+- `TODO` **MUA-01.0 Tái hiện:** nhánh `fix/MUA-01` từ `origin/product`, worktree `D:\Duan\Delicare\wt-mua01`. Kiểm nhánh khác đã sửa chưa. Test đỏ trước khi sửa: món nhiều dòng, sa tế 100 LO / 100 suất, 10.000 suất → phiếu mua không cảnh báo định lượng.
+- `TODO` **MUA-01.1 Báo từ gốc:** tính nhu cầu lấy cả mức cảnh báo; dòng thiếu / dòng phiếu mua của nguyên liệu đó ghi rõ **món, định lượng / suất, ngưỡng** (vd "Cá basa rim sa tế: Sa tế 1 lọ / suất, thường ≤ 0,2"). Câu cảnh báo tiền đổi thành "kiểm tra định lượng công thức, đơn vị và giá".
+- `TODO` **MUA-01.2 Bắt lý do, không khóa cứng:** gửi duyệt / áp dụng ngay / khóa công thức có dòng cảnh báo → lý do bắt buộc, người duyệt thấy. Duyệt phiếu mua có dòng bất thường (định lượng, hoặc tiền ≥ `PurchaseLineAmountMultiple` lần) → hộp xác nhận liệt kê dòng + lý do bắt buộc, ở **mọi đường duyệt** (chi tiết phiếu, duyệt phần đã chọn, Phê duyệt, duyệt hàng loạt). Kiểm ở máy chủ. Lưu ở chỗ sẵn có (ghi chú duyệt + AuditChange).
+- `TODO` **MUA-01.3 Rà công thức đang dùng:** câu SQL **chỉ đọc** liệt kê công thức đã khóa vượt ngưỡng (đọc `SnapshotJson` như tính nhu cầu). Không sửa dữ liệu.
+- `TODO` **MUA-01.4 Kiểm + tài liệu:** AC; BUSINESS_RULES, CONFIG_KEYS, HDSD Mua hàng + Thực đơn; ghi kết quả vào PROGRESS trên nhánh này.
+
+**AC:** 1. Sa tế 100 LO / 100 suất: cảnh báo thấy ở công thức, bảng thiếu, lập phiếu, duyệt phiếu, có tên món. 2. Duyệt không có lý do → máy chủ từ chối ở mọi đường. 3. Sa tế 1 LO / 100 suất, 1 hộp sữa / suất ở món một dòng, rau 12 kg / 100 suất → **không** cảnh báo. 4. Phiếu bình thường: số lần bấm không tăng. 5. Mức chặn > 30 / suất vẫn chặn. 6. Test liên quan, `ng build`, `responsive-audit` màn đã sửa xanh, 0 lỗi JS.
+
+**Giới hạn:** như NAP-1. Không tự sửa công thức hay phiếu mua. Không push, không gộp, không triển khai.
+
 ## ▶ THỨ TỰ LÀM TIẾP (anh chốt 2026-11-19 – Claude Code đọc mục này trước)
 
 1. **Làm xong task đang dở** (theo PROGRESS – trạng thái `DOING`), không bỏ ngang.

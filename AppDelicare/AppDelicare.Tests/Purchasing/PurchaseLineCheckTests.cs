@@ -108,7 +108,8 @@ namespace AppDelicare.Tests.Purchasing
             var request = await f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == slipId));
             var flags = (await admin.GetResultAsync($"/api/ApprovalRequest/GetDetail?id={request.Id}")).Ok().GetProperty("summary").GetProperty("flags");
             flags.EnumerateArray().Select(x => x.GetProperty("text").GetString()).Should().Contain(t => t!.Contains("gấp 50 lần"));
-            (await admin.DecideSlipAsync(slipId, true)).Ok().GetProperty("listWarning").GetArrayLength().Should().Be(1, "mốc không tính đơn của chính phiếu");
+            (await admin.DecideSlipAsync(slipId, true)).Fail("gấp 50 lần"); // MUA-01.2: dòng bất thường → duyệt phải có lý do
+            (await admin.DecideSlipAsync(slipId, true, null, "Mua dự trữ")).Ok().GetProperty("listWarning").GetArrayLength().Should().Be(1, "mốc không tính đơn của chính phiếu");
         }
     }
 }

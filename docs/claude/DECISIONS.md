@@ -3301,3 +3301,60 @@ Bối cảnh: anh 23/12 yêu cầu chữ nét, dễ đọc, màn hiển thị nh
 | (i) Mockup | `docs/frontend-handoff/assets/net-chu-bang/index.html` (2 màn: danh sách và hồ sơ khách hàng; nút **Trước / Sau**; số liệu bịa; chạy qua máy chủ tĩnh). `net.css` trong đó là **CSS mẫu**, không chép nguyên vào ứng dụng (xem NET-1.3). Mockup đã sửa theo mục c: đo từng phần tử Trước / Sau, 0 chỗ đổi cỡ chữ. Đã kiểm 320 → 1920: 0 tràn ngang, 0 chữ dưới 4,5:1. Khách thấy được trên một màn: 1440 × 900 từ 9 lên 13, 1366 × 768 từ 6 lên 10, máy tính bảng dọc từ 7 lên 14. |
 
 ROADMAP: NET-1.
+
+## D-220 – **Lô quá hạn khi hàng đang sơ chế: giữ tồn, chặn nhập kho, chờ QA kết luận** · mọi đường trừ tồn không lấy phần đang sơ chế (KHO-FIX-1 – anh giao 23/12/2026, lỗi Nghiêm trọng trên product)
+
+Bối cảnh: lô `LO-261218-NCCHTXDONGCAO-06` (630 kg) đã giao sơ chế ở phiếu SC-261218-0006; job 00:15 22/12 hủy tồn lô hết hạn (GD-261222-0001) → NV kho bấm Nhập kho báo "chỉ còn 0 kg", phiếu kẹt. Đã xác nhận đúng nguyên nhân ghi ở ROADMAP KHO-FIX-1: `MaterialLotService.ProcessExpired` hủy toàn bộ tồn lô, không trừ phần đang nằm trong phiếu sơ chế Nháp; các đường trừ tồn khác (hủy hàng, chuyển kho, trả NCC, điều chỉnh, đảo bút toán) cũng không kiểm phần này.
+
+| Mục | Quyết định |
+|---|---|
+| (a) Phần lô đang sơ chế | = tổng `InputQuantity` của dòng phiếu sơ chế **Nháp, FULL** (Mode trống / FULL) dùng lô đó. Phần này **không bị trừ** bởi bất kỳ đường nào ngoài chính phiếu sơ chế (ghi xuất khi nhập kho) và sửa số nhận XNK (`AllowInPrep`). Chặn chung ở `InventoryLedgerService.PostCoreAsync` (mã `LOT_IN_PREP`) + kiểm sớm ở hủy hàng (đề xuất / duyệt / xác nhận) và chọn lô tự động khi chuyển kho. |
+| (b) Job 00:15 | Lô quá hạn có phần đang sơ chế: giữ tồn phần đó, **không** đổi trạng thái khi còn giữ; phần ngoài sơ chế hủy như cũ. Báo **một lần** cho người có quyền `#/scm-wh-status` (Quản lý kho) + `#/qc-review` (QA), khóa `LOT_EXP_PREP:<lô>` – chạy lại không báo lại. |
+| (c) Nhập kho | Phiếu sơ chế có lô `ExpiryDate < hôm nay` → **chặn ở máy chủ** ("Lô … quá hạn dd/MM – chờ QA kết luận"); Việc kho hôm nay hiện nhãn chặn, Nhập kho nhiều dòng bỏ qua dòng bị chặn. |
+| (d) QA kết luận | `MaterialLot/DecideExpiry` (quyền `qc-review` Sửa), hiện ở Hậu kiểm › Sự cố (loại "Lô quá hạn khi đang sơ chế"). **Dùng được**: hạn mới > hôm nay, bắt buộc căn cứ, ghi vào Ghi chú lô; lô Hết hạn → Sẵn sàng. **Không dùng**: bỏ lô khỏi các phiếu sơ chế Nháp (phiếu hết dòng → Hủy; còn dòng → tính lại đầu vào, xóa số cân sau), hủy tồn còn lại **một lần** (`ReferenceType` LotExpiry), lô → Hết hạn. |
+| (e) Lô hết tồn khi đang sơ chế | Thông báo nhập kho lấy lý do từ sổ kho: "lô đã bị trừ x bởi <loại> <số> lúc HH:mm dd/MM"; không gợi ý "giao lại". Hủy phiếu xong không quay lại Chờ giao sơ chế; giao lại báo "Lô … đã hết tồn". `CreateFromReceipt` / danh sách chờ giao bỏ lô hết tồn. |
+| (f) Phiếu đang kẹt | Tìm bằng `DB/scripts/CHECK_prep_stuck_lot.sql` (chỉ đọc). Gỡ: QA **Không dùng** (không hủy thêm) hoặc Admin **đảo bút toán** hủy (kỳ chưa khóa) → QA **Dùng được** → nhập kho. |
+| (g) Ngoài phạm vi | Lô thô quá hạn **trước khi** giao sơ chế: giữ như cũ (job hủy), chỉ báo. MEASURE / OFF không đổi. Không thêm bảng / cột / migration. |
+| (h) Trạng thái | PROPOSED – BA/PO CONFIRM khi UAT (anh giao làm ngay vì lỗi đang chạy trên product). |
+
+## D-221 – **Dải "Thiếu nguyên liệu" và nút Lập phiếu mua không gây hiểu lầm** (OW-PM-1 – anh báo 23/12/2026 trên product: PM-261223-0001 đã lập, Đăng ký suất tuần vẫn gợi ý Lập phiếu mua, bấm vào ra bảng rỗng)
+
+Số quyết định: D-219 = NET-1 (main), D-220 = KHO-FIX-1 (nhánh `fix/KHO-FIX-1`) → quyết định này là D-221.
+
+Nguyên nhân (tái hiện trên DB dev 24/12: tuần 04/01–10/01 báo thiếu 14 nguyên liệu, trang Lập phiếu 0 dòng): `PurchasePlanService.GetSlipDraft` luôn tính 9 ngày từ ngày mai, bỏ mọi ô ngoài khoảng đó – tuần 53 (28/12–03/01): phần trong 9 ngày đã nằm trong PM-261223-0001 (chờ duyệt, đã trừ đúng), phần còn thiếu ở 02–03/01 nằm ngoài khoảng → bảng toàn "–". Dải báo không nói phần đã lên phiếu chờ duyệt và tính cả ô đã quá giờ chốt (không lập được).
+
+| Mục | Quyết định |
+|---|---|
+| (a) "Thiếu n nguyên liệu" | Chỉ phần **còn lập phiếu được**: đã trừ tồn, đơn đang về, phiếu chờ duyệt; ngày chưa quá giờ chốt đặt NCC. Nút **Lập phiếu mua** chỉ khi n > 0. |
+| (b) Đã lên phiếu chờ duyệt | Ghi riêng "n nguyên liệu đã lên phiếu mua chờ duyệt: PM-…" (bấm mở phiếu). Hết phần thiếu → dải xanh dương "Đã lên phiếu mua đủ phần thiếu – chờ duyệt", không nút. |
+| (c) Quá giờ chốt | Ghi riêng "n nguyên liệu thiếu ở ngày đã quá giờ chốt đặt NCC … báo Mua hàng mua gấp"; ô trong bảng có nhãn "quá giờ chốt"; không lên trang Lập phiếu. |
+| (d) Trang Lập phiếu | Mở từ tuần / ngày → cột ngày = đúng kỳ đang xem (`from`, `to` trên đường dẫn → `FromDate`, `Days`); máy chủ tự mở rộng khoảng ngày để phủ mọi ô được chọn (đường dẫn cũ vẫn đúng). Không còn dòng nào → báo "Không còn phần thiếu để lập phiếu…" + Quay lại / Xem phiếu mua, không mở bảng trống. |
+| (e) Phạm vi | Không thêm bảng / cột / API mới (thêm trường đọc trong `PurchasePlan/GetMaterialShortage`: `lateShortCount`, `pendingCount`, `listPendingSlip`, ngày `isLate` / `pending`). |
+| (f) Trạng thái | PROPOSED – BA/PO CONFIRM (anh giao "xây dựng lại quy tắc cho các màn này"). |
+
+## D-223 – **Nhập dữ liệu gốc: nạp dữ liệu thật có kiểm tra, duyệt, đối chiếu** (NAP-1 – anh duyệt mockup, bộ mẫu và quy tắc 24/12/2026 23:06; phục vụ ngày đầu 28/12/2026)
+
+Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xuất của ca" (đang soạn ở cây chính, chưa commit) → quyết định này là D-223.
+
+| Mục | Quyết định |
+|---|---|
+| (a) Nguyên khối | Mỗi đợt một giao dịch. Còn một lỗi → không ghi dòng nào. |
+| (b) Thứ tự | Đợt 1 (01, 02, 05, 10, 11) → 2 (03, 04, 06 – 09, 12, 14) → 3 (13, 15 – 21) → 4 (22, 23). Đợt sau khóa tới khi đợt trước xong. Tệp có nhiều đợt → chỉ xử lý đợt đang tới lượt, báo phần chưa nạp. |
+| (c) Một luật, một chỗ | Bộ ghi gọi đúng hàm lưu của form nhập tay. Không có luật thứ hai. |
+| (d) Mã | Giữ đúng mã trong tệp (ngoại lệ D-63 / D-205, chỉ trong lần nạp này). Trùng mã = cập nhật, hiện cũ → mới; mã trống = lỗi. Số hợp đồng do máy cấp; **tên hợp đồng = số hợp đồng giấy**, dùng để nhận ra hợp đồng khi nạp lại. |
+| (e) Tách nhiệm | Đợt 3, 4 phải duyệt; người duyệt khác người tải tệp và người gửi, chặn ở máy chủ. COO duyệt cả đợt, gồm cả hợp đồng. Lúc duyệt đọc lại đúng tệp (so mã băm) và kiểm lại với dữ liệu hiện tại. |
+| (f) Chỉ lần nạp đầu | `MasterImport:InitialLoadEnabled`, mặc định `false`. Tắt → không nạp công thức, giá, hợp đồng, giá suất, tồn đầu kỳ, khay qua màn này; danh mục và khách vẫn nạp được, không cần duyệt. |
+| (g) Số khác thường | Phải có lý do từng số mới gửi duyệt / nạp được. Mức chặn định lượng cũ vẫn chặn. |
+| (h) Mã chưa có | Đơn vị, nhóm, kho gõ sai = lỗi, không tự tạo. |
+| (i) Quyền | Tải tệp: Quản trị hệ thống (Nhập `sys-import`), hoặc người có quyền Nhập ở màn của mọi bảng có trong tệp. COO được **Xem** màn và **Duyệt** mục "Nhập dữ liệu gốc". |
+| (j) Quy đổi đơn vị | Hệ số giữ 20 chữ số lẻ khi quy đổi (`UomConversionService.ConvertAsync`). Trước đó 48 chai, thùng 24 chai ra 3 thùng vì 1/24 làm tròn lên; nay ra 2. Ảnh hưởng mọi chỗ quy đổi, không chỉ NAP-1. |
+| (k) Đường nhập cũ | `ImportExcel/Import` chặn các bảng đã chuyển sang luồng mới. Nhập ở màn Nhân viên, trang Khách, máy chấm công giữ nguyên. |
+| (l) Trạng thái | (a) – (h) anh đã duyệt trong ROADMAP NAP-1. (i), (j) và phần "tên hợp đồng" ở (d) là em tự chọn – PROPOSED – BA/PO CONFIRM. |
+
+**GAP của NAP-1 – PROPOSED – BA/PO CONFIRM** (không thêm bảng / cột):
+
+| Mã | Thiếu gì | Đang làm tạm | Đề xuất |
+|---|---|---|---|
+| GAP-NAP-1 | Không có bảng cho lần nạp dữ liệu | Tệp ở `DocumentFile` (Id = mã lần nạp), nhật ký ở `AuditChange` | Giữ như vậy: màn chỉ dùng vài lần, không đáng thêm bảng |
+| GAP-NAP-2 | Nhân viên không có cột "Vai trên hệ thống" | Lập yêu cầu cấp tài khoản từ cột này; mục đối chiếu đọc lại từ tệp đã nạp | Giữ như vậy; vai thật nằm ở nhóm quyền của tài khoản |
+| GAP-NAP-3 | "NV phụ trách" của khách trỏ tới **tài khoản**, trong khi lúc nạp nhân viên chưa có tài khoản | Khách nạp được, để trống người phụ trách, có ghi chú trong kết quả nạp | Cấp tài khoản cho nhóm Kinh doanh xong thì nạp lại tệp khách (chỉ sửa ô này), hoặc chọn tay trên màn Khách hàng |

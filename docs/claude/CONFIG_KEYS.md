@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **475 khóa** trong 17 section.
+Tổng: **485 khóa** trong 18 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -186,6 +186,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Prep:Mode` | string | Off | – | – |
 | `BusinessRules:Prep:FullSince` | DateTime? | – | KHO-6 (D-192 a, e): ngày bắt đầu chạy FULL – chỉ lô mã thô cần sơ chế nhận TỪ ngày này là "Đang nhập – sơ chế"; lô nhận trước đó (chế độ OFF / MEASURE, đã vào kho thô) giữ là tồn thô xuất được – không chuyển ngược. Tr… | D-192 |
 | `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
+| `BusinessRules:Prep:ScanAfterPrep` | bool | – | KHO-FIX-2.8 (D-222 f): Cân sau sơ chế + Nhập kho có ô quét tem hàng nhận (rổ sơ chế có tem). Mặc định false – chọn tay là chính, không hiện ô quét, không nhắc tem. Bật khi kho dán tem lên rổ sơ chế; vẫn giữ chọn tay. … | D-222 |
 | `BusinessRules:Prep:KitchenReceiveTolerancePercent` | decimal | 2m | SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2). | – |
 | `BusinessRules:Prep:KitchenReceiveAlertGroups` | string[] | ["OPS-WH"] | SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho). | – |
 | `BusinessRules:Prep:DefaultHoldHoursPrepped` | int | 24 | Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài. | – |
@@ -252,6 +253,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Delivery:TrackMinMoveMeters` | decimal | 30m | DRV-TRACK-1: hai vị trí cách nhau dưới số mét này coi là xe đứng yên – không cộng vào quãng đường. | – |
 | `BusinessRules:Delivery:TrackMaxSpeedKmh` | double | 120 | DRV-TRACK-1: đoạn có tốc độ suy ra vượt ngưỡng này (km/h) là định vị lệch – không cộng vào quãng đường. | – |
 | `BusinessRules:Delivery:TrackGapMinutes` | int | 10 | DRV-TRACK-1: hai lần ghi liền nhau cách quá số phút này = đứt quãng (tài xế tắt màn hình / mất mạng). | – |
+| `BusinessRules:Delivery:FuelLitersPer100Km` | decimal | – | DRV-KM-1 (GAP-FUEL-01, PROPOSED – BA/PO CONFIRM): định mức nhiên liệu mặc định, lít / 100 km. 0 = chưa đặt (báo cáo chỉ có km). | – |
+| `BusinessRules:Delivery:FuelLitersPer100KmByType` | Dictionary<string, decimal> | [] | DRV-KM-1: định mức riêng theo loại xe (khóa = Vehicle.VehicleType, không phân biệt hoa thường) – ưu tiên hơn định mức mặc định. | – |
+| `BusinessRules:Delivery:FuelPricePerLiter` | decimal | – | DRV-KM-1: giá nhiên liệu, đồng / lít. 0 = chưa đặt (báo cáo có lít, không có tiền). | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |
 | `BusinessRules:Issue:FefoToleranceDaysDry` | int | 30 | LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30). | D-197 |
 | `BusinessRules:Issue:FefoToleranceDaysFresh` | int | 1 | LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1). | D-197 |
@@ -285,7 +289,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:RecipeCountUnitPerPortionMin` | decimal | 0.1m | WH2-E15-3 (UAT-FULL-2): nguyên liệu đơn vị đếm (Cái / Hũ / Cốc… – UnitMeasure.DecimalPrecision = 0) có định lượng / suất ngoài [Min; Max] → cảnh báo khi gửi duyệt công thức (vd 100 Hũ / suất do nhập nhầm g). PROPOSED … | – |
 | `BusinessRules:RecipeCountUnitPerPortionMax` | decimal | 10m | – | – |
 | `BusinessRules:RecipePackUnitCodes` | string[] | ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG"… | KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; / suất → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp /… | – |
-| `BusinessRules:RecipePackUnitPerPortionMax` | decimal | 0.2m | – | – |
+| `BusinessRules:RecipePackUnitPerPortionMax` | decimal | 0.2m | MUA-01: đơn vị bao gói trong công thức nhiều dòng &gt; ngưỡng này / suất → cảnh báo ở công thức, bảng thiếu, phiếu mua; gửi / khóa công thức và duyệt phiếu phải ghi lý do. PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:RecipeMeasureUnitPerPortionMax` | Dictionary<string, decimal> | – | KIT4-E08-1 (UAT-FULL-4): đơn vị đo lường (UnitMeasure.Code, không phân biệt hoa thường) → định lượng tối đa / suất trước khi cảnh báo (vd "Bún tươi 28.000 kg / 100 suất" = 280 kg / suất do số gam bị coi là kg). Đơn vị… | – |
 | `BusinessRules:RecipePortionBlockFactor` | decimal | 3m | KIT4-E08-1: định lượng / suất &gt; ngưỡng trên × hệ số này → CHẶN gửi duyệt / khóa / áp dụng công thức (chắc chắn nhầm đơn vị) và cảnh báo ở kế hoạch mua. Ngưỡng trên: đơn vị đo lường = ; đơn vị đếm / bao gói = . ≤ 0 … | – |
 | `BusinessRules:MealTypeDefaultShift` | Dictionary<string, string> | – | T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM). | T13 |
@@ -297,7 +301,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | – | BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
 | `BusinessRules:PurchaseSlipAutoApproveMaxAmount` | decimal | – | PM-1 (D-180 d, anh chốt 2026-12-10): phiếu mua tổng ≤ ngưỡng (&gt; 0, không có dòng giảm) tự duyệt; 0 (mặc định) = mọi phiếu qua người có quyền Duyệt phiếu mua. PROPOSED. | D-180 |
 | `BusinessRules:PurchaseLinePriceDeviationPct` | decimal | 30m | SCM4-E08-1 (UAT-FULL-4): cảnh báo dòng phiếu mua bất thường (lập phiếu + hộp duyệt) – đơn giá lệch giá bình quân các lần mua trước (cùng nguyên liệu × đơn vị) ≥ N % (cả tăng lẫn giảm; 0 = tắt). Lệch lớn thường là giá … | – |
-| `BusinessRules:PurchaseLineAmountMultiple` | decimal | 5m | SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM. | – |
+| `BusinessRules:PurchaseLineAmountMultiple` | decimal | 5m | SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM. MUA-01: dòng vượt → duyệt phiếu bắt buộc lý do. | – |
 | `BusinessRules:PurchaseLineAmountWarnMax` | decimal | 100_000_000m | SCM4-E08-1: cảnh báo mọi dòng có tiền dòng ≥ ngưỡng này (đ), kể cả nguyên liệu chưa có lịch sử mua (0 = tắt). PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:PurchaseLineCheckLookbackDays` | int | 90 | SCM4-E08-1: số ngày lịch sử đơn mua (đã duyệt trở đi, không hủy) dùng làm mốc so giá / tiền dòng. | – |
 | `BusinessRules:PurchaseOrderMergeBySupplierDay` | bool | true | PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ. | D-152 |
@@ -494,6 +498,17 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Knowledge:MaxFileMb` | int | 20 | AI-22.2 (§7.9 luật 7): dung lượng tối đa 1 tệp gốc tải lên kho (MB). | – |
 | `Knowledge:UserGuidePath` | string? | – | AI-22.3 (§7.11): thư mục nguồn Hướng dẫn sử dụng (docs/user-guide). Trống = tìm "docs/user-guide" đi ngược lên từ thư mục chạy (máy dev); Docker: /app/user-guide (mount chỉ đọc). | – |
 | `Knowledge:ContractExpiryNoticeDays` | int | 30 | AI-22.5 (D-141 i): nhắc hợp đồng (khách / NCC / lao động) sắp hết hạn trước bao nhiêu ngày (thêm mốc 7 và 1 ngày). | D-141 |
+
+## MasterImport
+
+| Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
+|---|---|---|---|---|
+| `MasterImport:InitialLoadEnabled` | bool | – | Đang trong lần nạp đầu. Tắt → màn Nhập dữ liệu gốc không nạp được hợp đồng, giá suất, công thức, giá NCC, tồn đầu kỳ, khay hộp (kiểm ở máy chủ). | – |
+| `MasterImport:MaxFileMb` | int | 20 | Dung lượng tối đa của tệp .xlsx (MB) – nginx MAX_UPLOAD_MB phải lớn hơn. | – |
+| `MasterImport:EnvironmentLabel` | string? | – | Nhãn môi trường trên màn; trống = Production → "Hệ thống chạy thật", còn lại → "Bản thử". | – |
+| `MasterImport:PriceDeviationPct` | decimal | 50m | Giá NCC lệch hơn số % này so với giá thấp nhất / cao nhất của NCC khác (cùng nguyên liệu, quy về ĐVT kho) → cần xác nhận + lý do. | – |
+| `MasterImport:WasteSuspectBelowPct` | decimal | 1m | Hao hụt lớn hơn 0 và nhỏ hơn số % này → cần xác nhận (nghi gõ 0,15 thay vì 15). | – |
+| `MasterImport:CheckCacheMinutes` | int | 30 | Kết quả kiểm tra giữ trong bộ nhớ để xem theo trang (phút); hết hạn tự kiểm lại từ tệp đã lưu. | – |
 
 ## Messaging
 

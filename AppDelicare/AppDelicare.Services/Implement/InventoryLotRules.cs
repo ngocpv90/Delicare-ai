@@ -370,6 +370,101 @@ namespace AppDelicare.Services.Implement
             return rows.GroupBy(r => (r.Warehouse, r.Lot)).ToDictionary(g => g.Key, g => g.Sum(x => x.InputQuantity));
         }
 
+        /// <summary>
+        /// KHO-FIX-1 (D-220): MỘT hàm chung cho mọi đường trừ tồn – phần lô đang nằm trong phiếu sơ chế Nháp (FULL) không được xuất / hủy / chuyển / trả /
+        /// điều chỉnh / đảo. Trả câu báo (null = trừ được <paramref name="quantityOut"/>). <paramref name="exceptPrepOrderId"/>: phiếu đang tự nhập kho (bỏ khỏi phần giữ).
+        /// Đọc tồn từ sổ (đã lưu trong cùng giao dịch – sổ kho lưu ngay sau mỗi bút toán).
+        /// </summary>
+        public static async Task<string?> PrepGuardAsync(DatabaseContext db, Guid warehouseId, Guid lotId, decimal quantityOut, Guid? exceptPrepOrderId = null)
+        {
+            if (quantityOut <= 0m)
+            {
+                return null;
+            }
+            var hold = await PrepHoldAsync(db, warehouseId, lotId, exceptPrepOrderId);
+            if (hold.InPrep <= 0m || hold.OnHand - quantityOut + 0.0005m >= hold.InPrep)
+            {
+                return null;
+            }
+            var lot = await db.MaterialLot.AsNoTracking().Where(l => l.Id == lotId).Select(l => new { No = l.LotNumber ?? l.LotNo, l.IngredientId }).FirstOrDefaultAsync();
+            string unit = await (from b in db.InventoryBalance.AsNoTracking()
+                                 join u in db.UnitMeasure.AsNoTracking() on b.UnitId equals u.Id
+                                 where !b.IsDeleted && b.WarehouseId == warehouseId && b.MaterialLotId == lotId
+                                 select u.Name).FirstOrDefaultAsync() ?? string.Empty;
+            string N(decimal v) => v.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+            return string.Format(ConstantHelper.Message.LotInPrepGuard, lot?.No ?? string.Empty, N(hold.InPrep), unit, string.Join(", ", hold.Orders),
+                N(Math.Max(0m, hold.OnHand - hold.InPrep)), N(hold.OnHand));
+        }
+
+        /// <summary>KHO-FIX-1 (D-220): tồn của lô trong kho (mọi vị trí), lượng đang sơ chế (phiếu Nháp FULL) và số các phiếu đó.</summary>
+        public static async Task<(decimal OnHand, decimal InPrep, List<string> Orders)> PrepHoldAsync(DatabaseContext db, Guid warehouseId, Guid lotId, Guid? exceptPrepOrderId = null)
+        {
+            var prep = await (from l in db.PrepOrderLine.AsNoTracking()
+                              join p in db.PrepOrder.AsNoTracking() on l.PrepOrderId equals p.Id
+                              where !l.IsDeleted && !p.IsDeleted && p.Status == PrepOrderStatus.Draft && (p.Mode == null || p.Mode == "FULL")
+                                  && l.LotId == lotId && p.WarehouseId == warehouseId && (exceptPrepOrderId == null || p.Id != exceptPrepOrderId)
+                              select new { p.PrepOrderNumber, l.InputQuantity }).ToListAsync();
+            if (prep.Count == 0)
+            {
+                return (0m, 0m, []);
+            }
+            decimal onHand = await db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted && b.WarehouseId == warehouseId && b.MaterialLotId == lotId)
+                .SumAsync(b => (decimal?)b.OnHandQuantity) ?? 0m;
+            return (onHand, prep.Sum(x => x.InputQuantity), [.. prep.Select(x => x.PrepOrderNumber ?? string.Empty).Distinct()]);
+        }
+
+        /// <summary>KHO-FIX-1.3: tồn từng lô trong 1 kho (cộng mọi vị trí).</summary>
+        public static async Task<Dictionary<Guid, decimal>> LotOnHandAsync(DatabaseContext db, Guid warehouseId, IReadOnlyCollection<Guid> lotIds)
+            => lotIds.Count == 0 ? [] : await db.InventoryBalance.AsNoTracking()
+                .Where(b => !b.IsDeleted && b.WarehouseId == warehouseId && b.MaterialLotId != null && lotIds.Contains(b.MaterialLotId.Value))
+                .GroupBy(b => b.MaterialLotId!.Value).Select(g => new { g.Key, Qty = g.Sum(b => b.OnHandQuantity) }).ToDictionaryAsync(x => x.Key, x => x.Qty);
+
+        /// <summary>KHO-FIX-1.3: bút toán xuất gần nhất đã trừ lô (ngoài chứng từ <paramref name="exceptReferenceId"/>) – "Hủy lô hết hạn GD-… lúc 00:15 22/12"; null = không tìm thấy.</summary>
+        public static async Task<string?> LastOutWhyAsync(DatabaseContext db, Guid warehouseId, Guid lotId, Guid? exceptReferenceId = null)
+        {
+            var t = await db.InventoryTransaction.AsNoTracking()
+                .Where(x => x.MaterialLotId == lotId && x.WarehouseId == warehouseId && x.QuantityOut > 0 && (exceptReferenceId == null || x.ReferenceId != exceptReferenceId))
+                .OrderByDescending(x => x.TransactionDate).ThenByDescending(x => x.CreatedDate)
+                .Select(x => new { x.TransactionNumber, x.TransactionType, x.ReferenceType, x.TransactionDate, x.QuantityOut }).FirstOrDefaultAsync();
+            if (t == null)
+            {
+                return null;
+            }
+            string label = t.ReferenceType switch
+            {
+                InventoryReferenceType.LotExpiry => "hủy lô hết hạn",
+                StockDisposalStatus.ReferenceType => "hủy hàng",
+                InventoryLedgerService.ReversalReferenceType => "bút toán đảo",
+                "StockCount" => "kiểm kê",
+                _ => t.TransactionType switch
+                {
+                    "ISSUE" => "xuất kho", "TRANSFER_OUT" => "chuyển kho", "RETURN" => "trả NCC", "LOSS" => "hao hụt", "WASTE" => "hủy hàng", _ => "điều chỉnh tồn",
+                },
+            };
+            return string.Format(ConstantHelper.Message.PrepLotWhyLedger, label, t.TransactionNumber,
+                t.TransactionDate.ToString("HH:mm dd/MM", System.Globalization.CultureInfo.InvariantCulture), t.QuantityOut.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")));
+        }
+
+        /// <summary>KHO-FIX-1.2 (D-220): lô thô quá hạn còn nằm trong phiếu sơ chế Nháp (FULL) = "chờ QA kết luận" (tính, không lưu cột trạng thái).</summary>
+        public sealed record ExpiredInPrepItem(Guid LotId, string LotNo, Guid IngredientId, string? IngredientName, DateTime ExpiryDate, decimal Quantity, string? UnitName, List<string> Orders);
+
+        public static async Task<List<ExpiredInPrepItem>> ExpiredInPrepAsync(DatabaseContext db, DateTime today, IReadOnlyCollection<Guid>? lotIds = null)
+        {
+            var rows = await (from l in db.PrepOrderLine.AsNoTracking()
+                              join p in db.PrepOrder.AsNoTracking() on l.PrepOrderId equals p.Id
+                              join m in db.MaterialLot.AsNoTracking() on l.LotId equals m.Id
+                              join i in db.Ingredient.AsNoTracking() on m.IngredientId equals i.Id into ij
+                              from i in ij.DefaultIfEmpty()
+                              join u in db.UnitMeasure.AsNoTracking() on i.BaseUnitId equals u.Id into uj
+                              from u in uj.DefaultIfEmpty()
+                              where !l.IsDeleted && !p.IsDeleted && p.Status == PrepOrderStatus.Draft && (p.Mode == null || p.Mode == "FULL")
+                                  && !m.IsDeleted && m.ExpiryDate != null && m.ExpiryDate < today && (lotIds == null || lotIds.Contains(m.Id))
+                              select new { m.Id, No = m.LotNumber ?? m.LotNo, m.IngredientId, Ing = i != null ? i.Name : null, Unit = u != null ? u.Name : null, Exp = m.ExpiryDate!.Value, l.InputQuantity, p.PrepOrderNumber })
+                              .ToListAsync();
+            return [.. rows.GroupBy(r => r.Id).Select(g => new ExpiredInPrepItem(g.Key, g.First().No ?? string.Empty, g.First().IngredientId, g.First().Ing, g.First().Exp,
+                g.Sum(r => r.InputQuantity), g.First().Unit, [.. g.Select(r => r.PrepOrderNumber ?? string.Empty).Distinct()])).OrderBy(x => x.ExpiryDate)];
+        }
+
         /// <summary>Lô xuất được của 1 (kho, nguyên liệu) theo thứ tự xuất, cộng khả dụng các vị trí.</summary>
         public static List<(InventoryLotBalanceModel Row, decimal Available)> LotsInPickOrder(IEnumerable<InventoryLotBalanceModel> rows, bool useFefo)
             => [.. OrderForPick(rows.Where(r => r.BlockReason == null), useFefo)

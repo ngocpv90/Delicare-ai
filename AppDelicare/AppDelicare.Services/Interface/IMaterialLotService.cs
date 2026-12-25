@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MaterialLot>> Release(MaterialLotHoldRequest request);
         /// <summary>BE2.4 (spec 7.5 LotExpiryJob – D-45 thao tác tay): lô hết hạn → Hết hạn + bút toán WASTE toàn bộ tồn; lô sắp hết hạn → cảnh báo.</summary>
         public Task<IResult<AppDelicare.Model.Model.LotExpiryResultModel>> ProcessExpired(MaterialLotExpireRequest request);
+        /// <summary>KHO-FIX-1.2 (D-220): QA kết luận lô quá hạn khi đang sơ chế – USE (hạn mới + lý do) / DISCARD (bỏ khỏi phiếu sơ chế + hủy tồn 1 lần).</summary>
+        public Task<IResult<bool>> DecideExpiry(MaterialLotExpiryDecideRequest request);
         /// <summary>LOT-TAG-1 (D-152 e): tra lô theo mã / link QR.</summary>
         public Task<IResult<AppDelicare.Model.Model.LotCodeModel>> GetByCode(string? code);
         /// <summary>LOT-TAG-1 (D-152 c, d): nội dung tem lô (xem trước).</summary>

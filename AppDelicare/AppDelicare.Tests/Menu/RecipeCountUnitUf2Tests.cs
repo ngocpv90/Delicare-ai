@@ -29,7 +29,8 @@ namespace AppDelicare.Tests.Menu
             (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", jelly), ("Quantity", 1500m), ("UnitId", hu))).Ok();
             (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", nem), ("Quantity", 5m), ("UnitId", cai))).Ok();
             (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", rice), ("Quantity", 0.5m), ("UnitId", kg))).Ok();
-            var r = await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe));
+            (await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe))).Fail("Thạch cốc UF2 15 Hũ / suất"); // MUA-01.2: bắt lý do
+            var r = await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe), ("reason", "Đã kiểm với bếp"));
             r.Code.Should().Be(200);
             r.Message.Should().Contain("Thạch cốc UF2 15 Hũ / suất").And.Contain("Nem rán UF2 0,05 Cái / suất").And.NotContain("Gạo UF2");
         }

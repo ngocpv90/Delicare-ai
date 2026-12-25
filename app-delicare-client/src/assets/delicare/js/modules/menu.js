@@ -15,6 +15,14 @@
   const recipeCost = rid => U.sum(Store.by('RecipeLine', 'RecipeId', rid), l => grossQty(l) * ingPrice((rootOf(l) || {}).Id || l.IngredientId) / 100);
   // DMTC-1.2 (D-168 c): dùng chung cho danh sách Món ăn (CP NVL / suất, tab Thiếu giá NCC) – cùng cách tính, cùng điều kiện quyền giá.
   APP.canCost = canCost; APP.recipeCost = recipeCost; APP.lineHasPrice = l => ingPrice((rootOf(l) || {}).Id || l.IngredientId) > 0;
+  // MUA-01.2: công thức có dòng định lượng / suất khác thường (Recipe/CheckApply.listPortionWarning) → hỏi lý do trước khi gửi duyệt / khóa; bình thường → null, không thêm bước.
+  APP.askPortionReason = (recipeId, action, note) => !Store.isLive || /Lý do định lượng khác thường: /.test(note || '') ? Promise.resolve(null)
+    : Store.query('Recipe/CheckApply', { id: recipeId }).then(x => {
+      const w = (x.ok && x.data && x.data.listPortionWarning) || [];
+      if (!w.length) return null;
+      return new Promise(done => UI.confirm(`Định lượng khác thường:<br>${w.map(t => '⚠ ' + esc(t)).join('<br>')}<br>Hủy để sửa nếu nhầm đơn vị; nếu đúng, ghi lý do (người duyệt sẽ thấy).`, done,
+        { title: 'Kiểm lại định lượng', size: 'md', ok: action, input: 'Lý do định lượng này đúng', required: true, minLength: 3, placeholder: 'vd: lọ nhỏ 5 g, mỗi suất một lọ' }));
+    });
   // ---------- Chế độ API: số liệu do server tính (giá vốn công thức, danh sách + lịch thực đơn) ----------
   // Lưu tạm theo khóa; bảng liên quan tải lại từ server (sau khi ghi) thì bỏ để hỏi lại.
   const live = { ver: {}, list: null, cal: {} };
@@ -183,8 +191,8 @@
         body: `<p style="margin-top:0">Sau khi gửi không sửa được định lượng cho tới khi có kết quả duyệt. <b>Duyệt xong là khóa và áp dụng ngay</b> từ ngày dưới đây (phiên bản đang dùng ngừng áp dụng, giá thành chuẩn tính lại).</p><div class="field"><label>Áp dụng từ ngày <span class="req">*</span></label><input type="date" class="input" id="sbFrom" value="${esc(U.addDays(Store.ctx.date, 1))}"></div>`,
         foot: `<button class="btn" data-close>Hủy</button><button class="btn orange" id="sbOk">Gửi duyệt</button>`,
         onMount: (m, close) => m.querySelector('#sbOk').onclick = () => { const from = m.querySelector('#sbFrom').value; if (!from) return UI.toast('Chọn ngày áp dụng', 'err'); close();
-        Store.act('Recipe/Submit', { form: { id, effectiveFrom: from }, tables: ['Recipe', 'ApprovalRequest', 'ApprovalStep', 'ApprovalItem'], demo: () => { Store.update('Recipe', id, { Status: 'PendingApproval' }); APP.submitApproval('RECIPE_VERSION', 'Recipe', id, [['Quản lý bếp']], 'Duyệt phiên bản công thức'); } })
-          .then(x => { if (!x.ok) return; if (!x.demo) { const w = x.res && /Cảnh báo/.test(x.res.responseMessage || '') ? x.res.responseMessage : ''; UI.toast(w ? esc(w) : 'Đã gửi duyệt phiên bản công thức – duyệt xong tự áp dụng', w ? 'warn' : 'ok'); } APP.refresh(); }); } });
+        APP.askPortionReason(id, 'Gửi duyệt').then(pr => { if (pr === false) return; Store.act('Recipe/Submit', { form: { id, effectiveFrom: from, reason: pr }, tables: ['Recipe', 'ApprovalRequest', 'ApprovalStep', 'ApprovalItem'], demo: () => { Store.update('Recipe', id, { Status: 'PendingApproval' }); APP.submitApproval('RECIPE_VERSION', 'Recipe', id, [['Quản lý bếp']], 'Duyệt phiên bản công thức'); } })
+          .then(x => { if (!x.ok) return; if (!x.demo) { const w = x.res && /Cảnh báo/.test(x.res.responseMessage || '') ? x.res.responseMessage : ''; UI.toast(w ? esc(w) : 'Đã gửi duyệt phiên bản công thức – duyệt xong tự áp dụng', w ? 'warn' : 'ok'); } APP.refresh(); }); }); } });
     });
     // Khóa & áp dụng – chế độ API: Recipe/Lock (chỉ bản Đã duyệt; bản đang dùng ngừng áp dụng, tính lại giá thành chuẩn của món).
     el.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => {
@@ -195,10 +203,10 @@
         foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="lkOk">${I('key')} Áp dụng</button>`,
         onMount: (m, close) => m.querySelector('#lkOk').onclick = () => {
           const from = m.querySelector('#lkFrom').value; if (!from) return UI.toast('Chọn ngày áp dụng', 'err');
-          Store.act('Recipe/Lock', { form: { Id: r.Id, EffectiveFrom: from }, tables: ['Recipe', 'StandardCost', 'Dishe'], demo: () => {
+          APP.askPortionReason(r.Id, 'Khóa & áp dụng', r.Note).then(pr => { if (pr === false) return; Store.act('Recipe/Lock', { form: { Id: r.Id, EffectiveFrom: from, Reason: pr }, tables: ['Recipe', 'StandardCost', 'Dishe'], demo: () => {
             Store.by('Recipe', 'DishId', r.DishId).filter(x => x.IsActive && x.Id !== r.Id).forEach(x => Store.update('Recipe', x.Id, { IsActive: 0, Status: 'Obsolete', EffectiveTo: U.addDays(from, -1) }));
             Store.update('Recipe', r.Id, { Status: 'Locked', IsActive: 1, LockedAt: U.iso(new Date()), LockedBy: Store.user.id, EffectiveFrom: from, SnapshotJson: JSON.stringify(Store.by('RecipeLine', 'RecipeId', r.Id).map(l => ({ i: l.IngredientId, q: l.Quantity }))) });
-          } }).then(x => { if (!x.ok) return; close(); UI.toast('Đã khóa & áp dụng phiên bản ' + esc(r.VersionCode || ''), 'ok'); APP.refresh(); });
+          } }).then(x => { if (!x.ok) return; close(); UI.toast('Đã khóa & áp dụng phiên bản ' + esc(r.VersionCode || ''), 'ok'); APP.refresh(); }); });
         }
       });
     });
@@ -527,7 +535,9 @@
         onMount: (m, close) => {
           const dI = m.querySelector('#apD'), ok = m.querySelector('#apOk'), rI = m.querySelector('#apR');
           let chk = null;
-          const sync = () => { ok.disabled = !chk || chk.blocked || (chk.reasonRequired && !rI.value.trim()); ok.textContent = (viaApproval ? 'Duyệt & áp dụng' : 'Áp dụng') + (chk && !chk.blocked ? ' từ ' + dmy(chk.effectiveFrom) : ''); };
+          // MUA-01.2: có dòng định lượng khác thường → lý do bắt buộc khi Áp dụng (bản Chờ duyệt: người gửi đã ghi lý do, người duyệt chỉ xem).
+          const needR = () => chk && (chk.reasonRequired || (!viaApproval && (chk.listPortionWarning || []).length > 0));
+          const sync = () => { ok.disabled = !chk || chk.blocked || (needR() && rI.value.trim().length < (chk.reasonRequired ? 1 : 3)); ok.textContent = (viaApproval ? 'Duyệt & áp dụng' : 'Áp dụng') + (chk && !chk.blocked ? ' từ ' + dmy(chk.effectiveFrom) : ''); };
           const check = d => Store.query('Recipe/CheckApply', d ? { id: r.Id, effectiveFrom: d } : { id: r.Id }).then(x => {
             if (!m.isConnected) return;
             chk = x && x.ok ? x.data : null;
@@ -546,7 +556,8 @@
                 ${chk.hasLate ? `<div class="bad small mt">Phần giao muộn: hàng giao ngày mai sau ${esc(chk.supplierCutoffTime || '20:00')} (hoặc đã giao) không đặt kịp – dùng tồn kho hoặc xử lý tại bếp.</div>` : ''}
                 <div class="small mt">Thiếu → Mua hàng lập phiếu mua bổ sung; dư → báo nhà cung cấp giảm (hệ thống tạo việc cho Mua hàng).</div></div></div>`;
               })() : '');
-            m.querySelector('#apRw').classList.toggle('hide', !chk.reasonRequired);
+            if ((chk.listPortionWarning || []).length) m.querySelector('#apW').insertAdjacentHTML('afterbegin', `<div class="notice warn mb">${I('alert')}<div><b>Định lượng khác thường</b>${chk.listPortionWarning.map(esc).join('<br>')}<div class="small mt">Sửa lại nếu nhầm đơn vị; nếu đúng, ghi lý do.</div></div></div>`);
+            m.querySelector('#apRw').classList.toggle('hide', !needR());
             m.querySelector('#apRn').textContent = !viaApproval && chk.needsReview ? 'Hệ thống báo COO hậu kiểm – COO có thể đồng ý hoặc hoàn tác về bản trước.' : '';
             sync();
           });
@@ -615,8 +626,9 @@
         if (a === 'undo') return UI.confirm('Hoàn tác ' + esc(vcode(v.r)) + ' về bản trước? Bản trước áp dụng lại, giá vốn chuẩn và kế hoạch mua tính lại.', note => Store.act('ApprovalRequest/Decide', { form: { Id: v.ReviewRequestId, Approve: false, Note: note }, tables: ['Recipe', 'ApprovalRequest', 'StandardCost', 'Dishe'] }).then(x => x.ok && after('Đã hoàn tác ' + vcode(v.r))), { input: 'Lý do hoàn tác', required: true, danger: true, ok: 'Hoàn tác' });
         if (a === 'submit') {
           if (!v.lines.length) return UI.toast('Công thức phải có ít nhất 1 nguyên liệu', 'err');
+          const send = pr => Store.act('Recipe/Submit', { form: { id: v.r.Id, effectiveFrom: U.addDays(today, 1), reason: pr }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => { if (!x.ok) return; const w = x.res && /Cảnh báo/.test(x.res.responseMessage || '') ? x.res.responseMessage : ''; if (w) UI.toast(esc(w), 'warn'); return after(w ? '' : 'Đã gửi duyệt'); });
           return saveDraft(v.r.Id).then(ok => ok && UI.confirm('Gửi duyệt phiên bản ' + esc(vcode(v.r)) + '? Sau khi gửi không sửa được định lượng; duyệt xong là áp dụng.',
-            () => Store.act('Recipe/Submit', { form: { id: v.r.Id, effectiveFrom: U.addDays(today, 1) }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => { if (!x.ok) return; const w = x.res && /Cảnh báo/.test(x.res.responseMessage || '') ? x.res.responseMessage : ''; if (w) UI.toast(esc(w), 'warn'); return after(w ? '' : 'Đã gửi duyệt'); }), { ok: 'Gửi duyệt' }));
+            () => APP.askPortionReason(v.r.Id, 'Gửi duyệt').then(pr => pr === false ? null : send(pr)), { ok: 'Gửi duyệt' }));
         }
       });
       box.querySelectorAll('[data-del]').forEach(b => b.onclick = e => { e.stopPropagation(); UI.confirm('Bỏ nguyên liệu này khỏi công thức?', () => Store.act('RecipeLine/Delete?id=' + encodeURIComponent(b.dataset.del), { method: 'DELETE', tables: ['RecipeLine'] }).then(x => x.ok && after()), { danger: true, ok: 'Bỏ' }); });

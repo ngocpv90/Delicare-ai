@@ -59,5 +59,24 @@ namespace AppDelicare.Tests.MasterData
             usage.GetProperty("kind").GetString().Should().Be("PACK");
             usage.GetProperty("factor").GetDecimal().Should().Be(12);
         }
+
+        [Fact]
+        public async Task Exact_number_of_boxes_does_not_round_up_to_one_more()
+        {
+            Guid bottle = Guid.NewGuid(), box = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.UnitMeasure.AddRange(new UnitMeasure { Id = bottle, Code = "CH" + bottle.ToString("N")[..5], Name = "chai" }, new UnitMeasure { Id = box, Code = "TH" + box.ToString("N")[..5], Name = "thùng" });
+                db.UomConversion.Add(new UomConversion { Id = Guid.NewGuid(), FromUnitId = box, ToUnitId = bottle, ConversionFactor = 24, Status = "Active" });
+                return Task.CompletedTask;
+            });
+            using var scope = _factory.Services.CreateScope();
+            var uom = scope.ServiceProvider.GetRequiredService<IUomConversionService>();
+            foreach (int boxes in new[] { 1, 2, 7, 1000 })
+            {
+                Math.Ceiling((await uom.ConvertAsync(boxes * 24m, bottle, box))!.Value).Should().Be(boxes, "đủ thùng thì không đặt dư");
+            }
+            Math.Ceiling((await uom.ConvertAsync(49m, bottle, box))!.Value).Should().Be(3, "lẻ một chai vẫn phải thêm thùng");
+        }
     }
 }

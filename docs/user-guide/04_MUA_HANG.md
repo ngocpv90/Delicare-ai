@@ -8,7 +8,7 @@ updated: 2026-12-23
 ## 1. Bạn là ai
 
 > **MH-1 (D-217, 23/12/2026) – Mua hàng đi theo chuỗi kinh doanh** (thay phần "kế hoạch mua tuần / Gửi NCC / Đơn mua hàng" của PM-1 bên dưới):
-> - **Thiếu nguyên liệu tính ngay ở số suất:** tab **Nguyên liệu** của **Đăng ký suất tuần** và **Đơn hàng theo ngày** – Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư** (phần theo suất khách chưa xác nhận ghi riêng). Dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua**. Đơn quá ngày hẹn chưa giao **không** tính là hàng đang về.
+> - **Thiếu nguyên liệu tính ngay ở số suất:** tab **Nguyên liệu** của **Đăng ký suất tuần** và **Đơn hàng theo ngày** – Cần · Tồn dùng được · Đơn mua đang về · **Thiếu / dư** (phần theo suất khách chưa xác nhận ghi riêng). Dải "Thiếu n nguyên liệu" + nút **Lập phiếu mua**. Đơn quá ngày hẹn chưa giao **không** tính là hàng đang về. **OW-PM-1:** phần đã lên phiếu chờ duyệt và phần ở ngày quá giờ chốt được ghi riêng (không tính vào "Thiếu", không có nút); trang Lập phiếu mở đúng các ngày của tuần / ngày đang xem.
 > - **Màn Mua hàng** (`scm-purchase`, tên cũ "Kế hoạch & phiếu mua") = **danh sách phiếu mua**: tab Tất cả · Chờ duyệt · Cần gửi NCC · **NCC trễ hẹn** · **Đề nghị từ kho**. Bấm phiếu → chi tiết theo NCC × ngày giao: gửi NCC (tin, sao chép), NCC xác nhận, **hẹn lại** (bắt buộc lý do), báo giảm / báo thiếu, đóng đơn – làm ngay tại đây. Mục menu **Đơn mua hàng** không còn trên thanh bên của người có Mua hàng (Kho / Kế toán chỉ xem đơn mua vẫn thấy).
 > - **Trang Lập phiếu mua = một bảng:** hàng = nguyên liệu, cột = ngày giao; gõ số trong ô (Enter / mũi tên chuyển ô), chọn NCC trên dòng, ô khác đề xuất tô cam; xem **Theo nguyên liệu** hoặc **Theo NCC**. 4 nguồn: Theo tuần · Theo ngày · **Lập tay (bắt buộc lý do – CEO đọc)** · Từ đề nghị kho.
 > - **Điền NCC 5 bước:** chỉ 1 NCC → điền · ngày đó đã có đơn cùng mặt hàng → theo NCC đang giao · có tỷ lệ chia → chia · có NCC chính → điền · còn lại hệ thống chọn ngẫu nhiên 1 NCC, ghi "Hệ thống tự đề xuất" + chênh giá so NCC rẻ nhất (chọn một lần khi mở phiếu).
@@ -116,6 +116,7 @@ Một mục menu, **3 tab**: **Kế hoạch mua tuần · Phiếu mua · Gửi N
 1. Chọn ngày giao: nút nhanh **Ngày mai · Tuần tới · Tất cả còn thiếu** hoặc bấm từng ngày.
 2. Bảng điền sẵn phần **thiếu** (số dương) và **dư** (số giảm – chỉ dùng được khi đã có đơn của NCC × ngày đó). Sửa số; đổi NCC trên dòng (chỉ NCC có giá hiệu lực – đơn giá lấy theo giá NCC, không gõ tay). Số gợi ý đã làm tròn lên **mức đặt tối thiểu** của NCC; nhập thấp hơn vẫn lưu được nhưng có cảnh báo "dưới mức đặt tối thiểu".
 3. **Lập phiếu & gửi duyệt** → phiếu `PM-YYMMDD-NNNN` **Chờ duyệt** + hệ thống lập **đơn mua Nháp** cho từng NCC × ngày giao trong phiếu. Về tab Phiếu mua.
+   - Dòng có dấu **⚠** ghi tên món và định lượng / suất (vd *Sa tế 1 lọ / suất, thường ≤ 0,2*): số cần mua có thể sai vì công thức nhập nhầm đơn vị. Báo Bếp trưởng kiểm công thức trước khi gửi phiếu; hệ thống không tự sửa số.
 - ⛔ Phiếu rỗng / số 0; dòng không có NCC có giá; hàng giao ngày mai sau 20:00.
 
 **Tab Phiếu mua** – danh sách phiếu (lọc Trạng thái: Chờ duyệt · Đã duyệt · Duyệt một phần · Từ chối). Bấm dòng → **chi tiết phiếu** ‹ n / N ›: 4 ô (tổng tiền · số NCC × ngày · số dòng · ngày giao sớm nhất + hạn gửi), bảng cây **NCC × ngày giao → dòng hàng** + trạng thái từng nhóm (Chờ duyệt / Đã duyệt / Từ chối + lý do). Mua hàng **chỉ xem** – sửa thì lập phiếu khác (phần bị từ chối hiện lại "thiếu" trên kế hoạch).
@@ -131,6 +132,7 @@ Một mục menu, **3 tab**: **Kế hoạch mua tuần · Phiếu mua · Gửi N
 - **Một cấp duyệt, mọi phiếu** (ngưỡng cấu hình `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 → không phiếu nào tự duyệt).
 - Danh sách mặc định **Chờ duyệt** (phiếu có hàng giao ngày mai lên đầu). Mở phiếu → cùng trang chi tiết, có ô chọn từng nhóm NCC × ngày giao:
   - **Duyệt tất cả** · **Duyệt phần đã chọn** → đơn mua của nhóm đó thành **Đã duyệt** (gộp vào đơn chưa gửi cùng NCC × ngày nếu có).
+  - **Phiếu có dòng bất thường (MUA-01):** bấm Duyệt → hộp liệt kê từng dòng (món nào, bao nhiêu mỗi suất, thường bao nhiêu; hoặc tiền gấp mấy lần bình quân). Kiểm định lượng công thức, đơn vị và giá; nếu đúng thì ghi **Lý do vẫn duyệt** rồi bấm **Vẫn duyệt**. Không có lý do thì hệ thống không cho duyệt, kể cả duyệt hàng loạt ở Phê duyệt. Phiếu bình thường duyệt như cũ.
   - **Từ chối phần đã chọn** – **lý do bắt buộc** → đơn của nhóm đó **Hủy**, phần đó hiện lại "thiếu" trên kế hoạch.
   - Trạng thái phiếu: Chờ duyệt → **Đã duyệt / Duyệt một phần / Từ chối**.
 - ⛔ Người lập phiếu không duyệt phiếu của mình (nút ẩn, máy chủ cũng chặn).

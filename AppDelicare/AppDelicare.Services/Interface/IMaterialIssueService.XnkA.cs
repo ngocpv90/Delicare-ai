@@ -8,6 +8,8 @@ namespace AppDelicare.Services.Interface
     {
         Task<IResult<ShiftIssueSyncResult>> SyncShiftIssues(XnkShiftSyncRequest request);
         Task<IResult<int>> PostShiftByWarehouse(XnkShiftPostRequest request);
+        Task<IResult<XnkShiftScanModel>> ScanShiftLot(XnkShiftScanRequest request);
+        Task<IResult<int>> CancelShift(XnkShiftCancelRequest request);
         Task<IResult<int>> ResolveShiftDecrease(XnkShiftDecreaseRequest request);
         Task<List<XnkOrderNeedModel>> XnkOrderNeedsAsync(IReadOnlyCollection<Guid> productionOrderIds);
     }

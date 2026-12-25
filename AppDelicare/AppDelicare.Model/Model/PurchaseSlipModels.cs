@@ -54,6 +54,8 @@ namespace AppDelicare.Model.Model
         public DateTime Date { get; set; }
         /// <summary>Cần (nhu cầu theo suất / dự báo, đơn vị cơ bản).</summary>
         public decimal Need { get; set; }
+        /// <summary>MUA-01.1: món có định lượng / suất vượt ngưỡng dùng nguyên liệu này trong ngày (null = bình thường).</summary>
+        public string? PortionWarning { get; set; }
         /// <summary>Đã có đơn mua duyệt / đã gửi giao ngày này (quy về đơn vị cơ bản).</summary>
         public decimal Approved { get; set; }
         /// <summary>Đã lên phiếu chờ duyệt (dòng dương) / phần giảm chờ duyệt (dòng âm, số dương).</summary>
@@ -162,6 +164,8 @@ namespace AppDelicare.Model.Model
         public int RefCount { get; set; }
         /// <summary>SCM4-E08-1: cảnh báo của số / giá điền sẵn (null = bình thường).</summary>
         public string? Warning { get; set; }
+        /// <summary>MUA-01.1: món có định lượng / suất vượt ngưỡng ("Cá basa rim sa tế: Sa tế 1 lọ / suất, thường ≤ 0,2").</summary>
+        public string? PortionWarning { get; set; }
         /// <summary>SCM4-E08-1: vì sao không có giá NCC (vd giá theo kg không quy đổi được sang Cái).</summary>
         public string? NoPriceReason { get; set; }
         /// <summary>MH-1.3 (D-217 f): căn cứ điền NCC (mã + chữ) – chỉ khi NCC của dòng là NCC hệ thống điền sẵn.</summary>
@@ -242,6 +246,8 @@ namespace AppDelicare.Model.Model
         public DateTime DeadlineAt { get; set; }
         public decimal Amount { get; set; }
         public bool HasDecrease { get; set; }
+        /// <summary>MUA-01.2: dòng bất thường (định lượng công thức, hoặc tiền ≥ PurchaseLineAmountMultiple lần bình quân) – duyệt đơn này bắt buộc lý do.</summary>
+        public List<string> ListReasonLine { get; set; } = [];
         /// <summary>Đơn của NCC × ngày này đã gửi NCC → phần duyệt sẽ là Đơn bổ sung / Báo giảm.</summary>
         public bool SentAlready { get; set; }
         /// <summary>PENDING / APPROVED / REJECTED.</summary>
