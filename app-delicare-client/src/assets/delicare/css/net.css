@@ -570,3 +570,14 @@ html.net body.dc-body .ow5-table col{display:table-column}
 }
 /* Tiêu đề cột ngày hẹp 53px: «T2 10/07T3 11/07» dính nhau → thứ / ngày xuống 2 dòng (không đổi cỡ chữ) */
 html.net body.dc-body #content[data-net="B"] .ow5-table thead th{white-space:normal;line-height:16px;vertical-align:middle}
+/* ===== NET-2 A (Hiện trường) – mockup net-ba-nhom «Kho» ===== */
+/* Thẻ bảng khuôn cách đáy 72px để tránh nút trợ lý nổi (D-173) – chỉ cần khi là khối CUỐI; còn khối khác phía sau thì khoảng cách thường */
+html.net body.dc-body #content[data-net] .dl-card:has(~ .card, ~ * > .card){margin-bottom:16px}
+@media(min-width:1200px) and (pointer:fine){
+  /* dòng 40 px như mẫu Kho (máy dùng chuột); bảng có nút ô lớn (qs-c – ghi nhanh theo ca) giữ nguyên */
+  html.net body.dc-body #content[data-net="A"] .table-wrap>table:is(.dc-table,.dt):not(:has(.qs-c))>tbody>tr>td{height:40px;padding-top:4px;padding-bottom:4px}
+}
+/* số lượng đọc nhanh: cột số in đậm hơn chữ (mẫu Kho) */
+html.net body.dc-body #content[data-net="A"] table:is(.dc-table,.dt) td:is(.num,.r){font-variant-numeric:tabular-nums}
+/* Ô quét lô dùng chung (lot-tag.js lotScanBox): nút «Tìm» (btn sm 32) lệch ô nhập (36 / 44) cùng hàng → cao theo ô nhập (QĐ-NET-5) */
+html.net body.dc-body .lt-scan>.btn.sm[data-scan-go]{align-self:stretch;min-height:0}
