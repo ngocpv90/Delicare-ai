@@ -245,7 +245,7 @@
     UI.modal({
       title: 'In tem lô', sub: 'Tem 50 × 30 mm cho máy in nhiệt – mỗi kiện dán 1 tem, mọi kiện của một lô dùng chung 1 mã. QR mở trang lô trên điện thoại.', size: 'lg',
       body: `<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Lô</th><th>Nguyên liệu</th><th>HSD</th><th>Số tem (số kiện)</th></tr></thead><tbody>${list.map((l, i) => `<tr><td><b>${esc(l.lotNumber || '')}</b></td><td>${esc(l.ingredientName || '')}</td><td>${l.expiryDate ? U.date(l.expiryDate) : '–'}</td><td><input class="input" type="number" min="1" max="500" step="1" data-cp="${i}" value="${l.copies || 1}" style="width:90px"></td></tr>`).join('')}</tbody></table></div>
-        <div class="small muted mt">Khung tem theo vùng bảo quản: <b style="color:#1E88E5">Mát</b> · <b style="color:#5E35B1">Đông</b> · <b style="color:#EF6C00">Khô</b>. Lô nhận có điều kiện in thêm "ƯU TIÊN DÙNG TRƯỚC".</div>`,
+        <div class="small muted mt">Khung tem theo vùng bảo quản: <b style="color:var(--net-blue-t,#1E88E5)">Mát</b> · <b style="color:#5E35B1">Đông</b> · <b style="color:var(--net-orange-t,#EF6C00)">Khô</b>. Lô nhận có điều kiện in thêm "ƯU TIÊN DÙNG TRƯỚC".</div>`,
       foot: `<button class="btn" data-close>Đóng</button><button class="btn" id="ltPv">Xem tem</button><button class="btn" id="ltDl">Tải PDF</button><button class="btn primary" id="ltGo">${I('export')} In tem</button>`,
       onMount: m => {
         // Xem tem: chỉ xem (MaterialLot/GetLabels – không ghi "đã in"). In tem: mở hộp thoại in để chọn máy in. Tải PDF: lưu tệp như cũ.

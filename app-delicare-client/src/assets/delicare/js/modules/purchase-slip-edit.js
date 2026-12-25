@@ -340,11 +340,11 @@
 .se-tool{flex-wrap:wrap;gap:8px}.se-seg{display:inline-flex;border:1px solid #DCE2D3;border-radius:10px;overflow:hidden}.se-seg button{border:0;background:#fff;padding:0 14px;min-height:36px;font:inherit;font-size:13px;cursor:pointer}.se-seg button.on{background:#EFF5E5;color:#3A5115;font-weight:600}
 .se-add-day{max-width:170px}
 .se-wrap{overflow:auto}.se-gt{min-width:100%}.se-gt th.c,.se-gt td.c{text-align:center}
-.se-gt .se-nm{position:sticky;left:0;z-index:1;background:#fff;min-width:200px;max-width:260px;white-space:normal;box-shadow:1px 0 0 #EEF1EA}.se-gt thead .se-nm{background:#FAFBF7;z-index:2}.se-gt .se-nm small{color:#7A846F}
+.se-gt .se-nm{position:sticky;left:0;z-index:1;background:#fff;min-width:200px;max-width:260px;white-space:normal;box-shadow:1px 0 0 #EEF1EA}.se-gt thead .se-nm{background:#FAFBF7;z-index:2}.se-gt .se-nm small{color:var(--net-muted,#7A846F)}
 .se-gt .se-sp{min-width:220px}.se-sup{max-width:240px;height:34px;font-size:13px}.se-sup.au{border-color:#F0A35E}.se-sy{display:block;font-size:12px;color:#6B7563;margin-top:2px}.se-aut{color:#B4541A}
 .se-gc{padding:4px !important;text-align:center}.se-gi{width:84px;height:36px;text-align:right;border:1px solid #DCE2D3;border-radius:8px;padding:0 8px;font:inherit;font-variant-numeric:tabular-nums;background:#fff}
 .se-gi.has{font-weight:600}.se-gi.chg{background:#FFF1E3;border-color:#F0A35E}.se-gi.bad,.se-gi.err{border-color:#C8372A;background:#FDECEA}.se-gi:focus{outline:2px solid #91AF42;outline-offset:0}
-.se-warn .pm-reason{display:block}.se-dx{border:1px solid #E1E6DA;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:#7A846F}
+.se-warn .pm-reason{display:block}.se-dx{border:1px solid #E1E6DA;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--net-muted,#7A846F)}
 .se-gt tr.se-grp td{background:#F5F8EF;font-weight:600;color:#3A5115}.se-gt tr.se-grp td i{font-style:normal;font-weight:400;color:#6B7563;margin-left:6px;font-size:12px}
 .se-gt tr.se-addl td{background:#FCFDFB}.se-gt tr.se-addl select{max-width:360px}
 .se-gt tfoot td{background:#FAFBF7;font-weight:600}.se-big{font-size:16px}

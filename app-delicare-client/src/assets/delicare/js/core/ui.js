@@ -303,8 +303,32 @@
     const w = el && el.querySelector('.table-wrap'); if (!w) return;
     requestAnimationFrame(() => { w.classList.remove('net-fit'); const t = w.querySelector('table'); if (t && t.scrollWidth <= w.clientWidth + 1) w.classList.add('net-fit'); netTop(); });
   };
+  /* NET-2 (D-219 h): bảng trong màn có nhóm bố cục (#content[data-net]) – vừa khung (máy tính ≥ 1200) và không lớp cha nào cắt tràn
+   * → .net-fit: net.css cho tiêu đề cột (và dòng tổng ở màn kế hoạch) đứng yên theo trang. Bảng rộng hơn khung giữ khung cuộn ngang như cũ.
+   * Màn tự vẽ lại phần thân (tải dữ liệu, đổi tab) → theo dõi #content, đo lại sau 120 ms. */
+  UI.netFitAll = () => {
+    const c = document.getElementById('content'); if (!c || !UI.isNet()) return;
+    // NET-1.7: bảng khuôn (NET-1.3, đo một lần lúc vẽ) rộng ra sau đó (dữ liệu dài, màn 1920) mà còn net-fit → tràn ngang cả trang → trả lại khung cuộn
+    c.querySelectorAll('.dl-host .table-wrap.net-fit').forEach(w => { const t = w.querySelector('table'); if (t && t.scrollWidth > w.clientWidth + 1) w.classList.remove('net-fit'); });
+    if (!c.dataset.net) return;
+    c.querySelectorAll('.table-wrap').forEach(w => {
+      if (w.closest('.dl-host, .modal, .drawer')) return;
+      const t = w.querySelector(':scope > table'); if (!t) return;
+      w.classList.remove('net-fit');
+      let ok = innerWidth >= 1200 && t.scrollWidth <= w.clientWidth + 1;
+      for (let p = w.parentElement; ok && p && p !== c; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX !== 'visible' || o.overflowY !== 'visible') ok = false; }
+      if (ok) w.classList.add('net-fit');
+    });
+    netTop();
+  };
+  let netObs = null, netT;
+  UI.netWatch = el => {
+    if (netObs || !el || typeof MutationObserver === 'undefined') return;
+    netObs = new MutationObserver(() => { clearTimeout(netT); netT = setTimeout(UI.netFitAll, 120); });
+    netObs.observe(el, { childList: true, subtree: true });
+  };
   let netRz;
-  addEventListener('resize', () => { clearTimeout(netRz); netRz = setTimeout(() => { if (!UI.isNet()) return; netTop(); document.querySelectorAll('.dl-host').forEach(UI.netFit); }, 150); });
+  addEventListener('resize', () => { clearTimeout(netRz); netRz = setTimeout(() => { if (!UI.isNet()) return; netTop(); document.querySelectorAll('.dl-host').forEach(UI.netFit); UI.netFitAll(); }, 150); });
   document.addEventListener('mouseover', e => {
     if (!UI.isNet()) return;
     const td = e.target.closest && e.target.closest('table.dt td'); if (!td || td.title) return;
@@ -522,7 +546,7 @@
     const accNow = () => (Store.perm('adm-user') || {}).add === true && !!APP.accountCreate;
     const formHtml = () => (isCustomer && !typeChosen) ? typePickHtml() : `<div id="frmErr" class="notice warn hide"></div><form class="form-grid" novalidate>${fields.map(fieldHtml).join('')}</form>${termsHtml()}${firstLocHtml()}${accountHtml()}`;
     // Chế độ thật: không hiện ghi chú kỹ thuật của mockup (tên bảng, cột SQL) – CLAUDE.md 4.4.
-    const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--red)">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
+    const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--net-red-t,var(--red))">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
     UI.modal({
       title: (editing ? 'Chỉnh sửa – ' : 'Tạo mới – ') + (opt.title || t), sub: Store.isLive ? '' : `dbo.${t} · ${fields.length} trường`, size: 'lg', body,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="frmSave">${I('ok')} ${editing ? 'Lưu thay đổi' : 'Tạo mới'}</button>`,
@@ -855,7 +879,8 @@
   const centerPlugin = { id: 'dcCenter', afterDraw(c, a, o) { if (!o || o.text === undefined) return; const m = c.getDatasetMeta(0); if (!m || !m.data[0]) return; const { x, y } = m.data[0]; c.ctx.save(); c.ctx.textAlign = 'center'; c.ctx.fillStyle = o.color || '#29352D'; c.ctx.font = '700 18px ' + (o.family || 'sans-serif'); c.ctx.fillText(o.text, x, y + 2); if (o.sub) { c.ctx.font = '11px ' + (o.family || 'sans-serif'); c.ctx.fillStyle = '#7D8590'; c.ctx.fillText(o.sub, x, y + 18); } c.ctx.restore(); } };
   function buildConfig(sp, fig) {
     const cs = getComputedStyle(fig), family = cs.fontFamily || 'sans-serif', ink = cs.color || '#29352D';
-    const muted = 'rgba(125,133,144,.9)', grid = 'rgba(125,133,144,.15)';
+    // NET-1.5 (D-219 f): chữ trục / chú giải đạt 4,5:1 khi bật net (--net-chart-muted chỉ khai dưới html.net); màu dữ liệu giữ nguyên
+    const muted = cs.getPropertyValue('--net-chart-muted').trim() || 'rgba(125,133,144,.9)', grid = 'rgba(125,133,144,.15)';
     const unit = sp.unit ? ' ' + sp.unit : '';
     const tip = { mode: sp.type === 'donut' ? 'point' : 'index', intersect: sp.type === 'donut', itemSort: (x, y) => x.datasetIndex - y.datasetIndex, callbacks: { label: c => { const v = sp.type === 'donut' ? c.parsed : (sp.type === 'hbar' ? c.parsed.x : c.parsed.y); if (sp.type === 'donut') { const tot = c.dataset.data.reduce((a, b) => a + (+b || 0), 0) || 1; return ` ${c.label}: ${UI.chartNum(v)}${unit} (${NF1.format(100 * v / tot)}%)`; } return ` ${c.dataset.label}: ${UI.chartNum(v)}${sp.pct ? ' %' : unit}`; }, title: items => items.length ? (sp.fullLabels ? sp.fullLabels[items[0].dataIndex] : items[0].label) : '' } };
     if (sp.tipExtra) tip.callbacks.afterBody = items => items.length ? sp.tipExtra(items[0].dataIndex) || '' : '';

@@ -51,7 +51,7 @@
         if (c.leavePending) { txt += ' …'; tip.push('Đơn nghỉ chờ duyệt ' + esc(c.leaveRequestNo || '')); }
         if (c.pendingSwap) { txt += ' ⇄'; tip.push('Đang có đơn đổi ca'); }
         if (c.changedAfterConfirm) { sty += ';box-shadow:inset 0 0 0 2px #E8892B'; tip.push('Đổi sau khi chốt: ' + esc(c.changedFrom || '') + ' – chưa gửi'); }
-        if (past) sty += ';opacity:.55';
+        if (past) sty += ';opacity:var(--net-past-op,.55)';
         return `<td style="text-align:center;padding:3px"><div data-c="${e.id}|${d}" title="${tip.filter(Boolean).join(' · ')}" style="min-height:30px;border-radius:8px;padding:5px 2px;font-weight:700;font-size:12px;cursor:${past || !canEdit ? 'default' : 'pointer'};user-select:none;${sty}">${txt || (past ? '' : '<span class="muted" style="font-weight:400">+</span>')}</div></td>`;
       };
       const draw = () => {
