@@ -1,5 +1,57 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- TDM-START -->
+## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
+
+Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/product` f6516522). Không push, không gộp, không triển khai. Ảnh ngoài repo: `D:\Duan\Delicare\TDM-anh\`.
+
+| Task | Kết quả | Commit | Ảnh | Quyết định tự chọn | Chưa làm / rủi ro |
+|---|---|---|---|---|---|
+| TDM-0 | DONE – chép tài liệu; số D-224 chưa dùng trên mọi nhánh; bảng Giữ / Thêm / Bỏ / Xung đột; chỗ lưu 3 dữ liệu; 3 test đỏ trước | (commit TDM-0) | – | TDM-QĐ1, QĐ2, QĐ3 | – |
+
+### TDM-0 – Bảng Giữ / Thêm / Bỏ / Xung đột (mockup bản 5 ↔ code product f6516522)
+
+| Loại | Nội dung | Ở đâu trong code |
+|---|---|---|
+| Giữ | Lưới kiểu menu (ô = bộ món, `MenuLine.SourceMenuId`), duyệt / trả lại / rút lại, dấu trạng thái trong `Menu.Note`, FC chỉ cảnh báo (MENU-FC-1), đổi món sau công bố (UI-6.13), tab Đổi món | `MenuService.Week*.cs`, `MenuChangeRequestService*.cs`, `menu-week.js` |
+| Giữ | Công thức suất: mỗi suất ăn hết món của lựa chọn (`LinePortions`), không chọn → LC1 | `ProductionRules.LinePortions` |
+| Thêm | Hộp "Lập thực đơn": năm + tháng + tuần ISO (cả tuần 53), 4 cách lập (gợi ý menu / khung trống / chép tuần / chọn từng món) | thay `NextNewWeek` + nút tạo ngay (`menu-week.js` 83–89) |
+| Thêm | Kiểu "chọn từng món": lưới nhóm món × 7 ngày, + / − dòng (Sáng 5, chính / phụ / rau 3, Đêm 4; canh / cơm / tráng miệng không +), dòng thêm ô trống không báo thiếu, cùng lựa chọn 1 | mới – `MenuService.WeekDish.cs` |
+| Thêm | Không phục vụ (khóa nhập suất), thanh cảnh báo có lọc, hộp gửi / duyệt có ô "đã xem", gợi ý không trùng ngày / tuần (trừ cơm, sữa), xoay đều khi thiếu | mới |
+| Thêm | Đổi món đúng bữa + lựa chọn + mọi suất; một hàm "món sau đổi" cho tin báo / sản xuất / mua; cảnh báo phiếu mua đã gom NL món cũ | `ProductionRules.MenuChangeSet` |
+| Thêm | Món bổ sung sau công bố (KD gửi → COO duyệt → tính lại nhu cầu, sau 20:00 "không kịp mua"); nhắc 18:00 / thứ Tư / COO 09:00 / CEO 15:00 thứ Sáu | TDM-4 |
+| Bỏ | Chặn lưu khi vượt trần giá bữa (`MenuService.Set.cs` 44, 227–231) → chỉ cảnh báo FC 65 % (D-224 f) | |
+| Bỏ | `AutoDraft` tự tạo tuần đã qua; "tuần trống kế tiếp" làm mặc định | `MenuService.Week.cs` 571–646, `WeekList.cs` 101–107 |
+| Xung đột | Ngưỡng FC: code dùng `KpiIngredientToRevenueMaxPct` (55) ở nhiều chỗ ↔ D-224 f 65 % dùng chung → thêm khóa riêng `Menu:FcWarnPct` = 65 cho thực đơn tuần, khóa cũ giữ cho KPI khác (TDM-QĐ4 ở TDM-2) | |
+| Xung đột | `Menu/Approve` + `Menu/Publish` cũ (MenuController 133–175) đi vòng kiểm tra tuần → khóa với thực đơn chung tuần, chuyển qua cùng hàm duyệt (TDM-2) | |
+| Xung đột | Khung trống cũ Sáng = 3 lựa chọn × [Món chính, Ăn kèm, Đồ uống] ↔ D-224 c Sáng 3 dòng cùng lựa chọn 1 – chỉ áp cho kiểu "chọn từng món"; kiểu menu giữ nguyên (D-224 q) | `BlankTemplate` |
+
+### Quyết định tự chọn (TDM)
+
+**TDM-QĐ1 – Lưu "kiểu lập" của tuần (D-224 b, GAP có thể)**
+- (1) Dòng dấu `[Kiểu lập] MON|MENU` trong `Menu.Note` (cùng cơ chế dấu Gửi duyệt / Duyệt có sẵn, ẩn khỏi ghi chú) – **em chọn**: không đổi cấu trúc, đọc / ghi một chỗ, lịch sử AuditChange tự ghi.
+- (2) Suy từ dòng (`SourceMenuId` có → kiểu menu): không cần lưu, nhưng tuần trống không biết kiểu, đổi kiểu không ghi được.
+- (3) Dùng `Menu.VersionCode`: cột có sẵn nhưng nghĩa là mã phiên bản, dễ lẫn khi báo cáo.
+- Tuần cũ không có dấu → suy theo (2): có dòng `SourceMenuId` hoặc trống → kiểu menu (giữ hành vi cũ – AC 11); còn lại → kiểu món. GAP-TDM-1 PROPOSED: nếu anh muốn cột riêng `Menu.BuildMode`.
+
+**TDM-QĐ2 – Lưu "Không phục vụ" (D-224 g)**
+- (1) Một dòng dấu `[Không phục vụ] 1TRUA 3TOI …` (thứ + bữa) trong `Menu.Note` của tuần – **em chọn**: không đổi cấu trúc, cùng nơi với kiểu lập, máy chủ đọc để khóa nhập suất ở Đăng ký suất tuần / Đơn theo ngày / tạo đơn.
+- (2) Dòng `MenuLine` giả (DishId rỗng): phá mọi chỗ đọc MenuLine (MRP, in phiếu) – loại.
+- (3) `appsettings`: không theo tuần được – loại.
+- GAP-TDM-2 PROPOSED: bảng / cột lịch phục vụ riêng nếu anh muốn báo cáo.
+
+**TDM-QĐ3 – Lưu bữa + lựa chọn của yêu cầu đổi món (D-224 l; `MenuChangeRequest` không có cột bữa)**
+- (1) Nhãn đầu `Reason`: `[Bữa TOI/1/*] …` (bữa / lựa chọn / `*` = mọi suất hiện có) – **em chọn**: cột có sẵn (1000 ký tự), ghi lúc tạo nên không phá dấu băm duyệt; màn hình / tin duyệt bỏ nhãn khi hiện.
+- (2) Dùng `ShiftId` làm bữa: sai nghĩa (ca sản xuất ≠ bữa), phá chia ca – loại.
+- (3) Suy bữa lúc áp từ món: sai đúng ở lỗi AC 1 (món có ở 2 bữa) – chỉ dùng cho yêu cầu cũ.
+- Yêu cầu cũ không nhãn: tự xác định bữa khi món nằm đúng 1 bữa của thực đơn ngày đó; nằm ở nhiều bữa → áp như cũ + tab Đổi món ghi "Chưa rõ bữa"; tạo mới qua `MenuChangeRequest/Create` mà món ở nhiều bữa → bắt chọn bữa. `*` (mọi suất) cho đổi trên ô và đổi theo đơn không nhập số suất; đổi một phần đơn giữ số suất. GAP-TDM-3 PROPOSED: cột `MenuChangeRequest.MealType` / `OptionNo`.
+
+### TDM-0 – Test đỏ trước (`Tests/Menu/TdmMenuChangeScopeTests.cs`)
+- `Change_at_dinner_does_not_touch_lunch` – ĐỎ: món mới rơi vào ca Trưa (S1).
+- `Change_applies_to_portions_added_after_the_change` – ĐỎ: 130 suất chỉ 100 sang món mới.
+- `Preview_warns_purchase_slips_already_holding_old_dish_ingredients` – ĐỎ: chưa có `listSlip`.
+<!-- TDM-END -->
+
 <!-- D126-START -->
 ## ▶ ĐỢT UI-6 TỰ CHẠY (D-126) – BẢNG TỔNG
 
