@@ -1281,6 +1281,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string ForecastVarianceWarning = "Lệch dự báo {0}% (đặt {1} / dự báo {2} suất) vượt ngưỡng {3}% – đã ghi nhận";
             public static readonly string MenuChangeNotFound = "Không tìm thấy yêu cầu đổi món";
             public static readonly string MenuChangeReasonRequired = "Yêu cầu đổi món phải ghi lý do";
+            public static readonly string MenuAddDishNoRecipe = "Món chưa có công thức khóa – không tính được nguyên liệu cần mua, khóa công thức trước khi bổ sung";
+            public static readonly string MenuAddDishExists = "Món này đã có trong bữa – chọn món khác";
+            public static readonly string MenuAddDishTooLate = "Đã qua giờ chốt {0} – không kịp mua nguyên liệu, Mua hàng / bếp xử lý tay";
+            public static readonly string MenuNoServeOrder = "{0} ngày {1} là bữa Không phục vụ – không nhập suất được";
             public static readonly string MenuChangeDishRequired = "Chọn món cũ và món mới (khác nhau, đang dùng)";
             public static readonly string MenuChangeQuantityInvalid = "Số suất đổi phải lớn hơn 0";
             public static readonly string MenuChangeOrderInvalid = "Đơn {0} đang {1} – chỉ đổi món cho đơn chưa giao / chưa hủy";

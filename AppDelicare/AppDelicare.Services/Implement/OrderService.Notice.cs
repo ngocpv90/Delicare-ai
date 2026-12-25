@@ -119,6 +119,8 @@ namespace AppDelicare.Services.Implement
                 if (item.HasNumber)
                 {
                     item.Text = NoticeText(c.CustomerName, day, cutoff, rows, dishes);
+                    item.ListNoDish = [.. rows.SelectMany(r => r.ListMeal).Where(m => m.ListOption.Any(o => o.NoDish)).Select(m => m.MealType ?? string.Empty)
+                        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(MenuService.MealRank).Select(MenuService.MealName)];
                     var last = item.ListOrderId.Where(sent.ContainsKey).Select(id => sent[id]).OrderByDescending(s => s.At).FirstOrDefault();
                     if (last.At != default)
                     {

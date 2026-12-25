@@ -337,7 +337,7 @@
       return `<span class="od-prog" title="${esc(lb)}">${OD_STEPS.map((s, i) => `<i class="${i < r.progress ? 'on' : ''}"></i>`).join('')}</span> <span class="small">${esc(lb)}</span>`;
     };
     // KD-1.0 (D-165 ③): "Hết hạn duyệt" (nhãn thường) · "Bot đã từ chối" (đỏ).
-    const attTone = a => a.code === 'BOT_REFUSED' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
+    const attTone = a => a.code === 'BOT_REFUSED' || a.tone === 'bad' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
     const canEdit = Store.perm('crm-order').edit !== false, canAdd = Store.perm('crm-order').add !== false;
     const att = r => r.listAttention.map(a => `<span class="tag ${attTone(a)}">${esc(a.label)}</span>${a.action === 'CONFIRM' && canEdit ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && a.approvalRequestId && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(a.approvalRequestId)}" data-odlbl="${esc(r.locationName || '')}">Duyệt</button>` : ''}`).join(' ');
     // Nút cuối dòng: Đổi số (dòng có đơn, chưa hủy, chưa giao – kể cả Đang nấu khi còn hạn 23:59, SALES3-E05-1) · Nhập số (điểm chưa có đơn).
@@ -353,9 +353,9 @@
     const mxKey = r => r.orderId || r.deliveryLocationId;
     const menuLine = r => r.menuText ? `<div class="small od-menu"><button type="button" class="lk od-mxb" data-odmx="${esc(mxKey(r))}" aria-expanded="${od.mx.has(mxKey(r))}" title="Xem số theo menu">${od.mx.has(mxKey(r)) ? '▾' : '▸'} Menu</button>: ${esc(r.menuText)}</div>` : '';
     const menuSub = (c, r) => {
-      const ms = (r.listMeal || []).filter(m => (m.listOption || []).some(o => o.setName));
+      const ms = (r.listMeal || []).filter(m => (m.listOption || []).some(o => o.setName || o.noDish));
       const canSet = canEdit && win === 'FREE' && r.status !== 'Cancelled' && r.source !== 'EXTRA';
-      return `<tr class="od-sub"><td class="od-mt"></td><td colspan="${meals.length + 5}"><div class="od-mxs">${ms.map(m => `<div class="od-mxm"><b>${OD_MEAL[m.mealType] || m.mealType}</b>${m.listOption.map(o => `<span class="od-mxo${o.isDefault ? '' : ' x'}"><span>${esc(o.setName || 'Lựa chọn ' + o.optionNo)}</span><span class="small muted">${o.isDefault ? 'mặc định' : 'menu thêm'}</span><b>${U.num(o.quantity)}</b>${o.fcPct != null ? `<span class="ow-fc${o.fcOver ? ' over' : ''}" title="Giá nguyên liệu suất so với giá khách – chỉ cảnh báo">FC ${U.num(o.fcPct, 0)}%</span>` : ''}</span>`).join('')}</div>`).join('')}${canSet ? `<button class="btn sm" data-odset="${esc(r.deliveryLocationId)}" title="Mở chi tiết điểm giao ở Đăng ký suất tuần để thêm / đổi menu – số chuyển từ menu mặc định">+ Thêm / đổi menu</button>` : `<span class="small muted">${win === 'FREE' ? '' : 'Đã qua giờ chốt – đổi menu dùng Đổi số / Đổi món'}</span>`}</div></td></tr>`;
+      return `<tr class="od-sub"><td class="od-mt"></td><td colspan="${meals.length + 5}"><div class="od-mxs">${ms.map(m => `<div class="od-mxm"><b>${OD_MEAL[m.mealType] || m.mealType}</b>${m.listOption.map(o => `<span class="od-mxo${o.isDefault ? '' : ' x'}"><span>${o.noDish ? UI.tag('chưa có món', 'red') : esc(o.setName || 'Lựa chọn ' + o.optionNo)}${o.dishText && o.dishText !== o.setName ? `<span class="small muted od-mxd">${esc(o.dishText)}</span>` : ''}</span><span class="small muted">${o.isDefault ? 'mặc định' : 'menu thêm'}</span><b>${U.num(o.quantity)}</b>${o.fcPct != null ? `<span class="ow-fc${o.fcOver ? ' over' : ''}" title="Giá nguyên liệu suất so với giá khách – chỉ cảnh báo">FC ${U.num(o.fcPct, 0)}%</span>` : ''}</span>`).join('')}</div>`).join('')}${canSet ? `<button class="btn sm" data-odset="${esc(r.deliveryLocationId)}" title="Mở chi tiết điểm giao ở Đăng ký suất tuần để thêm / đổi menu – số chuyển từ menu mặc định">+ Thêm / đổi menu</button>` : `<span class="small muted">${win === 'FREE' ? '' : 'Đã qua giờ chốt – đổi menu dùng Đổi số / Đổi món'}</span>`}</div></td></tr>`;
     };
     const list = odRows();
     // ‹ n / N › của trang chi tiết đơn: các đơn đang hiện theo tab / lọc (D-178 f).

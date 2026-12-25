@@ -246,7 +246,7 @@ namespace AppDelicare.Tests.Menu
         }
 
         /// <summary>Người dùng thường thuộc nhóm <paramref name="groupCode"/> có quyền Thực đơn tuần (Vào / Thêm / Sửa) và (tùy chọn) Duyệt thực đơn tuần.</summary>
-        private static async Task<Guid> UserAsync(InMemoryApiFactory f, string groupCode, bool approve)
+        internal static async Task<Guid> UserAsync(InMemoryApiFactory f, string groupCode, bool approve)
         {
             Guid user = Guid.NewGuid(), group = Guid.NewGuid();
             await f.SeedAsync(async db =>

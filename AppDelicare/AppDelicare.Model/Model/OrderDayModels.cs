@@ -104,6 +104,10 @@ namespace AppDelicare.Model.Model
         public bool IsDefault { get; set; }
         public decimal? FcPct { get; set; }
         public bool FcOver { get; set; }
+        /// <summary>TDM-4 (D-224 g): món chính (cột Menu) + đủ món (bấm xem); bữa có suất mà chưa có món → NoDish (cảnh báo đỏ).</summary>
+        public string? MainText { get; set; }
+        public string? DishText { get; set; }
+        public bool NoDish { get; set; }
     }
 
     public class OrderDayAttentionModel

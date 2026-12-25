@@ -40,6 +40,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Tin soạn sẵn (null khi chưa có số).</summary>
         public string? Text { get; set; }
         public List<Guid> ListOrderId { get; set; } = [];
+        /// <summary>TDM-4 (D-224 m): bữa có suất mà chưa có món ("Tối") – gửi tin phải xác nhận.</summary>
+        public List<string> ListNoDish { get; set; } = [];
         /// <summary>Lần "Đã báo" gần nhất.</summary>
         public DateTime? NoticeAt { get; set; }
         public string? NoticeByName { get; set; }

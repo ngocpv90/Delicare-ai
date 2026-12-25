@@ -304,6 +304,8 @@ namespace AppDelicare.Model.Model
         /// <summary>SHORTAGE / PRICE / SUPPLIER / QUALITY / OTHER.</summary>
         public string? ReasonCode { get; set; }
         public string? Note { get; set; }
+        /// <summary>TDM-4 (D-224 k): bổ sung món vào bữa đã công bố (không có món cũ – <see cref="OriginalDishId"/> bỏ qua) – KD gửi, COO duyệt.</summary>
+        public bool AddDish { get; set; }
     }
 
     public class MenuChangeCellPreviewModel
@@ -322,6 +324,8 @@ namespace AppDelicare.Model.Model
         public List<string> ListBlock { get; set; } = [];
         /// <summary>TDM-1 (AC 3): số phiếu mua (chưa hủy / từ chối) đã gom nguyên liệu của món cũ cho ngày ăn – đổi món phải báo mua điều chỉnh.</summary>
         public List<string> ListSlip { get; set; } = [];
+        /// <summary>TDM-4 (D-224 k, AC 9): bổ sung món sau giờ chốt (20:00 hôm trước) – không kịp mua; vẫn gửi được, hộp thoại cảnh báo.</summary>
+        public bool TooLateToBuy { get; set; }
     }
 
     public class MenuChangeWeekItemModel

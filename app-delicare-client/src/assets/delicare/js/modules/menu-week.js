@@ -284,7 +284,7 @@
     const cellTd = (m, day) => { const c = cellOf(d, m, day); if (isNs(d, day, m)) return `<td class="off"><div class="mws-cell off"><b class="small">Không phục vụ</b>${nsLink(d, edit, day, m)}</div></td>`; return `<td>${c ? cellHtml(c, clickable(c) && !(edit && locked(d, day) && !c.listDish.length), edit && !locked(d, day), hit(c)) : ''}${c ? nsLink(d, edit, day, m) : ''}</td>`; };
     // MENU-SET-6 (D-209 b): tuần đã qua chỉ xem – bấm ô xem món / công thức, không đổi món.
     const view = !d.isPast && (d.weekState === 'PUBLISHED' || d.weekState === 'APPROVED');
-    const clickable = c => edit || c.listDish.length > 0;
+    const clickable = c => edit || c.listDish.length > 0 || (view && perm.add !== false && !locked(d, c.day));
     const capOf = m => (d.listCap || []).find(x => x.mealType === m) || {};
     let h = warnBar(d) + `<div class="mws-desk table-wrap"><table class="mws-grid"><colgroup><col class="ml">${DOW.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${DOW.map((x, i) => `<th>${x} ${dm(d.listDate[i])}</th>`).join('')}</tr></thead><tbody>`;
     MEALS.forEach(([m, l]) => {
@@ -330,8 +330,11 @@
     const d = st.data, mealName = (MEALS.find(x => x[0] === c.mealType) || [])[1] || c.mealType;
     UI.modal({ title: `${esc(c.legacy ? 'Món lẻ (chưa theo menu)' : c.setName || '')} <span class="small muted">${esc(c.setCode || '')}</span>`, sub: `${mealName} ${DOW[c.day - 1]} ${dm(c.date)} · ${c.cost != null ? vnd(c.cost) + ' đ / suất' : 'thiếu giá'} · FC ${pct(c.fcPct)}`, size: 'md',
       body: `<div class="table-wrap"><table class="table"><thead><tr><th>Món</th><th>Nhóm</th><th>Công thức</th>${canChange ? '<th></th>' : ''}</tr></thead><tbody>${c.listDish.map((x, i) => `<tr><td>${x.changedDishName ? `<s class="muted">${esc(x.dishName || '')}</s> → <b>${esc(x.changedDishName)}</b>` : esc(x.dishName || '')}</td><td class="small">${esc(x.categoryName || '')}</td><td>${x.hasRecipe ? UI.tag('đã khóa', 'green') : UI.tag('chưa khóa', 'red')}</td>${canChange ? `<td>${x.changePending ? UI.tag('chờ duyệt đổi', 'orange') : `<button class="btn sm" data-chg="${i}">Đổi món</button>`}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+        ${c.listDish.length ? '' : '<div class="notice danger">' + I('alert') + '<div>Bữa này chưa có món.</div></div>'}
         ${c.extraCount ? `<div class="small mt">+${c.extraCount} menu thêm theo khách – xem tab <b>Menu thêm theo khách</b>.</div>` : ''}`,
-      onMount: (m, close) => m.querySelectorAll('[data-chg]').forEach(b => b.onclick = () => { close(); changeDish(el, f, c, c.listDish[+b.dataset.chg]); }) });
+      foot: canChange && !locked(d, c.day) ? '<button class="btn" data-close>Đóng</button><button class="btn primary" id="mcAdd">+ Bổ sung món</button>' : undefined,
+      onMount: (m, close) => { m.querySelectorAll('[data-chg]').forEach(b => b.onclick = () => { close(); changeDish(el, f, c, c.listDish[+b.dataset.chg]); });
+        const add = m.querySelector('#mcAdd'); if (add) add.onclick = () => { close(); addDish(el, f, c, null); }; } });
   }
 
   function changeDish(el, f, c, dish) {
@@ -366,6 +369,42 @@
             .then(x => { if (!x.ok) { g('#mcGo').disabled = false; return; } close(); reload(el, f, (x.res && x.res.responseMessage) || 'Đã gửi'); });
         };
         load2();
+      } });
+  }
+
+  // TDM-4 (D-224 k, AC 9): bổ sung món vào bữa đã công bố – KD gửi, COO duyệt; mọi suất của bữa; sau giờ chốt 20:00 hôm trước → báo không kịp mua.
+  function addDish(el, f, c, categoryId) {
+    const d = st.data, meal = (MEALS.find(x => x[0] === c.mealType) || [])[1] || '';
+    UI.modal({ title: 'Bổ sung món', sub: `${esc(meal)} ${DOW[c.day - 1]} ${dm(c.date)} · thêm cho mọi suất của bữa này (kể cả suất tăng thêm) · COO duyệt`, size: 'md',
+      body: `<input class="input" id="maQ" placeholder="Gõ để tìm món…" autocomplete="off"><div id="maList" class="mw-list mt"><div class="muted small">Đang gợi ý…</div></div>
+        <div class="field mt"><label>Ghi chú</label><input class="input" id="maN" maxlength="300"></div><div id="maImpact" class="small mt muted">Chọn món để xem ảnh hưởng</div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="maGo" disabled>Gửi duyệt</button>',
+      onMount: (m, close) => {
+        const g = q => m.querySelector(q);
+        let items = [], sel = -1, t;
+        // Món đã có trong bữa (cả hai kiểu lập) – không gợi ý lại.
+        const have = new Set((c.listDish || []).map(x => x.dishId));
+        (d.listMeal || []).filter(x => x.mealType === c.mealType).forEach(x => (x.listOption || []).forEach(o => (o.listRow || []).forEach(r => { const cc = (r.listCell || [])[c.day - 1]; if (cc && cc.dishId) have.add(cc.dishId); })));
+        const impact = () => {
+          const s = items[sel]; if (!s) return; g('#maImpact').innerHTML = 'Đang tính ảnh hưởng…'; g('#maGo').disabled = true;
+          Store.query('MenuChangeRequest/GetCellPreview', { MenuId: d.menuId, WeekStart: st.week, MealType: c.mealType, OptionNo: 1, Day: c.day, RequestedDishId: s.dishId, AddDish: true }).then(x => {
+            if (!m.isConnected) return; if (!x.ok || !x.data) { g('#maImpact').innerHTML = '<span class="bad">' + esc(x.message || 'Không tính được ảnh hưởng') + '</span>'; return; }
+            const p = x.data; g('#maGo').disabled = false;
+            g('#maImpact').innerHTML = `Ảnh hưởng <b>${U.num(p.customers)} khách · ${U.num(p.quantity)} suất</b> (${U.num(p.orders)} đơn)${p.fcPct != null ? ' · FC suất ' + pct(p.fcPct) : ''}${p.hasRecipe ? '' : ' · <span class="bad">món chưa có công thức khóa</span>'}`
+              + (p.tooLateToBuy ? `<div class="notice danger mt">${I('alert')}<div><b>Không kịp mua:</b> đã qua giờ chốt ${esc(U.time ? U.time(p.cutoffAt) : String(p.cutoffAt).slice(11, 16))} hôm trước – Mua hàng / bếp phải xử lý tay nguyên liệu cho món này.</div></div>` : '<div class="small mt muted">Duyệt xong: nhu cầu mua và sản xuất tính thêm phần còn thiếu, không cộng trùng phiếu đã lập.</div>');
+          });
+        };
+        const paint = () => { g('#maList').innerHTML = items.length ? items.map((s, i) => `<button type="button" class="mw-opt-btn ${i === sel ? 'on' : ''}" data-i="${i}"><b>${esc(s.dishName)}</b><span class="small muted">${esc(s.categoryName || '')}${s.hasRecipe ? '' : ' · chưa có công thức'} · giá vốn ${s.cost != null ? vnd(s.cost) : '–'}</span></button>`).join('') : '<div class="muted small">Không có món phù hợp</div>';
+          m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { sel = +b.dataset.i; paint(); impact(); }); };
+        const load = () => Store.query('Menu/SuggestDish', { MenuId: d.menuId, WeekStart: st.week, MealType: c.mealType, OptionNo: 1, CategoryId: categoryId || null, Day: c.day, Search: g('#maQ').value.trim() || null })
+          .then(x => { items = (x.ok ? x.list || [] : []).filter(y => !have.has(y.dishId)); sel = -1; g('#maGo').disabled = true; paint(); });
+        g('#maQ').oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+        g('#maGo').onclick = () => {
+          const s = items[sel]; if (!s) return; g('#maGo').disabled = true;
+          Store.act('MenuChangeRequest/CreateForCell', { json: { menuId: d.menuId, weekStart: st.week, mealType: c.mealType, optionNo: 1, day: c.day, requestedDishId: s.dishId, addDish: true, note: g('#maN').value.trim() || null }, tables: ['MenuChangeRequest'] })
+            .then(x => { if (!x.ok) { g('#maGo').disabled = false; return; } close(); reload(el, f, (x.res && x.res.responseMessage) || 'Đã gửi'); });
+        };
+        load();
       } });
   }
 
@@ -481,8 +520,8 @@
           const day = i + 1; if (isNs(d, day, m)) return '<td class="off"></td>';
           const has = !!c.dishId, lk = locked(d, day), nr = c.flag === 'NO_RECIPE', dup = c.flag === 'DUPLICATE', whole = ws.has(`NO_DISH|${day}|${m}`);
           const hit = { '': 1, EMPTY: !has && !r.extra && !whole, NO_DISH: whole && !r.extra, DUPLICATE: dup, NO_RECIPE: nr, FC_OVER: ws.has(`FC_OVER|${day}|${m}`), NO_SERVE: 0 }[st.flag || ''];
-          const can = (edit && !lk) || (view && has);
-          const txt = has ? esc(c.dishName || '') : edit && !lk ? (r.extra ? '+ Thêm nếu cần' : '+ Chọn món') : r.extra ? '–' : 'Trống';
+          const can = (edit && !lk) || (view && (has || !lk));
+          const txt = has ? esc(c.dishName || '') : edit && !lk ? (r.extra ? '+ Thêm nếu cần' : '+ Chọn món') : view && !lk ? '+ Bổ sung' : r.extra ? '–' : 'Trống';
           return `<td><button type="button" class="mwd-c ${has ? (nr ? 'nr' : dup ? 'dup' : '') : r.extra ? 'opt' : 'e'} ${hit ? '' : 'dim'}" data-dc="${m}|${g.cat}|${r.slot}|${day}" ${can ? '' : 'disabled'}>${txt}${nr ? '<small>Thiếu công thức</small>' : dup ? '<small>Trùng trong tuần</small>' : ''}</button></td>`;
         }).join('')}</tr>`;
       }));
@@ -495,6 +534,7 @@
     box.querySelectorAll('[data-dc]:not([disabled])').forEach(b => b.onclick = () => {
       const [m, cat, slot, day] = b.dataset.dc.split('|'), r = rowOf(m, cat, slot), c = r.listCell[+day - 1] || {};
       if (edit) return pickDish(el, f, m, r, +day, c);
+      if (!c.dishId) return addDish(el, f, { mealType: m, day: +day, date: d.listDate[+day - 1] }, r.categoryId);
       changeDish(el, f, { mealType: m, day: +day, date: d.listDate[+day - 1] }, { dishId: c.dishId, dishName: c.dishName, categoryId: r.categoryId });
     });
     box.querySelectorAll('[data-ra]').forEach(b => b.onclick = () => {

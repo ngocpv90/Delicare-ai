@@ -7,6 +7,8 @@ using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using AppDelicare.Services.Interface;
+using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 
 namespace AppDelicare.Services.Implement
@@ -61,7 +63,7 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         private static void BuildMealRows(OrderWeekOverviewPointModel point, List<(Guid Id, string? MealType, string? MealName, decimal? UnitPrice)> meals,
             List<List<(Guid ContractMealId, decimal Qty, decimal? Price)>?> linesPerDay, Func<Guid, (string? MealType, string? MealName, decimal? UnitPrice)?> otherMeal,
-            Func<DateTime, List<(string MealType, decimal Qty)>> fMealsOf, string[] mealOrder)
+            Func<DateTime, List<(string MealType, decimal Qty)>> fMealsOf, string[] mealOrder, Func<DateTime, string?, bool>? noServe = null)
         {
             var all = meals.ToList();
             foreach (var id in linesPerDay.Where(l => l != null).SelectMany(l => l!).Select(l => l.ContractMealId).Distinct().Where(id => all.All(m => m.Id != id)))
@@ -87,7 +89,8 @@ namespace AppDelicare.Services.Implement
                     string? lockReason = c.Status == CellNoContract ? "Ngoài hợp đồng"
                         : c.Status == CellLocked ? "Đơn đã chốt / đang sản xuất"
                         : c.PendingQuantity != null ? "Đang chờ duyệt sửa sau chốt – xem ở Đơn hàng theo ngày"
-                        : c.AfterCutoff ? "Đã qua giờ chốt ngày – sửa ở Đơn hàng theo ngày" : null;
+                        : c.AfterCutoff ? "Đã qua giờ chốt ngày – sửa ở Đơn hàng theo ngày"
+                        : noServe != null && noServe(c.Date, m.MealType) ? "Bữa Không phục vụ (thực đơn tuần)" : null; // TDM-4 (D-224 g)
                     row.ListCell.Add(new OrderWeekMealCellModel { Date = c.Date, Quantity = qty, Forecast = fc, Locked = lockReason != null, LockReason = lockReason });
                     decimal shown = c.Status == CellNoContract ? 0m : qty ?? fc ?? 0m;
                     row.Total += shown;
@@ -106,6 +109,9 @@ namespace AppDelicare.Services.Implement
                 DateTime monday = WeekOf(request.WeekStart), end = monday.AddDays(7);
                 var model = new OrderWeekOverviewModel { WeekStart = monday, ListDate = Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList(), ListTotal = [.. new decimal[7]] };
                 var (points, contracts) = await WeekPointsAsync(monday, request.BranchId);
+                var menuSvc = _services.GetRequiredService<IMenuService>();
+                var noServeDays = new Dictionary<DateTime, HashSet<string>>();
+                for (int d = 0; d < 7; d++) noServeDays[monday.AddDays(d)] = await menuSvc.NoServeMealsAsync(monday.AddDays(d));
                 var customerIds = points.Select(p => p.CustomerId).Distinct().ToList();
                 var orders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && customerIds.Contains(o.CustomerId) && o.MealDate >= monday && o.MealDate < end && o.Status != OrderStatus.Cancelled)
@@ -213,7 +219,8 @@ namespace AppDelicare.Services.Implement
                         BuildMealRows(point, (mealsOfCustomer.GetValueOrDefault(p.CustomerId) ?? []).Select(m => (m.Id, m.MealType, m.MealName, m.UnitPrice)).ToList(),
                             point.ListCell.Select(c => c.OrderId is { } oid && cmByOrder.TryGetValue(oid, out var ls) ? ls.Select(l => (l.ContractMealId, l.Qty, l.Price)).ToList() : null).ToList(),
                             id => lineMeals.TryGetValue(id, out var lm) ? (lm.MealType, lm.MealName, lm.UnitPrice) : null,
-                            fMealsOf: day => mealForecasts.Where(x => x.DeliveryLocationId == p.LocationId && x.Day == day).Select(x => (x.MealType, x.Qty)).ToList(), mealOrder);
+                            fMealsOf: day => mealForecasts.Where(x => x.DeliveryLocationId == p.LocationId && x.Day == day).Select(x => (x.MealType, x.Qty)).ToList(), mealOrder,
+                            (day, meal) => meal != null && noServeDays.TryGetValue(day.Date, out var ns) && ns.Contains(meal.Trim().ToUpperInvariant()));
                         var states = point.ListCell.Where(c => c.Status is not (CellNone or CellNoContract)).Select(c => c.Status).Distinct().ToList();
                         point.Status = states.Count == 0 ? CellNone : states.Count == 1 ? states[0] : "MIXED";
                         model.PointCount++;

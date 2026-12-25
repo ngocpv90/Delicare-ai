@@ -329,9 +329,12 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     }
 
     // Sao chép tin (cả loạt nối bằng dấu ———) rồi ghi "đã báo" (Order/MarkNoticeSent – người, giờ, kênh Zalo).
-    function sendNotice(list) {
+    function sendNotice(list, sure) {
       list = (list || []).filter(c => c && c.hasNumber && c.text);
       if (!list.length) return UI.toast('Không có khách có số để báo', 'warn');
+      // TDM-4 (D-224 m): bữa có suất mà chưa có món → xác nhận trước khi gửi.
+      const nd = list.filter(c => (c.listNoDish || []).length);
+      if (nd.length && !sure) return UI.confirm(`Bữa có suất nhưng chưa có món: ${nd.map(c => esc(c.customerName || '') + ' (' + c.listNoDish.map(esc).join(', ') + ')').join('; ')}. Vẫn gửi tin báo suất?`, () => sendNotice(list, true), { ok: 'Vẫn gửi', title: 'Bữa chưa có món', danger: true });
       const all = list.map(c => c.text).join('\n\n———\n\n');
       const mark = () => Store.act('Order/MarkNoticeSent', { json: { mealDate: U.day(st.board.mealDate), listCustomerId: list.map(c => c.customerId), channel: 'ZALO' } });
       return copyText(all).then(ok => {
@@ -349,7 +352,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
 
     function preview(c) {
       if (!c || !c.text) return UI.toast('Khách chưa có số ngày mai – chưa có tin báo suất', 'warn');
-      UI.modal({ title: 'Tin báo suất – ' + esc(c.customerName), size: 'md', body: `<pre class="mt-msg">${esc(c.text)}</pre>${c.noticeAt ? `<div class="small muted mt">Đã báo ${esc(hm(c.noticeAt))}${c.noticeByName ? ' · ' + esc(c.noticeByName) : ''}${c.noticeChannelName ? ' · ' + esc(c.noticeChannelName) : ''}</div>` : ''}`,
+      UI.modal({ title: 'Tin báo suất – ' + esc(c.customerName), size: 'md', body: `${(c.listNoDish || []).length ? `<div class="notice danger mb">${I('alert')}<div>Bữa chưa có món: <b>${c.listNoDish.map(esc).join(', ')}</b> – tin báo chưa có tên món của bữa này.</div></div>` : ''}<pre class="mt-msg">${esc(c.text)}</pre>${c.noticeAt ? `<div class="small muted mt">Đã báo ${esc(hm(c.noticeAt))}${c.noticeByName ? ' · ' + esc(c.noticeByName) : ''}${c.noticeChannelName ? ' · ' + esc(c.noticeChannelName) : ''}</div>` : ''}`,
         foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="mtCp">Sao chép & ghi đã báo</button>', onMount: (m, close) => { m.querySelector('#mtCp').onclick = () => { close(); sendNotice([c]); }; } });
     }
 

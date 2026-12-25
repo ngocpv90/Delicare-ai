@@ -248,6 +248,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Menu:BackupApproverGroups` | string[] | ["CEO"] | TDM-2 (D-224 i): mã nhóm duyệt thay – chỉ duyệt được từ `BackupApproveTime` của tuần trước tuần thực đơn. Rỗng = không giới hạn. | D-224 |
 | `BusinessRules:Menu:BackupApproveTime` | string | "Friday 15:00" | TDM-2 (D-224 i): mốc nhóm duyệt thay được duyệt (thứ + giờ, tuần trước tuần thực đơn). | D-224 |
 | `BusinessRules:Menu:ApproverRemindTime` | string | "Friday 09:00" | TDM-4 (D-224 i): giờ nhắc nhóm duyệt chính khi thực đơn tuần sau chưa duyệt. | D-224 |
+| `Jobs:MenuNoDishReminder:At` | string | "18:00" | TDM-4 (D-224 g): giờ nhắc bữa ngày mai có suất mà chưa có món → người lập thực đơn + COO; chạy lại cùng ngày không nhắc trùng. | D-224 |
+| `Jobs:MenuApproverReminder:At` | string | "09:00" | TDM-4 (D-224 i): giờ chạy nhắc COO duyệt thực đơn tuần sau – thứ lấy từ `Menu:ApproverRemindTime` (giờ ở đây phải trùng). | D-224 |
+| `Jobs:MenuBackupApprove:At` | string | "15:00" | TDM-4 (D-224 i): giờ báo CEO duyệt thay – thứ lấy từ `Menu:BackupApproveTime`. | D-224 |
 | `BusinessRules:Menu:KitchenNotifyGroups` | string[] | ["OPS-KIT-HEAD","OPS-KIT"] | TDM-2 (D-224 h): mã nhóm Bếp trưởng nhận tin khi thực đơn tuần được gửi duyệt (góp ý trong nửa ngày, không chặn). | D-224 |
 | `BusinessRules:Menu:StandardPriceToi` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Tối (đ). Trống = chưa đặt. | D-207 |
 | `BusinessRules:Menu:StandardPriceDem` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Đêm (đ). Trống = chưa đặt. | D-207 |
