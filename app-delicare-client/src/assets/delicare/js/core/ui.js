@@ -673,9 +673,9 @@
           const waBox = m.querySelector('#f_xWebAccount'), waNow = !!(waBox && waBox.checked && accNow());
           if (waBox && waBox.checked && !waNow) payload.RequestWebAccount = true;
           if (isCustomer && !editing && firstLoc.open) FIRST_LOC.forEach(([k]) => { const el = m.querySelector('#fl_' + k); if (el && el.value.trim()) payload['FirstLocation.' + k] = el.value.trim(); });
-          btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Đang lưu…';
+          btn.disabled = true; btn.setAttribute('aria-busy', 'true'); const old = btn.innerHTML; btn.innerHTML = 'Đang lưu…'; // NET-FIX-2: trạng thái đang chạy (khác nút bị khóa)
           Store.save(t, editing ? 'Update' : 'Insert', payload).then(r => {
-            btn.disabled = false; btn.innerHTML = old;
+            btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = old;
             if (!r.ok) { showErr(r.message || 'Không lưu được'); markServer(r.message); return; }
             close();
             const saved = r.row || payload;
