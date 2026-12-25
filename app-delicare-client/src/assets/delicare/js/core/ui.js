@@ -522,7 +522,7 @@
     const accNow = () => (Store.perm('adm-user') || {}).add === true && !!APP.accountCreate;
     const formHtml = () => (isCustomer && !typeChosen) ? typePickHtml() : `<div id="frmErr" class="notice warn hide"></div><form class="form-grid" novalidate>${fields.map(fieldHtml).join('')}</form>${termsHtml()}${firstLocHtml()}${accountHtml()}`;
     // Chế độ thật: không hiện ghi chú kỹ thuật của mockup (tên bảng, cột SQL) – CLAUDE.md 4.4.
-    const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--red)">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
+    const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--net-red-t,var(--red))">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
     UI.modal({
       title: (editing ? 'Chỉnh sửa – ' : 'Tạo mới – ') + (opt.title || t), sub: Store.isLive ? '' : `dbo.${t} · ${fields.length} trường`, size: 'lg', body,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="frmSave">${I('ok')} ${editing ? 'Lưu thay đổi' : 'Tạo mới'}</button>`,
@@ -855,7 +855,8 @@
   const centerPlugin = { id: 'dcCenter', afterDraw(c, a, o) { if (!o || o.text === undefined) return; const m = c.getDatasetMeta(0); if (!m || !m.data[0]) return; const { x, y } = m.data[0]; c.ctx.save(); c.ctx.textAlign = 'center'; c.ctx.fillStyle = o.color || '#29352D'; c.ctx.font = '700 18px ' + (o.family || 'sans-serif'); c.ctx.fillText(o.text, x, y + 2); if (o.sub) { c.ctx.font = '11px ' + (o.family || 'sans-serif'); c.ctx.fillStyle = '#7D8590'; c.ctx.fillText(o.sub, x, y + 18); } c.ctx.restore(); } };
   function buildConfig(sp, fig) {
     const cs = getComputedStyle(fig), family = cs.fontFamily || 'sans-serif', ink = cs.color || '#29352D';
-    const muted = 'rgba(125,133,144,.9)', grid = 'rgba(125,133,144,.15)';
+    // NET-1.5 (D-219 f): chữ trục / chú giải đạt 4,5:1 khi bật net (--net-chart-muted chỉ khai dưới html.net); màu dữ liệu giữ nguyên
+    const muted = cs.getPropertyValue('--net-chart-muted').trim() || 'rgba(125,133,144,.9)', grid = 'rgba(125,133,144,.15)';
     const unit = sp.unit ? ' ' + sp.unit : '';
     const tip = { mode: sp.type === 'donut' ? 'point' : 'index', intersect: sp.type === 'donut', itemSort: (x, y) => x.datasetIndex - y.datasetIndex, callbacks: { label: c => { const v = sp.type === 'donut' ? c.parsed : (sp.type === 'hbar' ? c.parsed.x : c.parsed.y); if (sp.type === 'donut') { const tot = c.dataset.data.reduce((a, b) => a + (+b || 0), 0) || 1; return ` ${c.label}: ${UI.chartNum(v)}${unit} (${NF1.format(100 * v / tot)}%)`; } return ` ${c.dataset.label}: ${UI.chartNum(v)}${sp.pct ? ' %' : unit}`; }, title: items => items.length ? (sp.fullLabels ? sp.fullLabels[items[0].dataIndex] : items[0].label) : '' } };
     if (sp.tipExtra) tip.callbacks.afterBody = items => items.length ? sp.tipExtra(items[0].dataIndex) || '' : '';

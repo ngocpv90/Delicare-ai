@@ -162,8 +162,16 @@ async function measure() {
   await js(`__netSet(${want})`); await sleep(120);
   const c = await js(`__netContrast()`, 30000) || { low: [], small: 0, checked: 0 };
   const rows = await js(`__netRows()`, 20000) || [];
-  return { net: want, appNet, low: c.low, small: c.small, checked: c.checked, sizeDiff: [...new Set(diff)], rows };
+  // NET-2: số dòng dữ liệu thấy trọn khi chưa cuộn (dòng bảng, việc trên trang chủ, thẻ dòng điện thoại) – trừ thanh dưới điện thoại
+  const vis = await js(VIS_JS) ?? 0;
+  await js(`__netSet(${want})`);
+  return { net: want, appNet, low: c.low, small: c.small, checked: c.checked, sizeDiff: [...new Set(diff)], rows, vis };
 }
+const VIS_JS = `(()=>{window.scrollTo(0,0);document.querySelectorAll('#content *').forEach(e=>{if(e.scrollTop)e.scrollTop=0});
+  const bar=document.querySelector('.dc-tabbar');const bh=bar&&getComputedStyle(bar).display!=='none'?bar.getBoundingClientRect().height:0;const H=innerHeight-bh;
+  const els=new Set(document.querySelectorAll('#content tbody>tr, #content .hm-task, #content .hm-ar, #content .hm-asg, #content .fw-card-r, #content [data-vis-row]'));
+  let n=0;for(const e of els){const r=e.getBoundingClientRect();if(r.height<8||r.width<8)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none')continue;
+    if(e.matches('tr')&&!e.textContent.trim())continue;if(r.top>=0&&r.bottom<=H+1)n++;}return n})()`;
 
 // ---------------- Chạy ----------------
 const ROUTE = id => FE + '/#/quan-tri/' + id;
@@ -211,7 +219,7 @@ async function runVariant(v, s, user) {
   const f = await shot(v.slug, s);
   const row = { user, id: v.id, name: v.name, group: v.group || '', variant: v.label, kind: v.kind || 'màn', size: s.w, js: [...new Set(jsErr)], shot: f, url: await js('location.hash'), ...r };
   results.push(row);
-  process.stdout.write(`  ${v.name} · ${v.label} · ${s.w}: tương phản ${r.low.length} · đổi cỡ ${r.sizeDiff.length} · lệch ${r.rows.length}\n`);
+  process.stdout.write(`  ${v.name} · ${v.label} · ${s.w}: tương phản ${r.low.length} · đổi cỡ ${r.sizeDiff.length} · lệch ${r.rows.length} · dòng ${r.vis}\n`);
   return row;
 }
 // Trang ngoài khung (D-219, bảng phủ màn): đăng nhập, không có quyền, chấm công QR (mã thử không hợp lệ – chỉ xem màu trang báo lỗi)

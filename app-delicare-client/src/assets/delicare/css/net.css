@@ -13,8 +13,8 @@ html.net body.dc-body,html.net .dc-login{
   --net-orange:#B84F06;--net-orange-h:#9A4205;        /* nền nút cam: chữ trắng 4,9:1 */
   --net-muted:#55625A;--net-muted2:#45514A;           /* chữ phụ / tiêu đề cột: 6,2:1 / 8,1:1 trên trắng */
   --net-ink:#263238;--net-ink-strong:#1C2414;
-  --net-green-t:#3F5A17;--net-orange-t:#A84A06;--net-orange-bg:#FFF1E3;--net-red-t:#A12B1F;--net-blue-t:#2F5F8C;
-  --net-line:#D5DCCB;--net-input-line:#B9C2AE;--net-placeholder:#5F6B63;--net-head-bg:#F3F6EE;
+  --net-green-t:#3F5A17;--net-orange-t:#A84A06;--net-orange-bg:#FFF1E3;--net-red-t:#A12B1F;--net-blue-t:#2F5F8C;--net-purple-t:#5A3F92;
+  --net-chart-muted:#55625A;--net-line:#D5DCCB;--net-input-line:#B9C2AE;--net-placeholder:#5F6B63;--net-head-bg:#F3F6EE;
   /* biến cũ chỉ dùng cho CHỮ phụ / chữ xanh đậm → đổi giá trị (không đổi --primary) */
   --muted:#55625A;--dc-muted:#55625A;--green-dark:#4F6B1F;--primary-dark:#4F6B1F;--primary-hover:#3F5718;--dc-green-dark:#4F6B1F;
   --kpi-label:#55625A;--kpi-sub:#55625A;
@@ -69,8 +69,7 @@ html.net body.dc-body .badge.blue,html.net body.dc-body .tag.blue{color:var(--ne
 html.net body.dc-body .badge.red,html.net body.dc-body .tag.red{color:var(--net-red-t)}
 /* Bước tiến trình (hợp đồng, chứng từ): số bước đang làm chữ trắng trên #91AF42 (2,5:1) → nền nút chính */
 html.net body.dc-body .d360-steps li.cur .n{background:var(--net-btn);border-color:var(--net-btn)}
-/* Màu viết thẳng trong JS (style="color:var(--red…)" – 10 chỗ): style nội tuyến thắng mọi bộ chọn → bắt buộc !important để đổi sang biến tương phản đủ */
-html.net body.dc-body [style*="color:var(--red"]:not(.btn){color:var(--net-red-t)!important}
+/* (NET-1.5: chữ var(--red) trong JS đã đổi sang var(--net-red-t,var(--red)) tại chỗ – bỏ quy tắc vá !important) */
 /* Mã trong dòng chữ (thẻ code – #FF5E5E của style.css, 2,99:1) */
 html.net body.dc-body code{color:var(--net-red-t)}
 /* Bảng kiểu cũ (clinic.css .content-body .table – tiêu đề cột #7E887F 3,57:1) */
@@ -109,9 +108,8 @@ html.net body.dc-body .demo-ribbon{color:#A84A06}
 html.net body.dc-body .rc-seg button.on{background:var(--net-btn);color:#fff}
 /* Bước đã xong của thanh bước: quy tắc chữ nhạt .step .dot (khối NET-1.2) thắng .step.done .dot → trả chữ trắng, nền nút chính */
 html.net body.dc-body .step.done .dot{background:var(--net-btn);border-color:var(--net-btn);color:#fff}
-/* Phân ca – ô ngày đã qua: style nội tuyến opacity:.55 làm chữ còn 2,5:1 → nâng lên .9 (đủ 4,5:1 cả ô nghỉ phép đỏ; ngày đã qua vẫn nhận ra nhờ nền + không bấm được).
-   Style nội tuyến thắng mọi bộ chọn → bắt buộc !important. */
-html.net body.dc-body #sfBody td>div[style*="opacity:.55"]{opacity:.9!important}
+/* Phân ca – ô ngày đã qua: hr-shift.js viết opacity:var(--net-past-op,.55) (NET-1.5) → net nâng lên .9 (đủ 4,5:1 cả ô nghỉ phép đỏ; ngày đã qua vẫn nhận ra nhờ nền + không bấm được) – không còn !important */
+html.net body.dc-body{--net-past-op:.9}
 
 /* ==== NET-1.2 – SINH BẰNG tools/ui-check/net-colors.mjs, KHÔNG SỬA TAY ==== */
 /* 199 quy tắc màu chữ của app.css có tỷ lệ < 4,5:1 (hoặc chữ dùng biến màu xanh / cam / đỏ / xanh dương) → màu đậm cùng sắc.
