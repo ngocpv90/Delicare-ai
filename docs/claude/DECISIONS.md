@@ -3358,3 +3358,28 @@ Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xu
 | GAP-NAP-1 | Không có bảng cho lần nạp dữ liệu | Tệp ở `DocumentFile` (Id = mã lần nạp), nhật ký ở `AuditChange` | Giữ như vậy: màn chỉ dùng vài lần, không đáng thêm bảng |
 | GAP-NAP-2 | Nhân viên không có cột "Vai trên hệ thống" | Lập yêu cầu cấp tài khoản từ cột này; mục đối chiếu đọc lại từ tệp đã nạp | Giữ như vậy; vai thật nằm ở nhóm quyền của tài khoản |
 | GAP-NAP-3 | "NV phụ trách" của khách trỏ tới **tài khoản**, trong khi lúc nạp nhân viên chưa có tài khoản | Khách nạp được, để trống người phụ trách, có ghi chú trong kết quả nạp | Cấp tài khoản cho nhóm Kinh doanh xong thì nạp lại tệp khách (chỉ sửa ô này), hoặc chọn tay trên màn Khách hàng |
+
+## D-224 – **Lập thực đơn tuần: chọn tuần bất kỳ, hai kiểu lập (Theo menu · Từng món), FC 65 % chỉ cảnh báo** (anh chốt – 2026-12-25 22:26 và 22:29)
+
+✅ **Anh duyệt 2026-12-25** (mockup bản 5 + cách xử lý ảnh hưởng + 7 đề xuất; giao Claude Code làm toàn bộ).
+
+| # | Đã chốt |
+|---|---|
+| (a) Chọn tuần | Lập tuần **bất kỳ**, năm nay và các năm sau, lọc theo năm và tháng, không theo thứ tự. **Chặn tuần đã qua** ở màn hình và máy chủ. Tuần đang chạy: khóa hôm nay và các ngày đã qua. Bấm nút chỉ mở hộp chọn, không tạo ngay. |
+| (b) Cách lập | Gợi ý từ menu · khung trống theo menu · nhân bản tuần · **tự chọn từng món**. **Mỗi tuần một kiểu**, không trộn. Chỉ đổi kiểu khi còn Nháp, hỏi trước khi xóa món đã chọn. |
+| (c) Dòng món (kiểu Từng món) | Sáng 3 · Trưa, Tối: chính, phụ, rau, canh, cơm, tráng miệng mỗi nhóm 1 · Đêm 2. Nút **+** thêm **tối đa 2 dòng** cùng nhóm: Sáng 5; chính, phụ, rau 3; Đêm 4. Canh, cơm, tráng miệng không thêm. Dòng thêm có nút **−** đỏ để bỏ, chọn riêng từng ngày; để trống thì không báo thiếu. |
+| (d) Cách tính suất | **Mỗi suất ăn đủ các món của bữa**: các dòng thêm thuộc cùng một lựa chọn, không phải lựa chọn 2, 3. Khách muốn khác dùng **+ Thêm menu**. |
+| (e) Gợi ý món | Điền ô trống hoặc gợi ý lại cả tuần. Không trùng món trong ngày, trong tuần; món chính so thêm với cuối tuần trước. Cơm và đồ uống không tính trùng. Thiếu món thì xoay đều, vẫn lặp thì cảnh báo. Áp cho cả gợi ý theo menu. |
+| (f) FC | Ngưỡng **65 %** dùng chung (menu, thực đơn, đổi món, đăng ký suất), **chỉ cảnh báo**, không chặn lưu, gửi, duyệt. Cảnh báo chung tính theo **giá hợp đồng bình quân**; giá từng khách chỉ dùng khi xem từng khách. Đổi món vượt 65 % vẫn chuyển COO, không tự duyệt. |
+| (g) Bữa trống | **Không phục vụ**: khóa nhập suất bữa đó; đã có suất thì báo người lập xử lý trước khi gửi. **Chưa có món**: vẫn gửi, duyệt, nhập suất được, có cảnh báo đỏ; 18:00 hôm trước nhắc Kinh doanh, Bếp trưởng, COO. |
+| (h) Gửi và duyệt | Người gửi và người duyệt đều thấy cảnh báo và phải tích **đã xem**; lưu vào Lịch sử. **Chỉ chặn** món chưa có công thức khóa. COO duyệt và công bố. Gửi duyệt thì báo Bếp trưởng góp ý trong nửa ngày, **không chặn**. |
+| (i) Quá hạn duyệt | Thứ Sáu của tuần liền trước: 09:00 nhắc COO, từ 15:00 CEO được duyệt thay. Người lập không tự duyệt. |
+| (k) Bổ sung món sau công bố | Kinh doanh gửi cho bữa trống, COO duyệt. Duyệt xong tính lại nhu cầu mua và sản xuất. Sau 20:00 hôm trước: báo "không kịp mua, chỉ dùng hàng tồn", COO quyết. |
+| (l) Đổi món | Áp **đúng bữa, đúng lựa chọn, đủ mọi suất** kể cả suất tăng sau khi gửi; báo khi nguyên liệu món cũ đã có phiếu mua. |
+| (m) Báo suất cho khách | Lấy món **sau khi đổi**. Bữa có suất mà chưa có món: người gửi phải xác nhận mới gửi được. |
+| (n) Kiểm lại trước tuần | Mỗi Thứ Tư kiểm thực đơn đã công bố của tuần sau: món mất công thức khóa, FC vượt 65 % → báo Kinh doanh, Bếp trưởng, COO. |
+| (o) Làm sau cùng | Nút Lấy menu riêng của khách từ tuần trước; đổi cả menu của một bữa sau công bố. |
+| (p) Thay quyết định | D-207 b (trần 55 % chặn lưu menu), D-207 d (đủ ô mới công bố), D-179 c (ô trống khóa Gửi duyệt). Phần còn lại của D-207, D-209, D-196 giữ nguyên. |
+| (q) Không đổi | Giá bán, hợp đồng, công thức tính mua hàng, đối soát, kế toán, cách lập theo menu. |
+
+**GAP có thể có:** chỗ lưu kiểu lập, Không phục vụ, bữa của yêu cầu đổi món. Ưu tiên cột sẵn có. Mockup `docs/frontend-handoff/assets/lap-thuc-don-tuan/index.html` (bản 5, số liệu minh họa); mockup lệch bảng trên thì **theo bảng**. ROADMAP: TDM.
