@@ -588,3 +588,6 @@ html.net body.dc-body .lt-scan>.btn.sm[data-scan-go]{align-self:stretch;min-heig
   /* Nhu cầu nguyên liệu: nhãn số «… theo khách chưa xác nhận» dài */
   html.net body.dc-body .mg-table td .badge{white-space:normal;max-width:100%;min-width:0;height:auto}
 }
+/* NET-1.7 (responsive-audit 820): thanh thao tác chọn nhiều dính đáy (bottom:0) nằm dưới thanh tab điện thoại / máy tính bảng
+   → «Gửi khách xác nhận» bị che; đẩy lên trên thanh tab như .apr-bulkbar (có sẵn, cả khi tắt net) */
+html.net body.dc-body.dc-has-tabbar :is(.acx-selbar,.ag-selbar,.bk-bar){bottom:calc(62px + var(--safe-b,0px))}
