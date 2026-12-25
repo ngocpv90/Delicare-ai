@@ -250,7 +250,9 @@ const CHECK = touch => `(()=>{
     if (k.closest('.modal-dialog, .drawer')) continue;
     const n = [...k.children].filter(vis).length; if (!n) continue;
     const cols = getComputedStyle(k).display.includes('grid') ? getComputedStyle(k).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
-    const want = n === 1 ? 0 : Math.min(n, 4);
+    // D-219 k (NET-FIX-1): 9 ô ở màn nhóm B · K · C → 3 cột, từ 1600 px 5 cột
+    const nine = n === 9 && document.documentElement.classList.contains('net') && /^[BKC]$/.test((document.getElementById('content') || {dataset: {}}).dataset.net || '');
+    const want = n === 1 ? 0 : nine ? (W >= 1600 ? 5 : 3) : Math.min(n, 4);
     if (n === 1 && vis(k)) { if (!k.closest('[data-kpi-single]')) out.kpi.push('1 thẻ vẫn hiện'); }
     else if (cols && cols !== want) out.kpi.push(n + ' thẻ → ' + cols + ' cột (cần ' + want + ')');
   }

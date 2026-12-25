@@ -2,7 +2,7 @@
 //   node tools/ui-check/kpi-tiles.mjs --out <thư mục ảnh> [--old-css <net.css cũ>] [--user admin] [--screen a,b] [--fe http://localhost:4200] [--sweep]
 // --old-css: thay tạm net.css bằng tệp cũ ngay trên trang → ảnh "trước" cùng dữ liệu với "sau", ghép thành <màn>-<cỡ>-cmp.png.
 // --sweep: đo 24 bề rộng 320 → 1920 và ép số âm dài "-244,76 tr ₫" + chữ phụ dài vào mọi ô (không chụp ảnh).
-// Lỗi (mã thoát 1): ô dính nhau (< 6 px), chữ trong ô bị cắt, trang tràn ngang, ô lẻ để trống trên điện thoại, lỗi JS, màn không tải được.
+// Lỗi (mã thoát 1): ô dính nhau (< 6 px), chữ trong ô bị cắt, chữ đậm giữa ghi chú rơi xuống dòng riêng, trang tràn ngang, ô lẻ để trống trên điện thoại, lỗi JS, màn không tải được.
 // Mật khẩu: DC_PASS (admin) hoặc UAT_PASSWORD (tools/uat/uat.local.env). Không in mật khẩu.
 import '../uat/local-env.mjs';
 import fs from 'node:fs';
@@ -39,7 +39,7 @@ const MEASURE = `(()=>{
           while(p&&p!==e.parentElement){const s=getComputedStyle(p),q=p.getBoundingClientRect();if(s.overflowX!=='visible'&&(r.right>q.right+1.5||r.left<q.left-1.5))bad=true;if(s.overflowY!=='visible'&&r.top+r.height/2>q.bottom)bad=true;p=p.parentElement;} }
         if(bad)o.cut.push(t.className+': '+t.textContent.trim().slice(0,50)); }}}
   o.rows=[...c.querySelectorAll('table tbody tr')].filter(r=>{const q=r.getBoundingClientRect();return q.height>0&&q.top>=0&&q.bottom<=innerHeight}).length;
-  o.tail=[...c.querySelectorAll('.notice')].filter(vis).map(n=>Math.round(n.getBoundingClientRect().height)).join(',');
+  o.note=[...c.querySelectorAll('.notice b')].filter(e=>vis(e)&&getComputedStyle(e).display==='block'&&e.previousSibling&&e.previousSibling.textContent.trim()).map(e=>e.textContent.trim().slice(0,30));
   return o})()`;
 const css = old => b.js(`(()=>{const L=[...document.querySelectorAll('link[rel=stylesheet]')].find(l=>/\\/net\\.css/.test(l.href));if(!L)return false;let s=document.getElementById('kt-old');
   if(${old}){if(!s){s=document.createElement('style');s.id='kt-old';s.textContent=${JSON.stringify(OLD)};L.after(s);}L.disabled=true;}else{if(s)s.remove();L.disabled=false;}return true})()`);
@@ -63,20 +63,36 @@ const doView = async (key, sizes) => {
       } else await shot(f + '.png');
     }
     report.push(row);
-    const e = [m.glued.length && `ô dính ${m.glued.join(' ')}`, m.cut.length && `chữ bị cắt: ${m.cut.slice(0, 3).join(' | ')}`, m.over > 0 && `tràn ngang ${m.over}px`, m.hole.length && `ô lẻ để trống (${m.hole})`].filter(Boolean);
+    const e = [m.glued.length && `ô dính ${m.glued.join(' ')}`, m.cut.length && `chữ bị cắt: ${m.cut.slice(0, 3).join(' | ')}`, m.note.length && `ghi chú ngắt dòng ở «${m.note[0]}»`, m.over > 0 && `tràn ngang ${m.over}px`, m.hole.length && `ô lẻ để trống (${m.hole})`].filter(Boolean);
     if (e.length) fails.push(`${key} @${w}: ${e.join(' · ')}`);
     if (!SWEEP) console.log(`${key} @${w} [${m.kind}] ${m.kpis.join(' ; ') || 'không có ô chỉ số'} · ${m.rows} dòng${row.before ? ` (trước ${row.before.rows})` : ''}${e.length ? '  ✗ ' + e.join(' · ') : ''}`);
   }
 };
+/** Chờ số liệu về: hết chữ «Đang tải», nội dung đứng yên 1,2 s; màn chưa thấy ô chỉ số thì chờ thêm tối đa 6 s. */
+const ready = async () => {
+  let last = '', same = 0; const t0 = Date.now();
+  while (Date.now() - t0 < 45000) {
+    const g = await b.js(`(()=>{const c=document.getElementById('content'),t=c.innerText;return JSON.stringify([/Đang t(ải|ính)|đang tải/.test(t),t.length,c.querySelectorAll('.kpis>.card.kpi').length])})()`);
+    same = g === last ? same + 1 : 0; last = g; const [busy, , n] = JSON.parse(g);
+    if (!busy && same >= 4 && (n || Date.now() - t0 > 6000)) return;
+    await sleep(300);
+  }
+  fails.push('chờ quá 45 giây chưa tải xong: ' + await b.js('location.hash'));
+};
 const stress = () => b.js(`document.querySelectorAll('#content .kpis>.card.kpi').forEach(e=>{const v=e.querySelector('.kpi-value');if(v)v.innerHTML='-244,76 <span class="u">tr ₫</span>';const s=e.querySelector('.kpi-sub');if(s)s.textContent='2.000 / 2.000 phần · chưa tạo mẻ 1.250 · 3 lô tạm giữ'})`);
 for (const s of list) {
-  await b.size(1366, 768); b.errors.length = 0;
-  await b.go(s); await b.waitFor(`!/Đang tải|đang tải|Đang tính/.test(document.getElementById('content').innerText)`, 15000); await sleep(700);
-  if (b.errors.length) fails.push(`${s}: lỗi JS ${b.errors[0]}`);
+  // Trang chủ và khung điện thoại chọn bố cục lúc vẽ màn (mốc 820 px) → tải lại màn cho từng nhóm bề rộng, không chỉ thu cửa sổ
+  for (const part of [x => x[0] > 820, x => x[0] <= 820]) {
+    const sizes = (SWEEP ? WIDE : SHOT).filter(part); b.errors.length = 0;
+    await b.size(...sizes[0]);
+    if (part([1366])) await b.go(s); else { await b.js(`APP.refresh()`); await sleep(500); }
+    await ready();
+    if (SWEEP) await stress();
+    await doView(s, sizes);
+    if (b.errors.length) fails.push(`${s}: lỗi JS ${b.errors[0]}`);
+  }
   const landed = await b.js(`location.hash.replace('#/quan-tri/','').replace('#/','')`);
   if (landed.split('?')[0] !== s.split('?')[0]) console.log(`  (${s} → ${landed})`);
-  if (SWEEP) await stress();
-  await doView(s, SWEEP ? WIDE : SHOT);
 }
 if (OUT) fs.writeFileSync(path.join(OUT, SWEEP ? `do-sweep-${USER}.json` : `do-${USER}.json`), JSON.stringify(report, null, 1));
 console.log(`\n${list.length} màn / tab · ${report.length} lượt đo · ${fails.length} lỗi`); fails.forEach(x => console.log('✗ ' + x));
