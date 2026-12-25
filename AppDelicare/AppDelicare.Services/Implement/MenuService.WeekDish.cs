@@ -31,16 +31,55 @@ namespace AppDelicare.Services.Implement
         private static readonly string[] StateMarks = [ModeMark, NoServeMark];
 
         /// <summary>Một nhóm món của bữa (kiểu chọn từng món): tên DishCategory, số dòng mặc định, số dòng tối đa (+ thêm tối đa 2 dòng; canh / cơm / tráng miệng không thêm).</summary>
-        internal sealed record DishRow(string Category, int Base, int Max);
+        internal sealed record DishRow(string Category, int Base, int Max, string[]? Also = null);
+
+        /// <summary>TDM-5 (D-224 e, TDM-QĐ17): nhóm đồ uống (1 cấp – D-102). Món của nhóm này nằm chung dòng "Món ăn sáng" / "Món ăn đêm" (<see cref="DishRow.Also"/>), không tính trùng.</summary>
+        internal const string DrinkGroup = "Đồ uống";
 
         /// <summary>D-224 c: Sáng 3 (tối đa 5); Trưa / Tối mỗi nhóm 1 dòng – chính / phụ / rau tối đa 3; Đêm 2 (tối đa 4). Tên nhóm = DishCategory.Name trên DB.</summary>
         internal static readonly IReadOnlyDictionary<string, DishRow[]> DishRows = new Dictionary<string, DishRow[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["SANG"] = [new("Món ăn sáng", 3, 5)],
+            ["SANG"] = [new("Món ăn sáng", 3, 5, [DrinkGroup])],
             ["TRUA"] = [new("Món chính", 1, 3), new("Món phụ", 1, 3), new("Món rau", 1, 3), new("Món canh", 1, 1), new("Món cơm", 1, 1), new("Món tráng miệng", 1, 1)],
             ["TOI"] = [new("Món chính", 1, 3), new("Món phụ", 1, 3), new("Món rau", 1, 3), new("Món canh", 1, 1), new("Món cơm", 1, 1), new("Món tráng miệng", 1, 1)],
-            ["DEM"] = [new("Món ăn đêm", 2, 4)],
+            ["DEM"] = [new("Món ăn đêm", 2, 4, [DrinkGroup])],
         };
+
+        /// <summary>TDM-5: nhóm món → nhóm DÒNG của lưới theo bữa (nhóm trong <see cref="DishRow.Also"/> → nhóm dòng; nhóm khác giữ nguyên).</summary>
+        internal sealed class RowAlias
+        {
+            private readonly Dictionary<string, Dictionary<Guid, Guid>> _map = new(StringComparer.OrdinalIgnoreCase);
+
+            public RowAlias(IEnumerable<(Guid Id, string? Name)> cats)
+            {
+                var list = cats.ToList();
+                foreach (var (meal, rows) in DishRows)
+                {
+                    var m = new Dictionary<Guid, Guid>();
+                    foreach (var r in rows)
+                    {
+                        var rowCat = list.FirstOrDefault(c => string.Equals(c.Name?.Trim(), r.Category, StringComparison.OrdinalIgnoreCase));
+                        if (rowCat.Id == Guid.Empty)
+                        {
+                            continue;
+                        }
+                        foreach (var c in list.Where(c => (r.Also ?? []).Any(a => string.Equals(c.Name?.Trim(), a, StringComparison.OrdinalIgnoreCase))))
+                        {
+                            m[c.Id] = rowCat.Id;
+                        }
+                    }
+                    _map[meal] = m;
+                }
+            }
+
+            public Guid? Row(string? meal, Guid? cat) => cat is { } c && _map.TryGetValue(meal ?? string.Empty, out var m) && m.TryGetValue(c, out var r) ? r : cat;
+
+            /// <summary>Nhóm phụ lấy chung dòng <paramref name="rowCat"/> ở bữa <paramref name="meal"/>.</summary>
+            public List<Guid> Kids(string? meal, Guid? rowCat) => rowCat is { } rc && _map.TryGetValue(meal ?? string.Empty, out var m) ? [.. m.Where(kv => kv.Value == rc).Select(kv => kv.Key)] : [];
+        }
+
+        private async Task<RowAlias> RowAliasAsync()
+            => new((await _unitOfWork.DbContext.DishCategory.AsNoTracking().Where(c => !c.IsDeleted).Select(c => new { c.Id, c.Name }).ToListAsync()).Select(c => (c.Id, c.Name)));
 
         private static readonly SemaphoreSlim CreateWeekGate = new(1, 1);
 
@@ -96,17 +135,14 @@ namespace AppDelicare.Services.Implement
             => DishRows.TryGetValue(meal, out var rows) ? rows.FirstOrDefault(r => string.Equals(r.Category, (categoryName ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)) : null;
 
         /// <summary>
-        /// D-224 e: món miễn "trùng" – cơm và đồ uống. TDM-5: nhận đồ uống theo NHÓM món (nhóm có chữ "uống"); tên "Sữa…" (trừ sữa chua) chỉ còn là
-        /// cách nhận tạm cho món chưa chuyển nhóm (script TDM-5).
+        /// D-224 e: món miễn "trùng" – cơm và đồ uống. TDM-5 (TDM-QĐ17): nhận theo NHÓM món của chính món (nhóm có chữ "cơm" / "uống" –
+        /// sữa, nước chuyển sang nhóm "Đồ uống" bằng DB/scripts/TDM5_drink_groups.sql); không nhận theo tên món. <paramref name="dishName"/> giữ cho chữ ký cũ.
         /// </summary>
         internal static bool RepeatExempt(string? categoryName, string? dishName)
         {
+            _ = dishName;
             string cat = (categoryName ?? string.Empty).Trim();
-            if (cat.Contains("cơm", StringComparison.OrdinalIgnoreCase) || cat.Contains("uống", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-            return Regex.IsMatch((dishName ?? string.Empty).Trim(), @"^Sữa(?!\s*chua)", RegexOptions.IgnoreCase);
+            return cat.Contains("cơm", StringComparison.OrdinalIgnoreCase) || cat.Contains("uống", StringComparison.OrdinalIgnoreCase);
         }
 
         // ------------------------------------------------------------------ tạo tuần · đổi kiểu · Không phục vụ
@@ -370,6 +406,7 @@ namespace AppDelicare.Services.Implement
                 useCount[l.DishId] = useCount.GetValueOrDefault(l.DishId) + 1;
             }
             int filled = 0, forced = 0;
+            var alias = await RowAliasAsync();
             foreach (string meal in WeekMealOrder)
             {
                 foreach (var row in DishRows[meal])
@@ -379,14 +416,14 @@ namespace AppDelicare.Services.Implement
                     {
                         continue;
                     }
-                    var candidates = pool.Where(p => p.CategoryId == cat.Id).ToList();
+                    var candidates = pool.Where(p => alias.Row(meal, p.CategoryId) == cat.Id).ToList();
                     for (int day = locked + 1; day <= 7; day++)
                     {
                         if (noServe.Contains(NoServeKey(day, meal)))
                         {
                             continue;
                         }
-                        var cell = lines.Where(l => l.DayOfWeek == day && string.Equals(l.MealType, meal, StringComparison.OrdinalIgnoreCase) && info.GetValueOrDefault(l.DishId)?.CategoryId == cat.Id).ToList();
+                        var cell = lines.Where(l => l.DayOfWeek == day && string.Equals(l.MealType, meal, StringComparison.OrdinalIgnoreCase) && alias.Row(meal, info.GetValueOrDefault(l.DishId)?.CategoryId) == cat.Id).ToList();
                         for (int slot = cell.Count; slot < row.Base; slot++)
                         {
                             var dayUsed = lines.Where(l => l.DayOfWeek == day).Select(l => l.DishId).ToHashSet();

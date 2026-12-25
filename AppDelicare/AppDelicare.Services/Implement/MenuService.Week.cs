@@ -106,6 +106,7 @@ namespace AppDelicare.Services.Implement
             var prices = await MealPricesAsync(monday);
             var categories = await db.DishCategory.AsNoTracking().Where(c => !c.IsDeleted).Select(c => new { c.Id, c.Name }).ToListAsync();
             string? CatName(Guid? id) => id is { } g ? categories.FirstOrDefault(c => c.Id == g)?.Name : null;
+            var alias = new RowAlias(categories.Select(c => (c.Id, c.Name)));
             var lines = menu == null ? [] : await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7).ToListAsync();
             // Tuần trước (để đánh dấu món chính trùng qua cuối tuần).
             var prevMenu = await WeekMenuAsync(monday.AddDays(-7), IsPastWeek(monday.AddDays(-7)));
@@ -157,7 +158,9 @@ namespace AppDelicare.Services.Implement
                     var ol = ml.Where(l => (l.SequenceNo ?? 1) == opt).ToList();
                     var option = new MenuWeekOptionModel { OptionNo = opt };
                     // Nhóm món: theo nhóm của món trong các ô (thứ tự SortOrder); thực đơn chưa có món → khung mẫu chuẩn.
-                    var rowCats = ol.OrderBy(l => l.SortOrder).Select(l => dishes.TryGetValue(l.DishId, out var d) ? d.CategoryId : null).Distinct().ToList();
+                    // TDM-5: nhóm DÒNG của món (đồ uống → dòng Món ăn sáng / Món ăn đêm).
+                    Guid? RowOf(Guid dishId) => alias.Row(mealType, dishes.TryGetValue(dishId, out var dd) ? dd.CategoryId : null);
+                    var rowCats = ol.OrderBy(l => l.SortOrder).Select(l => RowOf(l.DishId)).Distinct().ToList();
                     if (rowCats.Count == 0 && BlankTemplate.TryGetValue(mealType, out var t))
                     {
                         rowCats = t.Groups.Select(g => (Guid?)categories.FirstOrDefault(c => string.Equals(c.Name, g, StringComparison.OrdinalIgnoreCase))?.Id).ToList();
@@ -171,14 +174,14 @@ namespace AppDelicare.Services.Implement
                     {
                         // Nhóm theo khung D-224 c (đúng thứ tự), rồi nhóm khác đang có món (dữ liệu cũ / nhập Excel).
                         var tpl = (DishRows.TryGetValue(mealType, out var dr) ? dr : []).Select(r => (Guid?)categories.FirstOrDefault(c => string.Equals(c.Name, r.Category, StringComparison.OrdinalIgnoreCase))?.Id).Where(x => x != null).ToList();
-                        rowCats = [.. tpl, .. ol.OrderBy(l => l.SortOrder).Select(l => dishes.TryGetValue(l.DishId, out var d) ? d.CategoryId : null).Distinct().Where(c => c != null && !tpl.Contains(c))];
+                        rowCats = [.. tpl, .. ol.OrderBy(l => l.SortOrder).Select(l => RowOf(l.DishId)).Distinct().Where(c => c != null && !tpl.Contains(c))];
                         templateNames = [];
                     }
                     int BaseOf(Guid? cat) => dishMode ? DishRowOf(mealType, CatName(cat))?.Base ?? 1 : 1;
                     int MaxOf(Guid? cat) => dishMode ? DishRowOf(mealType, CatName(cat))?.Max ?? 1 : int.MaxValue;
                     int ri = 0;
                     // REAL-1 (D-129): mỗi nhóm có số dòng = số món nhiều nhất của nhóm trong 1 ngày (Slot 0, 1, …); TDM-2: ít nhất số dòng mặc định của nhóm.
-                    var rowSlots = rowCats.SelectMany(cat => Enumerable.Range(0, Math.Max(BaseOf(cat), ol.Where(l => (dishes.TryGetValue(l.DishId, out var d) ? d.CategoryId : null) == cat)
+                    var rowSlots = rowCats.SelectMany(cat => Enumerable.Range(0, Math.Max(BaseOf(cat), ol.Where(l => RowOf(l.DishId) == cat)
                         .GroupBy(l => l.DayOfWeek).Select(g => g.Count()).DefaultIfEmpty(0).Max())).Select(slot => (cat, slot))).ToList();
                     foreach (var (cat, slot) in rowSlots)
                     {
@@ -193,7 +196,7 @@ namespace AppDelicare.Services.Implement
                         ri++;
                         for (int day = 1; day <= 7; day++)
                         {
-                            var line = ol.Where(l => l.DayOfWeek == day && (dishes.TryGetValue(l.DishId, out var d) ? d.CategoryId : null) == cat).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ElementAtOrDefault(slot);
+                            var line = ol.Where(l => l.DayOfWeek == day && RowOf(l.DishId) == cat).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ElementAtOrDefault(slot);
                             var cell = new MenuWeekCellModel { Day = day };
                             if (line == null)
                             {
@@ -214,7 +217,7 @@ namespace AppDelicare.Services.Implement
                                 }
                                 else if (dishMode
                                     // D-224 e: kiểu món – mọi món (trừ cơm / đồ uống) không trùng trong ngày / tuần; món chính so cả cuối tuần trước.
-                                    ? !RepeatExempt(row.CategoryName, d?.Name) && (lines.Any(l => l.DishId == line.DishId && l.Id != line.Id)
+                                    ? !RepeatExempt(row.CategoryName, d?.Name) && !RepeatExempt(CatName(d?.CategoryId), d?.Name) && (lines.Any(l => l.DishId == line.DishId && l.Id != line.Id)
                                         || (IsMainCategory(row.CategoryName) && prevLines.Any(l => l.DishId == line.DishId && day + 7 - (l.DayOfWeek ?? 0) < 7)))
                                     : IsMainCategory(row.CategoryName) && IsDuplicateMain(line.DishId, day, mealType, lines, prevLines))
                                 {
@@ -455,7 +458,8 @@ namespace AppDelicare.Services.Implement
             var existing = await db.MenuLine.Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == mealType && (l.SequenceNo ?? 1) == option && l.DayOfWeek == day).ToListAsync();
             var info = await DishInfoAsync(existing.Select(l => l.DishId).Concat(dishId is { } x ? [x] : []));
             // REAL-1 (D-129): nhiều dòng cùng nhóm (2 món chính, bánh + trứng + sữa) – dòng thứ slot theo SortOrder.
-            var line = existing.Where(l => (info.GetValueOrDefault(l.DishId)?.CategoryId) == categoryId).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ElementAtOrDefault(slot);
+            var alias = await RowAliasAsync();
+            var line = existing.Where(l => alias.Row(mealType, info.GetValueOrDefault(l.DishId)?.CategoryId) == categoryId).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ElementAtOrDefault(slot);
             if (dishId == null)
             {
                 if (line != null)
@@ -495,8 +499,11 @@ namespace AppDelicare.Services.Implement
                 string mealType = (request.MealType ?? string.Empty).ToUpperInvariant();
                 DateTime monday = OrderService.MondayOf(request.WeekStart ?? menu.EffectiveFrom ?? _clock.Today), date = monday.AddDays(Math.Clamp(request.Day, 1, 7) - 1);
                 string? q = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
+                // TDM-5: dòng Món ăn sáng / Món ăn đêm gợi ý cả nhóm Đồ uống.
+                var alias = await RowAliasAsync();
+                var rowKids = alias.Kids(mealType, request.CategoryId);
                 var candidates = await db.Dish.AsNoTracking()
-                    .Where(d => !d.IsDeleted && (d.Status == null || d.Status == "Active") && (d.Code == null || !d.Code.StartsWith(PackagingNormService.DishPrefix)) && (q == null ? (request.CategoryId == null || (d.DishCategoryId ?? d.CategoryId) == request.CategoryId) : d.Name!.Contains(q)))
+                    .Where(d => !d.IsDeleted && (d.Status == null || d.Status == "Active") && (d.Code == null || !d.Code.StartsWith(PackagingNormService.DishPrefix)) && (q == null ? (request.CategoryId == null || (d.DishCategoryId ?? d.CategoryId) == request.CategoryId || rowKids.Contains((d.DishCategoryId ?? d.CategoryId) ?? Guid.Empty)) : d.Name!.Contains(q)))
                     .Select(d => d.Id).Take(400).ToListAsync();
                 if (candidates.Count < 5 && q == null)
                 {
@@ -529,7 +536,7 @@ namespace AppDelicare.Services.Implement
                 decimal? price = prices.TryGetValue(mealType, out var p) ? p : null;
                 var optLines = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.MealType == mealType && (l.SequenceNo ?? 1) == request.OptionNo && l.DayOfWeek == request.Day).ToListAsync();
                 var optInfo = await DishInfoAsync(optLines.Select(l => l.DishId));
-                decimal others = optLines.Where(l => optInfo.GetValueOrDefault(l.DishId)?.CategoryId != request.CategoryId).Sum(l => (optInfo.GetValueOrDefault(l.DishId)?.Cost ?? 0m) * (l.PortionQty ?? 1m));
+                decimal others = optLines.Where(l => alias.Row(mealType, optInfo.GetValueOrDefault(l.DishId)?.CategoryId) != request.CategoryId).Sum(l => (optInfo.GetValueOrDefault(l.DishId)?.Cost ?? 0m) * (l.PortionQty ?? 1m));
                 var catNames = await db.DishCategory.AsNoTracking().Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name);
                 // TDM-3: món đang có ở bữa khác của tuần (trừ chính ô này) – hộp chọn món gắn nhãn "đã dùng T3 Trưa", món chưa dùng lên trước.
                 var weekLines = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && candidates.Contains(l.DishId)).Select(l => new { l.DishId, l.DayOfWeek, l.MealType }).ToListAsync();
@@ -548,7 +555,7 @@ namespace AppDelicare.Services.Implement
                             DaysSinceUsed = lastUsed.TryGetValue(d.Id, out var u) ? u : null,
                             ListUsedIn = RepeatExempt(d.CategoryId is { } c2 ? catNames.GetValueOrDefault(c2) : null, d.Name) ? [] : usedIn.GetValueOrDefault(d.Id) ?? [],
                         },
-                        Same = request.CategoryId != null && d.CategoryId == request.CategoryId,
+                        Same = request.CategoryId != null && alias.Row(mealType, d.CategoryId) == request.CategoryId,
                         FcOk = fc == null || fc <= _rules.Menu.FcWarnPct,
                     };
                 })
