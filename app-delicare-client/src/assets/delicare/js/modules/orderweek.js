@@ -97,7 +97,7 @@
   };
   const cutOf = r => r.closedAt ? [stamp(r.closedAt), r.autoConfirmed ? 'tự xác nhận ' + r.autoConfirmed + ' điểm' : 'đã chốt'] : r.weekLockAt ? [lockShort(r.weekLockAt) + ' ' + dm(r.weekLockAt), left(r.weekLockAt) ? 'còn ' + left(r.weekLockAt) : ''] : ['–', ''];
   const whoOf = (nm, sys, at, none) => sys ? 'Hệ thống' : nm ? String(nm).replace(/\s*\([^)]*\)\s*$/, '') : at ? 'Hệ thống' : none;
-  // PERF-1: nhịp 1 lấy FIRST tuần mới nhất (đúng thứ tự mặc định của bảng – tuần mới trước) để hiện ngay; nhịp 2 lấy đủ ở nền rồi vẽ lại bảng tại chỗ
+  // PERF-1: nhịp 1 lấy FIRST tuần mới nhất (đúng thứ tự mặc định của bảng – cập nhật gần nhất trước, DKT-4) để hiện ngay; nhịp 2 lấy đủ ở nền rồi vẽ lại bảng tại chỗ
   // (giữ tab / ô tìm / trang). Lần đầu gửi Mine=true – máy chủ áp luôn "Khách tôi phụ trách" (không tải mọi khách rồi gọi lại). Quay lại danh sách: hiện dữ liệu lần trước, làm mới ở nền.
   const FIRST = 10; // = số dòng mỗi trang của bảng (pageSize 10)
   const prepWeeks = data => { (data.listData || []).forEach(r => { r.Id = U.day(r.weekStart); }); return data; };
@@ -149,7 +149,7 @@
       { k: 'pt', label: 'Điểm giao', text: () => '', sortv: r => r.pointCount ? r.confirmedPoints / r.pointCount : 0, render: r => `<div class="ow5-pbw">${pbar(r)}<span class="small">${r.weekState === 'NEW' ? 'Chưa có điểm nào lưu số' : `<b>${U.num(r.confirmedPoints)}</b> / ${U.num(r.pointCount)} đã xác nhận`}</span></div>` },
       { k: 'tot', label: 'Tổng suất', num: true, text: () => '', sortv: r => r.totalWeek, render: r => r.weekState === 'NEW' && !r.totalWeek ? '<span class="muted small">Chưa lưu số</span>' : `<b>${U.num(r.totalWeek)}</b><div class="small muted">${U.moneyShort(r.weekAmount)}</div>${r.changePct != null ? `<div class="small ${r.changePct < 0 ? 'bad' : ''}">${r.changePct > 0 ? '+' : ''}${U.num(r.changePct, 1)}% so tuần trước</div>` : ''}${r.extraTotal ? `<div class="small muted">+${U.num(r.extraTotal)} phát sinh</div>` : ''}` },
       { k: 'todo', label: 'Còn việc', nosort: true, text: () => '', render: r => todoTags(r) || '<span class="muted small">–</span>' },
-      { k: 'upd', label: 'Cập nhật gần nhất · Lập', text: r => [r.updatedByName, r.createdByName].join(' '), sortv: r => r.updatedAt || '', render: r => r.updatedAt || r.createdAt ? `<span class="small"><b>${esc(whoOf(r.updatedByName, false, r.updatedAt, '–'))}</b> · ${esc(stamp(r.updatedAt))}${r.editorCount > 1 ? ' · ' + r.editorCount + ' người' : ''}</span><div class="small muted">Lập: ${esc(whoOf(r.createdByName, r.createdBySystem, r.createdAt, '–'))} · ${esc(stamp(r.createdAt))}</div>` : '<span class="muted small">Chưa lưu số</span>' },
+      { k: 'upd', label: 'Cập nhật gần nhất · Lập', text: r => [r.updatedByName, r.createdByName].join(' '), sortv: r => r.updatedAt ? new Date(r.updatedAt).getTime() : Infinity, render: r => r.updatedAt || r.createdAt ? `<span class="small"><b>${esc(whoOf(r.updatedByName, false, r.updatedAt, '–'))}</b> · ${esc(stamp(r.updatedAt))}${r.editorCount > 1 ? ' · ' + r.editorCount + ' người' : ''}</span><div class="small muted">Lập: ${esc(whoOf(r.createdByName, r.createdBySystem, r.createdAt, '–'))} · ${esc(stamp(r.createdAt))}</div>` : '<span class="muted small">Chưa lưu số</span>' },
       { k: 'cut', label: 'Chốt tuần', text: () => '', sortv: r => r.closedAt || r.weekLockAt || '', render: r => { const [a, b] = cutOf(r); return `<span class="small"><b>${esc(a)}</b></span>${b ? `<div class="small muted">${esc(b)}</div>` : ''}`; } },
     ];
     if (lw.q.trim()) cols.push(MATCH_COL);
@@ -160,8 +160,9 @@
       { k: 'closed', label: 'Đã chốt', pred: r => r.weekState === 'CLOSED', total: srv('countClosed') },
       { k: 'past', label: 'Đã qua', pred: r => r.weekState === 'PAST', total: srv('countPast') }];
     const canRecon = Store.perm('crm-reconciliation').access !== false;
+    // DKT-4 (D-211 p): mặc định tuần cập nhật gần nhất trước; cùng giờ cập nhật giữ thứ tự máy chủ (lập gần nhất trước); tuần chưa lưu số đứng đầu.
     const tbl = UI.table(body, {
-      rows: () => d.listData || [], navKey: 'crm-order-week', sort: 'wk', dir: -1, pageSize: 10,
+      rows: () => d.listData || [], navKey: 'crm-order-week', sort: 'upd', dir: -1, pageSize: 10,
       list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm khách, điểm giao, số tuần…', tabsEl: el.querySelector('[data-dltabs]'), tabs, pre: ownerSel,
         filters: [{ k: 'yr', label: 'Năm', get: r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)], order: years }],
         searchText: r => [wkName(r), 'tuần ' + r.weekNo, dm(r.Id), U.date(r.Id)].concat(wkPts(r).flatMap(p => [p.customerName, p.customerCode, p.locationName])).join(' ') },
@@ -177,7 +178,7 @@
     });
     // PERF-1: dòng "đang tải thêm / đang cập nhật" + vẽ lại khi nhịp 2 về (chỉ khi vẫn đang ở danh sách này).
     const moreEl = el.querySelector('#owlMore');
-    const showMore = () => { if (!moreEl || !moreEl.isConnected) return; const left = (d.totalRecords || 0) - (d.listData || []).length; moreEl.innerHTML = lw.partial && left > 0 ? UI.listMore('Đang tải thêm ' + left + ' tuần cũ hơn…') : lw.loadingAll ? UI.listMore('Đang cập nhật số mới nhất…') : ''; };
+    const showMore = () => { if (!moreEl || !moreEl.isConnected) return; const left = (d.totalRecords || 0) - (d.listData || []).length; moreEl.innerHTML = lw.partial && left > 0 ? UI.listMore('Đang tải thêm ' + left + ' tuần nữa…') : lw.loadingAll ? UI.listMore('Đang cập nhật số mới nhất…') : ''; };
     lw.onMore = showMore;
     lw.onFull = () => { if (!el.isConnected || APP.current !== 'crm-order-week' || !st.inList || lw.data !== d) return; years.splice(0, years.length, ...yearsOf()); tbl.render(); showMore(); };
     showMore();
