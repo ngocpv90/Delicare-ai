@@ -11,7 +11,7 @@
   const hm = v => String(v || '').slice(11, 16);
   const ref = n => (Store.refList ? Store.refList(n) : []) || [];
   const AT = ['AttendanceEvent', 'ShiftAssignment'];
-  const SYM = { '✓': ['#eef6e8', '#3F5A17'], M: ['#fdf0e6', '#8a3b0b'], V: ['#fdecec', '#b42318'], P: ['#e6f1fb', '#1f4c80'], T: ['#fff4d6', '#8a5a00'], '!': ['#fdecec', '#b42318'], '…': ['#f2f4f1', '#6b756e'] };
+  const SYM = { '✓': ['#eef6e8', 'var(--net-green-t,#3F5A17)'], M: ['#fdf0e6', '#8a3b0b'], V: ['#fdecec', '#b42318'], P: ['#e6f1fb', '#1f4c80'], T: ['#fff4d6', '#8a5a00'], '!': ['#fdecec', '#b42318'], '…': ['#f2f4f1', '#6b756e'] };
   const base = APP.SCREENS['hr-attendance'];
 
   // ---------- Hộp dùng chung ----------

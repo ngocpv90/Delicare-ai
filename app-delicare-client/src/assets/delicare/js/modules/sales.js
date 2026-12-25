@@ -824,7 +824,7 @@
     const chartDay = `<div class="card panel"><div class="panel-title">Đặt – Giao – Nhận theo ngày ăn <span class="rc-desc">% = khách nhận so với đặt · chấm cam = ngày còn đơn chưa chốt · bấm cột để lọc đơn ngày đó</span></div>` + UI.combo(dk.map(k => U.date(k).slice(0, 5)),
       [{ name: 'Đặt', type: 'bar', role: 'order', values: ord }, { name: 'Giao', type: 'line', role: 'deliver', values: days.map(x => Number(x.delivered) || 0) }, { name: 'Khách nhận', type: 'line', role: 'receive', dashed: true, values: acc }],
       { title: 'Đặt – Giao – Nhận theo ngày ăn', unit: 'suất', h: 250,
-        topText: i => { if (!ord[i]) return null; const p = (acc[i] - ord[i]) / ord[i] * 100; return Math.abs(p) >= 0.05 ? { t: (p > 0 ? '+' : '') + U.num(p, 2) + '%', c: p < 0 ? '#B42318' : '#4F6B1F' } : null; },
+        topText: i => { if (!ord[i]) return null; const p = (acc[i] - ord[i]) / ord[i] * 100; return Math.abs(p) >= 0.05 ? { t: (p > 0 ? '+' : '') + U.num(p, 2) + '%', c: p < 0 ? '#B42318' : 'var(--net-green-t,#4F6B1F)' } : null; },
         marks: i => open[i] > 0, onPick: i => dk[i] && rcSetF(el, f, canEdit, canClose, 'day', dk[i]),
         tipExtra: i => { const g = acc[i] - ord[i]; return 'Nhận − Đặt: ' + (g > 0 ? '+' : '') + U.num(g) + (ord[i] ? ' (' + U.num(g / ord[i] * 100, 2) + '%)' : '') + (dFault[i] ? '\nLỗi Delicare: ' + U.num(dFault[i]) + ' suất' : '') + (open[i] ? '\n' + U.num(open[i]) + ' đơn chưa chốt' : '') + '\nBấm để lọc đơn ngày này'; } }) + '</div>';
     // Chuỗi 5 khâu (giữ) + số hụt / dư giữa khâu; bấm Giao / Khách nhận → lọc đơn hụt ở khâu đó (khâu sản xuất chỉ có số tổng).

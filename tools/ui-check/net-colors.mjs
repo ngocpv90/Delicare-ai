@@ -78,10 +78,12 @@ for (const r of out) {
 flush();
 css += END;
 
-const cur = fs.existsSync(NET_FILE) ? fs.readFileSync(NET_FILE, 'utf8') : '';
+// so / ghi không phụ thuộc kiểu xuống dòng (máy Windows checkout CRLF) – ghi lại đúng kiểu của tệp
+const raw = fs.existsSync(NET_FILE) ? fs.readFileSync(NET_FILE, 'utf8') : ''; const CRLF = raw.includes('\r\n');
+const cur = raw.replace(/\r\n/g, '\n');
 const a = cur.indexOf(BEGIN), b = cur.indexOf(END);
 if (a < 0 || b < 0) { console.error('net.css chưa có 2 dòng đánh dấu NET-1.2'); process.exit(2); }
 const next = cur.slice(0, a) + css + cur.slice(b + END.length);
 if (process.argv.includes('--check')) { const ok = next === cur; console.log(ok ? 'net.css khớp app.css' : 'net.css cần sinh lại (node tools/ui-check/net-colors.mjs)'); process.exit(ok ? 0 : 1); }
-fs.writeFileSync(NET_FILE, next);
+fs.writeFileSync(NET_FILE, CRLF ? next.replace(/\n/g, '\r\n') : next);
 console.log(`Ghi ${out.length} quy tắc vào ${path.relative(REPO, NET_FILE)}`);

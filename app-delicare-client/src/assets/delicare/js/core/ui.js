@@ -837,7 +837,9 @@
   UI.chartNum = v => (v === null || v === undefined || isNaN(v) ? '–' : NF.format(v));
   // Trục số rút gọn tiếng Việt (D-88): 15 N · 1,2 tr · 3 tỷ.
   UI.chartShort = v => { const a = Math.abs(v); return a >= 1e9 ? NF1.format(v / 1e9) + ' tỷ' : a >= 1e6 ? NF1.format(v / 1e6) + ' tr' : a >= 1e4 ? NF1.format(v / 1e3) + ' N' : NF1.format(v); };
-  const colorOf = (s, i) => s.color || (s.role && UI.CHART_COLORS[s.role]) || UI.CHART_SEQ[i % UI.CHART_SEQ.length];
+  // NET-FIX-2: màu dạng var(--net-…,#cũ) (theo lớp net ở <html>) → mã màu thật cho canvas (Chart.js không đọc biến CSS); tắt net = #cũ
+  UI.cssColor = c => { const m = typeof c === 'string' && c.match(/^var\((--[a-z0-9-]+)\s*,\s*([^)]+)\)$/i); if (!m) return c; try { return getComputedStyle(document.body).getPropertyValue(m[1]).trim() || m[2].trim(); } catch (e) { return m[2].trim(); } };
+  const colorOf = (s, i) => UI.cssColor(s.color) || (s.role && UI.CHART_COLORS[s.role]) || UI.CHART_SEQ[i % UI.CHART_SEQ.length];
   const hasValues = sp => sp.type === 'donut' ? (sp.series || []).some(p => +p.v > 0) : (sp.labels || []).length > 0 && (sp.series || []).some(s => (s.values || []).some(v => v !== null && v !== undefined && !isNaN(v)));
   UI.chart = sp => {
     const id = 'dcc' + (++CH.seq), h = sp.h || (sp.type === 'spark' ? 46 : sp.type === 'donut' ? 200 : 240);
@@ -869,7 +871,7 @@
     ctx.save(); ctx.font = '600 10.5px ' + fam;
     (meta.data || []).forEach((el, i) => {
       const t = sp.topText && sp.topText(i);
-      if (t && t.t) { ctx.fillStyle = t.c || '#29352D'; if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t.t).width; const px = el.x + 6 + w > x.right ? el.x - 6 - w : el.x + 6; ctx.fillStyle = px < el.x ? '#fff' : (t.c || '#29352D'); ctx.fillText(t.t, px, el.y); } else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t.t, el.x, Math.max(x.top + 10, el.y - 4)); } }
+      if (t && t.t) { ctx.fillStyle = UI.cssColor(t.c) || '#29352D'; if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t.t).width; const px = el.x + 6 + w > x.right ? el.x - 6 - w : el.x + 6; ctx.fillStyle = px < el.x ? '#fff' : (UI.cssColor(t.c) || '#29352D'); ctx.fillText(t.t, px, el.y); } else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t.t, el.x, Math.max(x.top + 10, el.y - 4)); } }
       if (sp.marks && sp.marks(i) && !horiz) { ctx.fillStyle = sp.markColor || '#F0B567'; ctx.beginPath(); ctx.arc(el.x, x.bottom - 5, 3.5, 0, Math.PI * 2); ctx.fill(); }
     });
     if (sp.gaps && horiz) { const ys = (meta.data || []).map(el => el.y); ctx.font = '11px ' + fam; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

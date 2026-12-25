@@ -47,17 +47,18 @@ export function family(h) {
 }
 // thuộc tính → biến mới
 const TEXT_PROPS = /^(color|-webkit-text-fill-color|caret-color)$/;
-export function target(prop, h) {
+export function target(prop, h, sel = '') {
   const fam = family(h); if (!fam) return null;
-  if (fam === 'old') return `--net-${OLD[hex6(h)]}`;
   const text = TEXT_PROPS.test(prop) || /^--[a-z-]*(ink|tx|text|fg)$/.test(prop);
-  if (fam === 'ink') return text ? (hsl(rgbOf(h)).L < 0.2 ? '--net-ink-strong' : '--net-ink') : '--net-fill';
+  if (fam === 'old') { const v = OLD[hex6(h)]; return `--net-${text && /^orange/.test(v) ? 'orange-t' : v}`; }
+  // nền mực gần đen: nút chuyển / thẻ lọc đang bật → nền xanh nhỏ (D-226 c); chỗ khác (thông báo nổi, bong bóng chú thích…) → mực trung tính
+  if (fam === 'ink') return text ? (hsl(rgbOf(h)).L < 0.2 ? '--net-ink-strong' : '--net-ink') : (!sel || /\.on\b|\.active\b|\.sel\b|chip|seg|tog|\[aria-pressed/.test(sel) ? '--net-fill' : '--net-ink-strong');
   return text ? '--net-green-t' : '--net-fill';
 }
 // rgba(r,g,b,a) của màu xanh rêu (vòng sáng khi chọn, bóng) → cùng độ trong của màu nền nhỏ mới #468524
 const FILL_RGB = '70,133,36';
 const rgbaFix = v => v.replace(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g, (m, r, g, b, a) => {
-  const x = [+r, +g, +b].map(n => n.toString(16).padStart(2, '0')).join(''); return family('#' + x) === 'green' ? `rgba(${FILL_RGB},${a})` : m; });
+  const x = [+r, +g, +b].map(n => n.toString(16).padStart(2, '0')).join(''); return family('#' + x) === 'green' && hsl([+r, +g, +b]).L >= 0.2 ? `rgba(${FILL_RGB},${a})` : m; }); // bóng mực tối (L < 20 %) giữ
 const HEX_RE = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
 
 // ---------------- ① app.css → net.css ----------------
@@ -83,11 +84,12 @@ function genAppCss() {
           // var(--x,#màu): dự phòng – biến đã đổi ở net.css thì theo biến; bỏ phần dự phòng khỏi xét
           const bare = val.replace(/var\(--[a-z0-9-]+\s*,[^()]*\)/gi, '');
           let hit = false;
-          let nv = val.replace(/var\(--[a-z0-9-]+\s*,[^()]*\)|#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g, (x, hx) => { if (!hx) return x; const t = target(prop, x); if (!t) return x; hit = true; return `var(${t})`; });
+          let nv = val.replace(/var\(--[a-z0-9-]+\s*,[^()]*\)|#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g, (x, hx) => { if (!hx) return x; const t = target(prop, x, head); if (!t) return x; hit = true; return `var(${t})`; });
           const nv2 = rgbaFix(nv); if (nv2 !== nv) { hit = true; nv = nv2; }
           if (hit && bare !== undefined) decls.push(`${prop}:${nv}${imp ? '!important' : ''}`);
         }
-        if (decls.length) {
+        if (decls.length && /^(:root|html|body)$/.test(head.trim())) { /* biến gốc – khối 1 net.css viết tay */ }
+        else if (decls.length) {
           const isRoot = /^(:root|html|body)$/.test(head.trim());
           out.push({ group, media, sel: head.replace(/\s+/g, ' '), decls, isRoot });
         }
@@ -106,10 +108,13 @@ function genAppCss() {
     lines.push(`${s}{${r.decls.join(';')}}`);
   }
   flush(); css += END;
-  const cur = fs.readFileSync(NET_FILE, 'utf8');
+  const raw = fs.readFileSync(NET_FILE, 'utf8'); const crlf = raw.includes('\r\n'); const cur = raw.replace(/\r\n/g, '\n'); // không phụ thuộc kiểu xuống dòng
   const a = cur.indexOf(BEGIN), b = cur.indexOf(END);
-  const next = a >= 0 && b >= 0 ? cur.slice(0, a) + css + cur.slice(b + END.length) : cur.replace(/\s*$/, '\n\n') + css + '\n';
-  return { next, cur, n: out.length };
+  // chèn TRƯỚC khối viết tay NET-FIX-2 cuối tệp (khối viết tay – nút, nhãn, menu – phải thắng)
+  const tailAt = cur.indexOf('/* ===== NET-FIX-2 (D-226');
+  const next = a >= 0 && b >= 0 ? cur.slice(0, a) + css + cur.slice(b + END.length)
+    : tailAt >= 0 ? cur.slice(0, tailAt) + css + '\n\n' + cur.slice(tailAt) : cur.replace(/\s*$/, '\n\n') + css + '\n';
+  return { next, cur, n: out.length, crlf };
 }
 
 // ---------------- ② JS / TS: khai báo CSS trong chuỗi ----------------
@@ -180,7 +185,7 @@ if (argv.includes('--list')) {
 } else if (argv.includes('--write') || argv.includes('--check')) {
   const check = argv.includes('--check'); let bad = 0;
   const g = genAppCss();
-  if (g.next !== g.cur) { if (check) { console.log('net.css: khối NET-FIX-2 cần sinh lại'); bad++; } else { fs.writeFileSync(NET_FILE, g.next); console.log(`net.css: ${g.n} quy tắc ghi đè app.css`); } }
+  if (g.next !== g.cur) { if (check) { console.log('net.css: khối NET-FIX-2 cần sinh lại'); bad++; } else { fs.writeFileSync(NET_FILE, g.crlf ? g.next.replace(/\n/g, '\r\n') : g.next); console.log(`net.css: ${g.n} quy tắc ghi đè app.css`); } }
   for (const f of jsFiles()) { const t = fs.readFileSync(f, 'utf8'); const r = fixJs(t); if (!r.n) continue;
     if (check) { console.log(`${path.relative(REPO, f)}: ${r.n} chỗ còn màu cũ`); bad += r.n; } else { fs.writeFileSync(f, r.text); console.log(`${path.relative(REPO, f)}: đổi ${r.n} chỗ`); } }
   if (check) { console.log(bad ? `Còn ${bad} chỗ` : 'Sạch: không còn màu cũ phải đổi'); process.exit(bad ? 1 : 0); }

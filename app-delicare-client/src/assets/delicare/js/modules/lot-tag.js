@@ -54,10 +54,10 @@
   };
   if (!document.getElementById('ltCamStyle')) {
     const s = document.createElement('style'); s.id = 'ltCamStyle';
-    s.textContent = `.lt-seg{display:inline-flex;border:1px solid var(--line,#E8ECE5);border-radius:10px;overflow:hidden;margin-bottom:8px;max-width:100%}.lt-seg button{border:0;background:#fff;padding:7px 13px;min-height:40px;font-size:13px;color:#59665D}.lt-seg button.on{background:#EFF5E5;color:#3F5A17;font-weight:700}
+    s.textContent = `.lt-seg{display:inline-flex;border:1px solid var(--line,#E8ECE5);border-radius:10px;overflow:hidden;margin-bottom:8px;max-width:100%}.lt-seg button{border:0;background:#fff;padding:7px 13px;min-height:40px;font-size:13px;color:#59665D}.lt-seg button.on{background:#EFF5E5;color:var(--net-green-t,#3F5A17);font-weight:700}
 .lt-cam{position:relative;background:#1B2429;border-radius:14px;height:min(290px,38vh);overflow:hidden;display:grid;place-items:center;color:#fff;text-align:center;margin-bottom:8px}.lt-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lt-cam .fr{position:relative;width:min(190px,60%);aspect-ratio:1;max-height:78%;border-radius:16px;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 400px rgba(0,0,0,.35);z-index:1;pointer-events:none}.lt-cam.hit .fr{border-color:#B7DB5C}
-.lt-cam .tip{position:absolute;left:0;right:0;bottom:10px;font-size:13px;z-index:2;padding:0 8px}.lt-cam .fl2{position:absolute;right:10px;top:10px;z-index:2;border:0;border-radius:10px;min-height:40px;padding:6px 12px;background:rgba(255,255,255,.92);color:#263238;font-size:13px;font-weight:600}
+.lt-cam .tip{position:absolute;left:0;right:0;bottom:10px;font-size:13px;z-index:2;padding:0 8px}.lt-cam .fl2{position:absolute;right:10px;top:10px;z-index:2;border:0;border-radius:10px;min-height:40px;padding:6px 12px;background:rgba(255,255,255,.92);color:var(--net-ink,#263238);font-size:13px;font-weight:600}
 .lt-cam .no{position:relative;padding:20px;max-width:440px;z-index:2;font-size:13.5px}.lt-cam .no .btn{margin:8px 4px 0}@media(max-width:767px){.lt-seg{width:100%}.lt-seg button{flex:1;min-height:44px}}`;
     document.head.appendChild(s);
   }
@@ -231,7 +231,7 @@
     UI.modal({
       title: 'Xem trước tem', size: 'lg',
       sub: `${U.num(labels.length)} tem · khổ 50 × 30 mm${labels.length > shown.length ? ` · hiện ${shown.length} tem đầu` : ''}`,
-      body: '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px">' + shown.map(t => `<div style="border:2px solid #263238;border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden"><b>${esc(t.lotNumber || '')}</b><div>${esc(t.ingredientName || '')}</div>`
+      body: '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px">' + shown.map(t => `<div style="border:2px solid var(--net-ink,#263238);border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden"><b>${esc(t.lotNumber || '')}</b><div>${esc(t.ingredientName || '')}</div>`
         + `<div class="small">HSD ${t.expiryDate ? U.date(t.expiryDate) : '—'} · ${esc(t.storageName || '')}</div>`
         + (t.openPackText ? `<div class="small" style="font-weight:700;color:#C62828">${esc(t.openPackText)}</div>` : `<div class="small muted">${esc(t.quantityText || '')}${t.copies > 1 ? ` · ${t.copyNo}/${t.copies}` : ''}</div>`)
         + (t.useFirst ? '<div class="small" style="font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
