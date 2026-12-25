@@ -15,7 +15,7 @@ namespace AppDelicare.Services.Implement
         private static readonly string[] CookedStatuses = [ProductionBatchStatus.Cooking, ProductionBatchStatus.QcPending, ProductionBatchStatus.Passed, ProductionBatchStatus.Failed, ProductionBatchStatus.Packed];
 
         /// <summary>Lý do không hủy được phiếu đã xuất; null = hủy được.</summary>
-        private static async Task<string?> CancelBlockedAsync(DatabaseContext db, MaterialIssue issue)
+        internal static async Task<string?> CancelBlockedAsync(DatabaseContext db, MaterialIssue issue)
         {
             if (issue.KitchenReceivedDate != null
                 || await db.MaterialIssueLine.AsNoTracking().AnyAsync(l => l.MaterialIssueId == issue.Id && !l.IsDeleted && l.ReceivedQuantity != null))

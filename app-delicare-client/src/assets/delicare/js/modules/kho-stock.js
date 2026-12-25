@@ -67,9 +67,10 @@
     const tabs = [['ing', 'Theo mặt hàng'], ['lot', 'Theo lô'], ['intake', 'Đang nhập – sơ chế'], ...(canTxn ? [['txn', 'Sổ kho']] : [])];
     if (!tabs.some(t => t[0] === st.tab)) st.tab = 'ing';
     const exp = Store.perm(ID).exp !== false;
-    el.innerHTML = APP.header(f, `${APP.khoLotHead ? APP.khoLotHead() : ''}${exp ? `<button class="btn" id="ksX">${I('export')} Xuất Excel</button>` : ''}${isAdmin() ? `<button class="btn" id="ksRb">${I('calc')} Tính lại tồn</button>` : ''}`, { noNote: true, noSub: true })
+    el.innerHTML = APP.header(f, `${APP.lotFind ? `<button class="btn" id="ksFind">${I('lot')} Quét tìm lô</button>` : ''}${APP.khoLotHead ? APP.khoLotHead() : ''}${exp ? `<button class="btn" id="ksX">${I('export')} Xuất Excel</button>` : ''}${isAdmin() ? `<button class="btn" id="ksRb">${I('calc')} Tính lại tồn</button>` : ''}`, { noNote: true, noSub: true })
       + '<div class="card panel dl-card dl-in ks-card"><div class="tabs dl-tabs" role="tablist" id="ksTabs"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div><div class="ks-leg small muted" id="ksLeg"></div></div>';
     if (APP.khoLotHeadWire) APP.khoLotHeadWire(el);
+    const kfd = el.querySelector('#ksFind'); if (kfd) kfd.onclick = () => APP.lotFind(); // KHO-FIX-2.7
     const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span class="ks-chips" id="ksChips"></span>');
     const tabsEl = el.querySelector('#ksTabs'), body = el.querySelector('#ksBody'), leg = el.querySelector('#ksLeg');
     let tbl = null, D0 = null;
@@ -88,7 +89,7 @@
       });
     };
     const paint = () => {
-      paintTabs(); body.innerHTML = '<div class="muted small">Đang tải…</div>'; leg.innerHTML = '';
+      paintTabs(); body.innerHTML = '<div class="muted small">Đang tải…</div>'; leg.innerHTML = ''; const ksc = el.querySelector('#klScan'); if (ksc) ksc.remove(); // KHO-FIX-2.7: ô quét chỉ ở tab Theo lô
       const tab = st.tab;
       load().then(d => {
         if (!el.isConnected || st.tab !== tab) return;
@@ -191,6 +192,7 @@
       onRow: id => { const r = rows.find(z => String(z.Id) === String(id)); if (r && r.materialLotId) { D.rememberList(); APP.go('scm-lot-detail?id=' + r.materialLotId); } },
       select: APP.khoLotSelect ? APP.khoLotSelect(rows, re, st.lotSel) : null,
     });
+    if (APP.khoLotScan) APP.khoLotScan(box, rows, re); // KHO-FIX-2.7: quét tem → chọn việc của lô
     leg.innerHTML = '<span>Xếp theo hạn dùng – “Xuất trước” = lô nên xuất đầu tiên (FEFO)</span><span>Chọn lô → Chuyển kho (2 bước) · Đề xuất hủy · Kiểm kê · Trả NCC · In tem</span><span>Bấm dòng → truy xuất lô</span>';
     return t;
   }

@@ -74,6 +74,8 @@ namespace AppDelicare.Model.Model
         public string? Mode { get; set; }
         public string? ModeName { get; set; }
         public bool Enabled { get; set; }
+        /// <summary>KHO-FIX-2.8: BusinessRules:Prep:ScanAfterPrep – Cân sau sơ chế có ô quét tem (mặc định tắt).</summary>
+        public bool ScanAfterPrep { get; set; }
         /// <summary>Ngưỡng cảnh báo lệch TB (điểm %).</summary>
         public decimal AlertDeviationPoints { get; set; }
         public int CountWaiting { get; set; }

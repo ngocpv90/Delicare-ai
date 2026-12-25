@@ -507,6 +507,11 @@ namespace AppDelicare.Model.Option
         public DateTime? FullSince { get; set; }
         /// <summary>D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D.</summary>
         public bool KitchenReceiveWeigh { get; set; }
+        /// <summary>
+        /// KHO-FIX-2.8 (D-222 f): Cân sau sơ chế + Nhập kho có ô quét tem hàng nhận (rổ sơ chế có tem). Mặc định <c>false</c> – chọn tay là chính, không hiện ô quét,
+        /// không nhắc tem. Bật khi kho dán tem lên rổ sơ chế; vẫn giữ chọn tay. Không đổi luật: hàng lệch hao hụt vẫn cân kiểm, lô quá hạn chờ QA không nhập, người nhập ≠ người cân.
+        /// </summary>
+        public bool ScanAfterPrep { get; set; }
         /// <summary>SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2).</summary>
         public decimal KitchenReceiveTolerancePercent { get; set; } = 2m;
         /// <summary>SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho).</summary>

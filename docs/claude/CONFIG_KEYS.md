@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **484 khóa** trong 18 section.
+Tổng: **485 khóa** trong 18 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -186,6 +186,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Prep:Mode` | string | Off | – | – |
 | `BusinessRules:Prep:FullSince` | DateTime? | – | KHO-6 (D-192 a, e): ngày bắt đầu chạy FULL – chỉ lô mã thô cần sơ chế nhận TỪ ngày này là "Đang nhập – sơ chế"; lô nhận trước đó (chế độ OFF / MEASURE, đã vào kho thô) giữ là tồn thô xuất được – không chuyển ngược. Tr… | D-192 |
 | `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
+| `BusinessRules:Prep:ScanAfterPrep` | bool | – | KHO-FIX-2.8 (D-222 f): Cân sau sơ chế + Nhập kho có ô quét tem hàng nhận (rổ sơ chế có tem). Mặc định false – chọn tay là chính, không hiện ô quét, không nhắc tem. Bật khi kho dán tem lên rổ sơ chế; vẫn giữ chọn tay. … | D-222 |
 | `BusinessRules:Prep:KitchenReceiveTolerancePercent` | decimal | 2m | SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2). | – |
 | `BusinessRules:Prep:KitchenReceiveAlertGroups` | string[] | ["OPS-WH"] | SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho). | – |
 | `BusinessRules:Prep:DefaultHoldHoursPrepped` | int | 24 | Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài. | – |

@@ -58,6 +58,44 @@ namespace AppDelicare.Model.Model
     }
 
     /// <summary>XNK-1.2 (D-218 d): Ghi sổ phiếu xuất ca Nháp của một kho (khóa nhóm kế hoạch × ca như PostShift).</summary>
+    /// <summary>KHO-FIX-2.1 a (D-222 b): quét tem MỘT lần cho cả ca – lô áp cho mọi phiếu xuất ca Nháp cùng nguyên liệu.</summary>
+    public sealed class XnkShiftScanRequest
+    {
+        public string Tag { get; set; } = string.Empty;
+        /// <summary>Trống = mọi kho của ca.</summary>
+        public Guid? WarehouseId { get; set; }
+        /// <summary>Mã lô hoặc link QR /l/&lt;lô&gt;.</summary>
+        public string? Code { get; set; }
+        /// <summary>Số lấy từ lô này – chia lần lượt theo phiếu. Trống = đủ số cần.</summary>
+        public decimal? Quantity { get; set; }
+        /// <summary>Lý do lệch FEFO: BROKEN · NOT_FOUND · OTHER.</summary>
+        public string? Reason { get; set; }
+        public string? ReasonNote { get; set; }
+    }
+
+    public sealed class XnkShiftScanModel
+    {
+        /// <summary>OK · NEED_REASON (còn lô hạn sớm hơn – chọn lý do rồi quét lại; chưa phiếu nào đổi).</summary>
+        public string Status { get; set; } = "OK";
+        public string? Message { get; set; }
+        public string? LotNumber { get; set; }
+        /// <summary>Số phiếu ca đã xác nhận lô.</summary>
+        public int IssueCount { get; set; }
+        /// <summary>Tổng số đã xác nhận từ lô.</summary>
+        public decimal Quantity { get; set; }
+        public string? EarlierLotNumber { get; set; }
+        public DateTime? EarlierExpiryDate { get; set; }
+        public string? EarlierLocationName { get; set; }
+    }
+
+    /// <summary>KHO-FIX-2.1 d (D-222 b): hủy cả lần xuất của ca (phiếu ca Đã ghi sổ) – tất cả hoặc không phiếu nào.</summary>
+    public sealed class XnkShiftCancelRequest
+    {
+        public string Tag { get; set; } = string.Empty;
+        public Guid? WarehouseId { get; set; }
+        public string? Reason { get; set; }
+    }
+
     public sealed class XnkShiftPostRequest
     {
         public string Tag { get; set; } = string.Empty;

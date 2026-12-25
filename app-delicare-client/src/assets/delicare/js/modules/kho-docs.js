@@ -379,6 +379,7 @@
       const hot = r => r.isExpired || (r.daysToExpiry != null && r.daysToExpiry <= 2);
       const pick = ids => rows.filter(r => ids.includes(String(r.Id)));
       const oneSup = s => s.length && s.every(r => r.supplierId) && new Set(s.map(r => r.supplierId)).size === 1;
+      if (any) APP.khoLotScan(box, rows, reload);
       UI.table(box, {
         rows, sort: 'expiryDate', dir: 1,
         list2: { item: 'lô', unit: 'lô', placeholder: 'Tìm mặt hàng, lô, NCC…', searchText: r => [r.lotNumber, r.ingredientName, r.ingredientCode, r.supplierName, r.warehouseName].join(' '),
@@ -410,6 +411,25 @@
       });
       if (!box.querySelector('.kho-lot-note')) box.insertAdjacentHTML('beforeend', '<div class="small muted mt kho-lot-note">Hành động bắt đầu từ lô đang xem · Chuyển kho là phiếu 2 bước (kho đến nhận ở Việc khác) · Hàng Đang nhập – sơ chế không chuyển / hủy / trả được ở đây.</div>');
     });
+  };
+  // KHO-FIX-2.7: quét tem lô ở Lô & hạn dùng → hộp chọn việc của lô (Chuyển kho · Đề xuất hủy · Kiểm kê · Trả NCC · In tem). Tem không còn tồn trong danh sách → báo lô đang ở đâu, không nhận.
+  // Mất tem: tick dòng lô trong bảng (chọn tay). Ô quét đặt ngay trên bảng (box) – gọi lại khi vẽ lại không nhân đôi.
+  APP.khoLotScan = (box, rows, reload) => {
+    if (!APP.lotTaskScan || !box || !box.parentNode) return;
+    const pT = can('scm-transfer', 'add') || can('scm-transfer', 'edit'), pD = APP.canDispose && APP.canDispose(), pC = can('scm-stockcount', 'add'), pR = can('scm-supplier-return', 'add');
+    const pP = !!(APP.lotLabels && (Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print || Store.perm('scm-gr').print));
+    if (!(pT || pD || pC || pR || pP)) return;
+    const oneSup = s2 => s2.length && s2.every(r => r.supplierId) && new Set(s2.map(r => r.supplierId)).size === 1;
+    let sh = box.previousElementSibling && box.previousElementSibling.id === 'klScan' ? box.previousElementSibling : null;
+    if (!sh) { box.insertAdjacentHTML('beforebegin', '<div class="mb" id="klScan" style="padding:12px 16px 0"></div>'); sh = box.previousElementSibling; }
+    APP.lotTaskScan(sh, { placeholder: 'Quét tem lô để chuyển kho / hủy / kiểm kê / trả NCC (hoặc gõ mã lô) rồi Enter', manual: 'Mất tem: tick dòng lô trong bảng rồi chọn việc (chọn tay).',
+      match: d => { const s2 = rows.filter(r => r.materialLotId === d.id && r.onHandQuantity > 0); return s2.length ? s2 : null; },
+      take: s2 => UI.modal({ title: 'Việc với lô ' + esc(s2[0].lotNumber || ''), size: 'sm', body: s2.map(lotLine).join('<hr>'),
+        foot: '<button class="btn" data-close>Đóng</button>' + (pT ? '<button class="btn" data-lk="tf">Chuyển kho</button>' : '') + (pD ? '<button class="btn" data-lk="dp">Đề xuất hủy</button>' : '')
+          + (pC ? '<button class="btn" data-lk="sc">Kiểm kê</button>' : '') + (pR && oneSup(s2) ? '<button class="btn" data-lk="sr">Trả NCC</button>' : '') + (pP ? '<button class="btn" data-lk="lb">In tem</button>' : ''),
+        onMount: (mm, cl) => mm.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { cl(); const k = b.dataset.lk;
+          if (k === 'tf') transferLots(s2, reload); else if (k === 'dp') disposeLots(s2, reload); else if (k === 'sc') countLots(s2, reload); else if (k === 'sr') returnLots(s2, reload);
+          else APP.lotLabels(s2.map(r => ({ id: r.materialLotId, lotNumber: r.lotNumber, ingredientName: r.ingredientName, expiryDate: r.expiryDate }))); }) }) });
   };
   APP.khoLotHead = () => (can('scm-stockcount', 'add') && APP.scmStockCount && APP.scmStockCount.create ? `<button class="btn" id="ivCount">${I('check')} Kiểm kê…</button>` : '');
   APP.khoLotHeadWire = el => { const b = el.querySelector('#ivCount'); if (b) b.onclick = () => APP.scmStockCount.create(); };
