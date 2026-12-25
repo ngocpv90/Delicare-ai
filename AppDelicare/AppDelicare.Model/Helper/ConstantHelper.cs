@@ -777,6 +777,25 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuImportSetNotFound = "Không có menu mã / tên này";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
+            // TDM-2 (D-224 a–i): lập thực đơn tuần.
+            public static readonly string MenuWeekDayLocked = "Ngày {0} đã qua hoặc là hôm nay – không sửa được thực đơn ngày này (đổi món qua Yêu cầu đổi món)";
+            public static readonly string MenuWeekCreatePast = "Tuần {0} đã qua – không lập thực đơn cho tuần đã qua";
+            public static readonly string MenuWeekModeInvalid = "Cách lập không hợp lệ";
+            public static readonly string MenuWeekCopyNeedSource = "Chọn tuần cần chép";
+            public static readonly string MenuWeekDishCreated = "Đã tạo thực đơn {0} – chọn từng món cho các bữa";
+            public static readonly string MenuWeekModeConfirm = "Đổi kiểu lập sẽ xóa {0} món đã chọn của các ngày chưa khóa – xác nhận để tiếp tục";
+            public static readonly string MenuWeekModeChanged = "Đã đổi sang kiểu “{0}” (xóa {1} món đã chọn)";
+            public static readonly string MenuNoServeSet = "Đã đặt {0} {1}: Không phục vụ – khách không đăng ký suất bữa này";
+            public static readonly string MenuNoServeCleared = "Đã phục vụ lại {0} {1}";
+            public static readonly string MenuNoServeLocked = "{0} {1} đang đặt Không phục vụ – bỏ Không phục vụ trước khi chọn món";
+            public static readonly string MenuWeekIsDishMode = "Tuần này lập theo từng món – không chọn menu cho ô (đổi kiểu lập nếu cần)";
+            public static readonly string MenuDishRowWrongGroup = "Nhóm {0} không thuộc bữa {1}";
+            public static readonly string MenuDishRowMax = "{0} đã đủ {1} dòng – không thêm được";
+            public static readonly string MenuWeekSelfApprove = "Người lập thực đơn không tự duyệt thực đơn của mình";
+            public static readonly string MenuWeekBackupTooEarly = "Chỉ duyệt thay từ {0} (thứ Sáu tuần trước) – trước đó COO duyệt";
+            public static readonly string MenuWeekNeedSeen = "Tuần còn {0} cảnh báo – đánh dấu “Tôi đã xem các cảnh báo” trước khi tiếp tục";
+            public static readonly string MenuWeekMissingRecipeBlock = "Chưa gửi / duyệt được: {0} món thiếu công thức khóa ({1})";
+            public static readonly string MenuWeekDishSuggested = "Đã gợi ý {0} món{1}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";
             public static readonly string MenuWeekBlankCreated = "Đã tạo khung trống {0} theo mẫu chuẩn";
             public static readonly string BillingBatchEmpty = "Chưa chọn khách hàng nào có bảng kê trong kỳ";

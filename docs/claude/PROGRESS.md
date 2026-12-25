@@ -9,6 +9,7 @@ Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/produc
 |---|---|---|---|---|---|
 | TDM-0 | DONE – chép tài liệu; số D-224 chưa dùng trên mọi nhánh; bảng Giữ / Thêm / Bỏ / Xung đột; chỗ lưu 3 dữ liệu; 3 test đỏ trước | 04b7a492 | – | TDM-QĐ1, QĐ2, QĐ3 | – |
 | TDM-1 | Xong code + test (hết Đợt 1) – đổi món đúng bữa + lựa chọn + mọi suất; một hàm `ProductionRules.LinesAfterChanges` / `PortionsAfterChanges` cho kế hoạch SX, MRP / nhu cầu mua, chia ca, tin báo khách; hộp đổi món báo số phiếu mua đã gom NL món cũ; tab Đổi món có cột Bữa; `MenuChangeRequest/Create` món ở nhiều bữa → bắt chọn bữa | (commit TDM-1) | kiểm giao diện gộp ở TDM-6 | TDM-QĐ3 | Kế hoạch SX đã Nháp: `ApproveFromEngineAsync` vẫn chuyển đúng số suất lúc gửi (kế hoạch lập lại thì đúng theo hàm chung); yêu cầu cũ món ở nhiều bữa áp như cũ (tab ghi "Chưa rõ bữa") |
+| TDM-2 | Xong code + test – máy chủ D-224 a–i: tạo tuần bất kỳ (cả tuần 53, `ISOWeek`), chặn tuần đã qua + ngày đã qua / hôm nay của tuần đang chạy (SaveCell / SetCell / Không phục vụ / gợi ý / xóa trắng / chép tuần), một kiểu lập mỗi tuần (`ChangeWeekMode` chỉ ở Nháp, cần xác nhận), giới hạn dòng theo nhóm món (Sáng 5, chính / phụ / rau 3, Đêm 4, canh / cơm / tráng miệng 1), dòng thêm luôn lựa chọn 1, Không phục vụ (`SetNoServe`), cảnh báo `ListWarn` + “đã xem” bắt buộc khi gửi / duyệt (ghi Lịch sử), chỉ thiếu công thức khóa chặn (nêu tên món), người lập không tự duyệt, CEO duyệt thay từ 15:00 thứ Sáu tuần trước, bấm tạo đồng thời → 1 thực đơn; đường cũ `Menu/Approve` qua cùng kiểm tra người duyệt; FC 65 % dùng chung (`Menu:FcWarnPct`), menu vượt trần chỉ cảnh báo. 8 test mới `TdmWeekRulesTests` + 9 test cũ sửa theo D-224 | (commit TDM-2) | – | TDM-QĐ4–QĐ12 | Bộ test đầy đủ: 1535 xanh + 20 lỗi hết giờ HttpClient do máy chạy 6 API / FE song song – chạy lại riêng 20 + 113 (lần 1) đều xanh; cần chạy lại khi máy rảnh |
 
 ### TDM-0 – Bảng Giữ / Thêm / Bỏ / Xung đột (mockup bản 5 ↔ code product f6516522)
 
@@ -33,7 +34,7 @@ Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/produc
 - (1) Dòng dấu `[Kiểu lập] MON|MENU` trong `Menu.Note` (cùng cơ chế dấu Gửi duyệt / Duyệt có sẵn, ẩn khỏi ghi chú) – **em chọn**: không đổi cấu trúc, đọc / ghi một chỗ, lịch sử AuditChange tự ghi.
 - (2) Suy từ dòng (`SourceMenuId` có → kiểu menu): không cần lưu, nhưng tuần trống không biết kiểu, đổi kiểu không ghi được.
 - (3) Dùng `Menu.VersionCode`: cột có sẵn nhưng nghĩa là mã phiên bản, dễ lẫn khi báo cáo.
-- Tuần cũ không có dấu → suy theo (2): có dòng `SourceMenuId` hoặc trống → kiểu menu (giữ hành vi cũ – AC 11); còn lại → kiểu món. GAP-TDM-1 PROPOSED: nếu anh muốn cột riêng `Menu.BuildMode`.
+- Tuần cũ không có dấu → **kiểu menu** (giữ hành vi cũ – AC 11; tuần cũ lập bằng SaveCell cũng giữ lưới cũ – không đổi nghĩa dữ liệu đã có, TDM-QĐ8). GAP-TDM-1 PROPOSED: nếu anh muốn cột riêng `Menu.BuildMode`.
 
 **TDM-QĐ2 – Lưu "Không phục vụ" (D-224 g)**
 - (1) Một dòng dấu `[Không phục vụ] 1TRUA 3TOI …` (thứ + bữa) trong `Menu.Note` của tuần – **em chọn**: không đổi cấu trúc, cùng nơi với kiểu lập, máy chủ đọc để khóa nhập suất ở Đăng ký suất tuần / Đơn theo ngày / tạo đơn.
@@ -46,6 +47,38 @@ Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/produc
 - (2) Dùng `ShiftId` làm bữa: sai nghĩa (ca sản xuất ≠ bữa), phá chia ca – loại.
 - (3) Suy bữa lúc áp từ món: sai đúng ở lỗi AC 1 (món có ở 2 bữa) – chỉ dùng cho yêu cầu cũ.
 - Yêu cầu cũ không nhãn: tự xác định bữa khi món nằm đúng 1 bữa của thực đơn ngày đó; nằm ở nhiều bữa → áp như cũ + tab Đổi món ghi "Chưa rõ bữa"; tạo mới qua `MenuChangeRequest/Create` mà món ở nhiều bữa → bắt chọn bữa. `*` (mọi suất) cho đổi trên ô và đổi theo đơn không nhập số suất; đổi một phần đơn giữ số suất. GAP-TDM-3 PROPOSED: cột `MenuChangeRequest.MealType` / `OptionNo`.
+
+**TDM-QĐ4 – Ngưỡng FC 65 % dùng chung (D-224 f)**
+- (1) Khóa mới `BusinessRules:Menu:FcWarnPct` = 65 dùng ở mọi chỗ của thực đơn (lưới tuần, menu lập sẵn, đổi món ô / đơn, menu riêng khách) – **em chọn**: một nguồn, đổi được không sửa code; `KpiIngredientToRevenueMaxPct` giữ cho KPI / dashboard (nghĩa khác: tỷ lệ NL / doanh thu cả kỳ).
+- (2) Đổi `KpiIngredientToRevenueMaxPct` thành 65: làm lệch KPI đã báo cáo – loại.
+- (3) Hằng số 65 trong code: trái luật “ngưỡng đọc từ cấu hình” – loại.
+- Trần bữa (giá chuẩn × FC) chỉ cảnh báo, không chặn lưu / bật menu (TDM-QĐ10); đổi món vượt FC vẫn chuyển COO duyệt (không tự duyệt).
+
+**TDM-QĐ5 – CEO duyệt thay từ 15:00 thứ Sáu (D-224 i)**
+- (1) Cấu hình mã nhóm `Menu:ApproverGroups` = [COO], `Menu:BackupApproverGroups` = [CEO], `Menu:BackupApproveTime` = "Friday 15:00" – quyền Duyệt vẫn theo ma trận `UserRole` (D-31); cấu hình chỉ **thu hẹp** thêm theo thời điểm (như ApproverRoleCode, CLAUDE.md 4.3) – **em chọn**.
+- (2) Thêm mục menu “Duyệt thay thực đơn tuần”: cần seed menu + quyền mới, vẫn không có thời điểm – loại.
+- (3) Bỏ qua mốc giờ: trái D-224 i – loại.
+- Người dùng vừa ở nhóm COO vừa CEO → theo COO (duyệt lúc nào cũng được). Quản trị (IsAdmin) bỏ qua luật tự duyệt / mốc CEO (công cụ dev, full-flow); tài khoản thật không phải admin.
+
+**TDM-QĐ6 – Chống tạo trùng thực đơn tuần (hai người / bấm đúp)**
+- (1) `SemaphoreSlim` tĩnh quanh “kiểm tuần đã có → tạo” trong `CreateWeek` – **em chọn**: API chạy 1 bản (D-60, 1 container `api`), không đổi DB; test bấm đồng thời 2 lần → 1 thực đơn.
+- (2) `sp_getapplock`: an toàn khi nhiều bản API, nhưng thêm SP + không chạy trên InMemory test – để khi scale ngang.
+- (3) Index unique (MenuType, EffectiveFrom): cấm (luật 3.1 – chỉ index không unique).
+
+**TDM-QĐ7 – Đường cũ `Menu/Approve` / `Menu/Publish`**
+- (1) Giữ đường cũ nhưng đi qua cùng kiểm tra người duyệt (người lập không tự duyệt, mốc CEO) và bỏ chặn “thiếu ngày” với thực đơn tuần (D-224 g) – **em chọn**: full-flow, công cụ seed và màn Danh mục thực đơn còn gọi; “đã xem” chỉ ở màn tuần (đường cũ không có ô).
+- (2) Khóa hẳn với thực đơn chung tuần: vỡ full-flow / seed demo – loại.
+- (3) Để nguyên: lách được luật tự duyệt – loại.
+
+**TDM-QĐ8 – Tuần cũ không dấu kiểu lập = kiểu menu** (AC 11): mở / sửa / duyệt như trước, số liệu không đổi; chỉ tuần tạo mới bằng “Chọn từng món” (hoặc đổi kiểu ở Nháp) mới là kiểu món.
+
+**TDM-QĐ9 – Dòng thêm trống chỉ ở giao diện**: bấm + thêm dòng trống trên lưới (chưa ghi DB) cho tới khi chọn món – không cần cột / dòng giả; máy chủ kiểm số dòng tối đa khi lưu ô (`Slot` < Max).
+
+**TDM-QĐ10 – Menu lập sẵn vượt trần vẫn dùng được** (D-224 f “chỉ cảnh báo”): lưu / bật / gợi ý được, trạng thái “Vượt trần” chỉ là nhãn cảnh báo; chỉ thiếu công thức khóa chặn.
+
+**TDM-QĐ11 – Cảnh báo “chưa có món” của tuần kiểu menu** chỉ tính bữa có trên lưới (bữa có giá / có dòng) – tuần cũ không bị báo Sáng / Đêm khi khách không ăn; tuần kiểu món báo đủ 4 bữa.
+
+**TDM-QĐ12 – Lịch sử “đã xem”**: ghi sau ghi chú người gửi / duyệt trong dấu Gửi duyệt / Duyệt & công bố (`… · Đã xem cảnh báo: 2 bữa chưa có món, 7 bữa vượt FC`) – hiện ở tab Lịch sử và thẻ Việc của tôi, không cần bảng mới.
 
 ### TDM-0 – Test đỏ trước (`Tests/Menu/TdmMenuChangeScopeTests.cs`)
 - `Change_at_dinner_does_not_touch_lunch` – ĐỎ: món mới rơi vào ca Trưa (S1).

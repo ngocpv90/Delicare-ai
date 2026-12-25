@@ -211,7 +211,7 @@ namespace AppDelicare.Services.Implement
             var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0 && l.MenuId != null && l.MealType != null)
                 .Select(l => new { l.OrderId, MenuId = l.MenuId!.Value, l.MealType, l.MenuOptionNo, l.Quantity, l.UnitPrice }).ToListAsync();
             var byOrder = lines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.ToList());
-            decimal target = _rules.KpiIngredientToRevenueMaxPct;
+            decimal target = _rules.Menu.FcWarnPct;
             for (int i = 0; i < 7; i++)
             {
                 DateTime day = model.WeekStart.AddDays(i);

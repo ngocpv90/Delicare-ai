@@ -147,7 +147,7 @@ namespace AppDelicare.Services.Implement
                             r.Quantity, r.Quantity * (r.UnitPrice ?? 0m), r.Quantity * opt.Cost));
                     }
                 }
-                decimal target = _rules.KpiIngredientToRevenueMaxPct;
+                decimal target = _rules.Menu.FcWarnPct;
                 MenuWeekMarginRowModel Row(Guid? id, string? code, string? name, string? note, IEnumerable<(decimal Qty, decimal Revenue, decimal Cost)> xs)
                 {
                     var list = xs.ToList();

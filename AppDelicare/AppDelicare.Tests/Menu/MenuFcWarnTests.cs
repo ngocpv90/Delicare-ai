@@ -25,7 +25,7 @@ namespace AppDelicare.Tests.Menu
             await f.SeedAsync(db =>
             {
                 db.DishCategory.Add(new DishCategory { Id = cat, Code = "FC" + k, Name = "Món chính " + k });
-                // Giá vốn 30.000 / giá bán 40.000 = 75 % > 55 %.
+                // Giá vốn 30.000 / giá bán 40.000 = 75 % > 65 % (D-224 f).
                 db.Dish.Add(new Dish { Id = dish, Code = "DFC" + k, Name = "Bò nướng " + k, DishCategoryId = cat, StandardCost = 30000m, Status = "Active" });
                 db.Recipe.Add(new Recipe { Id = Guid.NewGuid(), DishId = dish, VersionNo = 1, Status = "Locked", IsActive = true, YieldQuantity = 1 });
                 db.Customer.Add(new Customer { Id = cus, Code = "FC" + k, Name = "Khách " + k, DisplayName = "Khách " + k, CIF = "FC" + k, CustomerType = "BUSINESS", Status = "Active" });
@@ -58,10 +58,11 @@ namespace AppDelicare.Tests.Menu
                 var w = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
                 w.GetProperty("emptyCells").GetInt32().Should().Be(0);
                 w.GetProperty("missingRecipe").GetInt32().Should().Be(0);
-                w.GetProperty("fcOver").GetInt32().Should().BeGreaterThan(0, "75 % > 55 % – vẫn đếm để cảnh báo");
+                w.GetProperty("fcOver").GetInt32().Should().BeGreaterThan(0, "75 % > 65 % (D-224 f) – vẫn đếm để cảnh báo");
                 // MENU-SET-2 (D-207 k): bỏ dùng MenuFcBlocksSubmit – trần nằm ở Danh sách menu, FC tuần chỉ cảnh báo.
                 w.GetProperty("canSubmit").GetBoolean().Should().BeTrue();
-                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Ok();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("đã xem");
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok();
             }
         }
 
@@ -85,9 +86,9 @@ namespace AppDelicare.Tests.Menu
                 string summary = w.GetProperty("fcOverSummary").GetString()!;
                 summary.Should().StartWith("7 suất FC vượt mục tiêu").And.Contain("cao nhất 75 %");
 
-                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Note", "Bò nướng là món đặc biệt tuần này"))).Ok();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Note", "Bò nướng là món đặc biệt tuần này"), ("Seen", true))).Ok();
                 w = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
-                w.GetProperty("submitNote").GetString().Should().Be("Bò nướng là món đặc biệt tuần này");
+                w.GetProperty("submitNote").GetString().Should().StartWith("Bò nướng là món đặc biệt tuần này").And.Contain("Đã xem cảnh báo");
                 w.GetProperty("submittedAt").ValueKind.Should().NotBe(System.Text.Json.JsonValueKind.Null);
 
                 // Việc của tôi (người có quyền Duyệt thực đơn tuần): cùng câu FC vượt + ghi chú người gửi, mở màn lọc sẵn FC.
@@ -96,15 +97,16 @@ namespace AppDelicare.Tests.Menu
                 card.GetProperty("description").GetString().Should().Contain("FC vượt: " + summary).And.Contain("Ghi chú: Bò nướng là món đặc biệt tuần này");
                 card.GetProperty("link").GetString().Should().Be($"#/menu-menu?week={Week:yyyy-MM-dd}");
 
+                // TDM-QĐ7: đường cũ Menu/Approve qua cùng kiểm tra người duyệt (tự duyệt / CEO), "đã xem" chỉ ở màn tuần.
                 (await c.PostFormAsync("/api/Menu/Approve", ("Id", menuId))).Ok();
                 var note = await f.QueryAsync(db => Task.FromResult(db.Menu.Single(m => m.Id == menuId).Note));
                 note.Should().Contain("Duyệt với " + summary);
             }
         }
 
-        /// <summary>MENU-FC-1: còn ô trống → khóa Gửi duyệt (máy chủ) + CanSubmit = false (màn khóa nút Duyệt); câu lỗi không nhắc FC khi FC chỉ cảnh báo.</summary>
+        /// <summary>D-224 g, h: bữa chưa có món không chặn – cảnh báo đỏ, gửi duyệt phải đánh dấu đã xem; câu cảnh báo không nhắc FC khi FC trong mục tiêu.</summary>
         [Fact]
-        public async Task Empty_cell_still_blocks_submit_and_approve()
+        public async Task Meal_without_dish_only_warns_and_needs_seen()
         {
             var (f, menuId) = await SeedAsync(null, days: 6);
             using (f)
@@ -112,10 +114,12 @@ namespace AppDelicare.Tests.Menu
                 using var c = f.CreateAuthorizedClient();
                 var w = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
                 w.GetProperty("emptyCells").GetInt32().Should().BeGreaterThan(0);
-                w.GetProperty("canSubmit").GetBoolean().Should().BeFalse();
-                var submit = await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId));
-                submit.Fail("Chưa gửi duyệt được");
-                submit.Message.Should().NotContain("FC");
+                w.GetProperty("canSubmit").GetBoolean().Should().BeTrue();
+                w.GetProperty("listWarn").EnumerateArray().Should().Contain(x => x.GetProperty("kind").GetString() == "NO_DISH" && x.GetProperty("day").GetInt32() == 7);
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("đã xem");
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok();
+                var note = await f.QueryAsync(db => Task.FromResult(db.Menu.Single(m => m.Id == menuId).Note));
+                note.Should().Contain("Đã xem cảnh báo: 4 bữa chưa có món");
             }
         }
 

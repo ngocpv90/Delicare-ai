@@ -99,7 +99,7 @@ namespace AppDelicare.Services.Implement
             {
                 CustomerId = customerId, CustomerName = customer.DisplayName ?? customer.Name, DeliveryLocationId = locationId,
                 LocationCode = location.Code, LocationName = location.Name, WeekStart = monday, WeekEnd = sunday, Deadline = CutoffOf(monday),
-                MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
+                MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.Menu.FcWarnPct,
             };
             DateTime next = sunday.AddDays(1);
             // DKT-3.1b (D-211 o): lưới tuần = đơn tuần (ExtraReasonCode null, sớm nhất mỗi ngày); đơn phát sinh (Đơn hàng theo ngày) không đè số đăng ký, chỉ báo riêng.

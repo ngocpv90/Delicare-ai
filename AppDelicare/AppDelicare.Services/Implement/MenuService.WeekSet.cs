@@ -120,7 +120,7 @@ namespace AppDelicare.Services.Implement
                 decimal? std = _rules.Menu.StandardPrice(m) is > 0 and var p ? p : null;
                 model.ListCap.Add(new MenuWeekMealCapModel
                 {
-                    MealType = m, MealName = MealName(m), StandardPrice = std, Cap = std is { } s ? Math.Round(s * _rules.KpiIngredientToRevenueMaxPct / 100m, 0) : null,
+                    MealType = m, MealName = MealName(m), StandardPrice = std, Cap = std is { } s ? Math.Round(s * _rules.Menu.FcWarnPct / 100m, 0) : null,
                     FcPrice = std ?? (prices.TryGetValue(m, out var avg) && avg > 0 ? avg : null),
                 });
             }
@@ -310,7 +310,7 @@ namespace AppDelicare.Services.Implement
                 var ls = setLines.Where(l => l.MenuId == s.Id).Select(l => (l.DishId, l.PortionQty, l.StandardQuantity)).ToList();
                 var (cost, incomplete, list) = SetCost(ls.Select(l => (l.DishId, l.PortionQty)), dishes);
                 var meals = MenuSetRules.ParseMeals(s.MealTypes);
-                bool usable = s.Status == MenuSetRules.Active && ls.Count > 0 && ls.All(l => dishes.TryGetValue(l.DishId, out var d) && d.Locked && d.Active);
+                bool usable = (s.Status == MenuSetRules.Active || s.Status == MenuSetRules.OverCap) && ls.Count > 0 && ls.All(l => dishes.TryGetValue(l.DishId, out var d) && d.Locked && d.Active);
                 return new SetCandidate(s.Id, s.Code, s.Name, meals, ls, list.Select(x => x.DishName ?? string.Empty).ToList(), incomplete ? null : cost, usable,
                     SetFc(cost, MenuSetRules.Meals).ToDictionary(x => x.MealType));
             }).ToList();
@@ -360,11 +360,8 @@ namespace AppDelicare.Services.Implement
                 return (null, ConstantHelper.Message.RecordNotFoundMessage);
             }
             var status = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == setId).Select(m => m.Status).FirstOrDefaultAsync();
-            if (status == MenuSetRules.OverCap || (set.Fc.TryGetValue(meal, out var fc) && fc.Over))
-            {
-                return (null, string.Format(ConstantHelper.Message.MenuWeekSetOverCap, set.Name));
-            }
-            if (status != MenuSetRules.Active || !set.Usable)
+            // TDM-2 (D-224 f): vượt trần / FC chỉ cảnh báo (thanh cảnh báo tuần) – không chặn chọn menu.
+            if ((status != MenuSetRules.Active && status != MenuSetRules.OverCap) || !set.Usable)
             {
                 return (null, string.Format(ConstantHelper.Message.MenuWeekSetUnusable, set.Name));
             }
@@ -390,6 +387,11 @@ namespace AppDelicare.Services.Implement
                 if (meal == null || request.Day is < 1 or > 7)
                 {
                     return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuCellInvalid);
+                }
+                // TDM-2 (D-224 a, b, g): tuần kiểu món không chọn menu; ngày khóa; bữa Không phục vụ.
+                if (await CellGuardAsync(menu!, meal, request.Day, false, null, 0) is { } guard)
+                {
+                    return Result<MenuWeekModel>.Fail(guard);
                 }
                 SetCandidate? set = null;
                 if (request.SetId is { } sid)
@@ -482,13 +484,14 @@ namespace AppDelicare.Services.Implement
                 {
                     foreach (string meal in pair)
                     {
-                        var list = cands.Where(s => s.Meals.Contains(meal) && !(s.Fc.GetValueOrDefault(meal)?.Over ?? false))
-                            .OrderBy(s => recent.Contains(s.Id)).ThenBy(s => last.TryGetValue(s.Id, out var lu) ? lu : DateTime.MinValue).ThenBy(s => s.Code).ToList();
+                        // TDM-2 (D-224 e, f): vượt FC chỉ cảnh báo (xếp sau); thiếu menu → xoay đều (menu dùng ít nhất trong tuần).
+                        var list = cands.Where(s => s.Meals.Contains(meal))
+                            .OrderBy(s => s.Fc.GetValueOrDefault(meal)?.Over ?? false).ThenBy(s => recent.Contains(s.Id)).ThenBy(s => last.TryGetValue(s.Id, out var lu) ? lu : DateTime.MinValue).ThenBy(s => s.Code).ToList();
                         var dayUsed = grid.Where(g => g.Key.Item2 == day && g.Value != null).Select(g => g.Value!.Id).ToHashSet();
                         var pick = list.FirstOrDefault(s => !used.Contains(s.Id) && !dayUsed.Contains(s.Id));
                         if (pick == null)
                         {
-                            pick = list.FirstOrDefault(s => !dayUsed.Contains(s.Id));
+                            pick = list.Where(s => !dayUsed.Contains(s.Id)).OrderBy(s => grid.Values.Count(v => v?.Id == s.Id)).FirstOrDefault();
                             if (pick != null)
                             {
                                 forced++;
@@ -505,10 +508,17 @@ namespace AppDelicare.Services.Implement
             return (grid, forced);
         }
 
-        private async Task<(int Filled, int Forced)> ApplySuggestionAsync(Menu menu)
+        private async Task<(int Filled, int Forced)> ApplySuggestionAsync(Menu menu, bool onlyEmpty = false)
         {
             DateTime monday = OrderService.MondayOf(menu.EffectiveFrom ?? _clock.Today);
             var (grid, forced) = await SuggestGridAsync(monday, menu.Id);
+            // TDM-2 (D-224 a, e, g): bỏ ngày đã khóa, bữa Không phục vụ; "Chỉ điền ô trống" giữ ô đã có menu.
+            int locked = LockedDaysOf(monday);
+            var noServe = NoServeOf(menu);
+            var filledCells = onlyEmpty ? (await _unitOfWork.DbContext.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && (l.SequenceNo ?? 1) == 1)
+                .Select(l => new { l.MealType, l.DayOfWeek }).Distinct().ToListAsync()).Select(x => NoServeKey(x.DayOfWeek ?? 0, x.MealType)).ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
+            grid = grid.Where(g => g.Key.Day > locked && !noServe.Contains(NoServeKey(g.Key.Day, g.Key.Meal)) && !filledCells.Contains(NoServeKey(g.Key.Day, g.Key.Meal)))
+                .ToDictionary(g => g.Key, g => g.Value);
             int filled = grid.Count(g => g.Value != null);
             using var tran = await _unitOfWork.OpenTransaction();
             try
@@ -540,7 +550,18 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(error);
                 }
-                var (filled, forced) = await ApplySuggestionAsync(menu!);
+                if (ModeOf(menu) == ModeDish)
+                {
+                    // TDM-2 (D-224 e): kiểu chọn từng món – gợi ý món theo nhóm.
+                    var (df, dforced) = await SuggestDishWeekAsync(menu!, request.OnlyEmpty);
+                    var entity = _unitOfWork.MenuRepository.GetSingle(m => m.Id == menu!.Id && !m.IsDeleted)!;
+                    entity.Note = AppendNote(entity.Note, await MarkLineAsync(SuggestMark, string.Format(ConstantHelper.Message.MenuWeekDishSuggested, df, dforced > 0 ? $" – {dforced} món buộc trùng (thiếu món, đã xoay đều)" : string.Empty)));
+                    _unitOfWork.MenuRepository.Update(entity);
+                    await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    var dw = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                    return Result<MenuWeekModel>.Success(dw, string.Format(ConstantHelper.Message.MenuWeekDishSuggested, df, dforced > 0 ? $" – {dforced} món buộc trùng vì thiếu món (đã xoay đều)" : string.Empty));
+                }
+                var (filled, forced) = await ApplySuggestionAsync(menu!, request.OnlyEmpty);
                 var w = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
                 return Result<MenuWeekModel>.Success(w, string.Format(ConstantHelper.Message.MenuWeekSuggested, filled, forced, 28 - filled));
             }
@@ -560,11 +581,13 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(error);
                 }
+                int lockedDays = LockedDaysOf(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
                 using (var tran = await _unitOfWork.OpenTransaction())
                 {
                     foreach (string meal in MenuSetRules.Meals)
                     {
-                        for (int day = 1; day <= 7; day++)
+                        // TDM-2 (D-224 a): giữ ngày đã khóa của tuần đang chạy.
+                        for (int day = lockedDays + 1; day <= 7; day++)
                         {
                             await ApplySetCellAsync(menu!.Id, meal, day, null);
                         }
@@ -649,6 +672,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var note = request.Note;
+                bool seen = request.Seen;
                 request.Note = null;
                 return await ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Published, "duyệt và công bố", async menu =>
                 {
@@ -662,10 +686,16 @@ namespace AppDelicare.Services.Implement
                         return string.Format(ConstantHelper.Message.MenuWeekStateInvalid, WeekStateLabel(state));
                     }
                     var w = await BuildWeekAsync(OrderService.MondayOf(menu.EffectiveFrom.Value));
-                    if (w.MenuId == menu.Id && (w.EmptyCells > 0 || w.MissingRecipe > 0))
+                    // TDM-2 (D-224 g, h): chỉ thiếu công thức khóa chặn; cảnh báo khác → người duyệt tick "đã xem".
+                    if (w.MenuId == menu.Id && w.MissingRecipe > 0)
                     {
-                        return string.Format(ConstantHelper.Message.MenuWeekBlocked, w.EmptyCells, w.MissingRecipe, string.Empty);
+                        return string.Format(ConstantHelper.Message.MenuWeekMissingRecipeBlock, w.MissingRecipe, string.Join(", ", w.ListMissingRecipe.Take(10)));
                     }
+                    if (w.MenuId == menu.Id && w.ListWarn.Count > 0 && !seen)
+                    {
+                        return string.Format(ConstantHelper.Message.MenuWeekNeedSeen, w.ListWarn.Count);
+                    }
+                    note = SeenText(w, note);
                     string error = await ApproveCheckAsync(menu);
                     if (error.Length > 0)
                     {
