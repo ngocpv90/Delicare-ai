@@ -86,7 +86,7 @@ Ví dụ hậu quả: `DB/data/real1/05_DinhMucCongThuc.xlsx` ghi Sa tế 100 LO
 
 **Giới hạn:** không bảng / cột mới, thiếu → GAP PROPOSED · chỉ DB dev, **không chạm máy chủ / DB product, không xóa dữ liệu product** · không đọc, in, commit khóa · **không commit tệp dữ liệu thật** của các bộ phận · không dừng, không sửa tệp của phiên khác (KHO-FIX-2 đang dùng `kho-*.js`, `ShiftIssueSyncService`, `MaterialIssueService`) · mỗi mục một commit · **không push, không gộp `product` / `main`, không triển khai** khi chưa có lệnh anh.
 
-## ★ MUA-01 – CHẶN ĐỊNH LƯỢNG SAI ĐI THẲNG VÀO PHIẾU MUA (PM-261223-0001: 10.431 lọ sa tế; anh giao 2026-12-24 23:11) · `TODO`
+## ★ MUA-01 – CHẶN ĐỊNH LƯỢNG SAI ĐI THẲNG VÀO PHIẾU MUA (PM-261223-0001: 10.431 lọ sa tế; anh giao 2026-12-24 23:11) · `PARTIAL` (gộp `main` 25/12/2026; còn 1.3 chạy câu kiểm trên product)
 
 Đọc D-137 · D-180 (d) · D-217 · DECISIONS "UAT-FULL-3-FIX" (KIT3-E16-1) · KIT4-E08-1 · SCM4-E08-1.
 

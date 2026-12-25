@@ -776,6 +776,10 @@ namespace AppDelicare.Services.Implement
             {
                 return (ConstantHelper.Message.ApprovalPayloadChanged, null);
             }
+            if (request.Approve && (note?.Length ?? 0) < 3 && await handler.ApproveNoteRequiredAsync(businessId) is { } noteRequired)
+            {
+                return (noteRequired, null); // MUA-01.2
+            }
             // HR-ACC-1.6 (D-82 f): người duyệt sửa đề xuất trước khi Duyệt (vd. đổi nhóm quyền của tài khoản) – lưu lại vào PayloadJson.proposal.
             if (request.Approve && !string.IsNullOrWhiteSpace(request.Proposal))
             {

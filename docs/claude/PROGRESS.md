@@ -5133,3 +5133,17 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - Anh chốt: cấp tài khoản vẫn cần IT duyệt; admin tự tạo và tự duyệt được. Trước: production `ApprovalAdminSelfApproveAllowed = false` chặn cả admin → admin tạo yêu cầu không thấy / không duyệt được.
 - Sửa: khóa mới `BusinessRules:ApprovalAdminSelfApproveTypes` (mặc định USER_ACCOUNT_CREATE / USER_ACCOUNT_GROUP / USER_ACCOUNT_REOPEN) – `ApprovalRequestService.IsSelfBlocked` miễn cho quản trị viên với các loại này; loại khác (đơn hàng, mua hàng, nghỉ phép…) vẫn tách người lập – người duyệt. CONFIG_KEYS.md sinh lại (415 khóa).
 - Kiểm: test `Admin_can_request_and_approve_own_account_even_when_admin_self_approval_is_off`; HrAccount / Approval / RoleMulti / OrderDay / SqlServer2022: 145/145 (test cũ admin không tự duyệt nghỉ phép vẫn đạt).
+
+### MUA-01 – Phiếu mua 10.431 lọ sa tế: chặn định lượng sai đơn vị từ công thức tới duyệt (2026-12-24, làn 2, nhánh `fix/MUA-01`) – PARTIAL
+- **01.0 Tái hiện:** 4 test đỏ trước khi sửa: phiếu có dòng bất thường duyệt được không cần lý do, dòng tiền gấp 10 lần được tự duyệt.
+- **01.1 / 01.2:** cảnh báo nêu món + định lượng / suất + ngưỡng ở công thức, bảng thiếu, trang Lập phiếu, chi tiết phiếu, Phê duyệt; lý do bắt buộc, máy chủ kiểm ở mọi đường duyệt (chốt chung `ApprovalRequestService.DecideCoreAsync` + nhánh duyệt một phần của `DecideSlip`). Quy tắc: BUSINESS_RULES §4 mục MUA-01.
+- **Lỗi có sẵn trên product, sửa luôn:** nút **Duyệt tất cả** ở trang phiếu mua gửi `listGroupKey: null` → máy chủ trả 400, không duyệt được phiếu nào bằng nút này.
+- **01.3:** `DB/scripts/CHECK_recipe_portion_locked.sql` (chỉ đọc, đọc SnapshotJson). Trên bản sao DB dev: 2 dòng cảnh báo (MON-0028, 2 loại sữa 1 hộp / suất trong một món), 1 dòng quá ít (MON-0423 Nem rán 0,05 cái / suất). Chưa chạy trên product.
+- **Kiểm:** build 0 lỗi; các nhóm test liên quan (Purchasing, Menu, Approval, PackagingNorm, MyTask, script DB, SQL 2022) đạt hết. Trình duyệt trên bản sao `AppDelicare_NAP2` bằng `uat.ops-kit` (gửi công thức), `uat.sal-head` (bảng thiếu, lập phiếu), `uat.ceo` (duyệt trang phiếu, từng yêu cầu; hộp hàng loạt mở đúng danh sách): 0 lỗi JS, 0 lỗi 5xx. Ảnh `docs/uat-e2e/2026-12-24/MUA-01/`. responsive-audit: scm-purchase + view=new 28 lượt 0 lỗi, menu-dish 8 lượt 0 lỗi, crm-order-week 8 lượt 0 lỗi, wf-inbox 8 lượt 1 lỗi (xem dưới).
+- **Quyết định tự chọn:** (1) cảnh báo định lượng **chụp vào ghi chú dòng phiếu lúc lập** – phương án khác: tính lại mỗi lần mở (chậm, số đổi sau khi duyệt), xét mọi công thức chứa nguyên liệu (báo nhầm); (2) dưới ngưỡng dưới chỉ báo ở công thức; (3) tiền ≥ 100 triệu / lệch giá không bắt lý do; (4) người khóa không phải ghi lại lý do đã có; (5) định mức bao bì miễn.
+- **Chưa làm / còn rủi ro:**
+  - Phiếu lập trước bản này không có cảnh báo định lượng, chỉ bị bắt bởi luật tiền.
+  - wf-inbox 1440: nút robot Trợ lý che một nút Duyệt ở mép dưới (cuộn là hết). Nút robot có sẵn, chưa sửa.
+  - Chưa chạy `dotnet test` toàn bộ (anh dặn chỉ chạy test liên quan), `full-flow.http`, SQL Server 2022 thật.
+  - `tools/real1/03-recipes.mjs` gửi duyệt không kèm lý do → công thức khác thường sẽ bị từ chối khi nạp bằng script này.
+  - **DB dev `AppDelicare` còn dữ liệu thử:** `Mh15MergeParallelSqlTests` lỡ chạy một lần trên DB dev (thiếu cấu hình dev trong worktree mới) và dừng giữa chừng, để lại 1 NCC + 1 nguyên liệu + 1 giá mã `M15P…` nhãn [DEMO] và 1 phiếu mua chờ duyệt. Chưa dọn, chờ anh cho phép.

@@ -123,6 +123,15 @@ Mọi giá trị số đặt trong `appsettings.json` → section `BusinessRules
   - HSD trước ngày nhận → chỉ KHONG_DAT; ghi sổ **chỉ nhập phần đạt**, lô KHONG_DAT = Tạm giữ không có tồn; `SupplierIssue` hạn xử lý `SupplierIssueDueDays` = 2 ngày.
   - **VAT (phương án A):** chỉ tính khi in Đơn đặt hàng / xem chi tiết PO theo `BusinessRules:PurchaseVat` (`DefaultPct` 8%, `ByIngredientCategoryCode` theo mã nhóm nguyên liệu – PROPOSED, đang trống); không lưu DB (cột VAT → GAP-PUR-09, R2).
 
+### MUA-01 – Định lượng / suất bất thường: báo từ công thức tới phiếu mua, bắt lý do
+- **Nguồn:** phiếu PM-261223-0001 lên 10.431 lọ sa tế vì công thức ghi "Sa tế 100 lọ / 100 suất".
+- **Ngưỡng** (khóa cấu hình có sẵn, PROPOSED – BA/PO CONFIRM): bao gói trong món nhiều dòng > `RecipePackUnitPerPortionMax` 0,2 / suất; đơn vị đếm ngoài [`RecipeCountUnitPerPortionMin` 0,1; `RecipeCountUnitPerPortionMax` 10]; kg / lít > 1,5, g / ml > 1.500 (`RecipeMeasureUnitPerPortionMax`). Vượt ngưỡng trên × `RecipePortionBlockFactor` 3 → **chặn** như trước (KIT4-E08-1), có lý do cũng không qua.
+- **Công thức:** Gửi duyệt / Khóa / Áp dụng ngay khi có dòng vượt ngưỡng → bắt buộc lý do ≥ 3 ký tự, máy chủ kiểm; lý do ghi vào ghi chú công thức, người duyệt thấy. Người gửi đã ghi lý do thì người khóa không phải ghi lại. Định mức bao bì (món mã `BB-`) không áp.
+- **Bảng thiếu, trang Lập phiếu, phiếu mua, hộp duyệt:** nêu món, định lượng / suất, ngưỡng ("Cá basa rim sa tế: Sa tế 1 lọ / suất, thường ≤ 0,2"). Hệ thống không tự sửa số lượng. Dòng **dưới** ngưỡng dưới chỉ báo ở công thức (không gây mua thừa).
+- **Duyệt phiếu:** dòng vượt ngưỡng định lượng, hoặc tiền ≥ `PurchaseLineAmountMultiple` (5) lần bình quân → lý do ≥ 3 ký tự ở **mọi** đường duyệt (Duyệt tất cả, Duyệt phần đã chọn, Phê duyệt từng yêu cầu, hàng loạt). Phiếu có dòng như vậy không được tự duyệt. Cảnh báo tiền ≥ 100 triệu và lệch giá chỉ hiện, không bắt lý do.
+- **Cảnh báo định lượng chụp lúc lập phiếu** (ghi chú dòng phiếu). Phiếu lập trước bản này chỉ bị bắt bởi luật tiền.
+- Rà công thức đã khóa: `DB/scripts/CHECK_recipe_portion_locked.sql` (chỉ đọc).
+
 ## 4b. Vận hành tự kiểm · QA hậu kiểm (QA-1, D-190 / D-194 – `BusinessRules:Qc:Mode = POST_REVIEW`)
 - **QA không nằm trên đường đi của hàng.** Kho nhận + cân + đo → ghi sổ / giao sơ chế ngay; mẻ đủ lõi + sản lượng tự Đạt; kiểm tra ca, nhiệt độ, vệ sinh khay do vận hành tự ghi (Không đạt bắt buộc khắc phục). QA hậu kiểm sau ở **Hậu kiểm QA** (`#/qc-review`).
 - **Hàng chờ hậu kiểm** (QcReview/GetBoard) đọc dữ liệu vận hành `Qc:ReviewDays` ngày (mặc định 7) – 8 loại: Hàng nhập (dòng phiếu nhập đã ghi sổ có QcInspection), Sơ chế (phiếu đã nhập kho; lệch hao hụt = ưu tiên), Mẻ nấu (Đạt / Đóng gói / Loại + dãy nhiệt độ lõi), Lưu mẫu, Kiểm tra ca (gộp lượt), Nhiệt độ (lượt ngoài ngưỡng riêng; lượt đạt gộp khu × ngày), Vệ sinh khay (mẻ hoàn tất), Giao hàng (đo nhiệt độ theo chuyến). **Hạn hậu kiểm = hết ca + `Qc:ReviewHours`** (2 giờ); ưu tiên: nguyên liệu `QcRequired` ("Hậu kiểm ưu tiên"), nhận có điều kiện, ngoài ngưỡng, có khắc phục, lệch hao hụt, thiếu mẫu.

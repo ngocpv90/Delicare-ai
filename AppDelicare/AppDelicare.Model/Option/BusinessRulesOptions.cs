@@ -94,6 +94,7 @@ namespace AppDelicare.Model.Option
         /// <summary>KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; <see cref="RecipePackUnitPerPortionMax"/> / suất
         /// → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp / hũ) không áp. PROPOSED – BA/PO CONFIRM.</summary>
         public string[] RecipePackUnitCodes { get; set; } = ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG", "CAN", "BINH", "BAO"]; // mảng: cấu hình thay hẳn danh sách
+        /// <summary>MUA-01: đơn vị bao gói trong công thức nhiều dòng &gt; ngưỡng này / suất → cảnh báo ở công thức, bảng thiếu, phiếu mua; gửi / khóa công thức và duyệt phiếu phải ghi lý do. PROPOSED – BA/PO CONFIRM.</summary>
         public decimal RecipePackUnitPerPortionMax { get; set; } = 0.2m;
         /// <summary>KIT4-E08-1 (UAT-FULL-4): đơn vị đo lường (UnitMeasure.Code, không phân biệt hoa thường) → định lượng tối đa / suất trước khi cảnh báo
         /// (vd "Bún tươi 28.000 kg / 100 suất" = 280 kg / suất do số gam bị coi là kg). Đơn vị trong danh sách này không áp luật đơn vị đếm. PROPOSED – BA/PO CONFIRM.</summary>
@@ -138,7 +139,7 @@ namespace AppDelicare.Model.Option
         /// 0 = tắt). Lệch lớn thường là giá theo đơn vị khác (kg / hộp) bị nhân với số cái. PROPOSED – BA/PO CONFIRM.
         /// </summary>
         public decimal PurchaseLinePriceDeviationPct { get; set; } = 30m;
-        /// <summary>SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
+        /// <summary>SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM. MUA-01: dòng vượt → duyệt phiếu bắt buộc lý do.</summary>
         public decimal PurchaseLineAmountMultiple { get; set; } = 5m;
         /// <summary>SCM4-E08-1: cảnh báo mọi dòng có tiền dòng ≥ ngưỡng này (đ), kể cả nguyên liệu chưa có lịch sử mua (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
         public decimal PurchaseLineAmountWarnMax { get; set; } = 100_000_000m;

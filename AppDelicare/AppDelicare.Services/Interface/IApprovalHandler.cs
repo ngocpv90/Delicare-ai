@@ -60,6 +60,12 @@ namespace AppDelicare.Services.Interface
         Task<AppDelicare.Model.Model.ApprovalSummaryModel?> GetSummaryAsync(Guid businessId, ApprovalSummaryContext ctx)
             => Task.FromResult<AppDelicare.Model.Model.ApprovalSummaryModel?>(null);
 
+        /// <summary>
+        /// MUA-01.2: nội dung bất thường khiến DUYỆT phải ghi lý do → trả câu báo (engine từ chối duyệt khi ghi chú trống, ở mọi đường: Phê duyệt, hàng loạt, Việc của tôi, bot).
+        /// Mặc định null = không bắt buộc – handler cũ không phải sửa.
+        /// </summary>
+        Task<string?> ApproveNoteRequiredAsync(Guid businessId) => Task.FromResult<string?>(null);
+
         /// <summary>Thực thi khi được duyệt.</summary>
         Task<string?> ApproveAsync(Guid businessId, Guid actorUserId, string? note);
 

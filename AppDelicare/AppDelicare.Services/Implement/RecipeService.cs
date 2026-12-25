@@ -366,7 +366,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>T45R (spec 5.2): Draft → PendingApproval (≥ 1 dòng định lượng) + ApprovalRequest RECIPE_VERSION.</summary>
-        public async Task<IResult<bool>> Submit(Guid id, DateTime? effectiveFrom = null)
+        public async Task<IResult<bool>> Submit(Guid id, DateTime? effectiveFrom = null, string? reason = null)
         {
             using var tran = await _unitOfWork.OpenTransaction();
             try
@@ -375,7 +375,8 @@ namespace AppDelicare.Services.Implement
                 string error = recipe == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : recipe.Status != RecipeStatus.Draft ? InvalidStatus(recipe, RecipeStatus.Draft, "gửi duyệt")
                     : !await _unitOfWork.RecipeLineRepository.GetAll().AnyAsync(l => l.RecipeId == id && !l.IsDeleted) ? ConstantHelper.Message.RecipeNeedsLine
-                    : await PortionBlockErrorAsync(recipe) ?? string.Empty; // KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị)
+                    : await PortionBlockErrorAsync(recipe) // KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị)
+                        ?? await RequirePortionReasonAsync(recipe, reason) ?? string.Empty; // MUA-01.2: dòng cảnh báo → bắt lý do
                 if (!string.IsNullOrEmpty(error))
                 {
                     _unitOfWork.RollbackTransaction();
@@ -394,7 +395,7 @@ namespace AppDelicare.Services.Implement
                 }
                 await _unitOfWork.RecipeRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
                 _unitOfWork.CommitTransaction();
-                // WH2-E15-3: không chặn – báo định lượng / suất bất thường của nguyên liệu đơn vị đếm để người duyệt soát lại.
+                // WH2-E15-3: không chặn – nhắc lại định lượng / suất khác thường (người duyệt thấy kèm lý do – MUA-01.2).
                 var warn = await CountUnitPortionWarningsAsync(recipe);
                 return Result<bool>.Success(true, warn.Count == 0 ? ConstantHelper.Message.SaveSuccess
                     : string.Format(ConstantHelper.Message.RecipeCountUnitWarning, string.Join("; ", warn)));
@@ -460,7 +461,8 @@ namespace AppDelicare.Services.Implement
                     return Result<bool>.Fail(check.BlockMessage!, false);
                 }
                 DateTime from = check.EffectiveFrom;
-                error = await LockCoreAsync(recipe!.Id, from, _currentActor.RequireActor().UserId) ?? string.Empty;
+                error = await RequirePortionReasonAsync(recipe!, request.Reason, acceptEarlierReason: true)
+                    ?? await LockCoreAsync(recipe!.Id, from, _currentActor.RequireActor().UserId) ?? string.Empty;
                 if (!string.IsNullOrEmpty(error))
                 {
                     _unitOfWork.RollbackTransaction();
