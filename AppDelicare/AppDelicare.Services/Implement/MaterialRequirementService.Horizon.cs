@@ -215,7 +215,7 @@ namespace AppDelicare.Services.Implement
                         Date = d, Required = Round4(item.Required), Shortage = inc,
                         OrderByDate = inc > 0 ? d.AddDays(-lead - Math.Max(0, _rules.PurchaseOrderLeadBufferDays)) : null,
                         CumRequired = Round4(cum), Available = Round4(item.Available), Incoming = Round4(item.Incoming), Requested = Round4(requested), SafetyStock = Round4(item.Safety),
-                        LeadTimeDays = item.Best?.LeadTimeDays,
+                        LeadTimeDays = item.Best?.LeadTimeDays, PortionWarning = item.Portions.Count == 0 ? null : string.Join("; ", item.Portions),
                     });
                 }
                 foreach (var ((std, sub), dec) in c.Substitutions)

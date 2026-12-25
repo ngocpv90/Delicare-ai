@@ -166,6 +166,9 @@
       // D-162 b: lịch đo đối chứng hôm nay (giữ) · chế độ Chỉ đo giữ ô quét tem lô thô để giao sơ chế (chế độ Đầy đủ: Kho giao ở Kho hôm nay).
       const ctl = b.listControl || [];
       let top = !full && perm.add !== false && APP.lotScanBox ? '<div class="card panel mb" id="ppScan"></div>' : '';
+      // KHO-FIX-2.8 (D-222 c): BusinessRules:Prep:ScanAfterPrep bật → thêm ô quét tem hàng thô của phiếu để tới đúng ô cân; tắt (mặc định) → không có giao diện quét, gõ số cân trên dòng.
+      const scanOut = full && b.scanAfterPrep && canEdit && APP.lotTaskScan && rows.some(o => o.stg === 'WAIT');
+      if (scanOut) top += '<div class="card panel mb" id="ppOutScan"></div>';
       if (ctl.length) top += `<div class="notice warn mb">${I('alert')}<div><b>Hôm nay đo đối chứng</b>${ctl.map(c => `${esc(c.ingredientName || '')} – sơ chế riêng ${esc((c.listSupplierName || []).join(' / '))}${c.done ? ' <span class="good">✓ đã đo</span>' : c.skipReason ? ` <span class="small muted">(bỏ qua: ${esc(c.skipReason)})</span>` : ''}`).join('<br>')}</div></div>`;
       el.querySelector('#ppTop').innerHTML = top;
       const overH = b.prepOverdueHours || 4, hrs = o => (Date.now() - new Date(o.createdDate).getTime()) / 36e5;
@@ -212,6 +215,18 @@
       });
       el.querySelector('#ppFoot').textContent = full ? 'Tổ sơ chế không có nút Nhập kho – Nhân viên kho nhận lại và nhập kho (tách nhiệm). Gõ số cân sau sơ chế ngay trên dòng → Enter; hàng lỗi: “Tách lỗi…” – không tính vào hao hụt.'
         : 'Chế độ Chỉ đo: gõ số cân sau sơ chế trên dòng → Enter – hệ thống ghi số và hao hụt, tồn kho không đổi.';
+      const os = scanOut && el.querySelector('#ppOutScan');
+      if (os) APP.lotTaskScan(os, { placeholder: 'Quét tem hàng thô của phiếu sơ chế (hoặc gõ mã lô) rồi Enter để ghi số cân', manual: 'Mất tem: gõ số cân ngay trên dòng của phiếu (chọn tay).',
+        match: d => rows.find(o => o.stg === 'WAIT' && (o.listLine || []).some(l => l.lotId === d.id)) || null,
+        take: (o, d, box) => {
+          if (o.controlRequired && (o.listLine || []).length > 1) return openCard(o, b, perm, rerender);
+          if (!editable(o)) return box.say(`${I('alert')} Phiếu ${esc(o.prepOrderNumber || '')} không ghi số cân được ở đây`, 'warn');
+          const i = el.querySelector(`[data-pw="${o.id}"]`);
+          if (!i) return box.say(`${I('alert')} Phiếu ${esc(o.prepOrderNumber || '')} đang bị ẩn bởi bộ lọc – xóa lọc để thấy dòng`, 'warn');
+          box.say(`${esc(o.prepOrderNumber || '')} · ${esc(o.preppedIngredientName || o.ingredientName || '')} – gõ số cân sau rồi Enter`, 'ok');
+          const tr = i.closest('tr'); if (tr) { tr.scrollIntoView({ block: 'center' }); tr.querySelectorAll('td').forEach(td => { td.style.background = '#FFFBE8'; }); }
+          i.focus();
+        } });
       const scan = el.querySelector('#ppScan');
       if (scan) {
         const box = APP.lotScanBox(scan, code => Store.act('PrepOrder/ScanLot', { form: { Code: code }, tables: TABLES, quiet: true }).then(r => {

@@ -55,7 +55,7 @@
       const o = r.opts[d].find(x => x.supplierId === r.sup);
       r.price[d] = o ? o.unitPrice : null;
       if (suggested) { const q = l.supplierId ? Number(l.quantity) || 0 : 0; r.qty[d] = (r.qty[d] || 0) + q; r.sg[d] = (r.sg[d] || 0) + q; r.need[d] = Math.max(0, (l.need || 0) - (l.covered || 0)); }
-      r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount };
+      r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount, portion: l.portionWarning };
       if ((l.listRequest || []).length) r.rq[d] = l.listRequest;
       if (l.pickBasisText && !r.basis) r.basis = { text: l.pickBasisText, over: l.priceOverCheapestPct, warn: l.priceWarning };
       if (!r.opts[d].length && l.noPriceReason) r.noPrice = l.noPriceReason;
@@ -162,7 +162,8 @@
   const dayAmt = d => E.rows.reduce((a, r) => a + (Number(r.qty[d]) || 0) * (r.price[d] || 0), 0);
   const grand = () => E.rows.reduce((a, r) => a + amount(r), 0);
   function warnHtml(r) {
-    const w = E.cols.map(d => warnOf(r, d)).filter(Boolean);
+    // MUA-01.1: món có định lượng / suất vượt ngưỡng đứng trước cảnh báo giá / tiền.
+    const w = [...new Set(E.cols.filter(d => Number(r.qty[d]) > 0 && (r.ref[d] || {}).portion).map(d => r.ref[d].portion))].concat(E.cols.map(d => warnOf(r, d)).filter(Boolean));
     const np = E.cols.filter(d => Number(r.qty[d]) && !(r.price[d] > 0));
     return (w.length ? `<span class="pm-reason" title="${esc(w.join('\n'))}">⚠ ${esc(w[0])}${w.length > 1 ? ` (+${w.length - 1})` : ''}</span>` : '')
       + (np.length ? `<span class="pm-reason">Chưa có giá ${esc(supName(r) || 'NCC')} ngày ${np.map(dl).join(', ')}</span>` : '')
@@ -310,7 +311,7 @@
       E.cols = [...E.cols, d].sort();
       (L || []).forEach(l => { const r = E.rows.find(x => x.ing === l.ingredientId && (x.sup === (l.supplierId || '') || (l.listSupplier || []).some(o => o.supplierId === x.sup))) || E.rows.find(x => x.ing === l.ingredientId);
         if (!r) return; r.opts[d] = l.listSupplier || []; const o = r.opts[d].find(z => z.supplierId === r.sup); r.price[d] = o ? o.unitPrice : null;
-        r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount }; });
+        r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount, portion: l.portionWarning }; });
       draw();
     };
     if (!ids.length) return done([]);

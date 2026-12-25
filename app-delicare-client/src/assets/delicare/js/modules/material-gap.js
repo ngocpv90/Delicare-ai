@@ -61,7 +61,7 @@
       const note = i.uncertain > 0 ? `<span class="badge orange">${q(i.uncertain)} ${u} theo khách chưa xác nhận</span>`
         : i.surplus > 0 ? '<span class="small muted">Nhiều hơn nhu cầu, xem lại ở Mua hàng</span>' : i.pending > 0 ? `<span class="small muted">${q(i.pending)} ${u} đang chờ duyệt</span>` : '';
       let h = `<tr class="${on ? 'mg-on' : ''}"><td><button type="button" class="mg-tog" data-mgtog="${k}" aria-expanded="${on}">${on ? '▾' : '▸'} <b>${esc(i.ingredientName || '')}</b></button>`
-        + `${i.supplierName ? `<div class="small muted">${esc(i.supplierName)}</div>` : ''}</td>`
+        + `${i.supplierName ? `<div class="small muted">${esc(i.supplierName)}</div>` : ''}${i.portionWarning ? `<div class="small bad">⚠ ${esc(i.portionWarning)}</div>` : ''}</td>`
         + `<td class="num" data-l="Cần">${q(i.need)} ${u}</td><td class="num" data-l="Tồn dùng được">${q(i.available)}</td><td class="num" data-l="Đơn mua đang về">${q(i.incoming)}</td>`
         + `<td class="num" data-l="Thiếu">${short}</td><td data-l="Ghi chú">${note}</td></tr>`;
       if (on) h += (i.listDay || []).filter(c => c.need > 0 || c.incoming > 0 || c.short > 0).map(c => `<tr class="mg-sub"><td colspan="2"><b>${dl(c.date)}</b>`

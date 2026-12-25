@@ -60,7 +60,7 @@
 .pm-ck{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-10px 0 -10px -8px;cursor:pointer;vertical-align:middle}
 .pm-msg{width:100%;min-height:150px;font-family:inherit;font-size:13px;border:1px solid #DCE2D3;border-radius:8px;padding:8px}
 .pm-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.pm-head h1{font-size:20px;margin:0}.pm-head .grow{flex:1}.pm-nav{display:flex;gap:6px;align-items:center;font-size:13px;color:#5E6853}
-.pm-reason{font-size:12px;color:#A12B1F}
+.pm-reason{font-size:12px;color:#A12B1F}.pm-bad{display:block;max-height:40vh;overflow:auto;margin-top:8px;font-size:13px;color:#A12B1F}.pm-bad>span{display:block;padding:4px 0}
 /* SCM-WEEK-NAV: ngày đã qua / hôm nay – chỉ xem */
 .pm-grid th.dh.past{background:#F3F4F1;color:#7A846F}.pm-grid td.past{background:#FAFAF8}.pm-t.ps{background:#EEF1EA;color:#5E6853}.pm-per{display:flex;gap:4px;align-items:center;flex-wrap:nowrap}.pm-per b{white-space:nowrap;text-align:center;font-size:14px;padding:0 4px}.pm-per .pm-dc{padding:4px 10px;white-space:nowrap}.pm-per .sep{width:1px;height:24px;background:#DCE2D3;margin:0 4px}
 .pm-tool .dl-search{flex:0 1 240px;min-width:160px}.pm-tool #pmSup{max-width:200px}
@@ -206,7 +206,7 @@
           live && !ts && ['Sent', 'PartiallyReceived'].includes(g.orderStatus) ? `<button class="btn sm" data-re="${esc(g.key)}">Hẹn lại</button>` : '',
           live && !ts && ['Sent', 'PartiallyReceived'].includes(g.orderStatus) && !g.isLate ? `<button class="btn sm danger" data-less="${esc(g.key)}">Báo giảm</button>` : '',
           live && g.isLate ? `<button class="btn sm danger" data-cls="${esc(g.key)}">Đóng đơn</button>` : ''].join(' ');
-        return `<tr class="sub"><td data-label="Đơn" style="white-space:nowrap">${wait && g.decision === 'PENDING' ? ck(g.key, `Chọn ${g.supplierName || ''} giao ${dd(g.date)}`) : ''}<button class="pm-tg" data-tog="${esc(g.key)}" aria-expanded="${op}" aria-label="Mở dòng hàng">${op ? '▾' : '▸'}</button>${no ? (poView ? `<a class="lk" href="${APP.href('scm-po-detail?id=' + g.purchaseOrderId)}">${esc(no)}</a>` : esc(no)) : '<span class="muted">Đơn lập khi duyệt</span>'}${g.sentAlready && g.decision === 'PENDING' ? ' <span class="pm-t p">Đơn đã gửi NCC → báo bổ sung</span>' : ''}${g.warningCount ? ` <span class="pm-t s" title="Giá / tiền bất thường so các lần mua trước">⚠ ${U.num(g.warningCount)}</span>` : ''}${g.hasDecrease ? ' <span class="pm-t x">Giảm</span>' : ''}</td>
+        return `<tr class="sub"><td data-label="Đơn" style="white-space:nowrap">${wait && g.decision === 'PENDING' ? ck(g.key, `Chọn ${g.supplierName || ''} giao ${dd(g.date)}`) : ''}<button class="pm-tg" data-tog="${esc(g.key)}" aria-expanded="${op}" aria-label="Mở dòng hàng">${op ? '▾' : '▸'}</button>${no ? (poView ? `<a class="lk" href="${APP.href('scm-po-detail?id=' + g.purchaseOrderId)}">${esc(no)}</a>` : esc(no)) : '<span class="muted">Đơn lập khi duyệt</span>'}${g.sentAlready && g.decision === 'PENDING' ? ' <span class="pm-t p">Đơn đã gửi NCC → báo bổ sung</span>' : ''}${g.warningCount ? ` <span class="pm-t s" title="Định lượng công thức, giá hoặc tiền bất thường">⚠ ${U.num(g.warningCount)}</span>` : ''}${g.hasDecrease ? ' <span class="pm-t x">Giảm</span>' : ''}</td>
           <td class="nw" data-label="Ngày giao">${g.orderDate && ymd(g.orderDate) !== ymd(g.date) ? `${dl(g.orderDate)}<div class="small muted">hẹn lại từ ${dd(g.date)}</div>` : dl(g.date)}</td><td data-label="Mặt hàng" class="small">${g.listLine.map(l => `${esc(l.ingredientName || '')} ${qty(l.quantity)} ${esc(l.unitName || '')}`).join(', ')}</td><td class="r" data-label="Tiền (đ)">${money(g.amount)}</td>
           <td data-label="Trạng thái">${orderState(g)}</td><td class="r pm-acts" style="white-space:nowrap">${acts}</td></tr>`
           + (op ? g.listLine.map(l => `<tr class="sub pm-ln"><td data-label="Nguyên liệu" style="padding-left:58px">${esc(l.ingredientName || '')}</td><td></td><td data-label="Số lượng" class="small">${qty(l.quantity)} ${esc(l.unitName || '')}${l.unitPrice != null ? ` · ${money(l.unitPrice)} đ/${esc(l.unitName || '')}` : ''}</td><td class="r" data-label="Tiền (đ)">${money(l.amount)}</td><td colspan="2">${l.pickBasisText ? `<div class="small muted">Căn cứ NCC: ${esc(l.pickBasisText)}</div>` : ''}${l.warning ? `<div class="pm-reason">⚠ ${esc(l.warning)}</div>` : ''}</td></tr>`).join('') : '');
@@ -215,7 +215,7 @@
     const selAmt = sel.reduce((a, g) => a + (g.amount || 0), 0);
     box.innerHTML = `<div class="pm-head"><button class="btn sm" id="psBack">‹ ${approver ? 'Phiếu mua chờ duyệt' : 'Danh sách phiếu'}</button><h1>Phiếu mua ${esc(s.number || '')}</h1><span class="badge ${ST_COLOR[s.status] || 'gray'}">${esc(s.statusName || '')}</span><span class="small muted">Lập ${U.dt(s.createdDate)} · ${esc(s.createdByName || '')}</span><span class="grow"></span>
         ${ix >= 0 ? `<span class="pm-nav"><button class="btn sm icon" id="psP" ${ix > 0 ? '' : 'disabled'} aria-label="Phiếu trước">‹</button>${ix + 1} / ${st.order.length}<button class="btn sm icon" id="psN" ${ix < st.order.length - 1 ? '' : 'disabled'} aria-label="Phiếu sau">›</button></span>` : ''}</div>
-      ${kp}${(d.listWarning || []).length ? `<div class="notice warn pm-note" style="margin:0 0 12px">${I('alert')}<div><b>${U.num(d.listWarning.length)} dòng giá / tiền bất thường so các lần mua trước – kiểm tra đơn vị tính của giá nhà cung cấp trước khi duyệt:</b><br>${d.listWarning.slice(0, 5).map(esc).join('<br>')}${d.listWarning.length > 5 ? `<br>… và ${U.num(d.listWarning.length - 5)} dòng khác (mở đơn có dấu ⚠)` : ''}</div></div>` : ''}${d.note ? `<div class="notice info pm-note" style="margin:0 0 12px">${I('info')}<div>${esc(d.note)}</div></div>` : ''}
+      ${kp}${(d.listWarning || []).length ? `<div class="notice warn pm-note" style="margin:0 0 12px">${I('alert')}<div><b>${U.num(d.listWarning.length)} dòng mua bất thường – kiểm tra định lượng công thức, đơn vị và giá trước khi duyệt:</b><br>${d.listWarning.slice(0, 5).map(esc).join('<br>')}${d.listWarning.length > 5 ? `<br>… và ${U.num(d.listWarning.length - 5)} dòng khác (mở đơn có dấu ⚠)` : ''}</div></div>` : ''}${d.note ? `<div class="notice info pm-note" style="margin:0 0 12px">${I('info')}<div>${esc(d.note)}</div></div>` : ''}
       <div class="card panel dl-card"><div class="table-wrap"><table class="dt pm-dt pm-slip"><thead><tr><th>Đơn mua theo nhà cung cấp</th><th>Ngày giao</th><th>Mặt hàng</th><th class="r">Tiền (đ)</th><th>Trạng thái</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
       ${wait ? `<div class="pm-bar"><span>Đã chọn <b>${sel.length} / ${pend.length}</b> đơn · <b>${money(selAmt)} đ</b></span><span class="grow"></span><button class="btn danger" id="psRej" ${sel.length ? '' : 'disabled'}>Từ chối phần đã chọn</button><button class="btn" id="psOkSel" ${sel.length && sel.length < pend.length ? '' : 'disabled'}>Duyệt phần đã chọn</button><button class="btn primary" id="psOkAll">Duyệt tất cả</button></div>`
         : s.status === 'PENDING' ? `<div class="pm-bar"><span class="muted">${esc(d.decideBlockReason || 'Đang chờ người có quyền "Phê duyệt › Phiếu mua" duyệt.')}</span></div>` : ''}</div>`;
@@ -233,14 +233,22 @@
     box.querySelectorAll('[data-re]').forEach(b => b.onclick = () => rescheduleModal(byKey(b.dataset.re), refresh));
     box.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => closeModal(byKey(b.dataset.cls), refresh));
     box.querySelectorAll('[data-less]').forEach(b => b.onclick = () => lessModal(byKey(b.dataset.less), refresh));
-    const decide = (approve, keys, reason) => Store.act('PurchaseRequest/DecideSlip', { json: { id: s.id, approve, listGroupKey: keys, reason } }).then(r => {
+    const decide = (approve, keys, reason) => Store.act('PurchaseRequest/DecideSlip', { json: { id: s.id, approve, listGroupKey: keys || [], reason } }).then(r => {
       if (!r.ok) return;
       UI.toast(esc(r.res.responseMessage || 'Đã ghi quyết định'), 'ok');
       resetLists(); st.sel = null;
       slipDraw(el, f, { ok: true, data: r.data }, approver);
     });
-    if (g('#psOkAll')) g('#psOkAll').onclick = () => UI.confirm(`Duyệt toàn bộ <b>${pend.length}</b> đơn chờ duyệt của phiếu <b>${esc(s.number)}</b> (${money(pend.reduce((a, x2) => a + x2.amount, 0))} đ)?`, () => decide(true, null, null), { ok: 'Duyệt tất cả' });
-    if (g('#psOkSel')) g('#psOkSel').onclick = () => decide(true, sel.map(x2 => x2.key), null);
+    // MUA-01.2: đơn được duyệt có dòng bất thường → liệt kê dòng + lý do bắt buộc (máy chủ kiểm lại); đơn bình thường giữ nguyên số lần bấm.
+    const askReason = (list, keys) => {
+      const bad = list.flatMap(y => y.listReasonLine || []);
+      if (!bad.length) return false;
+      UI.confirm(`Duyệt <b>${U.num(list.length)}</b> đơn của phiếu <b>${esc(s.number)}</b> (${money(list.reduce((a, y) => a + (y.amount || 0), 0))} đ). Có <b>${U.num(bad.length)}</b> dòng bất thường:<span class="pm-bad">${bad.map(t => `<span>⚠ ${esc(t)}</span>`).join('')}</span>`,
+        v => decide(true, keys, v), { title: 'Duyệt phiếu có dòng bất thường', size: 'md', ok: 'Vẫn duyệt', input: 'Lý do vẫn duyệt', required: true, minLength: 3, placeholder: 'vd: đã hỏi Bếp trưởng, đúng lọ nhỏ 1 suất' });
+      return true;
+    };
+    if (g('#psOkAll')) g('#psOkAll').onclick = () => askReason(pend, null) || UI.confirm(`Duyệt toàn bộ <b>${pend.length}</b> đơn chờ duyệt của phiếu <b>${esc(s.number)}</b> (${money(pend.reduce((a, x2) => a + x2.amount, 0))} đ)?`, () => decide(true, null, null), { ok: 'Duyệt tất cả' });
+    if (g('#psOkSel')) g('#psOkSel').onclick = () => askReason(sel, sel.map(x2 => x2.key)) || decide(true, sel.map(x2 => x2.key), null);
     if (g('#psRej')) g('#psRej').onclick = () => UI.confirm(`Từ chối <b>${sel.length}</b> đơn đã chọn. Phần bị từ chối hiện lại là "thiếu" ở tab Nguyên liệu để Mua hàng lập phiếu khác.`, v => decide(false, sel.map(x2 => x2.key), v), { ok: 'Từ chối', danger: true, input: 'Lý do từ chối', required: true, placeholder: 'vd: giá cao, đổi NCC khác cho đợt này' });
   }
 

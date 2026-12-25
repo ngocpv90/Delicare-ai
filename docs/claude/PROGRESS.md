@@ -670,6 +670,68 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### NAP-1 – Làm lại Nhập dữ liệu gốc (25/12/2026; nhánh `feat/NAP-1` từ `origin/product` = `47e53da7`, worktree `wt-nap`, đã gộp làn 2) · **PARTIAL – đủ để chạy thử chiều 26/12**
+Quyết định **D-223** (số D-222 anh đã dùng cho "Xuất cho bếp"). Hợp đồng hai làn: `NAP1_HOP_DONG.md`. Sổ làn 2: `NAP1_LAN2.md`. Hướng dẫn chạy thật: `GOLIVE_NAP_DU_LIEU.md`.
+
+**Kế hoạch đã làm:** 1.0 hợp đồng → 1.1 đọc + kiểm tra → 1.2 số khác thường → 1.3 ghi đợt 1 – 2 → 1.6 gửi duyệt, duyệt, nạp → 1.4 ghi đợt 3 → gộp làn 2 (1.5, 1.7, 1.8, 1.9 b) → 1.9 (a) diễn tập.
+
+**Tệp chính:** `Services/Implement/MasterImport/*`, `Approval/MasterImportApprovalHandler.cs`, `ImportCell.cs`, `ImportCodeScope.cs`, `MasterImportController.cs`; màn `modules/master-import.js` (làn 2).
+
+**13 tiêu chí nghiệm thu:**
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1. Nạp 4 đợt trên DB trống, khớp 100 %, nạp lại không đổi | Đạt | `MasterImportSqlServerTests.Waves_roll_back…` trên SQL thật: số dòng khớp, nạp lại đợt 1 – 3 = 0 thêm, 0 sửa |
+| 2. Một ô sai → không ghi dòng nào; lỗi giữa lúc ghi → hoàn tác | Đạt | Cùng ca test: giả lập lỗi ở cả 4 đợt; bấm thật với giá gõ chữ "125.000" ở đợt 3 → nút Gửi duyệt khóa |
+| 3. Đọc số, phần trăm | Đạt | Test Import (bộ nhớ) |
+| 4. Sa tế 100 lọ / 100 suất; đơn vị không quy đổi được | Đạt | Test Import (bộ nhớ); bấm thật với hao hụt 0,5 % → phải ghi lý do, COO thấy lý do |
+| 5. Rau 12 kg / 100 suất → 141,18 kg ở OFF, MEASURE, FULL | Đạt | `MasterImportLinkedTests.Wave_3_is_ready_to_run…` (bộ nhớ) |
+| 6. Giá thùng 24 chai, đơn mua 28/12 có giá | Đạt | SQL thật: 48 chai = 2 thùng × 720.000 đ. **Tìm ra và sửa lỗi có sẵn:** trước đó ra 3 thùng |
+| 7. Tự duyệt, không có quyền | Đạt | Test 403 / báo lỗi; bấm thật: Quản trị không có nút duyệt |
+| 8. Bấm duyệt hai lần, hai người cùng duyệt, dữ liệu đổi giữa chừng | Đạt | SQL thật: ba lệnh duyệt đồng thời → ghi một lần |
+| 9. Giá trị tồn, lô hết hạn, hàng thô tồn đầu kỳ | Đạt | SQL thật + một ngày chạy: 50 kg khoai thô tồn đầu kỳ → sơ chế → nấu |
+| 10. Tắt nạp lần đầu | Đạt | Test chặn 13, 16, 20 – 23; danh mục và khách vẫn nạp |
+| 11. 4.000 dòng công thức + 1.500 dòng giá | Đạt trên máy dev | Kiểm tra 1,6 giây; gửi duyệt 28,2 giây; duyệt + nạp 26,1 giây. nginx trong repo chờ 300 giây; **nginx ngoài cùng trên máy chủ chưa kiểm** |
+| 12. Giao diện + test + full-flow + build + quét màn | Đạt, trừ 2 ca test không do NAP-1 (dưới) | Bấm thật 28/28 bước, 0 lỗi JS, ảnh `docs/uat-e2e/2026-12-25/NAP-1.9/gop-*`; `responsive-audit` 72 lượt / 8 màn / 5 vai: 0 lỗi; `ng build` đạt; full-flow 260/260 trên DB trống và trên DB đã nạp |
+| 13. Nhật ký không lộ dữ liệu | Đạt với tệp mẫu | 11 số điện thoại / giấy tờ / MST mẫu và mật khẩu thử: 0 lần xuất hiện. **Chưa kiểm với tệp thật** |
+
+**Diễn tập 1.9 (a):** DB trống dựng bằng `Deploy-Database.ps1` (48 giây; kiểm menu / quyền = 0 lệch) → nạp 4 đợt → một ngày 28/12 chỉ dùng dữ liệu đã nạp:
+- bằng admin 51/51 bước; bằng 8 tài khoản vai trò (`--roles`) 52/52 bước. Riêng bước tính nhu cầu chạy bằng admin, vì ngoài đời là việc tự động.
+- Chạy lại: `tools/uat/nap-day.mjs` (một ngày), `tools/uat/nap-ui.mjs` (bấm màn nạp), ca test `Write_demo_book_when_asked` xuất tệp mẫu [DEMO] đủ 23 bảng.
+
+**Test toàn bộ:** 1.523 ca. Lượt lớn chạy chung máy với phiên KHO-FIX-2 nên 134 ca hết giờ chờ và nhiều ca SQL bị bỏ qua vì API chưa kịp lên. Chạy lại riêng: 134 ca đều đạt; ca SQL đạt 63. Còn 2 ca lỗi, không do NAP-1:
+- `SeedTests.Seeds_are_idempotent…`: đòi 33 đơn vị, seed trên `origin/product` có 17.
+- `WasteOverviewHhn1SqlServerTests`: cần dữ liệu lệch kiểm kê, DB thử không có.
+
+**Quyết định tự chọn** (đã cân 3 phương án, ghi phương án chọn):
+1. Controller / Service riêng, không mở rộng `ImportExcel` cũ: hai luồng khác hẳn nhau, tránh làm hỏng nút nhập đang dùng.
+2. Lần nạp lưu ở `DocumentFile` + `AuditChange` thay vì xin bảng mới (GAP-NAP-1).
+3. Cả đợt một giao dịch; hàm lưu cũ tự nhập vào giao dịch ngoài, không chép luật ra chỗ khác.
+4. Lúc gửi duyệt ghi thử rồi hoàn tác: lỗi lộ ra với người nạp, không đợi tới người duyệt.
+5. Đợt 1 – 2 nạp thẳng, đợt 3 – 4 phải duyệt. Khi tắt nạp lần đầu, món và khách vẫn nạp được và không cần duyệt.
+6. Ô trống khi nạp lại = giữ giá trị cũ, không xóa.
+7. Đợt tính là xong khi đủ bảng bắt buộc; 04, 06, 08, 18, 23 được để trống.
+8. Đợt 4 chỉ nạp một lần; sai thì sửa bằng kiểm kê.
+9. Hợp đồng đã có mà tệp khác → lỗi, không sửa hợp đồng đang hiệu lực. Tên hợp đồng = số hợp đồng giấy.
+10. Tệp đang chờ duyệt thì chặn tệp mới cùng đợt.
+11. Lý do đã ghi được giữ khi tải tệp mới mà giá trị không đổi.
+12. Hộp Phê duyệt chung chỉ mở sang màn nạp, không duyệt tại chỗ, vì thiếu ô "Đã sao lưu".
+13. Công thức hiệu lực từ ngày chạy thật (hoặc hôm nay nếu muộn hơn).
+14. Khách không tự gán người duyệt làm người phụ trách (GAP-NAP-3).
+15. "Vai trên hệ thống" → lập yêu cầu cấp tài khoản, IT xử lý như bình thường.
+16. Quy đổi đơn vị giữ 20 chữ số lẻ để không dư một thùng.
+17. COO được Xem màn; chỉ Quản trị hệ thống tải tệp. Người của bộ phận có quyền Nhập ở màn của bảng nào thì nạp được tệp chỉ có bảng đó.
+18. Đổi số quyết định từ D-222 sang D-223 vì trùng với quyết định anh đang soạn.
+
+**Chưa làm / còn rủi ro:**
+- **Chưa thử với tệp dữ liệu thật** của các bộ phận: đây là rủi ro lớn nhất, việc chính của buổi chiều 26/12.
+- Chưa chạy trên SQL Server 2022 thật và chưa chạy các lệnh `docker` trong hướng dẫn: máy dev không có Docker. Mới qua test quét cú pháp.
+- nginx ngoài cùng trên máy chủ: chưa kiểm thời gian chờ (cần ≥ 60 giây) và cỡ tệp (cần ≥ 20 MB).
+- Khách chưa có người phụ trách cho tới khi cấp tài khoản cho Kinh doanh (GAP-NAP-3).
+- Chỗ lấy hệ số cho 1 đơn vị rồi nhân và làm tròn lên (`MaterialRequirement`, `PurchasePlan`) vẫn có thể dư một ít khi đơn vị kho lớn hơn đơn vị công thức. Chưa sửa, vì ngoài phạm vi.
+- Chú thích trong tệp làn 2 còn ghi D-222 (đã yêu cầu ở `NAP1_HOP_DONG.md` mục 8).
+- MUA-01 ở nhánh riêng, không gộp. NAP-1.10 để sau.
+- DB `AppDelicare` chung chưa chạy seed menu mới (NAP-1 dùng DB riêng theo lệnh anh). Chưa push, chưa gộp `product`.
+
 ### KHO-FIX-1 – Lô quá hạn khi hàng đang sơ chế bị job 00:15 hủy tồn, phiếu sơ chế kẹt (24/12/2026; nhánh `fix/KHO-FIX-1` từ `origin/product` = **`3f41ab0f`**, worktree `wt-kho-fix`) · **DONE (chờ anh đưa lên product)**
 Sự cố: lô `LO-261218-NCCHTXDONGCAO-06` 630 kg trong SC-261218-0006, job 00:15 22/12 hủy (GD-261222-0001) → Nhập kho báo "chỉ còn 0 kg". Quyết định **D-220**.
 
@@ -5071,3 +5133,17 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - Anh chốt: cấp tài khoản vẫn cần IT duyệt; admin tự tạo và tự duyệt được. Trước: production `ApprovalAdminSelfApproveAllowed = false` chặn cả admin → admin tạo yêu cầu không thấy / không duyệt được.
 - Sửa: khóa mới `BusinessRules:ApprovalAdminSelfApproveTypes` (mặc định USER_ACCOUNT_CREATE / USER_ACCOUNT_GROUP / USER_ACCOUNT_REOPEN) – `ApprovalRequestService.IsSelfBlocked` miễn cho quản trị viên với các loại này; loại khác (đơn hàng, mua hàng, nghỉ phép…) vẫn tách người lập – người duyệt. CONFIG_KEYS.md sinh lại (415 khóa).
 - Kiểm: test `Admin_can_request_and_approve_own_account_even_when_admin_self_approval_is_off`; HrAccount / Approval / RoleMulti / OrderDay / SqlServer2022: 145/145 (test cũ admin không tự duyệt nghỉ phép vẫn đạt).
+
+### MUA-01 – Phiếu mua 10.431 lọ sa tế: chặn định lượng sai đơn vị từ công thức tới duyệt (2026-12-24, làn 2, nhánh `fix/MUA-01`) – PARTIAL
+- **01.0 Tái hiện:** 4 test đỏ trước khi sửa: phiếu có dòng bất thường duyệt được không cần lý do, dòng tiền gấp 10 lần được tự duyệt.
+- **01.1 / 01.2:** cảnh báo nêu món + định lượng / suất + ngưỡng ở công thức, bảng thiếu, trang Lập phiếu, chi tiết phiếu, Phê duyệt; lý do bắt buộc, máy chủ kiểm ở mọi đường duyệt (chốt chung `ApprovalRequestService.DecideCoreAsync` + nhánh duyệt một phần của `DecideSlip`). Quy tắc: BUSINESS_RULES §4 mục MUA-01.
+- **Lỗi có sẵn trên product, sửa luôn:** nút **Duyệt tất cả** ở trang phiếu mua gửi `listGroupKey: null` → máy chủ trả 400, không duyệt được phiếu nào bằng nút này.
+- **01.3:** `DB/scripts/CHECK_recipe_portion_locked.sql` (chỉ đọc, đọc SnapshotJson). Trên bản sao DB dev: 2 dòng cảnh báo (MON-0028, 2 loại sữa 1 hộp / suất trong một món), 1 dòng quá ít (MON-0423 Nem rán 0,05 cái / suất). Chưa chạy trên product.
+- **Kiểm:** build 0 lỗi; các nhóm test liên quan (Purchasing, Menu, Approval, PackagingNorm, MyTask, script DB, SQL 2022) đạt hết. Trình duyệt trên bản sao `AppDelicare_NAP2` bằng `uat.ops-kit` (gửi công thức), `uat.sal-head` (bảng thiếu, lập phiếu), `uat.ceo` (duyệt trang phiếu, từng yêu cầu; hộp hàng loạt mở đúng danh sách): 0 lỗi JS, 0 lỗi 5xx. Ảnh `docs/uat-e2e/2026-12-24/MUA-01/`. responsive-audit: scm-purchase + view=new 28 lượt 0 lỗi, menu-dish 8 lượt 0 lỗi, crm-order-week 8 lượt 0 lỗi, wf-inbox 8 lượt 1 lỗi (xem dưới).
+- **Quyết định tự chọn:** (1) cảnh báo định lượng **chụp vào ghi chú dòng phiếu lúc lập** – phương án khác: tính lại mỗi lần mở (chậm, số đổi sau khi duyệt), xét mọi công thức chứa nguyên liệu (báo nhầm); (2) dưới ngưỡng dưới chỉ báo ở công thức; (3) tiền ≥ 100 triệu / lệch giá không bắt lý do; (4) người khóa không phải ghi lại lý do đã có; (5) định mức bao bì miễn.
+- **Chưa làm / còn rủi ro:**
+  - Phiếu lập trước bản này không có cảnh báo định lượng, chỉ bị bắt bởi luật tiền.
+  - wf-inbox 1440: nút robot Trợ lý che một nút Duyệt ở mép dưới (cuộn là hết). Nút robot có sẵn, chưa sửa.
+  - Chưa chạy `dotnet test` toàn bộ (anh dặn chỉ chạy test liên quan), `full-flow.http`, SQL Server 2022 thật.
+  - `tools/real1/03-recipes.mjs` gửi duyệt không kèm lý do → công thức khác thường sẽ bị từ chối khi nạp bằng script này.
+  - **DB dev `AppDelicare` còn dữ liệu thử:** `Mh15MergeParallelSqlTests` lỡ chạy một lần trên DB dev (thiếu cấu hình dev trong worktree mới) và dừng giữa chừng, để lại 1 NCC + 1 nguyên liệu + 1 giá mã `M15P…` nhãn [DEMO] và 1 phiếu mua chờ duyệt. Chưa dọn, chờ anh cho phép.

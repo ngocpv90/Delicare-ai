@@ -8,6 +8,8 @@ namespace AppDelicare.Model.Model
         public DateTime Now { get; set; }
         /// <summary>Chế độ sơ chế FULL (có các chặng sơ chế); khác FULL: Chờ nhận → Đã nhập kho.</summary>
         public bool PrepFull { get; set; }
+        /// <summary>KHO-FIX-2.8: BusinessRules:Prep:ScanAfterPrep – tab Nhập kho có ô quét tem (mặc định tắt).</summary>
+        public bool ScanAfterPrep { get; set; }
         public int UndoSeconds { get; set; }
         public bool CanReceive { get; set; }
         public bool CanGive { get; set; }
@@ -83,6 +85,8 @@ namespace AppDelicare.Model.Model
         public bool CanAdjust { get; set; }
         /// <summary>XNK-1.5 (D-218 b): lô đang giữ chờ khai lại danh mục sơ chế.</summary>
         public bool CatalogHeld { get; set; }
+        /// <summary>NAP-1.5: hàng của tồn đầu kỳ (không có đơn mua / phiếu nhận).</summary>
+        public bool IsOpening { get; set; }
     }
 }
 

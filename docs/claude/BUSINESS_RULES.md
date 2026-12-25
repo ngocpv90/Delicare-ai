@@ -123,6 +123,15 @@ Mọi giá trị số đặt trong `appsettings.json` → section `BusinessRules
   - HSD trước ngày nhận → chỉ KHONG_DAT; ghi sổ **chỉ nhập phần đạt**, lô KHONG_DAT = Tạm giữ không có tồn; `SupplierIssue` hạn xử lý `SupplierIssueDueDays` = 2 ngày.
   - **VAT (phương án A):** chỉ tính khi in Đơn đặt hàng / xem chi tiết PO theo `BusinessRules:PurchaseVat` (`DefaultPct` 8%, `ByIngredientCategoryCode` theo mã nhóm nguyên liệu – PROPOSED, đang trống); không lưu DB (cột VAT → GAP-PUR-09, R2).
 
+### MUA-01 – Định lượng / suất bất thường: báo từ công thức tới phiếu mua, bắt lý do
+- **Nguồn:** phiếu PM-261223-0001 lên 10.431 lọ sa tế vì công thức ghi "Sa tế 100 lọ / 100 suất".
+- **Ngưỡng** (khóa cấu hình có sẵn, PROPOSED – BA/PO CONFIRM): bao gói trong món nhiều dòng > `RecipePackUnitPerPortionMax` 0,2 / suất; đơn vị đếm ngoài [`RecipeCountUnitPerPortionMin` 0,1; `RecipeCountUnitPerPortionMax` 10]; kg / lít > 1,5, g / ml > 1.500 (`RecipeMeasureUnitPerPortionMax`). Vượt ngưỡng trên × `RecipePortionBlockFactor` 3 → **chặn** như trước (KIT4-E08-1), có lý do cũng không qua.
+- **Công thức:** Gửi duyệt / Khóa / Áp dụng ngay khi có dòng vượt ngưỡng → bắt buộc lý do ≥ 3 ký tự, máy chủ kiểm; lý do ghi vào ghi chú công thức, người duyệt thấy. Người gửi đã ghi lý do thì người khóa không phải ghi lại. Định mức bao bì (món mã `BB-`) không áp.
+- **Bảng thiếu, trang Lập phiếu, phiếu mua, hộp duyệt:** nêu món, định lượng / suất, ngưỡng ("Cá basa rim sa tế: Sa tế 1 lọ / suất, thường ≤ 0,2"). Hệ thống không tự sửa số lượng. Dòng **dưới** ngưỡng dưới chỉ báo ở công thức (không gây mua thừa).
+- **Duyệt phiếu:** dòng vượt ngưỡng định lượng, hoặc tiền ≥ `PurchaseLineAmountMultiple` (5) lần bình quân → lý do ≥ 3 ký tự ở **mọi** đường duyệt (Duyệt tất cả, Duyệt phần đã chọn, Phê duyệt từng yêu cầu, hàng loạt). Phiếu có dòng như vậy không được tự duyệt. Cảnh báo tiền ≥ 100 triệu và lệch giá chỉ hiện, không bắt lý do.
+- **Cảnh báo định lượng chụp lúc lập phiếu** (ghi chú dòng phiếu). Phiếu lập trước bản này chỉ bị bắt bởi luật tiền.
+- Rà công thức đã khóa: `DB/scripts/CHECK_recipe_portion_locked.sql` (chỉ đọc).
+
 ## 4b. Vận hành tự kiểm · QA hậu kiểm (QA-1, D-190 / D-194 – `BusinessRules:Qc:Mode = POST_REVIEW`)
 - **QA không nằm trên đường đi của hàng.** Kho nhận + cân + đo → ghi sổ / giao sơ chế ngay; mẻ đủ lõi + sản lượng tự Đạt; kiểm tra ca, nhiệt độ, vệ sinh khay do vận hành tự ghi (Không đạt bắt buộc khắc phục). QA hậu kiểm sau ở **Hậu kiểm QA** (`#/qc-review`).
 - **Hàng chờ hậu kiểm** (QcReview/GetBoard) đọc dữ liệu vận hành `Qc:ReviewDays` ngày (mặc định 7) – 8 loại: Hàng nhập (dòng phiếu nhập đã ghi sổ có QcInspection), Sơ chế (phiếu đã nhập kho; lệch hao hụt = ưu tiên), Mẻ nấu (Đạt / Đóng gói / Loại + dãy nhiệt độ lõi), Lưu mẫu, Kiểm tra ca (gộp lượt), Nhiệt độ (lượt ngoài ngưỡng riêng; lượt đạt gộp khu × ngày), Vệ sinh khay (mẻ hoàn tất), Giao hàng (đo nhiệt độ theo chuyến). **Hạn hậu kiểm = hết ca + `Qc:ReviewHours`** (2 giờ); ưu tiên: nguyên liệu `QcRequired` ("Hậu kiểm ưu tiên"), nhận có điều kiện, ngoài ngưỡng, có khắc phục, lệch hao hụt, thiếu mẫu.
@@ -156,6 +165,15 @@ Mọi giá trị số đặt trong `appsettings.json` → section `BusinessRules
   - **Tem:** số tem điền sẵn = số kiện (hàng cân – đơn vị thuộc `Receiving:WeighUnitCodes` – 1 tem / lô; có quy cách kiện → theo số kiện), sửa được. In PDF **không** tự ghi Đã in – chỉ ghi khi người dùng xác nhận "tem đã ra đủ".
   - **Ghi người làm:** tự lấy theo tài khoản, không gõ tay – người nhận từ NCC, người sửa số nhận, người cân sau sơ chế, người nhập kho, người lập / người xuất, người bếp nhận, người hủy: **tên · vai trò · giờ** trên màn, chi tiết phiếu và bản in (Chứng từ kho). Phiếu cũ trước XNK-1 hiện "–".
   - Khóa cấu hình (`BusinessRules`): `Issue:ShiftAutoTopUp` (true) · `Issue:ShiftTopUpDaysAhead` (1) · `Issue:KitchenDiffAlertGroups` (["OPS-WH","OPS-SCM-HEAD"]) · `Prep:KitchenReceiveTolerancePercent` (2) · `Receiving:NearExpiryWarnDays` (30) · `Receiving:WeighUnitCodes`.
+- **KHO-FIX-2 (D-222, 25/12/2026) – xuất cho bếp một lần cho cả ca, quét tem bằng camera:**
+  - **Một lần xuất cho ca:** phiếu theo món vẫn giữ bên dưới (giá thành, truy xuất); người dùng thấy tổng theo nguyên liệu × kho. Quét tem một lần → lô áp cho **mọi phiếu ca cùng nguyên liệu** (`MaterialIssue/ScanShiftLot`); **Ghi sổ xuất ca** một lần cho mọi kho, mỗi phiếu một giao dịch, bấm hai lần / mất mạng / hai người cùng lúc **không trừ hai lần**.
+  - **Bắt quét hàng tươi / sơ chế** giữ nguyên (`Issue:RequireScanFresh`, D-197 e); tem quét ở Xuất cho bếp = **tem lô in lúc nhập kho sau sơ chế** (D-222 d).
+  - **Hàng về muộn** (nhập kho sau khi phiếu ca đã lập) tự thêm vào phiếu ca, có nhãn "Vừa nhập kho, tự thêm"; **xuất thêm** gắn mẻ (ngày + ca), xuất vượt định mức cảnh báo, loại **Khác** bắt buộc lý do (D-222 b). Xuất thêm đã ghi sổ không làm nhỏ phiếu ca – lần bổ sung tự động tính cả số đã xuất thêm, nên không xuất trùng.
+  - **Hủy lần xuất này:** hàng về tồn, giữ chỗ lại cho ca, **lập lại phiếu nháp** cho ca; máy chủ **chặn** khi bếp đã nhận hoặc mẻ đã nấu.
+  - **Quét ở các việc khác (KHO-FIX-2.6, 2.7):** Kiểm kê, Chuyển kho (lập / nhận), Chứng từ kho › Theo lô, Giao sơ chế, Cấp cho mẻ (kho bảo quản), Đề xuất hủy, Trả NCC (mở từ quét lô) + **Quét tìm lô**. Mỗi việc có **Chọn tay** (mất tem); tem của việc khác → báo lô đang ở đâu, **không nhận**.
+  - **Sơ chế (D-222 c):** hàng sơ chế chưa có tem → **chọn tay là chính** (Ghi số cân trên dòng; Nhập kho: chọn dòng / Chọn cả trang). `Prep:ScanAfterPrep` = true → thêm ô quét tem hàng nhận (Sơ chế: tới ô cân; Nhập kho: nhập cả phiếu nhiều NCC, đếm một lần), vẫn giữ chọn tay. Cả hai chế độ: hao hụt lệch vẫn **cân kiểm**; lô **quá hạn chờ QA / hết tồn không chọn được**; người nhập kho ≠ người cân (máy chủ chặn).
+  - **Camera:** trình duyệt dùng sẵn BarcodeDetector, không có thì tải **jsQR 1.4.0** (Apache-2.0, tải khi cần); camera chỉ mở trên **https** (hoặc localhost); tắt hẳn camera khi đóng hộp / đổi màn / ẩn ứng dụng; lỗi quyền → hướng dẫn cho phép + Thử lại / Gõ mã.
+  - Khóa cấu hình: `Prep:ScanAfterPrep` (false) · giữ `Issue:RequireScanFresh` · `Issue:ShiftTopUpDaysAhead` (1).
 
 ## 6. Sản xuất
 

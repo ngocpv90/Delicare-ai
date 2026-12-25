@@ -8,6 +8,7 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// SCM4-E08-1 (UAT-FULL-4): cảnh báo dòng mua bất thường – dùng chung cho trang Lập phiếu (<c>PurchasePlan/GetSlipDraft</c>), lúc lập (<c>CreateSlip</c>),
     /// chi tiết phiếu / hộp duyệt Phiếu mua (<c>GetSlip</c>) và tóm tắt duyệt chung (<c>ApprovalSummaries</c>). Chỉ cảnh báo, không chặn. PROPOSED – BA/PO CONFIRM.
+    /// MUA-01.2: dòng có định lượng công thức khác thường hoặc tiền ≥ <c>PurchaseLineAmountMultiple</c> lần → DUYỆT bắt buộc lý do (<see cref="ReasonLine"/>).
     /// <list type="number">
     /// <item>Mốc = đơn mua Đã duyệt trở đi (không Nháp / Chờ duyệt / Hủy) trong <c>PurchaseLineCheckLookbackDays</c> ngày, cùng nguyên liệu × đơn vị dòng (không quy đổi).</item>
     /// <item>Đơn giá lệch giá bình quân ≥ <c>PurchaseLinePriceDeviationPct</c> % (tăng hoặc giảm) → nghi giá theo đơn vị khác (kg / hộp).</item>
@@ -43,6 +44,38 @@ namespace AppDelicare.Services.Implement
                     g.Count()));
         }
 
+        private const string CheckHint = "kiểm tra định lượng công thức, đơn vị và giá";
+
+        // ---- MUA-01.1: cảnh báo định lượng đi theo dòng phiếu (PurchaseRequestLine.Note – không thêm cột), chụp lúc lập phiếu: bếp sửa công thức sau đó thì số trên phiếu vẫn sai.
+        private const string PortionMark = " ⚠ Định lượng: ";
+
+        /// <summary>Ghi cảnh báo định lượng vào cuối ghi chú dòng phiếu.</summary>
+        public static string? WithPortion(string? note, string? portion) => string.IsNullOrWhiteSpace(portion) ? note : note + PortionMark + portion.Trim();
+
+        /// <summary>Đọc cảnh báo định lượng từ ghi chú dòng phiếu (null = không có / phiếu lập trước MUA-01).</summary>
+        public static string? PortionOf(string? note)
+        {
+            int i = note?.IndexOf(PortionMark, StringComparison.Ordinal) ?? -1;
+            return i < 0 ? null : note![(i + PortionMark.Length)..];
+        }
+
+        /// <summary>Ghi chú dòng phiếu bỏ phần cảnh báo định lượng.</summary>
+        public static string? WithoutPortion(string? note)
+        {
+            int i = note?.IndexOf(PortionMark, StringComparison.Ordinal) ?? -1;
+            return i < 0 ? note : note![..i];
+        }
+
+        private static bool IsMultiple(decimal amount, Ref? r, BusinessRulesOptions rules)
+            => r != null && r.AvgAmount > 0 && rules.PurchaseLineAmountMultiple > 0 && amount >= r.AvgAmount * rules.PurchaseLineAmountMultiple;
+
+        /// <summary>MUA-01.2: dòng khiến duyệt phải ghi lý do (định lượng công thức khác thường, hoặc tiền ≥ N lần bình quân); dòng thường / dòng giảm → null.</summary>
+        public static string? ReasonLine(string? ingredientName, DateTime day, decimal quantity, decimal? unitPrice, string? unitName, Ref? r, BusinessRulesOptions rules, string? portion)
+        {
+            bool multiple = unitPrice is > 0 && IsMultiple(Math.Round(quantity * unitPrice.Value, 0, MidpointRounding.AwayFromZero), r, rules);
+            return quantity <= 0 || (!multiple && string.IsNullOrWhiteSpace(portion)) ? null : Warning(ingredientName, day, quantity, unitPrice, unitName, r, rules, portion);
+        }
+
         /// <summary>Lý do cảnh báo của một dòng (rỗng = bình thường). Dòng giảm / số ≤ 0 / chưa có giá không kiểm.</summary>
         public static List<string> Reasons(decimal quantity, decimal? unitPrice, string? unitName, Ref? r, BusinessRulesOptions rules)
         {
@@ -63,22 +96,26 @@ namespace AppDelicare.Services.Implement
                 }
             }
             bool big = false;
-            if (r != null && r.AvgAmount > 0 && rules.PurchaseLineAmountMultiple > 0 && amount >= r.AvgAmount * rules.PurchaseLineAmountMultiple)
+            if (r != null && IsMultiple(amount, r, rules))
             {
                 big = true;
-                list.Add($"tiền dòng {PurchasingRules.Money(amount)} đ gấp {PurchasingRules.Qty(Math.Round(amount / r.AvgAmount, 1))} lần bình quân {PurchasingRules.Money(r.AvgAmount)} đ của {r.Count} lần mua trước");
+                list.Add($"tiền dòng {PurchasingRules.Money(amount)} đ gấp {PurchasingRules.Qty(Math.Round(amount / r.AvgAmount, 1))} lần bình quân {PurchasingRules.Money(r.AvgAmount)} đ của {r.Count} lần mua trước – {CheckHint}");
             }
             if (!big && rules.PurchaseLineAmountWarnMax > 0 && amount >= rules.PurchaseLineAmountWarnMax)
             {
-                list.Add($"tiền dòng {PurchasingRules.Money(amount)} đ ≥ ngưỡng cảnh báo {PurchasingRules.Money(rules.PurchaseLineAmountWarnMax)} đ");
+                list.Add($"tiền dòng {PurchasingRules.Money(amount)} đ ≥ ngưỡng cảnh báo {PurchasingRules.Money(rules.PurchaseLineAmountWarnMax)} đ – {CheckHint}");
             }
             return list;
         }
 
         /// <summary>Câu cảnh báo đầy đủ cho một dòng ("Nem rán giao 20/12: …"), null khi bình thường.</summary>
-        public static string? Warning(string? ingredientName, DateTime? day, decimal quantity, decimal? unitPrice, string? unitName, Ref? r, BusinessRulesOptions rules)
+        public static string? Warning(string? ingredientName, DateTime? day, decimal quantity, decimal? unitPrice, string? unitName, Ref? r, BusinessRulesOptions rules, string? portion = null)
         {
             var reasons = Reasons(quantity, unitPrice, unitName, r, rules);
+            if (quantity > 0 && !string.IsNullOrWhiteSpace(portion))
+            {
+                reasons.Insert(0, portion);
+            }
             if (reasons.Count == 0)
             {
                 return null;

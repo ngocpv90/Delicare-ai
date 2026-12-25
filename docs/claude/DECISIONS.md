@@ -3331,3 +3331,30 @@ Nguyên nhân (tái hiện trên DB dev 24/12: tuần 04/01–10/01 báo thiếu
 | (d) Trang Lập phiếu | Mở từ tuần / ngày → cột ngày = đúng kỳ đang xem (`from`, `to` trên đường dẫn → `FromDate`, `Days`); máy chủ tự mở rộng khoảng ngày để phủ mọi ô được chọn (đường dẫn cũ vẫn đúng). Không còn dòng nào → báo "Không còn phần thiếu để lập phiếu…" + Quay lại / Xem phiếu mua, không mở bảng trống. |
 | (e) Phạm vi | Không thêm bảng / cột / API mới (thêm trường đọc trong `PurchasePlan/GetMaterialShortage`: `lateShortCount`, `pendingCount`, `listPendingSlip`, ngày `isLate` / `pending`). |
 | (f) Trạng thái | PROPOSED – BA/PO CONFIRM (anh giao "xây dựng lại quy tắc cho các màn này"). |
+
+## D-223 – **Nhập dữ liệu gốc: nạp dữ liệu thật có kiểm tra, duyệt, đối chiếu** (NAP-1 – anh duyệt mockup, bộ mẫu và quy tắc 24/12/2026 23:06; phục vụ ngày đầu 28/12/2026)
+
+Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xuất của ca" (đang soạn ở cây chính, chưa commit) → quyết định này là D-223.
+
+| Mục | Quyết định |
+|---|---|
+| (a) Nguyên khối | Mỗi đợt một giao dịch. Còn một lỗi → không ghi dòng nào. |
+| (b) Thứ tự | Đợt 1 (01, 02, 05, 10, 11) → 2 (03, 04, 06 – 09, 12, 14) → 3 (13, 15 – 21) → 4 (22, 23). Đợt sau khóa tới khi đợt trước xong. Tệp có nhiều đợt → chỉ xử lý đợt đang tới lượt, báo phần chưa nạp. |
+| (c) Một luật, một chỗ | Bộ ghi gọi đúng hàm lưu của form nhập tay. Không có luật thứ hai. |
+| (d) Mã | Giữ đúng mã trong tệp (ngoại lệ D-63 / D-205, chỉ trong lần nạp này). Trùng mã = cập nhật, hiện cũ → mới; mã trống = lỗi. Số hợp đồng do máy cấp; **tên hợp đồng = số hợp đồng giấy**, dùng để nhận ra hợp đồng khi nạp lại. |
+| (e) Tách nhiệm | Đợt 3, 4 phải duyệt; người duyệt khác người tải tệp và người gửi, chặn ở máy chủ. COO duyệt cả đợt, gồm cả hợp đồng. Lúc duyệt đọc lại đúng tệp (so mã băm) và kiểm lại với dữ liệu hiện tại. |
+| (f) Chỉ lần nạp đầu | `MasterImport:InitialLoadEnabled`, mặc định `false`. Tắt → không nạp công thức, giá, hợp đồng, giá suất, tồn đầu kỳ, khay qua màn này; danh mục và khách vẫn nạp được, không cần duyệt. |
+| (g) Số khác thường | Phải có lý do từng số mới gửi duyệt / nạp được. Mức chặn định lượng cũ vẫn chặn. |
+| (h) Mã chưa có | Đơn vị, nhóm, kho gõ sai = lỗi, không tự tạo. |
+| (i) Quyền | Tải tệp: Quản trị hệ thống (Nhập `sys-import`), hoặc người có quyền Nhập ở màn của mọi bảng có trong tệp. COO được **Xem** màn và **Duyệt** mục "Nhập dữ liệu gốc". |
+| (j) Quy đổi đơn vị | Hệ số giữ 20 chữ số lẻ khi quy đổi (`UomConversionService.ConvertAsync`). Trước đó 48 chai, thùng 24 chai ra 3 thùng vì 1/24 làm tròn lên; nay ra 2. Ảnh hưởng mọi chỗ quy đổi, không chỉ NAP-1. |
+| (k) Đường nhập cũ | `ImportExcel/Import` chặn các bảng đã chuyển sang luồng mới. Nhập ở màn Nhân viên, trang Khách, máy chấm công giữ nguyên. |
+| (l) Trạng thái | (a) – (h) anh đã duyệt trong ROADMAP NAP-1. (i), (j) và phần "tên hợp đồng" ở (d) là em tự chọn – PROPOSED – BA/PO CONFIRM. |
+
+**GAP của NAP-1 – PROPOSED – BA/PO CONFIRM** (không thêm bảng / cột):
+
+| Mã | Thiếu gì | Đang làm tạm | Đề xuất |
+|---|---|---|---|
+| GAP-NAP-1 | Không có bảng cho lần nạp dữ liệu | Tệp ở `DocumentFile` (Id = mã lần nạp), nhật ký ở `AuditChange` | Giữ như vậy: màn chỉ dùng vài lần, không đáng thêm bảng |
+| GAP-NAP-2 | Nhân viên không có cột "Vai trên hệ thống" | Lập yêu cầu cấp tài khoản từ cột này; mục đối chiếu đọc lại từ tệp đã nạp | Giữ như vậy; vai thật nằm ở nhóm quyền của tài khoản |
+| GAP-NAP-3 | "NV phụ trách" của khách trỏ tới **tài khoản**, trong khi lúc nạp nhân viên chưa có tài khoản | Khách nạp được, để trống người phụ trách, có ghi chú trong kết quả nạp | Cấp tài khoản cho nhóm Kinh doanh xong thì nạp lại tệp khách (chỉ sửa ô này), hoặc chọn tay trên màn Khách hàng |

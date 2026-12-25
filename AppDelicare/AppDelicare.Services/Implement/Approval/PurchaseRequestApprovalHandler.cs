@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Implement.Approval
 
         public Task<string?> DescribeAsync(Guid businessId) => _purchaseRequestService.DescribeAsync(businessId);
 
+        public Task<string?> ApproveNoteRequiredAsync(Guid businessId) => _purchaseRequestService.ApproveNoteRequiredAsync(businessId);
+
         public Task<string?> ApproveAsync(Guid businessId, Guid actorUserId, string? note) => _purchaseRequestService.ApplyDecisionAsync(businessId, true, note);
 
         public Task<string?> RejectAsync(Guid businessId, Guid actorUserId, string note) => _purchaseRequestService.ApplyDecisionAsync(businessId, false, note);

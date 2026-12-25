@@ -25,6 +25,9 @@ namespace AppDelicare.Model.Request.Custom
         [Required]
         public Guid Id { get; set; }
         public DateTime? EffectiveFrom { get; set; }
+        /// <summary>MUA-01.2: bắt buộc khi công thức có dòng định lượng / suất khác thường mà lúc gửi duyệt chưa ghi lý do.</summary>
+        [MaxLength(1000)]
+        public string? Reason { get; set; }
     }
 }
 

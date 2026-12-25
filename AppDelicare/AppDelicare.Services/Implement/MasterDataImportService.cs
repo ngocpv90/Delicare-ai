@@ -127,7 +127,7 @@ namespace AppDelicare.Services.Implement
             [
                 new("Mã món", true, null, "[DEMO]-MON01"), new("Mã nguyên liệu", true, null, "[DEMO]-NL01"),
                 new("Định lượng", true, "Cho số suất chuẩn của công thức (mặc định 100 suất)", "12"), new("ĐVT", true, "Mã hoặc tên ĐVT", "kg"),
-                new("% hao hụt sơ chế", false, "Ghi % (5) hoặc tỷ lệ (0,05)"), new("% hao hụt chế biến", false, "Ghi % hoặc tỷ lệ"), new("Ghi chú sơ chế"),
+                new("% hao hụt sơ chế", false, "Ghi 5 cho 5 %, 0,5 cho 0,5 %"), new("% hao hụt chế biến", false, "Ghi 5 cho 5 %"), new("Ghi chú sơ chế"),
             ]),
             new("SupplierMaterial", "Bảng giá NCC", "scm-supplier-material",
             [
@@ -474,7 +474,7 @@ namespace AppDelicare.Services.Implement
             string code = r["Mã ĐVT"]!;
             if (!TryInt(r["Số chữ số thập phân"], out var precision))
             {
-                return "Số chữ số thập phân phải là số nguyên.";
+                return "Số chữ số thập phân phải là số nguyên." + NumberHint;
             }
             var e = await FindAsync<UnitMeasure>(x => x.Code == code && !x.IsDeleted);
             bool isNew = e == null;
@@ -501,7 +501,7 @@ namespace AppDelicare.Services.Implement
             }
             if (!TryDecimal(r["Tồn tối thiểu"], out var min))
             {
-                return "Tồn tối thiểu phải là số.";
+                return "Tồn tối thiểu phải là số." + NumberHint;
             }
             var unit = r["ĐVT"] == null ? null : await UnitAsync(r["ĐVT"]!, ctx);
             var category = r["Nhóm nguyên liệu"] == null ? null : await IngredientCategoryAsync(r["Nhóm nguyên liệu"]!, ctx);
@@ -666,7 +666,7 @@ namespace AppDelicare.Services.Implement
         {
             if (!TryDecimal(r["Tải trọng (kg)"], out var capacity))
             {
-                return "Tải trọng phải là số.";
+                return "Tải trọng phải là số." + NumberHint;
             }
             string code = await CodeOrNewAsync(r["Mã xe"], DocumentKind.Vehicle);
             var e = await FindAsync<Vehicle>(x => x.Code == code && !x.IsDeleted);
@@ -680,7 +680,7 @@ namespace AppDelicare.Services.Implement
         {
             if (!TryDecimal(r["Định lượng chuẩn (g/suất)"], out var portion))
             {
-                return "Định lượng chuẩn phải là số.";
+                return "Định lượng chuẩn phải là số." + NumberHint;
             }
             var category = r["Nhóm món"] == null ? null : await DishCategoryAsync(r["Nhóm món"]!, ctx);
             string code = await CodeOrNewAsync(r["Mã món"], DocumentKind.Dish);
@@ -714,7 +714,7 @@ namespace AppDelicare.Services.Implement
             }
             if (!TryDecimal(r["Định lượng"], out var qty) || !(qty > 0))
             {
-                return ConstantHelper.Message.QuantityMustBePositive;
+                return ConstantHelper.Message.QuantityMustBePositive + NumberHint;
             }
             if (!TryPercent(r["% hao hụt sơ chế"], out var waste) || waste is < 0 or >= 100 || !TryPercent(r["% hao hụt chế biến"], out var cookWaste) || cookWaste is < 0 or >= 100)
             {
@@ -764,7 +764,7 @@ namespace AppDelicare.Services.Implement
             }
             if (!TryDecimal(r["Đơn giá (chưa VAT)"], out var price) || !(price > 0))
             {
-                return ConstantHelper.Message.PriceMustBePositive;
+                return ConstantHelper.Message.PriceMustBePositive + NumberHint;
             }
             if (!TryDate(r["Hiệu lực từ"], out var from) || !TryDate(r["Hiệu lực đến"], out var to) || (from != null && to != null && from > to))
             {
@@ -772,7 +772,7 @@ namespace AppDelicare.Services.Implement
             }
             if (!TryDecimal(r["Số lượng đặt tối thiểu"], out var moq))
             {
-                return "Số lượng đặt tối thiểu phải là số.";
+                return "Số lượng đặt tối thiểu phải là số." + NumberHint;
             }
             var unit = r["ĐVT mua"] == null ? null : await UnitAsync(r["ĐVT mua"]!, ctx);
             return await UpsertSupplierMaterialAsync(supplier, ingredient, price!.Value, unit, from, to, ParseBool(r["Ưu tiên"]), moq, ctx);
@@ -848,7 +848,7 @@ namespace AppDelicare.Services.Implement
                     {
                         ctx.Error(n, $"Nguyên liệu {code}: thiếu tên (cột M).");
                     }
-                    else if (!TryPercent(CellText(row.Cell("P")), out var waste) || waste is < 0 or >= 100)
+                    else if (!TryRatioPercent(CellText(row.Cell("P")), out var waste) || waste is < 0 or >= 100)
                     {
                         ctx.Error(n, $"Nguyên liệu {code}: % hao hụt sơ chế (cột P) không hợp lệ.");
                     }
@@ -1118,17 +1118,8 @@ namespace AppDelicare.Services.Implement
             return null;
         }
 
-        private static string CellText(IXLCell cell)
-        {
-            var v = cell.Value;
-            if (v.IsBlank) return string.Empty;
-            if (v.IsNumber) return v.GetNumber().ToString(CultureInfo.InvariantCulture);
-            if (v.IsDateTime) return v.GetDateTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-            if (v.IsTimeSpan) return v.GetTimeSpan().ToString(@"hh\:mm", CultureInfo.InvariantCulture);
-            if (v.IsBoolean) return v.GetBoolean() ? "true" : "false";
-            if (v.IsError) return string.Empty;
-            return v.GetText();
-        }
+        /// <summary>NAP-1.1: đọc ô dùng chung <see cref="ImportCell"/>.</summary>
+        private static string CellText(IXLCell cell) => ImportCell.Text(cell);
 
         /// <summary>Chuẩn hóa tiêu đề cột: bỏ "*", khoảng trắng thừa, xuống dòng; không phân biệt hoa thường.</summary>
         private static string Norm(string header) => Spaces().Replace(header.Replace("*", string.Empty), " ").Trim().ToLowerInvariant();
@@ -1142,22 +1133,18 @@ namespace AppDelicare.Services.Implement
 
         private static bool ParseBool(string? v) => v != null && new[] { "có", "co", "x", "1", "true", "yes", "y" }.Contains(v.Trim().ToLowerInvariant());
 
-        private static bool TryDecimal(string? raw, out decimal? value)
-        {
-            value = null;
-            if (string.IsNullOrWhiteSpace(raw)) return true;
-            string s = raw.Trim().Replace(" ", string.Empty);
-            if (s.Contains(',') && !s.Contains('.')) s = s.Replace(',', '.');
-            else s = s.Replace(",", string.Empty);
-            if (decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var d)) { value = d; return true; }
-            return false;
-        }
+        private const string NumberHint = " Ô phải ở dạng số: gõ 125000, không gõ 125.000 dạng chữ.";
 
-        /// <summary>% hoặc tỷ lệ: 0 &lt; x ≤ 1 hiểu là tỷ lệ (0,05 = 5%), &gt; 1 là %. Trống → null.</summary>
-        private static bool TryPercent(string? raw, out decimal? value)
+        private static bool TryDecimal(string? raw, out decimal? value) => ImportCell.TryDecimal(raw, out value);
+
+        /// <summary>NAP-02: ghi 15 = 15 %, 0,5 = 0,5 % (không còn hiểu số ≤ 1 là tỷ lệ).</summary>
+        private static bool TryPercent(string? raw, out decimal? value) => ImportCell.TryPercent(raw, out value);
+
+        /// <summary>Riêng tệp Rule Menu cũ của bếp (cột P luôn ghi TỶ LỆ, 0,1 = 10 %): số ≤ 1 không có dấu % → nhân 100. Tệp mẫu không dùng hàm này.</summary>
+        private static bool TryRatioPercent(string? raw, out decimal? value)
         {
-            if (!TryDecimal(raw?.Replace("%", string.Empty), out value)) return false;
-            if (value is > 0 and <= 1 && raw != null && !raw.Contains('%')) value *= 100;
+            if (!TryPercent(raw, out value)) return false;
+            if (value is > 0 and <= 1 && !raw!.Contains('%')) value *= 100;
             return true;
         }
 

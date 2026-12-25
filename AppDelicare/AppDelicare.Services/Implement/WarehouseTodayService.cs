@@ -149,7 +149,7 @@ namespace AppDelicare.Services.Implement
             if (_rules.Prep.IsFull && permissionService.IsAllowed(perms, "scm-today", PermissionAction.Edit))
             {
                 var intake = (await GetIntake(null, null)).Data;
-                int unsent = intake?.ListRow.Count(r => r.Stage == WarehouseIntakeModel.WaitGive && !r.QcPending && r.ListAttention.Count != 0) ?? 0;
+                int unsent = intake?.ListRow.Count(r => r.Stage == WarehouseIntakeModel.WaitGive && !r.QcPending && !r.IsOpening && r.ListAttention.Count != 0) ?? 0;
                 if (unsent > 0)
                 {
                     list.Add(new MyTaskModel

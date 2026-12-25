@@ -36,7 +36,7 @@ namespace AppDelicare.Services.Implement
                 var models = await BuildAsync(orders, day);
                 var model = new PrepBoardModel
                 {
-                    Date = day, Mode = _rules.Prep.Mode, ModeName = PrepOrderStatus.ModeLabel(_rules.Prep.Mode), Enabled = _rules.Prep.Enabled, AlertDeviationPoints = _rules.Waste.AlertDeltaPct,
+                    Date = day, Mode = _rules.Prep.Mode, ModeName = PrepOrderStatus.ModeLabel(_rules.Prep.Mode), Enabled = _rules.Prep.Enabled, ScanAfterPrep = _rules.Prep.IsFull && _rules.Prep.ScanAfterPrep, AlertDeviationPoints = _rules.Waste.AlertDeltaPct,
                     ListWaiting = [.. models.Where(m => m.Status == PrepOrderStatus.Draft && m.PrepDate >= day)],
                     ListMissing = [.. models.Where(m => m.Status == PrepOrderStatus.Draft && m.PrepDate < day)],
                     ListPosted = [.. models.Where(m => m.Status == PrepOrderStatus.Posted).OrderByDescending(m => m.PostedAt)],
