@@ -53,7 +53,7 @@ namespace AppDelicare.Tests.Menu
                 db.Menu.Add(new Model.Entity.Menu
                 {
                     Id = week, Code = "NU-TO" + k, Name = "Thực đơn chung TDM", VersionNo = 1, Status = "Published", MenuType = "COMMON", EffectiveFrom = Monday, EffectiveTo = Monday.AddDays(6),
-                    Note = "[Không phục vụ] 3TRUA",
+                    Note = "[Kiểu lập] MON\n[Không phục vụ] 3TRUA", // tuần kiểu Chọn từng món (TDM-QĐ20: cột Menu hiện món chính chỉ ở kiểu này)
                 });
                 for (int day = 1; day <= 7; day++)
                 {
@@ -151,6 +151,13 @@ namespace AppDelicare.Tests.Menu
                 menuText.Should().Contain("Trưa: Gà kho " + s.K).And.NotContain("Cơm trắng", "cột Menu chỉ hiện món chính").And.Contain("Tối: chưa có món");
                 var trua = row.GetProperty("listMeal").EnumerateArray().Single(m => m.GetProperty("mealType").GetString() == "TRUA").GetProperty("listOption")[0];
                 trua.GetProperty("dishText").GetString().Should().Contain("Cơm trắng " + s.K, "bấm xem đủ món");
+
+                // AC 11 (TDM-QĐ20): cùng dữ liệu nhưng tuần cũ chưa ghi kiểu (= Theo menu) → cột Menu như trước: đủ món + số suất.
+                await s.F.SeedAsync(async db => { (await db.Menu.FirstAsync(m => m.Id == s.Week)).Note = "[Không phục vụ] 3TRUA"; });
+                var legacy = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Monday:yyyy-MM-dd}")).Ok();
+                legacy.GetProperty("listCustomer").EnumerateArray().SelectMany(x => x.GetProperty("listRow").EnumerateArray()).Single(x => x.GetProperty("orderId").ValueKind == JsonValueKind.String)
+                    .GetProperty("menuText").GetString().Should().Contain("Trưa: Gà kho " + s.K + " · Cơm trắng " + s.K + " 100").And.Contain("Tối: chưa có món");
+                await s.F.SeedAsync(async db => { (await db.Menu.FirstAsync(m => m.Id == s.Week)).Note = "[Kiểu lập] MON\n[Không phục vụ] 3TRUA"; });
 
                 var notice = (await c.GetResultAsync($"/api/Order/GetNotice?MealDate={Monday:yyyy-MM-dd}")).Ok();
                 notice.GetProperty("listCustomer").EnumerateArray().Single(x => x.GetProperty("customerId").GetGuid() == s.Customer)

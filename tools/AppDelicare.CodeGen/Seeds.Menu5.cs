@@ -833,6 +833,10 @@ public static partial class Seeds
         // Bếp trưởng (kiểu cộng thêm): Món ăn / Nhóm món / Dây chuyền + trạm (Q – như Kế hoạch cũ), Định mức bao bì (S), bảo trì = toàn bộ OPS-MNT.
         g("OPS-KIT-HEAD", OwnR, L("menu-dish menu-dish-cat prod-line prod-workstation"));
         g("OPS-KIT-HEAD", EditR, ["log-packaging-norm"]);
+        // TDM-6 (D-224 i, AC 12): Thực đơn tuần – Kinh doanh (qua OPS-PLAN), Bếp trưởng, COO, CEO lập / sửa / gửi / đổi món; vai khác chỉ xem.
+        g("OPS-KIT-HEAD", EditR, ["menu-menu"]);
+        g("COO", EditR, ["menu-menu"]);
+        g("CEO", EditR, ["menu-menu"]);
         Union("OPS-KIT-HEAD", "OPS-MNT");
         // Kế toán trưởng (cộng thêm): Chốt sổ tháng › Khóa kỳ (Q + In + Xuất); NV kế toán chỉ xem Khóa kỳ (D-202 i).
         g("FIN-ACC-HEAD", OwnR.Or(PrintR), ["acc-period"]);
@@ -907,7 +911,7 @@ public static partial class Seeds
         ("scm-pm", ["CEO"]), // MH-1.9 (D-217 k): chỉ CEO duyệt phiếu mua (bỏ COO – PM-1 D-180 d cũ COO + CEO); ủy quyền làm sau bằng phân quyền
         ("crm-order", ["SAL-HEAD", "COO"]),
         // ROLE-2 (D-202 h – anh duyệt 18/12): công thức cấp 1 → Bếp trưởng; kiểm kê cấp 2 → Kế toán trưởng; nghỉ / đổi ca → TP nhân sự + COO.
-        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT-HEAD"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
+        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT-HEAD"]), ("menu-menu", ["COO", "CEO"]) /* TDM-6 (D-224 i): CEO duyệt dự phòng – máy chủ chỉ cho sau 15:00 thứ Sáu */, ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
         ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC-HEAD"]),
         ("hr-leave", ["FIN-HR-HEAD", "COO"]), ("hr-swap", ["FIN-HR-HEAD", "COO"]),
         ("qc-inspection", ["QA"]), ("prod-batch", ["QA"]), ("scm-lot", ["QA"]),

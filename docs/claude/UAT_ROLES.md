@@ -42,6 +42,17 @@ Chỉ tài khoản (không gắn nhân viên, không quản trị). Quyền = h�
 Trưởng đơn vị gán khi đơn vị chưa có trưởng (cây ROLE-2): DLC / CEO = uat.ceo · SAL = uat.sal-head · OPS-SCM = uat.ops-scm-head · OPS-KIT = uat.ops-kit-head · FIN-ACC = uat.fin-acc-head · FIN-HR = uat.fin-hr-head · SEC = uat.sec-head · QA = uat.qa.
 Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17:00, thứ 2–7), OPS-KIT / OPS-WH / OPS-LOG / QA ca bếp SANG_6H mọi ngày.
 
+## Thực đơn tuần – ai làm bước nào (TDM-6, D-224 – kịch bản `tools/uat/tdm-6-week.mjs`)
+
+| Bước | Tài khoản | Kết quả kỳ vọng |
+|---|---|---|
+| Lập tuần (Theo menu / Chọn từng món), Không phục vụ, gợi ý, gửi duyệt (tích đã xem) | `uat.sal-sales` (hoặc Bếp trưởng `uat.ops-kit-head`) | Gửi được dù còn ô trống; thiếu công thức khóa → chặn, nêu tên món |
+| Đặt Không phục vụ / sửa thực đơn | `uat.ops-wh` | 403 – chỉ xem |
+| Tự duyệt thực đơn mình lập | `uat.sal-sales` | Bị chặn |
+| Duyệt & công bố; duyệt bổ sung món, đổi món / đổi cả menu vượt luật | `uat.coo` (từ 15:00 Thứ 6 tuần trước: `uat.ceo`) | Công bố; ô thay sau khi duyệt |
+| Đăng ký suất, đổi món, đổi cả menu, bổ sung món, lấy menu riêng tuần trước | `uat.sal-sales` | Không phục vụ không nhận suất; bữa chưa có món nhận suất + cảnh báo đỏ |
+| Xem số mua (Kế hoạch mua tuần) | `uat.ops-scm-head` | Cột Cần theo món sau đổi |
+
 ## Từng vai trò
 
 ### CEO · `uat.ceo`

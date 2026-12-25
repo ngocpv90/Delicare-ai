@@ -109,7 +109,7 @@ namespace AppDelicare.Tests.Menu
 
                 var sent = await Swap(c, s, "TRUA", 2, s.B);
                 sent.Ok();
-                sent.Message.Should().Contain("tự duyệt");
+                sent.Message.Should().Contain("Đã đổi menu").And.Contain("tự duyệt").And.NotContain("cùng nhóm");
                 var trua = await CellAsync(s, "TRUA", 2);
                 trua.Should().HaveCount(2).And.OnlyContain(l => l.SourceMenuId == s.B);
                 trua.Select(l => l.DishId).Should().Contain(s.DishB).And.NotContain(s.DishA);

@@ -333,7 +333,8 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.CommitTransaction();
                 }
                 return Result<MenuChangeDetailModel>.Success((await DetailAsync(entity.Id))!,
-                    p.AutoApprove ? string.Format(ConstantHelper.Message.MenuChangeAutoApproved, entity.RequestNo) : string.Format(ConstantHelper.Message.MenuChangeSentToApprove, entity.RequestNo, string.Join("; ", p.ListBlock)));
+                    p.AutoApprove ? string.Format(swap ? ConstantHelper.Message.MenuSwapAutoApproved : ConstantHelper.Message.MenuChangeAutoApproved, entity.RequestNo)
+                        : string.Format(swap ? ConstantHelper.Message.MenuSwapSentToApprove : ConstantHelper.Message.MenuChangeSentToApprove, entity.RequestNo, string.Join("; ", p.ListBlock)));
             }
             catch (Exception ex)
             {

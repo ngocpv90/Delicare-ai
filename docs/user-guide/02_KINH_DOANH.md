@@ -330,6 +330,12 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 - **Kế hoạch mua** dùng số theo thứ tự: đơn đã chốt → đã xác nhận → **đơn chờ khách xác nhận** (đã gửi / khách sửa) → số gợi ý (DKT-1.5).
 - **Kho / bếp nhận đúng số**: sau chốt, kế hoạch sản xuất và nhu cầu nguyên liệu tính **số suất lựa chọn × món trong set** (vd 2.000 suất LC1 → 2.000 phần mỗi món của LC1; món 2 cái / suất như bánh mì → 4.000 cái) – không còn chia đều + 15%. Dòng đơn **chưa chọn menu** tính hết theo **menu mặc định** (MENU-SET-4).
 
+**Thực đơn tuần ảnh hưởng tới đăng ký suất (TDM, D-224):**
+- Bữa **Không phục vụ** (đặt ở Thực đơn tuần): ô khóa, nhãn "Không phục vụ" – không nhập được suất (cả chép tuần trước, sửa đơn); đơn có sẵn chỉ giảm về 0.
+- Bữa **có suất mà chưa có món**: ô và đầu phiếu tô đỏ "chưa có món"; Đơn hàng theo ngày có nhãn "Tối chưa có món"; **Báo suất khách** hiện khung đỏ và hỏi lại trước khi gửi. Cột Menu ở Đơn hàng theo ngày hiện món chính (tuần Chọn từng món) hoặc tên menu (tuần Theo menu); ▸ Menu mở đủ món.
+- **Lấy menu riêng tuần trước** (nút trên trang điểm giao): hộp xem trước từng menu riêng của tuần trước – Ngày · Bữa · Menu · Suất · Chép / Không chép + lý do (ngày đã chốt, Không phục vụ, menu ngừng, "Món X chưa có công thức khóa", Mặc định không đủ suất…) → **Chép n menu**. Ngày chưa nhập suất thì lấy luôn số suất tuần trước.
+- Đổi món, bổ sung món, đổi cả menu sau công bố: HDSD 03 §4.6 (KD gửi; COO duyệt khi vượt luật).
+
 ### 4.6 Thay đổi đơn sau giờ chốt
 - **Sửa số suất** sau giờ chốt (20:00 D-1) – kể cả đơn **Đã chốt**: bấm **Đổi số** ngay trên dòng ở Đơn hàng theo ngày (mục 4.5), hoặc trong trang chi tiết đơn có nút **Yêu cầu sửa sau chốt** (chỉ hiện khi đã quá giờ chốt): nhập số suất mới từng dòng + **Lý do*** → **Gửi yêu cầu** → yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF (số `XN-…`) chờ **Trưởng KD (nhóm SAL-CON) hoặc COO** duyệt (BIZ-2.1); duyệt xong số lượng mới được ghi, đơn → Đã chốt.
 - **Thêm đơn mới** sau giờ chốt: dùng **Tạo đơn hàng** + lý do (mục 4.5 bước 4).
