@@ -36,11 +36,11 @@
 .hn-vbig .vi{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;flex:none}
 .hn-vbig.bad{background:#FDECEA;color:#B42318}.hn-vbig.bad .vi{background:#B42318}.hn-vbig.warn{background:#FFF4E5;color:#B45309}.hn-vbig.warn .vi{background:#E08A12}.hn-vbig.ok{background:#E7F5EC;color:#1E7A3A}.hn-vbig.ok .vi{background:#1E7A3A}
 .hn-sh{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:4px 0 10px}.hn-sh h3{margin:0;font-size:15px}
-.hn-stages{display:flex;align-items:stretch;gap:6px;margin-bottom:16px}.hn-arr{align-self:center;color:#A3AE95;font-size:18px;flex:none}
+.hn-stages{display:flex;align-items:stretch;gap:6px;margin-bottom:16px}.hn-arr{align-self:center;color:var(--net-muted,#A3AE95);font-size:18px;flex:none}
 .hn-stg{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line,#E8ECE5);border-top:5px solid #1E7A3A;border-radius:12px;background:#fff;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
 .hn-stg.warn{border-top-color:#E08A12;background:#FFFBF4}.hn-stg.bad{border-top-color:#B42318;background:#FFF7F6}.hn-stg.none{border-top-color:#C9CFC0}
 .hn-stg .sn{font-size:13px;font-weight:700}.hn-stg b{font-size:26px;line-height:1.1}.hn-stg.bad b{color:#B42318}.hn-stg.warn b{color:#B45309}.hn-stg .sp{font-size:14px;font-weight:600}
-.hn-stg .sr{font-size:12.5px;font-weight:600;color:#1E7A3A}.hn-stg.warn .sr{color:#B45309}.hn-stg.bad .sr{color:#B42318}.hn-stg.none .sr{color:#7A846F}
+.hn-stg .sr{font-size:12.5px;font-weight:600;color:#1E7A3A}.hn-stg.warn .sr{color:#B45309}.hn-stg.bad .sr{color:#B42318}.hn-stg.none .sr{color:var(--net-muted,#7A846F)}
 @media (max-width:1023px){.hn-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.hn-arr{display:none}}
 @media (max-width:520px){.hn-stages{grid-template-columns:1fr 1fr}.hn-stg b{font-size:21px}.hn-vbig b{font-size:24px}}
 .hn-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.hn-g2.hn-ing{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}@media (max-width:1279px){.hn-g2.hn-ing{grid-template-columns:1fr}}@media (max-width:1023px){.hn-g2{grid-template-columns:1fr}}

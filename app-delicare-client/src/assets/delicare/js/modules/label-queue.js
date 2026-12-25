@@ -81,7 +81,7 @@
             body: '<div class="lq-pv">' + shown.map(t => `<div class="lq-tag"><b>${esc(t.lotNumber || '')}</b><div>${esc(t.ingredientName || '')}</div>`
               + `<div class="small">HSD ${t.expiryDate ? U.date(t.expiryDate) : '—'} · ${esc(t.storageName || '')}</div>`
               + `<div class="small muted">${esc(t.quantityText || '')}${t.copies > 1 ? ` · ${t.copyNo}/${t.copies}` : ''}</div>`
-              + (t.useFirst ? '<div class="small" style="color:#e0533d;font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
+              + (t.useFirst ? '<div class="small" style="color:var(--net-red-t,#e0533d);font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
             foot: '<button class="btn" data-close>Đóng</button>',
           });
         });
