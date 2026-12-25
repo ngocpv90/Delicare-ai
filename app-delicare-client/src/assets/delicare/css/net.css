@@ -836,3 +836,62 @@ html.net body.dc-body table .btn.danger:not([class*="btn-"]):is(:hover,:focus){c
 html.net body.dc-body .btn:is(:disabled,.disabled,[disabled]):not([aria-busy="true"]),html.net .dc-login .btn:disabled{background:#EEF1F4;border-color:#DCE1E6;color:#7D8792;box-shadow:none;opacity:1;cursor:not-allowed}
 html.net body.dc-body .btn[aria-busy="true"]{cursor:progress;opacity:.88}
 html.net body.dc-body .btn.primary[aria-busy="true"]{background:linear-gradient(180deg,var(--net-pri-a) 0%,var(--net-pri-b) 100%);border-color:var(--net-pri-line);color:#fff}
+/* --- 2.3 Nền, khung, đường kẻ (f) --- */
+html.net body.dc-body,html.net body.dc-body .content-body,html.net body.dc-body #main-wrapper{background-color:var(--net-bg)}
+html.net body.dc-body{color:var(--net-ink)}
+html.net body.dc-body .card{border-color:var(--net-card-line);box-shadow:var(--net-sh2)}
+html.net body.dc-body .card .card{box-shadow:none}
+html.net body.dc-body .header,html.net body.dc-body .nav-header,html.net body.dc-body .deznav{border-color:#EAEEF1}
+html.net body.dc-body .dc-search-area .form-control,html.net body.dc-body .search-area .form-control,html.net body.dc-body .search-area .input-group-text{background:#F3F5F7!important;border-color:transparent!important} /* !important: style.css khai nền ô tìm bằng !important */
+html.net body.dc-body table.dt th{background:var(--net-head-bg)!important;color:var(--net-muted);font-weight:600;border-color:#EAEDF1} /* !important: app.css .dl-card table.dt th nền !important */
+html.net body.dc-body table.dt td{border-color:#EFF2F4}
+html.net body.dc-body table.dt tbody tr.clickable:hover>td{background:#F8FBF3}
+/* --- (d) Chữ: tên và tiêu đề khối 600, số lớn và tên màn 700 --- */
+html.net body.dc-body .content h1,html.net body.dc-body #content :is(.d360-top,.c360-id) h1{font-weight:700;color:var(--net-ink-strong)}
+html.net body.dc-body #content :is(h2,h3,.panel-title,.ip-sh b,.c360-card h3),html.net body.dc-body .hm-pt h2{font-weight:600;color:var(--net-ink-strong)}
+html.net body.dc-body .kpi .kpi-value,html.net body.dc-body .d360-top .kpis.compact .kpi-value{font-weight:700;color:var(--net-ink-strong)}
+html.net body.dc-body .dl-nm,html.net body.dc-body .dl-card table.dt td.dt-ti>b{font-weight:600;color:var(--net-ink-strong)}
+html.net body.dc-body :is(.hm-at,.hm-tt,.hm-asg) b{font-weight:500;color:#273340}
+html.net body.dc-body .hm-an b{font-weight:700}html.net body.dc-body .hm-an span{font-weight:400;color:var(--net-muted)}
+html.net body.dc-body :is(.badge:not([class*="badge-"]),.tag){font-weight:600}
+html.net body.dc-body :is(.kpi-sub,.kpi-label){color:var(--net-muted)}
+html.net body.dc-body .tab{color:var(--net-muted);font-weight:500}html.net body.dc-body .tab.active{color:var(--net-green-t);font-weight:600}
+/* --- (e) Nhãn: nền phấn, chữ cùng sắc, luôn kèm chữ --- */
+html.net body.dc-body :is(.badge,.tag).green{background:var(--net-soft);color:var(--net-green-t)}
+html.net body.dc-body :is(.badge,.tag).orange{background:var(--net-orange-bg);color:var(--net-orange-t)}
+html.net body.dc-body :is(.badge,.tag).red{background:var(--net-red-bg);color:var(--net-red-t)}
+html.net body.dc-body :is(.badge,.tag).blue{background:var(--net-blue-bg);color:var(--net-blue-t)}
+html.net body.dc-body :is(.badge,.tag).purple{background:var(--net-purple-bg);color:var(--net-purple-t)}
+html.net body.dc-body .dl-tabs .tab .dl-c{color:var(--net-green-t)}html.net body.dc-body .dl-tabs .tab .dl-c.w{background:var(--net-orange-bg);color:var(--net-orange-t)}
+html.net body.dc-body .kpi-icon.green{background:var(--net-soft);color:#468524}html.net body.dc-body .kpi-icon.red{background:var(--net-red-bg);color:#D9483B}
+html.net body.dc-body .kpi-icon.blue{background:var(--net-blue-bg);color:#3A7CC2}html.net body.dc-body .kpi-icon.orange{background:var(--net-orange-bg);color:#D2691A}html.net body.dc-body .kpi-icon.purple{background:var(--net-purple-bg);color:#7A5CC4}
+/* --- Menu trái, tên thương hiệu, ảnh đại diện, số thông báo --- */
+html.net body.dc-body .deznav .metismenu>li>a,html.net body.dc-body .deznav .metismenu>li>a .nav-text{color:#4A5562;font-weight:500}
+html.net body.dc-body .deznav .metismenu ul a{color:#5B6673}
+html.net body.dc-body .deznav .metismenu>li.mm-active>a,html.net body.dc-body .deznav .metismenu>li.mm-active>a .nav-text,html.net body.dc-body .deznav .metismenu ul a.mm-active,
+html.net body.dc-body .deznav .metismenu>li:hover>a,html.net body.dc-body .deznav .metismenu ul a:hover{color:var(--net-green-t)}
+html.net body.dc-body .deznav .metismenu>li.mm-active>a,html.net body.dc-body .deznav .metismenu>li.mm-active>a .nav-text,html.net body.dc-body .deznav .metismenu ul a.mm-active{font-weight:600}
+html.net body.dc-body .deznav .metismenu ul a.mm-active{background:var(--net-soft)}
+html.net body.dc-body :is(.dc-brand-title,.brand-title){color:var(--net-green-t)}
+html.net body.dc-body :is(.dc-avatar,.c360-avatar){background:var(--net-soft);color:var(--net-green-t)}
+html.net body.dc-body :is(.deznav .badge,#notifyCount){background:#CF3F32;color:#fff}
+/* --- Cảnh báo, ô chỉ số --- */
+html.net body.dc-body .notice{box-shadow:none}
+html.net body.dc-body .c360-alert{background:#FFF9F1;border-color:#F6DDBE;color:#8A4A10}
+html.net body.dc-body .d360-top .kpis.compact .card.kpi{border-left-color:var(--net-card-line);box-shadow:none}
+@media(max-width:767.98px){html.net body.dc-body .d360-top .kpis.compact .card.kpi:nth-child(n+3){border-top-color:var(--net-card-line)}}
+html.net body.dc-body #content[data-net="C"] .kpis>.card.kpi{border-color:var(--net-card-line);box-shadow:var(--net-sh2)}
+html.net body.dc-body #content[data-net="C"] :is(.hm-today,.hm-ms){box-shadow:none}
+html.net body.dc-body #content .hm-cal .m,html.net body.dc-body #content .hm-cal :is(.late,.w,.warn){color:var(--net-orange-t)}
+html.net body.dc-body #content [data-hm-att] b[style*="purple"],html.net body.dc-body #content .hm-ms.purple b{color:var(--net-purple-t)}
+/* --- Thanh trên: kính mờ chỉ từ 992 px và khi trình duyệt hỗ trợ (đo cuộn bảng 100 dòng – PROGRESS NET-FIX-2.3) --- */
+@media(min-width:992px){@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  html.net body.dc-body .header{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px)}
+}}
+/* --- Màn điểm ảnh ≥ 1,5 (2K / 4K có phóng to): viền thẻ, bảng 0,5 px; nút giữ viền 1 px trong suốt + vòng 0,5 px để không đổi cao (D-219 c) --- */
+@media(min-resolution:1.5dppx){
+  html.net body.dc-body .card{border-width:.5px}
+  html.net body.dc-body table.dt td{border-width:0 0 .5px}
+  html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(:disabled){border-color:transparent;box-shadow:inset 0 0 0 .5px #C3CBD3,0 1px 1.5px rgba(23,34,48,.05)}
+  html.net body.dc-body table .btn.xs:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger){box-shadow:none}
+}
