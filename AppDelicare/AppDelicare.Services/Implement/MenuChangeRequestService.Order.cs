@@ -31,7 +31,7 @@ namespace AppDelicare.Services.Implement
                     return;
                 }
                 string text = $"🔴 Đổi món đã duyệt {r.RequestNo} cho ngày {r.MealDate:dd/MM} nhưng kế hoạch SX {plan.PlanNumber ?? plan.PlanNo} đã phát hành – hệ thống KHÔNG tự sửa kế hoạch.\n"
-                    + $"{(r.OriginalDishId is { } o ? names.GetValueOrDefault(o) + " → " : "Bổ sung ")}{(r.RequestedDishId is { } n ? names.GetValueOrDefault(n) : "")} · {r.Quantity:#,0.##} suất. Bếp / kho điều chỉnh nguyên liệu và lệnh SX bằng tay.";
+                    + $"{(MenuChangeScope.ParseSwap(r.Reason) != null ? "Đổi menu " + SwapNames(r.Reason) : (r.OriginalDishId is { } o ? names.GetValueOrDefault(o) + " → " : "Bổ sung ") + (r.RequestedDishId is { } n ? names.GetValueOrDefault(n) : ""))} · {r.Quantity:#,0.##} suất. Bếp / kho điều chỉnh nguyên liệu và lệnh SX bằng tay.";
                 await Messaging.BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                 {
                     Template = Messaging.NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotVanHanh, Data = new { text }, IdempotencyKey = $"MENU_CHANGE_RELEASED:{r.Id:N}",

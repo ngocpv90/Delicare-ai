@@ -161,6 +161,9 @@ namespace AppDelicare.Model.Model
         public bool UsedRecently { get; set; }
         public bool MissingRecipe { get; set; }
         public int ExtraCount { get; set; }
+        /// <summary>TDM-8: có yêu cầu đổi cả menu đang chờ duyệt / ghi chú đã đổi menu (số phiếu, menu cũ → mới).</summary>
+        public bool SwapPending { get; set; }
+        public string? SwapNote { get; set; }
     }
 
     public class MenuWeekSetDishModel
@@ -306,6 +309,8 @@ namespace AppDelicare.Model.Model
         public string? Note { get; set; }
         /// <summary>TDM-4 (D-224 k): bổ sung món vào bữa đã công bố (không có món cũ – <see cref="OriginalDishId"/> bỏ qua) – KD gửi, COO duyệt.</summary>
         public bool AddDish { get; set; }
+        /// <summary>TDM-8 (D-224 o): đổi CẢ menu của bữa (tuần kiểu Theo menu, sau công bố) sang menu lập sẵn này – một yêu cầu cho cả bữa.</summary>
+        public Guid? RequestedSetId { get; set; }
     }
 
     public class MenuChangeCellPreviewModel
@@ -326,6 +331,11 @@ namespace AppDelicare.Model.Model
         public List<string> ListSlip { get; set; } = [];
         /// <summary>TDM-4 (D-224 k, AC 9): bổ sung món sau giờ chốt (20:00 hôm trước) – không kịp mua; vẫn gửi được, hộp thoại cảnh báo.</summary>
         public bool TooLateToBuy { get; set; }
+        /// <summary>TDM-8: đổi cả menu – menu đang là / menu mới + món.</summary>
+        public string? FromSetName { get; set; }
+        public string? ToSetName { get; set; }
+        public List<string> ListFromDish { get; set; } = [];
+        public List<string> ListToDish { get; set; } = [];
     }
 
     public class MenuChangeWeekItemModel

@@ -769,6 +769,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderCopySetShort = "Mặc định chỉ còn {0} suất – cần {1}";
             public static readonly string OrderCopySetFill = "Lấy luôn số suất tuần trước ({0})";
             public static readonly string MenuSetStopped = "Menu đã ngừng dùng";
+            // TDM-8 (D-224 o): đổi cả menu của một bữa sau công bố.
+            public static readonly string MenuSwapNotMenuMode = "Đổi cả menu chỉ dùng cho tuần lập kiểu Theo menu – tuần chọn từng món thì đổi từng món";
+            public static readonly string MenuSwapNotPublished = "Chỉ đổi cả menu sau khi thực đơn tuần đã công bố – trước đó sửa trực tiếp trên lưới";
+            public static readonly string MenuSwapSame = "Menu mới trùng menu đang có của bữa – chọn menu khác";
+            public static readonly string MenuSwapWrongMeal = "Menu {0} không dùng cho bữa {1}";
+            public static readonly string MenuSwapEmpty = "Bữa này chưa có món – dùng Bổ sung món";
             public static readonly string MenuSetNoRecipe = "Món {0} chưa có công thức khóa";
             public static readonly string MenuSetDishStopped = "Món {0} đã ngừng dùng";
             public static readonly string OrderSetRemoved = "Đã bỏ menu thêm – {0} suất trở về menu mặc định";

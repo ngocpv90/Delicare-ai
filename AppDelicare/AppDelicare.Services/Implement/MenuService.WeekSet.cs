@@ -203,6 +203,14 @@ namespace AppDelicare.Services.Implement
                         cell.FcPct = cell.Cost is { } cc && cap.FcPrice is > 0 ? Math.Round(cc / cap.FcPrice.Value * 100m, 1) : null;
                         cell.Over = cap.Cap != null && cell.Cost > cap.Cap;
                         cell.UsedRecently = sid is { } r && recent.Contains(r);
+                        // TDM-8: yêu cầu đổi cả menu của ô (lựa chọn 1).
+                        var swap = changes.Where(c => MenuChangeScope.ParseSwap(c.Reason) != null && MenuDayOf(c.MealDate) == day && MenuChangeScope.Matches(c.Reason, m, 1))
+                            .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
+                        if (swap != null)
+                        {
+                            cell.SwapPending = swap.RequestStatus == MenuChangeStatus.Pending;
+                            cell.SwapNote = $"{(cell.SwapPending ? "Chờ duyệt đổi menu" : "Đã đổi menu")} {swap.RequestNo}: {MenuChangeRequestService.SwapNames(swap.Reason)}";
+                        }
                     }
                     model.ListSetCell.Add(cell);
                 }

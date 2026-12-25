@@ -25,6 +25,18 @@ namespace AppDelicare.Services.Implement
             return m.Success ? (m.Groups[1].Value.ToUpperInvariant(), int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), m.Groups[3].Success) : (null, null, false);
         }
 
+        [GeneratedRegex(@"\[Đổi menu (\S+) → (\S+)\]\s?")]
+        private static partial Regex SwapRx();
+
+        /// <summary>TDM-8 (D-224 o): dấu yêu cầu đổi cả menu của bữa (mã menu cũ → mã menu mới), sau nhãn bữa. Yêu cầu này không có món cũ / mới.</summary>
+        public static string SwapTag(string? fromCode, string toCode) => $"[Đổi menu {(string.IsNullOrWhiteSpace(fromCode) ? "-" : fromCode)} → {toCode}] ";
+
+        public static (string From, string To)? ParseSwap(string? reason)
+        {
+            var m = SwapRx().Match(reason ?? string.Empty);
+            return m.Success ? (m.Groups[1].Value, m.Groups[2].Value) : null;
+        }
+
         /// <summary>Lý do hiển thị (bỏ nhãn bữa).</summary>
         public static string? Strip(string? reason) => reason == null ? null : TagRx().Replace(reason, string.Empty);
 

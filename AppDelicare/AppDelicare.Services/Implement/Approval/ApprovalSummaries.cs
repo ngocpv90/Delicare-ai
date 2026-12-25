@@ -577,11 +577,19 @@ namespace AppDelicare.Services.Implement.Approval
                 DocumentNo = m.RequestNo,
                 Counterparty = customer,
                 MainValue = m.Quantity is > 0 ? $"{Num(m.Quantity)} suất" : null,
-                Title = m.OriginalDishId == null ? $"Bổ sung món {dishTo ?? "–"} · {Day(m.MealDate)}" : $"{dishFrom ?? "–"} → {dishTo ?? "–"} · {Day(m.MealDate)}{(customer != null ? " · " + customer : "")}",
+                Title = MenuChangeScope.ParseSwap(m.Reason) != null ? $"Đổi menu {MenuChangeRequestService.SwapNames(m.Reason) ?? "–"} · {Day(m.MealDate)}"
+                    : m.OriginalDishId == null ? $"Bổ sung món {dishTo ?? "–"} · {Day(m.MealDate)}" : $"{dishFrom ?? "–"} → {dishTo ?? "–"} · {Day(m.MealDate)}{(customer != null ? " · " + customer : "")}",
                 Reason = string.IsNullOrWhiteSpace(m.Reason) ? "Đổi món so với thực đơn đã công bố" : m.Reason,
                 OpenLink = "menu-change-request?id=" + id,
             };
-            s.Changes.Add(new ApprovalChangeModel { Label = "Món", Before = m.OriginalDishId == null ? "(bổ sung món)" : dishFrom, After = dishTo });
+            if (MenuChangeScope.ParseSwap(m.Reason) != null && MenuChangeRequestService.SwapNames(m.Reason) is { } names && names.Split(" → ") is { Length: 2 } parts)
+            {
+                s.Changes.Add(new ApprovalChangeModel { Label = "Menu", Before = parts[0], After = parts[1] });
+            }
+            else
+            {
+                s.Changes.Add(new ApprovalChangeModel { Label = "Món", Before = m.OriginalDishId == null ? "(bổ sung món)" : dishFrom, After = dishTo });
+            }
             s.Info.Add(new() { Label = "Ngày ăn", Value = Date(m.MealDate) });
             if (customer != null)
             {

@@ -67,6 +67,10 @@ namespace AppDelicare.Services.Implement
             string mealType = request.MealType.Trim().ToUpperInvariant();
             DateTime monday = OrderService.MondayOf(request.WeekStart ?? menu.EffectiveFrom ?? _clock.Today), mealDate = monday.AddDays(request.Day - 1);
             var scope = await ScopeAsync(menu.Id, mealType, request.OptionNo, mealDate, request.AddDish && menu.MenuType == MenuScope.Common);
+            if (request.RequestedSetId is { } swapSetId)
+            {
+                return await PreviewSwapAsync(request, menu, mealType, monday, mealDate, scope, swapSetId);
+            }
             var model = new MenuChangeCellPreviewModel
             {
                 MealDate = mealDate, Customers = scope.Lines.Select(l => l.CustomerId).Distinct().Count(), Orders = scope.Lines.Select(l => l.OrderId).Distinct().Count(),
@@ -127,6 +131,102 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
+        /// TDM-8 (D-224 o, TDM-QĐ19): xem trước đổi CẢ menu của bữa – tuần kiểu Theo menu đã công bố, ngày chưa qua; menu mới phải Đang dùng, gắn bữa, đủ công thức khóa
+        /// (thiếu → chặn, nêu tên món). Luật duyệt như đổi một món: tự duyệt khi FC suất ≤ mục tiêu, trong trần bữa, trước giờ chốt; còn lại COO duyệt.
+        /// Phiếu mua đã gom nguyên liệu của món cũ (không có trong menu mới) → nêu số phiếu.
+        /// </summary>
+        private async Task<(MenuChangeCellPreviewModel? Model, string? Error)> PreviewSwapAsync(MenuChangeCellRequest request, Menu menu, string mealType, DateTime monday, DateTime mealDate, CellScope scope, Guid setId)
+        {
+            var db = _unitOfWork.DbContext;
+            if (menu.MenuType != MenuScope.Common || MenuService.ModeOf(menu) != MenuService.ModeMenu)
+            {
+                return (null, ConstantHelper.Message.MenuSwapNotMenuMode);
+            }
+            if (MenuService.WeekStateOf(menu) is not (MenuService.StatePublished or MenuService.StateApproved))
+            {
+                return (null, ConstantHelper.Message.MenuSwapNotPublished);
+            }
+            if (mealDate < _clock.Today)
+            {
+                return (null, string.Format(ConstantHelper.Message.MenuWeekDayLocked, mealDate.ToString("dd/MM", CultureInfo.InvariantCulture)));
+            }
+            var cell = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.MealType == mealType && (l.SequenceNo ?? 1) == request.OptionNo && l.DayOfWeek == request.Day)
+                .OrderBy(l => l.SortOrder).ToListAsync();
+            if (cell.Count == 0)
+            {
+                return (null, ConstantHelper.Message.MenuSwapEmpty);
+            }
+            Guid? fromSetId = cell.Where(l => l.SourceMenuId != null).GroupBy(l => l.SourceMenuId).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            if (fromSetId == setId)
+            {
+                return (null, ConstantHelper.Message.MenuSwapSame);
+            }
+            var sets = await db.Menu.AsNoTracking().Where(m => (m.Id == setId || m.Id == fromSetId) && m.MenuType == MenuSetRules.Type).Select(m => new { m.Id, m.Code, m.Name, m.MealTypes, m.Status, m.IsDeleted }).ToListAsync();
+            var to = sets.FirstOrDefault(s => s.Id == setId);
+            if (to == null || to.IsDeleted || !(to.Status == MenuSetRules.Active || to.Status == MenuSetRules.OverCap))
+            {
+                return (null, ConstantHelper.Message.MenuSetStopped);
+            }
+            var meals = MenuSetRules.ParseMeals(to.MealTypes);
+            if (meals.Count > 0 && !meals.Contains(mealType))
+            {
+                return (null, string.Format(ConstantHelper.Message.MenuSwapWrongMeal, to.Name, MenuService.MealName(mealType)));
+            }
+            var toLines = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == setId && !l.IsDeleted).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ToListAsync();
+            if (toLines.Count == 0)
+            {
+                return (null, ConstantHelper.Message.MenuSetStopped);
+            }
+            var dishIds = toLines.Select(l => l.DishId).Concat(cell.Select(l => l.DishId)).Distinct().ToList();
+            var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id);
+            var locked = (await db.Recipe.AsNoTracking().Where(r => dishIds.Contains(r.DishId) && !r.IsDeleted && r.Status == RecipeStatus.Locked).Select(r => r.DishId).Distinct().ToListAsync()).ToHashSet();
+            foreach (var l in toLines)
+            {
+                if (!dishes.TryGetValue(l.DishId, out var d) || d.IsDeleted || !(d.Status == null || d.Status == "Active"))
+                {
+                    return (null, string.Format(ConstantHelper.Message.MenuSetDishStopped, d?.Name ?? "đã xóa"));
+                }
+                if (!locked.Contains(l.DishId))
+                {
+                    // D-224 h: thiếu công thức khóa thì chặn và nêu tên món.
+                    return (null, string.Format(ConstantHelper.Message.MenuSetNoRecipe, d.Name));
+                }
+            }
+            var model = new MenuChangeCellPreviewModel
+            {
+                MealDate = mealDate, Customers = scope.Lines.Select(l => l.CustomerId).Distinct().Count(), Orders = scope.Lines.Select(l => l.OrderId).Distinct().Count(),
+                Quantity = scope.Lines.Sum(l => l.Qty), CutoffAt = mealDate.AddDays(-1).AddHours(_rules.OrderCutoffHourPreviousDay), SameCategory = true, HasRecipe = true,
+                FromSetName = sets.FirstOrDefault(s => s.Id == fromSetId)?.Name, ToSetName = to.Name,
+                ListFromDish = [.. cell.Select(l => dishes.GetValueOrDefault(l.DishId)?.Name ?? string.Empty)], ListToDish = [.. toLines.Select(l => dishes.GetValueOrDefault(l.DishId)?.Name ?? string.Empty)],
+            };
+            model.BeforeCutoff = _clock.Now < model.CutoffAt;
+            var newDishes = toLines.Select(l => l.DishId).ToHashSet();
+            var slips = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var old in cell.Select(l => l.DishId).Distinct().Where(id => !newDishes.Contains(id)))
+            {
+                slips.UnionWith(await SlipsWithDishAsync(old, mealDate));
+            }
+            model.ListSlip = [.. slips];
+            decimal cost = toLines.Sum(l => (dishes.GetValueOrDefault(l.DishId)?.StandardCost ?? 0m) * (l.PortionQty is > 0 ? l.PortionQty.Value : 1m));
+            DateTime end = monday.AddDays(7);
+            var prices = await (from cm in db.ContractMeal.AsNoTracking()
+                                join c in db.Contract.AsNoTracking() on cm.ContractId equals c.Id
+                                where !cm.IsDeleted && !c.IsDeleted && c.Status == ContractStatus.Active && c.EffectiveFrom < end && (c.EffectiveTo == null || c.EffectiveTo >= monday)
+                                      && cm.MealType == mealType && cm.UnitPrice != null && cm.UnitPrice > 0
+                                select cm.UnitPrice!.Value).ToListAsync();
+            model.FcPct = prices.Count > 0 && cost > 0 ? Math.Round(cost / prices.Average() * 100m, 1) : null;
+            model.FcOk = model.FcPct == null || model.FcPct <= _rules.Menu.FcWarnPct;
+            if (!model.FcOk) model.ListBlock.Add($"FC% suất {model.FcPct:0.#}% vượt mục tiêu {_rules.Menu.FcWarnPct:0.#}%");
+            if (_rules.Menu.StandardPrice(mealType) is > 0 and var std && cost > Math.Round(std * _rules.Menu.FcWarnPct / 100m, 0))
+            {
+                model.ListBlock.Add($"Giá NL suất {cost:#,0} vượt trần bữa {Math.Round(std * _rules.Menu.FcWarnPct / 100m, 0):#,0}");
+            }
+            if (!model.BeforeCutoff) model.ListBlock.Add($"Đã qua giờ chốt {model.CutoffAt:HH:mm dd/MM}");
+            model.AutoApprove = model.ListBlock.Count == 0;
+            return (model, null);
+        }
+
+        /// <summary>
         /// TDM-1 (AC 3): phiếu mua (<c>RequestKind = SLIP</c>, chưa hủy / từ chối) có dòng nguyên liệu của công thức khóa món cũ, ngày cần = ngày ăn
         /// (cách kế hoạch mua ghi <c>RequiredDate</c>) – hộp đổi món hiện số phiếu để mua hàng điều chỉnh.
         /// </summary>
@@ -155,7 +255,13 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                if (request.RequestedDishId == null || (!request.AddDish && request.RequestedDishId == request.OriginalDishId))
+                bool swap = request.RequestedSetId != null;
+                if (swap)
+                {
+                    request.AddDish = false;
+                    request.RequestedDishId = null;
+                }
+                else if (request.RequestedDishId == null || (!request.AddDish && request.RequestedDishId == request.OriginalDishId))
                 {
                     return Result<MenuChangeDetailModel>.Fail(ConstantHelper.Message.MenuChangeDishRequired);
                 }
@@ -176,12 +282,25 @@ namespace AppDelicare.Services.Implement
                 }
                 var actor = _currentActor.RequireActor();
                 // TDM-1 (D-224 l): nhãn bữa / lựa chọn / mọi suất – áp đúng ô, kể cả suất tăng sau khi đổi.
-                string reason = MenuChangeScope.Tag(request.MealType!, request.OptionNo, true) + (request.AddDish ? AddDishMark + " " : string.Empty)
+                string swapTag = string.Empty;
+                if (swap)
+                {
+                    var codes = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.MenuType == MenuSetRules.Type && (m.Name == p!.FromSetName || m.Id == request.RequestedSetId))
+                        .Select(m => new { m.Id, m.Code, m.Name }).ToListAsync();
+                    int dow = request.Day, opt = request.OptionNo;
+                    string meal = request.MealType!.Trim().ToUpperInvariant();
+                    Guid? fromId = await _unitOfWork.DbContext.MenuLine.AsNoTracking().Where(l => l.MenuId == request.MenuId && !l.IsDeleted && l.MealType == meal && (l.SequenceNo ?? 1) == opt && l.DayOfWeek == dow && l.SourceMenuId != null)
+                        .GroupBy(l => l.SourceMenuId).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefaultAsync();
+                    string? fromCode = fromId == null ? null : await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == fromId).Select(m => m.Code).FirstOrDefaultAsync();
+                    swapTag = MenuChangeScope.SwapTag(fromCode, codes.First(c => c.Id == request.RequestedSetId).Code ?? request.RequestedSetId!.Value.ToString("N"))
+                        + $"{p!.FromSetName ?? string.Join(", ", p.ListFromDish)} → {p.ToSetName} · ";
+                }
+                string reason = MenuChangeScope.Tag(request.MealType!, request.OptionNo, true) + swapTag + (request.AddDish ? AddDishMark + " " : string.Empty)
                     + $"{reasonName}{(string.IsNullOrWhiteSpace(request.Note) ? string.Empty : " – " + request.Note.Trim())} · Mọi khách ({p!.Customers} khách · {p.Quantity:0.##} suất)";
                 var entity = new MenuChangeRequest
                 {
                     Id = Guid.NewGuid(), MenuId = request.MenuId,
-                    OriginalDishId = request.AddDish ? null : request.OriginalDishId, RequestedDishId = request.RequestedDishId, MealDate = p.MealDate, Quantity = p.Quantity > 0 ? p.Quantity : null,
+                    OriginalDishId = request.AddDish || swap ? null : request.OriginalDishId, RequestedDishId = swap ? null : request.RequestedDishId, MealDate = p.MealDate, Quantity = p.Quantity > 0 ? p.Quantity : null,
                     Reason = reason, RequestedBy = actor.UserId, RequestStatus = MenuChangeStatus.Pending,
                 };
                 using (var tran = await _unitOfWork.OpenTransaction())
@@ -244,6 +363,9 @@ namespace AppDelicare.Services.Implement
                 var rows = await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MealDate >= monday && r.MealDate < end).OrderBy(r => r.MealDate).ThenBy(r => r.RequestNo).ToListAsync();
                 var dishIds = rows.SelectMany(r => new[] { r.OriginalDishId, r.RequestedDishId }).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
                 var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+                var swapCodes = rows.Select(r => MenuChangeScope.ParseSwap(r.Reason)).Where(x => x != null).SelectMany(x => new[] { x!.Value.From, x.Value.To }).Distinct().ToList();
+                var setNames = swapCodes.Count == 0 ? [] : await db.Menu.AsNoTracking().Where(m => m.MenuType == MenuSetRules.Type && m.Code != null && swapCodes.Contains(m.Code))
+                    .GroupBy(m => m.Code!).Select(g => new { Code = g.Key, Name = g.First().Name }).ToDictionaryAsync(x => x.Code, x => x.Name);
                 var userIds = rows.SelectMany(r => new[] { r.RequestedBy, r.ApprovedBy }).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
                 var users = await db.User.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.UserName);
                 var orderIds = rows.Where(r => r.OrderId != null).Select(r => r.OrderId!.Value).ToList();
@@ -253,8 +375,9 @@ namespace AppDelicare.Services.Implement
                 var orderCus = await (from o in db.Order.AsNoTracking() join c in db.Customer.AsNoTracking() on o.CustomerId equals c.Id where orderIds.Contains(o.Id) select new { o.Id, Name = c.DisplayName ?? c.Name }).ToDictionaryAsync(x => x.Id, x => x.Name);
                 var list = rows.Select(r => new MenuChangeWeekItemModel
                 {
-                    Id = r.Id, RequestNo = r.RequestNo, MealDate = r.MealDate, OriginalDish = r.OriginalDishId is { } o ? dishes.GetValueOrDefault(o) : "(bổ sung món)",
-                    RequestedDish = r.RequestedDishId is { } n ? dishes.GetValueOrDefault(n) : null, Scope = r.OrderId is { } oid ? "Khách " + orderCus.GetValueOrDefault(oid) : "Mọi khách",
+                    Id = r.Id, RequestNo = r.RequestNo, MealDate = r.MealDate,
+                    OriginalDish = r.OriginalDishId is { } o ? dishes.GetValueOrDefault(o) : MenuChangeScope.ParseSwap(r.Reason) is { } sw ? "Menu " + (setNames.GetValueOrDefault(sw.From) ?? sw.From) : "(bổ sung món)",
+                    RequestedDish = r.RequestedDishId is { } n ? dishes.GetValueOrDefault(n) : MenuChangeScope.ParseSwap(r.Reason) is { } sw2 ? "Menu " + (setNames.GetValueOrDefault(sw2.To) ?? sw2.To) : null, Scope = r.OrderId is { } oid ? "Khách " + orderCus.GetValueOrDefault(oid) : "Mọi khách",
                     Quantity = r.Quantity, Reason = MenuChangeScope.Strip(r.Reason), Status = r.RequestStatus, StatusName = r.RequestStatus switch { MenuChangeStatus.Pending => "Chờ duyệt", MenuChangeStatus.Approved => "Đã duyệt", MenuChangeStatus.Rejected => "Từ chối", MenuChangeStatus.Cancelled => "Đã hủy", _ => r.RequestStatus },
                     RequestedBy = r.RequestedBy is { } rb ? users.GetValueOrDefault(rb) : null, ApprovedBy = (r.Reason ?? string.Empty).Contains(AutoApprovedNote) ? AutoApprovedNote : r.ApprovedBy is { } ab ? users.GetValueOrDefault(ab) : null,
                     ApprovedAt = r.ApprovedAt, AutoApproved = (r.Reason ?? string.Empty).Contains(AutoApprovedNote), MenuId = r.MenuId, OriginalDishId = r.OriginalDishId, RequestedDishId = r.RequestedDishId,
