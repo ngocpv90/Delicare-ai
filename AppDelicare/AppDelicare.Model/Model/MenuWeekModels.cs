@@ -291,6 +291,8 @@ namespace AppDelicare.Model.Model
         public bool FcOk { get; set; }
         public bool AutoApprove { get; set; }
         public List<string> ListBlock { get; set; } = [];
+        /// <summary>TDM-1 (AC 3): số phiếu mua (chưa hủy / từ chối) đã gom nguyên liệu của món cũ cho ngày ăn – đổi món phải báo mua điều chỉnh.</summary>
+        public List<string> ListSlip { get; set; } = [];
     }
 
     public class MenuChangeWeekItemModel
@@ -312,6 +314,9 @@ namespace AppDelicare.Model.Model
         public Guid? MenuId { get; set; }
         public Guid? OriginalDishId { get; set; }
         public Guid? RequestedDishId { get; set; }
+        /// <summary>TDM-1: bữa của yêu cầu ("Trưa"…; yêu cầu cũ món ở nhiều bữa → "Chưa rõ bữa").</summary>
+        public string? MealName { get; set; }
+        public int? OptionNo { get; set; }
     }
 
     public class MenuCellRequest
@@ -421,6 +426,9 @@ namespace AppDelicare.Model.Model
         public int OptionNo { get; set; }
         public Guid MenuId { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>TDM-1: mã bữa + đổi mọi suất hiện có (không nhập số suất / nhập ≥ suất dòng).</summary>
+        public string? MealType { get; set; }
+        public bool AllPortions { get; set; }
         public Guid? RequestedDishId { get; set; }
         public bool AutoApprove { get; set; }
         public List<string> ListBlock { get; set; } = [];

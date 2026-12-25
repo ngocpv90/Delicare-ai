@@ -7,7 +7,8 @@ Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/produc
 
 | Task | Kết quả | Commit | Ảnh | Quyết định tự chọn | Chưa làm / rủi ro |
 |---|---|---|---|---|---|
-| TDM-0 | DONE – chép tài liệu; số D-224 chưa dùng trên mọi nhánh; bảng Giữ / Thêm / Bỏ / Xung đột; chỗ lưu 3 dữ liệu; 3 test đỏ trước | (commit TDM-0) | – | TDM-QĐ1, QĐ2, QĐ3 | – |
+| TDM-0 | DONE – chép tài liệu; số D-224 chưa dùng trên mọi nhánh; bảng Giữ / Thêm / Bỏ / Xung đột; chỗ lưu 3 dữ liệu; 3 test đỏ trước | 04b7a492 | – | TDM-QĐ1, QĐ2, QĐ3 | – |
+| TDM-1 | Xong code + test (hết Đợt 1) – đổi món đúng bữa + lựa chọn + mọi suất; một hàm `ProductionRules.LinesAfterChanges` / `PortionsAfterChanges` cho kế hoạch SX, MRP / nhu cầu mua, chia ca, tin báo khách; hộp đổi món báo số phiếu mua đã gom NL món cũ; tab Đổi món có cột Bữa; `MenuChangeRequest/Create` món ở nhiều bữa → bắt chọn bữa | (commit TDM-1) | kiểm giao diện gộp ở TDM-6 | TDM-QĐ3 | Kế hoạch SX đã Nháp: `ApproveFromEngineAsync` vẫn chuyển đúng số suất lúc gửi (kế hoạch lập lại thì đúng theo hàm chung); yêu cầu cũ món ở nhiều bữa áp như cũ (tab ghi "Chưa rõ bữa") |
 
 ### TDM-0 – Bảng Giữ / Thêm / Bỏ / Xung đột (mockup bản 5 ↔ code product f6516522)
 

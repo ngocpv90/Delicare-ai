@@ -83,7 +83,55 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>BE2.1: nhu cầu 1 món của 1 dòng đơn (đã quy ca – dòng chưa gán ca = ca mặc định).</summary>
-        public sealed record DishDemand(Guid OrderId, Guid OrderLineId, Guid ShiftId, Guid DishId, decimal Quantity);
+        public sealed record DishDemand(Guid OrderId, Guid OrderLineId, Guid ShiftId, Guid DishId, decimal Quantity, string? MealType = null, int OptionNo = 1);
+
+        /// <summary>
+        /// TDM-1 (D-224 l, m) – MỘT hàm "món sau đổi" cho kế hoạch sản xuất, MRP / nhu cầu mua, chia ca, tin báo khách: món của 1 dòng đơn =
+        /// thực đơn đúng thứ (<paramref name="menuLines"/>) sau khi thay món theo các yêu cầu đổi <b>mọi suất</b> đã duyệt (đúng thực đơn, bữa, lựa chọn,
+        /// đơn nếu có) – số suất lấy theo dòng đơn hiện tại nên suất tăng sau khi đổi vẫn dùng món mới. Yêu cầu đổi một phần (có số suất) áp sau bằng
+        /// <see cref="ApplyMenuChanges"/>. Không có yêu cầu áp được → trả nguyên danh sách.
+        /// </summary>
+        public static IReadOnlyList<MenuLine> LinesAfterChanges(IReadOnlyList<MenuLine> menuLines, IReadOnlyCollection<MenuChange> changes, OrderLine line)
+        {
+            if (changes.Count == 0)
+            {
+                return menuLines;
+            }
+            string meal = (line.MealType ?? string.Empty).Trim();
+            var full = changes.Where(c => c.AllPortions && (c.OrderId == null || c.OrderId == line.OrderId) && (c.MenuId == null || c.MenuId == line.MenuId)
+                && string.Equals(c.MealType, meal, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (full.Count == 0)
+            {
+                return menuLines;
+            }
+            var result = new List<MenuLine>(menuLines.Count);
+            foreach (var m in menuLines)
+            {
+                Guid dish = m.DishId;
+                int option = m.SequenceNo is > 0 ? m.SequenceNo.Value : 1;
+                if (m.MenuId == line.MenuId && string.Equals((m.MealType ?? string.Empty).Trim(), meal, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Áp lần lượt theo thứ tự duyệt (đổi X → Y rồi Y → Z ra Z).
+                    foreach (var c in full.Where(c => (c.OptionNo ?? 1) == option))
+                    {
+                        if (c.OriginalDishId == dish)
+                        {
+                            dish = c.RequestedDishId;
+                        }
+                    }
+                }
+                result.Add(dish == m.DishId ? m : new MenuLine
+                {
+                    Id = m.Id, MenuId = m.MenuId, DishId = dish, MealType = m.MealType, SequenceNo = m.SequenceNo, PortionQty = m.PortionQty, IsRequired = m.IsRequired,
+                    DayOfWeek = m.DayOfWeek, SortOrder = m.SortOrder, StandardQuantity = m.StandardQuantity, Note = m.Note, SourceMenuId = m.SourceMenuId,
+                });
+            }
+            return result;
+        }
+
+        /// <summary>TDM-1: suất từng món của 1 dòng đơn sau đổi món (<see cref="LinesAfterChanges"/> rồi <see cref="LinePortions"/>).</summary>
+        public static List<LinePortion> PortionsAfterChanges(OrderLine line, IReadOnlyList<MenuLine> menuLines, IReadOnlyCollection<MenuChange> changes, BusinessRulesOptions rules, out bool optionMissing)
+            => LinePortions(line, LinesAfterChanges(menuLines, changes, line), rules, out optionMissing);
 
         /// <summary>
         /// BE2.1 – suất từng món theo dòng đơn của ngày (cùng công thức MRP T14 / T14.1 và T17.1 SplitByShiftAsync): đơn ở các trạng thái <paramref name="statuses"/>,
@@ -103,10 +151,12 @@ namespace AppDelicare.Services.Implement
             var menuLines = await db.MenuLine.AsNoTracking().Where(m => menuIds.Contains(m.MenuId) && !m.IsDeleted && m.DayOfWeek == dayOfWeek).ToListAsync();
             var demands = new List<DishDemand>();
             var skipped = new List<OrderLine>();
+            // BE2.2 + TDM-1: đổi món đã duyệt – đổi mọi suất thay món ngay trên thực đơn của dòng (đúng bữa / lựa chọn), đổi một phần áp sau.
+            var changes = orderLines.Count == 0 ? [] : await ApprovedMenuChangesAsync(db, day);
             foreach (var line in orderLines)
             {
                 Guid? shiftId = line.ShiftId ?? fallback?.Id;
-                var portions = LinePortions(line, menuLines, rules, out _);
+                var portions = PortionsAfterChanges(line, menuLines, changes, rules, out _);
                 if (shiftId == null || portions.Count == 0)
                 {
                     skipped.Add(line);
@@ -114,11 +164,9 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (var p in portions)
                 {
-                    demands.Add(new DishDemand(line.OrderId, line.Id, shiftId.Value, p.DishId, p.Quantity));
+                    demands.Add(new DishDemand(line.OrderId, line.Id, shiftId.Value, p.DishId, p.Quantity, OptionKey.Meal(line.MealType), OptionKey.Of(line, menuLines)));
                 }
             }
-            // BE2.2: đổi món đã duyệt (MenuChangeRequest) áp lên nhu cầu – kế hoạch sinh lại / chia mẻ / truy xuất không mất đổi món.
-            var changes = demands.Count == 0 ? [] : await ApprovedMenuChangesAsync(db, day);
             if (changes.Count != 0)
             {
                 demands = ApplyMenuChanges(demands, changes);
@@ -127,7 +175,27 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>BE2.2 (spec 6.4): yêu cầu đổi món Đã duyệt – đổi <see cref="Quantity"/> suất (null = tất cả) món cũ → món mới, trong phạm vi đơn / ca nếu có.</summary>
-        public sealed record MenuChange(Guid? OrderId, Guid? ShiftId, Guid OriginalDishId, Guid RequestedDishId, decimal? Quantity);
+        /// <remarks>TDM-1: <see cref="MenuId"/> / <see cref="MealType"/> / <see cref="OptionNo"/> = phạm vi bữa (nhãn <see cref="MenuChangeScope"/>; yêu cầu cũ tự xác định khi món ở đúng 1 bữa);
+        /// <see cref="AllPortions"/> = đổi mọi suất hiện có (bỏ qua <see cref="Quantity"/>).</remarks>
+        public sealed record MenuChange(Guid? OrderId, Guid? ShiftId, Guid OriginalDishId, Guid RequestedDishId, decimal? Quantity,
+            Guid? MenuId = null, string? MealType = null, int? OptionNo = null, bool AllPortions = false);
+
+        /// <summary>TDM-1: khóa bữa / lựa chọn của nhu cầu (lựa chọn thực tế mà <see cref="LinePortions"/> dùng – không chọn / không còn → nhỏ nhất).</summary>
+        public static class OptionKey
+        {
+            public static string Meal(string? mealType) => (mealType ?? string.Empty).Trim().ToUpperInvariant();
+
+            public static int Of(OrderLine line, IEnumerable<MenuLine> menuLines)
+            {
+                var options = menuLines.Where(m => m.MenuId == line.MenuId && string.Equals((m.MealType ?? string.Empty).Trim(), (line.MealType ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+                    .Select(m => m.SequenceNo is > 0 ? m.SequenceNo.Value : 1).Distinct().ToList();
+                if (line.MenuOptionNo is int o && options.Contains(o))
+                {
+                    return o;
+                }
+                return options.Count == 0 ? line.MenuOptionNo ?? 1 : options.Min();
+            }
+        }
 
         /// <summary>
         /// PLAN-E07-4 (UAT 13/12): vì sao ngày có đơn đã chốt mà kế hoạch không có món – kế hoạch / MRP chỉ dùng thực đơn chung <b>Đã công bố</b>
@@ -167,8 +235,27 @@ namespace AppDelicare.Services.Implement
                 .Where(r => !r.IsDeleted && r.RequestStatus == MenuChangeStatus.Approved && r.MealDate >= day && r.MealDate < next
                     && r.OriginalDishId != null && r.RequestedDishId != null)
                 .ToListAsync();
-            return [.. rows.OrderBy(r => r.ApprovedAt).ThenBy(r => r.RequestNo, StringComparer.Ordinal)
-                .Select(r => new MenuChange(r.OrderId, r.ShiftId, r.OriginalDishId!.Value, r.RequestedDishId!.Value, r.Quantity))];
+            if (rows.Count == 0)
+            {
+                return [];
+            }
+            // TDM-1: yêu cầu cũ (không nhãn bữa) → bữa / lựa chọn duy nhất của món cũ trong thực đơn ngày đó; nhiều bữa → áp như cũ.
+            List<MenuLine> dayLines = [];
+            if (rows.Any(r => MenuChangeScope.Parse(r.Reason).MealType == null))
+            {
+                int dow = MenuService.MenuDayOf(day);
+                var olds = rows.Select(r => r.OriginalDishId!.Value).Distinct().ToList();
+                dayLines = await db.MenuLine.AsNoTracking().Where(m => !m.IsDeleted && m.DayOfWeek == dow && olds.Contains(m.DishId)).ToListAsync();
+            }
+            return [.. rows.OrderBy(r => r.ApprovedAt).ThenBy(r => r.RequestNo, StringComparer.Ordinal).Select(r =>
+            {
+                var (meal, option, all) = MenuChangeScope.Parse(r.Reason);
+                if (meal == null && MenuChangeScope.ResolveLegacy(dayLines.Where(l => r.MenuId == null || l.MenuId == r.MenuId), r.MenuId, r.OriginalDishId!.Value) is { } spot)
+                {
+                    (meal, option) = (spot.MealType, spot.OptionNo);
+                }
+                return new MenuChange(r.OrderId, r.ShiftId, r.OriginalDishId!.Value, r.RequestedDishId!.Value, r.Quantity, r.MenuId, meal, option, all && meal != null);
+            })];
         }
 
         /// <summary>
@@ -179,7 +266,8 @@ namespace AppDelicare.Services.Implement
         public static List<DishDemand> ApplyMenuChanges(IReadOnlyList<DishDemand> demands, IReadOnlyCollection<MenuChange> changes)
         {
             var result = demands.ToList();
-            foreach (var change in changes)
+            // TDM-1: đổi mọi suất đã áp trên thực đơn (LinesAfterChanges) – ở đây chỉ đổi một phần; có bữa → chỉ nhu cầu đúng bữa / lựa chọn.
+            foreach (var change in changes.Where(c => !c.AllPortions))
             {
                 decimal remaining = change.Quantity ?? decimal.MaxValue;
                 int count = result.Count;
@@ -187,7 +275,8 @@ namespace AppDelicare.Services.Implement
                 {
                     var d = result[i];
                     if (d.DishId != change.OriginalDishId || d.Quantity <= 0 || (change.OrderId != null && d.OrderId != change.OrderId)
-                        || (change.ShiftId != null && d.ShiftId != change.ShiftId))
+                        || (change.ShiftId != null && d.ShiftId != change.ShiftId)
+                        || (change.MealType != null && d.MealType != null && (!string.Equals(d.MealType, change.MealType, StringComparison.OrdinalIgnoreCase) || (change.OptionNo != null && d.OptionNo != change.OptionNo))))
                     {
                         continue;
                     }
@@ -295,13 +384,14 @@ namespace AppDelicare.Services.Implement
             var menuIds = orderLines.Select(l => l.MenuId!.Value).Distinct().ToList();
             int dayOfWeek = MenuService.MenuDayOf(date.Date);
             var menuLines = await db.MenuLine.AsNoTracking().Where(m => menuIds.Contains(m.MenuId) && !m.IsDeleted && m.DayOfWeek == dayOfWeek).ToListAsync();
-            // weights[món][ca] = suất của món trong ca (cùng công thức MRP – ProductionRules.LinePortions).
+            // weights[món][ca] = suất của món trong ca (cùng công thức MRP – ProductionRules.LinePortions; TDM-1: món sau đổi mọi suất).
+            var changes = orderLines.Count == 0 ? [] : await ApprovedMenuChangesAsync(db, date.Date);
             var weights = new Dictionary<Guid, Dictionary<Guid, decimal>>();
             int unassigned = 0;
             foreach (var line in orderLines)
             {
                 Guid? shiftId = line.ShiftId ?? fallback?.Id;
-                var portions = LinePortions(line, menuLines, rules, out _);
+                var portions = PortionsAfterChanges(line, menuLines, changes, rules, out _);
                 if (shiftId == null || portions.Count == 0)
                 {
                     continue;

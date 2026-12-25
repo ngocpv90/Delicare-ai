@@ -1267,6 +1267,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuChangeOrderInvalid = "Đơn {0} đang {1} – chỉ đổi món cho đơn chưa giao / chưa hủy";
             public static readonly string MenuChangeDateMismatch = "Ngày ăn phải trùng ngày ăn của đơn ({0})";
             public static readonly string MenuChangeDishNotInMenu = "Món cũ không có trong thực đơn của đơn / thực đơn đã chọn cho ngày {0}";
+            /// <summary>TDM-1 (D-224 l): món cũ có ở nhiều bữa / lựa chọn của ngày – bắt chọn bữa.</summary>
+            public static readonly string MenuChangeMealRequired = "Món cũ có ở nhiều bữa ngày {0} ({1}) – chọn bữa cần đổi";
             public static readonly string MenuChangeCrudBlocked = "Yêu cầu đổi món tạo qua MenuChangeRequest/Create, duyệt / từ chối / hủy qua hộp duyệt – không sửa trực tiếp";
             public static readonly string MenuChangeNotPending = "Yêu cầu đổi món không còn chờ duyệt";
             public static readonly string MenuChangeSubmitted = "Đã tạo yêu cầu đổi món {0} và gửi duyệt ({1})";

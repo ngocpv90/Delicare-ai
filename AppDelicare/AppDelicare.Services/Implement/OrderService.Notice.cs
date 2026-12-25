@@ -137,7 +137,10 @@ namespace AppDelicare.Services.Implement
             return model;
         }
 
-        /// <summary>Món theo (đơn, buổi, lựa chọn): thực đơn của dòng đơn × thứ của ngày ăn (cùng cách lấy món với đổi món theo đơn).</summary>
+        /// <summary>
+        /// Món theo (đơn, buổi, lựa chọn): thực đơn của dòng đơn × thứ của ngày ăn, <b>sau đổi món đã duyệt</b> (TDM-1, D-224 m – cùng hàm
+        /// <see cref="ProductionRules.LinesAfterChanges"/> với kế hoạch sản xuất / nhu cầu mua); đổi một phần suất của đơn → thêm tên món mới cạnh món cũ.
+        /// </summary>
         private static async Task<Dictionary<(Guid Order, string Meal, int Option), List<string>>> NoticeDishesAsync(DatabaseContext db, List<Guid> orderIds, DateTime day)
         {
             var result = new Dictionary<(Guid, string, int), List<string>>();
@@ -146,19 +149,25 @@ namespace AppDelicare.Services.Implement
                 return result;
             }
             int dow = MenuService.MenuDayOf(day);
-            var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.MenuId != null && l.Quantity > 0)
-                .Select(l => new { l.OrderId, l.MenuId, l.MealType, l.MenuOptionNo }).ToListAsync();
+            var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.MenuId != null && l.Quantity > 0).ToListAsync();
             var menuIds = lines.Select(l => l.MenuId!.Value).Distinct().ToList();
-            var mls = await (from m in db.MenuLine.AsNoTracking()
-                             join d in db.Dish.AsNoTracking() on m.DishId equals d.Id
-                             where menuIds.Contains(m.MenuId) && !m.IsDeleted && m.DayOfWeek == dow
-                             select new { m.MenuId, m.MealType, Option = m.SequenceNo ?? 1, m.SortOrder, d.Name }).ToListAsync();
+            var mls = await db.MenuLine.AsNoTracking().Where(m => menuIds.Contains(m.MenuId) && !m.IsDeleted && m.DayOfWeek == dow).ToListAsync();
+            var changes = await ProductionRules.ApprovedMenuChangesAsync(db, day);
+            var dishIds = mls.Select(m => m.DishId).Concat(changes.Select(c => c.RequestedDishId)).Distinct().ToList();
+            var dishNames = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? string.Empty);
             foreach (var l in lines)
             {
                 string meal = (l.MealType ?? string.Empty).ToUpperInvariant();
                 int option = l.MenuOptionNo ?? 1;
-                var names = mls.Where(m => m.MenuId == l.MenuId && string.Equals(m.MealType, l.MealType, StringComparison.OrdinalIgnoreCase) && (l.MenuOptionNo == null || m.Option == option))
-                    .OrderBy(m => m.SortOrder).Select(m => m.Name ?? string.Empty).Where(n => n.Length > 0);
+                var after = ProductionRules.LinesAfterChanges(mls, changes, l);
+                var dishes = after.Where(m => m.MenuId == l.MenuId && string.Equals(m.MealType, l.MealType, StringComparison.OrdinalIgnoreCase) && (l.MenuOptionNo == null || (m.SequenceNo ?? 1) == option))
+                    .OrderBy(m => m.SortOrder).Select(m => m.DishId).ToList();
+                foreach (var c in changes.Where(c => !c.AllPortions && c.OrderId == l.OrderId && dishes.Contains(c.OriginalDishId)
+                    && (c.MealType == null || (string.Equals(c.MealType, meal, StringComparison.OrdinalIgnoreCase) && (c.OptionNo ?? 1) == option))))
+                {
+                    dishes.Insert(dishes.IndexOf(c.OriginalDishId) + 1, c.RequestedDishId);
+                }
+                var names = dishes.Select(d => dishNames.GetValueOrDefault(d) ?? string.Empty).Where(n => n.Length > 0);
                 var key = (l.OrderId, meal, option);
                 if (!result.TryGetValue(key, out var list))
                 {

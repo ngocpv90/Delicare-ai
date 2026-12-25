@@ -233,9 +233,11 @@ namespace AppDelicare.Services.Implement
                 var newNames = await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
                 foreach (var meal in model.ListMeal)
                 {
-                    foreach (var cell in meal.ListOption.SelectMany(o => o.ListRow).SelectMany(r => r.ListCell).Where(c => c.DishId != null))
+                    foreach (var (option, cell) in meal.ListOption.SelectMany(o => o.ListRow.SelectMany(r => r.ListCell).Where(c => c.DishId != null).Select(c => (o, c))))
                     {
-                        var ch = changes.Where(c => c.OriginalDishId == cell.DishId && MenuDayOf(c.MealDate) == cell.Day).OrderByDescending(c => c.CreatedDate).FirstOrDefault();
+                        // TDM-1: chỉ yêu cầu đúng bữa / lựa chọn của ô (nhãn MenuChangeScope; yêu cầu cũ không nhãn – như trước).
+                        var ch = changes.Where(c => c.OriginalDishId == cell.DishId && MenuDayOf(c.MealDate) == cell.Day && MenuChangeScope.Matches(c.Reason, meal.MealType, option.OptionNo))
+                            .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
                         if (ch == null)
                         {
                             continue;
@@ -246,7 +248,7 @@ namespace AppDelicare.Services.Implement
                             continue;
                         }
                         cell.ChangedDishName = ch.RequestedDishId is { } n ? newNames.GetValueOrDefault(n) : null;
-                        cell.ChangeNote = $"Đã đổi từ {cell.DishName} ({ch.RequestNo}) – {ch.Reason}";
+                        cell.ChangeNote = $"Đã đổi từ {cell.DishName} ({ch.RequestNo}) – {MenuChangeScope.Strip(ch.Reason)}";
                     }
                 }
             }

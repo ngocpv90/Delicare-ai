@@ -180,7 +180,9 @@ namespace AppDelicare.Services.Implement
                         {
                             dishes.TryGetValue(l.DishId, out var d);
                             var dm = new MenuWeekSetDishModel { LineId = l.Id, DishId = l.DishId, DishName = d?.Name, CategoryId = d?.CategoryId, CategoryName = d?.CategoryName, HasRecipe = d?.Locked ?? false };
-                            var ch = changes.Where(c => c.OriginalDishId == l.DishId && MenuDayOf(c.MealDate) == day).OrderByDescending(c => c.CreatedDate).FirstOrDefault();
+                            // TDM-1: chỉ yêu cầu đúng bữa (ô kiểu menu = lựa chọn 1); yêu cầu cũ không nhãn – như trước.
+                            var ch = changes.Where(c => c.OriginalDishId == l.DishId && MenuDayOf(c.MealDate) == day && MenuChangeScope.Matches(c.Reason, m, 1))
+                                .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
                             if (ch != null)
                             {
                                 dm.ChangePending = ch.RequestStatus == MenuChangeStatus.Pending;

@@ -323,7 +323,7 @@
 
   function changeDish(el, f, c, dish) {
     const d = st.data;
-    UI.modal({ title: 'Đổi món ngày này', sub: `${esc((MEALS.find(x => x[0] === c.mealType) || [])[1] || '')} ${DOW[c.day - 1]} ${dm(c.date)} · đang là <b>${esc(dish.dishName || '')}</b> · áp cho mọi khách, chỉ ngày này`, size: 'md',
+    UI.modal({ title: 'Đổi món ngày này', sub: `${esc((MEALS.find(x => x[0] === c.mealType) || [])[1] || '')} ${DOW[c.day - 1]} ${dm(c.date)} · đang là <b>${esc(dish.dishName || '')}</b> · áp cho mọi suất của bữa này (kể cả suất tăng thêm), chỉ ngày này`, size: 'md',
       body: `<input class="input" id="mcQ" placeholder="Gõ để tìm món khác…" autocomplete="off"><div id="mcList" class="mw-list mt"><div class="muted small">Đang gợi ý…</div></div>
         <div class="field mt"><label>Lý do <span class="req">*</span></label><select class="select" id="mcR"><option value="">— Chọn —</option>${REASON.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
         <div class="field mt"><label>Ghi chú</label><input class="input" id="mcN" maxlength="300"></div><div id="mcImpact" class="small mt muted">Chọn món thay để xem ảnh hưởng</div>`,
@@ -336,7 +336,9 @@
           const s = items[sel]; if (!s) return; g('#mcImpact').innerHTML = 'Đang tính ảnh hưởng…';
           Store.query('MenuChangeRequest/GetCellPreview', { MenuId: d.menuId, WeekStart: st.week, MealType: c.mealType, OptionNo: 1, Day: c.day, OriginalDishId: dish.dishId, RequestedDishId: s.dishId }).then(x => {
             if (!m.isConnected) return; if (!x.ok || !x.data) { g('#mcImpact').innerHTML = '<span class="bad">' + esc(x.message || 'Không tính được ảnh hưởng') + '</span>'; return; }
-            const p = x.data; g('#mcImpact').innerHTML = `Ảnh hưởng <b>${U.num(p.customers)} khách · ${U.num(p.quantity)} suất</b> (${U.num(p.orders)} đơn)${p.fcPct != null ? ' · FC suất ' + pct(p.fcPct) : ''}<br>${p.autoApprove ? '<span class="up"><b>✓ Hệ thống tự duyệt</b></span>' : '<span class="bad">Cần COO duyệt: ' + esc((p.listBlock || []).join('; ')) + '</span>'}`;
+            const p = x.data; g('#mcImpact').innerHTML = `Ảnh hưởng <b>${U.num(p.customers)} khách · ${U.num(p.quantity)} suất</b> (${U.num(p.orders)} đơn)${p.fcPct != null ? ' · FC suất ' + pct(p.fcPct) : ''}<br>${p.autoApprove ? '<span class="up"><b>✓ Hệ thống tự duyệt</b></span>' : '<span class="bad">Cần COO duyệt: ' + esc((p.listBlock || []).join('; ')) + '</span>'}`
+              // TDM-1 (AC 3): phiếu mua đã gom nguyên liệu món cũ cho ngày này → báo để mua hàng điều chỉnh.
+              + ((p.listSlip || []).length ? `<div class="notice warn mt">${I('alert')}<div>Phiếu mua đã gom nguyên liệu của <b>${esc(dish.dishName || '')}</b>: <b>${(p.listSlip || []).map(esc).join(', ')}</b> – sau khi đổi, báo Mua hàng giảm / đổi nguyên liệu.</div></div>` : '');
           });
         };
         const paint = () => { g('#mcList').innerHTML = items.length ? items.map((s, i) => `<button type="button" class="mw-opt-btn ${i === sel ? 'on' : ''}" data-i="${i}"><b>${esc(s.dishName)}</b><span class="small muted">${s.hasRecipe ? '' : 'chưa có công thức · '}giá vốn ${s.cost != null ? vnd(s.cost) : '–'}${s.newFcPct != null ? ' · FC ' + pct(s.newFcPct) : ''}</span></button>`).join('') : '<div class="muted small">Không có món phù hợp</div>';
@@ -384,7 +386,7 @@
     (st.chg ? Promise.resolve(st.chg) : Store.query('MenuChangeRequest/GetWeekChanges', { WeekStart: st.week }).then(x => (st.chg = x.ok ? x.list || [] : []))).then(list => {
       if (!box.isConnected || st.tab !== 'chg') return;
       const cls = { Approved: 'green', Pending: 'orange', Rejected: 'red', Cancelled: 'gray' };
-      box.innerHTML = list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Số</th><th>Ngày ăn</th><th>Món cũ → món mới</th><th>Phạm vi</th><th class="num">Suất</th><th>Lý do</th><th>Trạng thái</th><th>Người duyệt</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(r.requestNo || '')}</td><td>${U.date(U.day(r.mealDate))}</td><td>${esc(r.originalDish || '')} → <b>${esc(r.requestedDish || '')}</b></td><td>${esc(r.scope || '')}</td><td class="num">${r.quantity != null ? U.num(r.quantity) : '–'}</td><td class="small">${esc(r.reason || '')}</td><td><span class="badge ${cls[r.status] || 'gray'}">${esc(r.statusName || '')}</span></td><td class="small">${esc(r.approvedBy || '')}${r.approvedAt ? ' · ' + U.dt(r.approvedAt) : ''}</td></tr>`).join('')}</tbody></table></div>`
+      box.innerHTML = list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Số</th><th>Ngày ăn</th><th>Bữa</th><th>Món cũ → món mới</th><th>Phạm vi</th><th class="num">Suất</th><th>Lý do</th><th>Trạng thái</th><th>Người duyệt</th></tr></thead><tbody>${list.map(r => `<tr><td>${esc(r.requestNo || '')}</td><td>${U.date(U.day(r.mealDate))}</td><td>${r.mealName === 'Chưa rõ bữa' ? UI.tag('Chưa rõ bữa', 'orange') : esc(r.mealName || '')}</td><td>${esc(r.originalDish || '')} → <b>${esc(r.requestedDish || '')}</b></td><td>${esc(r.scope || '')}</td><td class="num">${r.quantity != null ? U.num(r.quantity) : '–'}</td><td class="small">${esc(r.reason || '')}</td><td><span class="badge ${cls[r.status] || 'gray'}">${esc(r.statusName || '')}</span></td><td class="small">${esc(r.approvedBy || '')}${r.approvedAt ? ' · ' + U.dt(r.approvedAt) : ''}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="empty">Tuần này chưa có yêu cầu đổi món. Bấm ô trên Lịch tuần → Đổi món (chỉ ngày đó).</div>';
     });
   }

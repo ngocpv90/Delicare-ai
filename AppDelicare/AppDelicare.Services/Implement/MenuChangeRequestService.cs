@@ -295,6 +295,30 @@ namespace AppDelicare.Services.Implement
                         return Fail(string.Format(ConstantHelper.Message.MenuChangeDishNotInMenu, mealDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
                     }
                 }
+                // TDM-1 (D-224 l): bữa + lựa chọn – gửi lên thì dùng; trống → món cũ nằm đúng 1 bữa thì tự lấy, nhiều bữa → bắt chọn.
+                int dow = MenuService.MenuDayOf(mealDate);
+                var spots = await db.MenuLine.AsNoTracking()
+                    .Where(l => !l.IsDeleted && l.DishId == request.OriginalDishId && l.DayOfWeek == dow && (menuId == null || l.MenuId == menuId))
+                    .Select(l => new { l.MealType, Option = l.SequenceNo ?? 1 }).Distinct().ToListAsync();
+                string? mealType = request.MealType?.Trim().ToUpperInvariant();
+                int option = request.OptionNo is > 0 ? request.OptionNo.Value : 1;
+                if (string.IsNullOrEmpty(mealType))
+                {
+                    var distinct = spots.Select(x => ((x.MealType ?? string.Empty).Trim().ToUpperInvariant(), x.Option)).Distinct().ToList();
+                    if (distinct.Count > 1)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.MenuChangeMealRequired, mealDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                            string.Join(", ", distinct.Select(x => MenuService.MealLabel(x.Item1) + (distinct.Count(y => y.Item1 == x.Item1) > 1 ? " LC" + x.Option : string.Empty)))));
+                    }
+                    if (distinct.Count == 1)
+                    {
+                        (mealType, option) = distinct[0];
+                    }
+                }
+                if (!string.IsNullOrEmpty(mealType))
+                {
+                    reason = MenuChangeScope.Tag(mealType, option, request.Quantity == null) + reason;
+                }
                 var entity = new MenuChangeRequest
                 {
                     Id = Guid.NewGuid(),
@@ -432,7 +456,9 @@ namespace AppDelicare.Services.Implement
             {
                 return null;
             }
-            return $"Đổi món {r.RequestNo}: {detail.OriginalDishName} → {detail.RequestedDishName} – ngày ăn {r.MealDate:dd/MM/yyyy} – {Num(r.Quantity)} suất"
+            var (meal, option, all) = MenuChangeScope.Parse(r.Reason);
+            string mealText = meal == null ? string.Empty : $" bữa {MenuService.MealLabel(meal).ToLowerInvariant()}{(option is > 1 ? " LC" + option : string.Empty)}";
+            return $"Đổi món {r.RequestNo}: {detail.OriginalDishName} → {detail.RequestedDishName} – ngày ăn {r.MealDate:dd/MM/yyyy}{mealText} – {(all ? "mọi suất (" + Num(r.Quantity) + " suất lúc gửi)" : Num(r.Quantity) + " suất")}"
                 + (detail.OrderNumber != null ? $" – đơn {detail.OrderNumber}" : string.Empty);
         }
 
