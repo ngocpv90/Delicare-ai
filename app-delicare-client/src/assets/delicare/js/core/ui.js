@@ -307,7 +307,10 @@
    * → .net-fit: net.css cho tiêu đề cột (và dòng tổng ở màn kế hoạch) đứng yên theo trang. Bảng rộng hơn khung giữ khung cuộn ngang như cũ.
    * Màn tự vẽ lại phần thân (tải dữ liệu, đổi tab) → theo dõi #content, đo lại sau 120 ms. */
   UI.netFitAll = () => {
-    const c = document.getElementById('content'); if (!c || !UI.isNet() || !c.dataset.net) return;
+    const c = document.getElementById('content'); if (!c || !UI.isNet()) return;
+    // NET-1.7: bảng khuôn (NET-1.3, đo một lần lúc vẽ) rộng ra sau đó (dữ liệu dài, màn 1920) mà còn net-fit → tràn ngang cả trang → trả lại khung cuộn
+    c.querySelectorAll('.dl-host .table-wrap.net-fit').forEach(w => { const t = w.querySelector('table'); if (t && t.scrollWidth > w.clientWidth + 1) w.classList.remove('net-fit'); });
+    if (!c.dataset.net) return;
     c.querySelectorAll('.table-wrap').forEach(w => {
       if (w.closest('.dl-host, .modal, .drawer')) return;
       const t = w.querySelector(':scope > table'); if (!t) return;

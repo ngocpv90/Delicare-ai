@@ -581,3 +581,10 @@ html.net body.dc-body #content[data-net] .dl-card:has(~ .card, ~ * > .card){marg
 html.net body.dc-body #content[data-net="A"] table:is(.dc-table,.dt) td:is(.num,.r){font-variant-numeric:tabular-nums}
 /* Ô quét lô dùng chung (lot-tag.js lotScanBox): nút «Tìm» (btn sm 32) lệch ô nhập (36 / 44) cùng hàng → cao theo ô nhập (QĐ-NET-5) */
 html.net body.dc-body .lt-scan>.btn.sm[data-scan-go]{align-self:stretch;min-height:0}
+/* NET-1.7 – tràn ngang có sẵn ở 320 px (đo 320 → 1920): chữ không được xuống dòng trong thẻ điện thoại */
+@media(max-width:479.98px){
+  /* Đơn hàng theo ngày: dòng điểm giao + «Xem cả tuần» */
+  html.net body.dc-body .od-table .od-pt>div{white-space:normal}
+  /* Nhu cầu nguyên liệu: nhãn số «… theo khách chưa xác nhận» dài */
+  html.net body.dc-body .mg-table td .badge{white-space:normal;max-width:100%;min-width:0;height:auto}
+}
