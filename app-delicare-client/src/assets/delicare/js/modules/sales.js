@@ -458,7 +458,7 @@
         const warn = () => {
           const loc = sel('#exL').value, box = sel('#exWarn'); box.innerHTML = '';
           const l = tpl && (tpl.listLocation || []).find(x => x.deliveryLocationId === loc);
-          if (l && l.existingOrderId) box.innerHTML = `<div class="notice warn">${I('alert')}<div>Điểm này đã có đơn <b>${esc(l.existingOrderNumber || '')}</b> từ đăng ký tuần – đơn này là đơn thêm.</div></div>`;
+          if (l && l.existingOrderId) box.innerHTML = `<div class="notice warn">${I('alert')}<div><div>Điểm này đã có đơn <b>${esc(l.existingOrderNumber || '')}</b> từ đăng ký tuần – đơn này là đơn thêm.</div></div></div>`;
           sum();
         };
         const load = () => {
@@ -579,7 +579,7 @@
         if (acts.includes('requestChange')) info.push('Sau giờ chốt, thay đổi số lượng phải gửi yêu cầu duyệt.');
         (d.listWarning || []).forEach(w => info.push(esc(w)));
         const box = dw.querySelector('[data-odlive]');
-        if (box && info.length) box.innerHTML = `<div class="notice ${d.isAfterCutoff || d.pendingApprovalNo || (d.listWarning || []).length ? 'warn' : 'info'} mt">${I('alert')}<div>${info.join('<br>')}</div></div>`;
+        if (box && info.length) box.innerHTML = `<div class="notice ${d.isAfterCutoff || d.pendingApprovalNo || (d.listWarning || []).length ? 'warn' : 'info'} mt">${I('alert')}<div><div>${info.join('<br>')}</div></div></div>`;
         // Bảng OrderLine chưa tải về (mở ngay sau khi tạo đơn / từ màn khác) → dựng dòng từ Order/GetDetail.
         if (!lines.length && (d.listLine || []).length) {
           const tb = [...dw.querySelectorAll('table')].find(t => t.querySelector('th') && /Lựa chọn/.test(t.querySelector('thead').innerText));

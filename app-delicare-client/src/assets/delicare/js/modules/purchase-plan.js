@@ -171,7 +171,7 @@
       <div class="pp3-sh" data-tog="${esc(b.key)}" role="button" tabindex="0" aria-expanded="${open}"><div><h3>${esc(b.supplierName || '')}${b.isSupplement ? '<span class="pp3-tag">Bổ sung 19:30</span>' : ''}</h3><div class="meta">${esc(meta)}</div></div>
       <div class="r"><span class="pp3-pill ${BS[b.status] || 'n'}">${esc(b.statusName || '')}</span><span class="amt">${tr(b.total)}</span>${blockAct(b, p)}</div></div>
       ${open ? `<div class="pp3-sb">${b.isOverdue ? `<div class="notice warn small mt"><div>${esc(b.note || '')}</div></div>` : b.note ? `<div class="small muted mt">${esc(b.note)}</div>` : ''}
-        ${dec.map(x => `<div class="notice warn small mt"><div>${esc(x.ingredientName || '')}: ${num(x.orderedQuantity)} → <b>${num(x.newQuantity)}</b> ${esc(x.unitName || '')} (dư ${num(x.pct, 0)} %). Báo NCC trước 20:00 rồi bấm "Báo NCC giảm" để giảm dòng trên đơn đã gửi.</div></div>`).join('')}
+        ${dec.map(x => `<div class="notice warn small mt"><div><div>${esc(x.ingredientName || '')}: ${num(x.orderedQuantity)} → <b>${num(x.newQuantity)}</b> ${esc(x.unitName || '')} (dư ${num(x.pct, 0)} %). Báo NCC trước 20:00 rồi bấm "Báo NCC giảm" để giảm dòng trên đơn đã gửi.</div></div></div>`).join('')}
         <table class="pp3-lt"><thead><tr><th>Nguyên liệu</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>${rows}</tbody></table>
         <div class="pp3-sf"><span>${foot}</span><span>Tổng <b style="color:#263238">${money(b.total)} đ</b></span></div></div>` : ''}</section>`;
   }
@@ -396,8 +396,8 @@
             <div class="field mt"><label for="ppWhy">Lý do <span class="req">*</span></label><input class="input" id="ppWhy" value="${esc(ed.why)}" placeholder="Ví dụ: nhà cung cấp ưu tiên hết hàng"></div>
             <div class="pp2-scope" role="radiogroup" aria-label="Phạm vi"><label><input type="radio" name="ppScope" value="once" ${ed.scope === 'once' ? 'checked' : ''}> Chỉ lần này (ngày ${dd(date)})</label>
               <label title="${canAlways ? '' : 'Cần quyền sửa giá nhà cung cấp'}"><input type="radio" name="ppScope" value="always" ${ed.scope === 'always' ? 'checked' : ''} ${canAlways ? '' : 'disabled'}> Từ nay về sau (lưu vào giá NCC)</label></div>
-            <div class="notice ${locked ? 'warn' : 'info'} small mt"><div>${locked ? esc(sp.lockedMessage) : ed.scope === 'always' ? 'Lưu tỷ lệ cố định vào giá NCC (Nguyên liệu › Giá nhà cung cấp) – áp dụng cho các lần tính sau, đơn đã lập không đổi.'
-              : 'Phần chia sửa tay cần <b>Trưởng mua hàng</b> duyệt.' + (sp.unsentOrderText ? ` Đơn mua <b>${esc(sp.unsentOrderText)}</b> chưa gửi NCC sẽ được hủy và lập lại.` : '')}</div></div></div>`;
+            <div class="notice ${locked ? 'warn' : 'info'} small mt"><div><div>${locked ? esc(sp.lockedMessage) : ed.scope === 'always' ? 'Lưu tỷ lệ cố định vào giá NCC (Nguyên liệu › Giá nhà cung cấp) – áp dụng cho các lần tính sau, đơn đã lập không đổi.'
+              : 'Phần chia sửa tay cần <b>Trưởng mua hàng</b> duyệt.' + (sp.unsentOrderText ? ` Đơn mua <b>${esc(sp.unsentOrderText)}</b> chưa gửi NCC sẽ được hủy và lập lại.` : '')}</div></div></div></div>`;
           const ok = ed.mode === 'split' ? total() === 100 : !!ed.pick && (ed.pick !== b.supplierId || ed.scope === 'always');
           save.disabled = !(ok && !locked);
           save.textContent = ed.mode === 'split' ? 'Lưu phần chia' : 'Chuyển';

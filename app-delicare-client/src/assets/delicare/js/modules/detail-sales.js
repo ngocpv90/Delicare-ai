@@ -101,7 +101,7 @@
       },
     });
   };
-  const notices = list => list.filter(Boolean).map(([cls, html]) => `<div class="notice ${cls} mb">${I('alert')}<div>${html}</div></div>`).join('');
+  const notices = list => list.filter(Boolean).map(([cls, html]) => `<div class="notice ${cls} mb">${I('alert')}<div><div>${html}</div></div></div>`).join('');
 
   // ================================================================ ĐƠN ĐẶT SUẤT
   const ORDER_FLOW = ['Draft', 'Submitted', 'Confirmed', 'Locked', 'InProduction', 'Delivered', 'Reconciled'];

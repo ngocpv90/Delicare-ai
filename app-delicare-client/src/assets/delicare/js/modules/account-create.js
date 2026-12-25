@@ -41,7 +41,7 @@
         const sod = SOD.filter(([a, b]) => codes.includes(a) && codes.includes(b));
         host.innerHTML = `<div class="gp-chips">${[...st.sel].map(v => { const g = by(v); return `<span class="gp-chip">${esc(g ? g.name : v)}${(opts.suggested || []).includes(g ? g.code : v) ? ' <span class="gp-pos">· theo chức vụ</span>' : ''}<button type="button" data-rm="${esc(v)}" aria-label="Bỏ nhóm ${esc(g ? g.name : v)}">×</button></span>`; }).join('') || '<span class="muted small">Chưa chọn nhóm</span>'}
             <button type="button" class="btn sm" data-more>${st.more ? 'Thu gọn' : '+ Thêm / đổi nhóm'}</button></div>
-          ${sod.map(([a, b, w]) => `<div class="notice warn small mt">⚠ <div><b>${esc((by(a) || {}).name || a)}</b> + <b>${esc((by(b) || {}).name || b)}</b>: một người ${w} – nên tách cho hai người.</div></div>`).join('')}
+          ${sod.map(([a, b, w]) => `<div class="notice warn small mt">⚠ <div><div><b>${esc((by(a) || {}).name || a)}</b> + <b>${esc((by(b) || {}).name || b)}</b>: một người ${w} – nên tách cho hai người.</div></div></div>`).join('')}
           ${st.sel.size > 3 ? '<div class="notice warn small mt">⚠ <div>Hơn 3 nhóm quyền cho một người – kiểm lại có thật cần không.</div></div>' : ''}
           ${st.more ? `<div class="gp-blocks">${blocks.map(b => { const n = b.items.filter(g => st.sel.has(String(g[val]))).length, open = st.open[b.name] !== undefined ? st.open[b.name] : false;
             return `<div class="gp-blk"><button type="button" class="gp-bh" data-blk="${esc(b.name)}" aria-expanded="${open}"><span>${open ? '▾' : '▸'} ${esc(b.name)} <span class="muted">(${b.items.length})</span></span>${n ? `<span class="tag green">đã chọn ${n}</span>` : ''}</button>
@@ -169,7 +169,7 @@
           ready();
         };
         const drawSys = () => {
-          body.innerHTML = `<div class="notice info small mb"><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div>
+          body.innerHTML = `<div class="notice info small mb"><div><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div></div>
             <div class="field"><label for="sysU">Tên đăng nhập *</label><input class="input mono" id="sysU" placeholder="vd. svc-chamcong" autocomplete="off"><span class="small" id="sysUm"></span></div>
             <div class="field mt"><label for="sysP">Mục đích *</label><input class="input" id="sysP" placeholder="vd. tích hợp máy chấm công"></div>
             <div class="ac-sec mt"><h4>Nhóm quyền hệ thống</h4><div id="sysGp"></div></div>`;
