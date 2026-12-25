@@ -57,6 +57,8 @@ namespace AppDelicare.Services.Implement
                 var fromLots = await db.GoodsReceiptLine.AsNoTracking().Where(l => !l.IsDeleted && l.LotId != null && lotIds.Contains(l.LotId.Value)).Select(l => l.Id).ToListAsync();
                 lineIds.UnionWith(fromLots);
             }
+            // NAP-1.5: lô thô của tồn đầu kỳ không có dòng phiếu nhận → giao thẳng theo lô.
+            var openingIds = lotIds.Count == 0 ? [] : (await OpeningPrepRules.LotsAsync(db, _rules.Prep, lotIds)).Select(l => l.Id).ToList();
             var receipts = await db.GoodsReceiptLine.AsNoTracking().Where(l => lineIds.Contains(l.Id)).Select(l => new { l.Id, l.GoodsReceiptId }).ToListAsync();
             var pending = (await PendingLineIdsAsync(db, [.. receipts.Select(r => r.GoodsReceiptId).Distinct()])).ToHashSet();
             // KHO-FIX-1.3: dòng được chọn mà lô đã hết tồn → nêu đúng lý do (bút toán đã trừ) thay cho "không có gì để giao".
@@ -81,6 +83,20 @@ namespace AppDelicare.Services.Implement
             foreach (var g in receipts.Where(r => pending.Contains(r.Id)).GroupBy(r => r.GoodsReceiptId))
             {
                 var r = await CreateFromReceipt(new GoodsReceiptSendToPrepRequest { Id = g.Key, ListGoodsReceiptLineId = [.. g.Select(x => x.Id)] });
+                if (r.ResponseCode != 200 || r.Data == null)
+                {
+                    return r;
+                }
+                model.LineCount += r.Data.LineCount;
+                foreach (var (id, i) in r.Data.ListPrepOrderId.Select((id, i) => (id, i)).Where(x => !model.ListPrepOrderId.Contains(x.id)))
+                {
+                    model.ListPrepOrderId.Add(id);
+                    model.ListPrepOrderNumber.Add(r.Data.ListPrepOrderNumber[i]);
+                }
+            }
+            if (openingIds.Count > 0)
+            {
+                var r = await CreateFromOpeningLots(openingIds);
                 if (r.ResponseCode != 200 || r.Data == null)
                 {
                     return r;

@@ -78,7 +78,7 @@
   const tem = r => (!r.labelLotId ? '<span class="muted">–</span>' : r.labelPrinted ? UI.tag('Đã in', 'green') : UI.tag('Chưa in', 'orange'));
   const waste = r => (r.wastePercent == null ? '<span class="muted">–</span>'
     : `<b class="${r.needsCheck ? 'bad' : ''}">${U.num(r.wastePercent, 1)} %</b>${r.averageWastePercent != null ? `<div class="small muted">TB ${U.num(r.averageWastePercent, 1)} %</div>` : ''}`);
-  const attn = r => (r.listAttention || []).map(a => UI.tag(a, /lệch|quá|>|hết tồn|chỉ còn/i.test(a) ? 'red' : 'orange')).join(' ');
+  const attn = r => (r.listAttention || []).map(a => UI.tag(a, /lệch|quá|>|hết tồn|chỉ còn/i.test(a) ? 'red' : 'orange').replace('<span class="tag', '<span style="white-space:normal" class="tag')).join(' ');
   const canPrint = () => Store.perm(ID).print === true || Store.perm('scm-gr').print === true;
 
   /** Tự in tem sau khi lưu / nhập kho – bật–tắt nhớ theo người dùng (localStorage theo tên đăng nhập). */
@@ -139,9 +139,11 @@
   };
 
   function give(rows, m, rerender) {
-    const ids = rows.filter(r => r.stage === 'WAIT_GIVE' && r.goodsReceiptLineId).map(r => r.goodsReceiptLineId);
+    // NAP-1.5: hàng tồn đầu kỳ không có dòng phiếu nhận → giao theo lô.
+    const wait = rows.filter(r => r.stage === 'WAIT_GIVE'), lines = wait.filter(r => r.goodsReceiptLineId).map(r => r.goodsReceiptLineId), lots = wait.filter(r => !r.goodsReceiptLineId && r.isOpening).map(r => r.lotId);
+    const ids = lines.concat(lots);
     if (!ids.length) return UI.toast('Chọn mặt hàng đang Chờ giao sơ chế', 'warn');
-    Store.act('PrepOrder/GiveLines', { json: { listGoodsReceiptLineId: ids }, tables: TABLES, quiet: true }).then(r => {
+    Store.act('PrepOrder/GiveLines', { json: { listGoodsReceiptLineId: lines, listMaterialLotId: lots }, tables: TABLES, quiet: true }).then(r => {
       if (!r.ok) return UI.toast(esc(r.message || 'Không giao sơ chế được'), 'err');
       rerender();
       UI.undoToast(`Đã giao sơ chế ${U.num(ids.length)} mặt hàng`, () => Store.act('PrepOrder/UndoGive', { json: { listId: ids }, tables: TABLES }).then(u => { if (u.ok) rerender(); }), m.undoSeconds);
@@ -208,7 +210,7 @@
 
   const rowActs = (r, m) => {
     const b = [];
-    if (r.stage === 'WAIT_GIVE' && m.canGive) b.push(`<button class="btn xs" data-ka="give" data-k="${esc(r.key)}">Giao sơ chế</button>`);
+    if (r.stage === 'WAIT_GIVE' && m.canGive && !(r.isOpening && r.blockReason)) b.push(`<button class="btn xs" data-ka="give" data-k="${esc(r.key)}">Giao sơ chế</button>`);
     if (r.stage === 'WAIT_POST' && r.prepOrderId && m.canPost) b.push(`<button class="btn xs primary" data-ka="post" data-k="${esc(r.key)}">${r.needsCheck ? 'Cân kiểm' : 'Nhập kho'}</button>`);
     if (r.labelLotId && !r.labelPrinted && canPrint() && r.stage === 'POSTED') b.push(`<button class="btn xs" data-ka="label" data-k="${esc(r.key)}">In tem</button>`);
     // XNK-1.6 (D-218 m): NV kho / quản lý kho sửa số nhận (bắt buộc lý do) – hàng sơ chế tới khi bếp cân, hàng khô tới khi lô đã xuất (sau đó kiểm kê).
@@ -229,17 +231,17 @@
     const hmd = v => (v ? `${hm(v)} ${U.date(v).slice(0, 5)}` : '');
     // XNK-1.5 (D-218 i): người làm – tên, vai trò, giờ (tự lấy theo tài khoản).
     const who = a => (a && a.fullName ? ` · ${esc(a.fullName)}${a.roleName ? ' (' + esc(a.roleName) + ')' : ''}` : '');
-    const steps = [t(true, 'Đặt hàng', `${esc(r.purchaseOrderNumber || '')} · ${q3(r.orderedQuantity)} ${esc(r.unitName || '')}${r.expectedAt ? ' · hẹn ' + hmd(r.expectedAt) : ''}`),
+    const steps = r.isOpening ? [t(true, 'Tồn đầu kỳ', `${q3(r.receivedQuantity)} ${esc(r.unitName || '')}${r.receivedAt ? ' · nhập ' + U.date(r.receivedAt) : ''}`)] : [t(true, 'Đặt hàng', `${esc(r.purchaseOrderNumber || '')} · ${q3(r.orderedQuantity)} ${esc(r.unitName || '')}${r.expectedAt ? ' · hẹn ' + hmd(r.expectedAt) : ''}`),
       t(!!r.receivedAt, 'Kho nhận + cân', r.receivedAt ? `${hmd(r.receivedAt)} · ${q3(r.receivedQuantity)} ${esc(r.unitName || '')} · ${esc(r.goodsReceiptNumber || '')}${who(r.receivedBy)}${r.qcPending ? ' · <b>chờ QA</b>' : ''}` : 'Chưa nhận')];
     if (r.adjustedBy) steps.push(t(true, 'Sửa số nhận', `${hmd(r.adjustedBy.date)}${who(r.adjustedBy)}`));
     if (r.requiresPrep) {
       steps.push(t(!!r.givenAt, 'Giao sơ chế', r.givenAt ? `${hmd(r.givenAt)} · ${esc(r.prepOrderNumber || '')}` : r.held ? 'Kho để lại, giao sau' : 'Chưa giao'));
       steps.push(t(!!r.weighedAt, 'Tổ sơ chế cân lại', r.weighedAt ? `${hmd(r.weighedAt)} · ${q3(r.outputQuantity)} ${esc(r.unitName || '')}${r.weighedBy ? who(r.weighedBy) : r.weighedByName ? ' · ' + esc(r.weighedByName) : ''}${r.wastePercent != null ? ` · hao hụt ${U.num(r.wastePercent, 1)} %` : ''}` : 'Chưa cân'));
     }
-    steps.push(t(r.stage === 'POSTED', 'Nhập kho', r.stage === 'POSTED' ? `Đã vào tồn${r.postedBy ? ' · ' + hmd(r.postedBy.date) + who(r.postedBy) : ''}${r.labelLotId ? ' · tem ' + (r.labelPrinted ? 'đã in' : 'chưa in') : ''}` : 'Chưa nhập kho – chưa tính vào tồn, chưa xuất được'));
+    steps.push(t(r.stage === 'POSTED', 'Nhập kho', r.stage === 'POSTED' ? `Đã vào tồn${r.postedBy ? ' · ' + hmd(r.postedBy.date) + who(r.postedBy) : ''}${r.labelLotId ? ' · tem ' + (r.labelPrinted ? 'đã in' : 'chưa in') : ''}` : r.isOpening ? 'Chưa nhập kho hàng đã sơ chế – chưa xuất cho bếp được' : 'Chưa nhập kho – chưa tính vào tồn, chưa xuất được'));
     const pager = nav.length > 1 && i >= 0 ? `<span class="row-flex" style="gap:6px"><button class="btn sm" data-nv="${i - 1}" ${i <= 0 ? 'disabled' : ''} aria-label="Mặt hàng trước">‹</button><span class="small">${i + 1} / ${nav.length}</span><button class="btn sm" data-nv="${i + 1}" ${i >= nav.length - 1 ? 'disabled' : ''} aria-label="Mặt hàng sau">›</button></span>` : '';
-    el.innerHTML = APP.header(Object.assign({}, f, { name: r.ingredientName || f.name }), `${rowActs(r, m).replace(/btn xs/g, 'btn')}<button class="btn" id="ktBack">Về danh sách</button>`, { noNote: true })
-      + `<div class="card panel mb spread" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(r.ingredientName || '')}</b> ${stageTag(r)}<div class="small muted">${esc(r.supplierName || '')} · ${esc(r.purchaseOrderNumber || '')}${r.requiresPrep ? '' : ' · không cần sơ chế'}</div><div class="mt">${attn(r)}</div></div>${pager}</div>`
+    el.innerHTML = APP.header(Object.assign({}, f, { name: r.ingredientName || f.name }), `${rowActs(r, m).replace(/btn xs/g, 'btn')}<button class="btn" id="ktBack">Về danh sách</button>`, { noNote: true, noSub: true })
+      + `<div class="card panel mb spread" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(r.ingredientName || '')}</b> ${stageTag(r)}<div class="small muted">${r.isOpening ? 'Tồn đầu kỳ' : `${esc(r.supplierName || '')} · ${esc(r.purchaseOrderNumber || '')}`}${r.requiresPrep ? '' : ' · không cần sơ chế'}</div><div class="mt">${attn(r)}</div></div>${pager}</div>`
       + `<div class="card panel"><div class="panel-title mb">Dòng thời gian</div><div class="timeline">${steps.join('')}</div></div>`;
     el.querySelector('#ktBack').onclick = back;
     el.querySelectorAll('[data-nv]').forEach(b => b.onclick = () => { const k = nav[+b.dataset.nv]; if (k) APP.go(ID + '?key=' + encodeURIComponent(k)); });
@@ -348,7 +350,7 @@
               + (s.overdueMinutes > 0 && wait ? UI.tag('Quá giờ hẹn', 'red') : wait ? `<span class="small">Còn ${U.num(wait)} mặt hàng chưa nhận</span>` : '')
               + `<span class="grow"></span>${wait && m.canReceive ? `<button class="btn xs primary" data-rcv="${esc(r.supplierId)}">Nhận hàng</button>` : ''}</div>`; } },
         cols: [
-          { k: 'ingredientName', label: 'Mặt hàng', render: r => `<b>${esc(r.ingredientName || '')}</b>${r.requiresPrep ? '' : ' <span class="small muted">· không cần sơ chế</span>'}<div class="small muted">${esc(r.purchaseOrderNumber || '')}</div>` },
+          { k: 'ingredientName', label: 'Mặt hàng', render: r => `<b>${esc(r.ingredientName || '')}</b>${r.requiresPrep ? '' : ' <span class="small muted">· không cần sơ chế</span>'}<div class="small muted">${esc(r.isOpening ? 'Tồn đầu kỳ' : r.purchaseOrderNumber || '')}</div>` },
           { k: 'orderedQuantity', label: 'Số đặt', num: true, render: r => q3(r.orderedQuantity) },
           { k: 'receivedQuantity', label: 'Cân nhận', num: true, render: r => q3(r.receivedQuantity) },
           { k: 'outputQuantity', label: 'Sau sơ chế', num: true, render: r => (r.requiresPrep ? q3(r.outputQuantity) : '<span class="muted">–</span>') },

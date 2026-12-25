@@ -55,10 +55,11 @@
         bindTabs(); APP.rowExtra(el, tr => tr.querySelectorAll('[data-edit],[data-del]').forEach(b => b.remove()));
         return;
       }
-      el.innerHTML = APP.header(f, `<span id="atUnit"></span><button class="btn" id="atExp">${I('down')} Xuất bảng công</button>`, { noNote: true }) + `<div class="mb">${tabs()}</div><div id="atBody"><div class="card panel small muted">Đang tải…</div></div>`;
+      el.innerHTML = APP.header(f, `<span id="atUnit"></span><button class="btn" id="atExp">${I('down')} Xuất bảng công</button>${perm.imp ? '<button class="btn" id="atImp">Nhập máy chấm công</button>' : ''}`, { noNote: true }) + `<div class="mb">${tabs()}</div><div id="atBody"><div class="card panel small muted">Đang tải…</div></div>`;
       bindTabs();
       APP.unitPicker(el.querySelector('#atUnit'), { value: st.unit, placeholder: 'Mọi tổ / đơn vị', onChange: v => { st.unit = v; draw(); } });
       el.querySelector('#atExp').onclick = () => Store.download('AttendanceEvent/ExportTimesheet', Object.assign({ month: st.month || U.day(Store.ctx.date).slice(0, 7) }, st.unit ? { organizationUnitId: st.unit } : {})).then(r => { if (r.ok) UI.toast('Đã tải bảng công', 'ok'); });
+      const imp = el.querySelector('#atImp'); if (imp) imp.onclick = () => APP.importMachine(() => draw());
       const draw = () => st.tab === 'grid' ? grid() : day();
       function day() {
         const body = el.querySelector('#atBody');

@@ -117,10 +117,6 @@ namespace AppDelicare.Services.Implement
                 }
                 // Giao "tất cả" (không chọn dòng): bỏ qua nguyên liệu chưa có mã sơ chế – chỉ báo lỗi khi chọn đích danh hoặc không còn dòng nào giao được.
                 picked = [.. picked.Where(l => prepped.ContainsKey(l.IngredientId))];
-                DateTime now = _clock.Now, day = now.Date, nextDay = day.AddDays(1);
-                // KHO-3 (D-182 c): FULL – chỉ ghép vào phiếu cùng ngày chưa cân, lần giao đầu trong vòng Prep:MergeWindowHours (so cùng đồng hồ đóng dấu CreatedDate).
-                bool full = _rules.Prep.IsFull;
-                DateTime mergeFrom = DateTime.Now.AddHours(-(double)Math.Max(_rules.Prep.MergeWindowHours, 0m));
                 var model = new PrepSendResultModel();
                 // XNK-1.5 (D-218 l): số giao sơ chế + đơn giá theo đơn vị kho (cùng hệ số ghi sổ phiếu nhận) – giá vốn lô sau sơ chế giữ đúng tổng tiền.
                 var uom = _services?.GetService<IUomConversionService>();
@@ -128,22 +124,7 @@ namespace AppDelicare.Services.Implement
                 decimal FactorOf(GoodsReceiptLine l) => factors.TryGetValue(l.Id, out var f) ? f.Factor : 1m;
                 foreach (var g in picked.GroupBy(l => l.IngredientId))
                 {
-                    var order = await db.PrepOrder.Where(p => !p.IsDeleted && p.Status == PrepOrderStatus.Draft && p.IngredientId == g.Key
-                            && p.WarehouseId == receipt.WarehouseId && p.PrepDate >= day && p.PrepDate < nextDay
-                            && (!full || (p.OutputQuantity == null && p.CreatedDate >= mergeFrom
-                                && !db.PrepOrderLine.Any(x => x.PrepOrderId == p.Id && !x.IsDeleted && x.OutputQuantity != null))))
-                        .OrderByDescending(p => p.CreatedDate).FirstOrDefaultAsync();
-                    if (order == null)
-                    {
-                        var wh = await db.Warehouse.AsNoTracking().Where(w => w.Id == receipt.WarehouseId).Select(w => w.OrganizationUnitId).FirstOrDefaultAsync();
-                        order = new PrepOrder
-                        {
-                            Id = Guid.NewGuid(), PrepOrderNumber = await _documentNumberService.NextAsync(DocumentKind.PrepOrder, day), PrepDate = day, WarehouseId = receipt.WarehouseId,
-                            OrganizationUnitId = wh, IngredientId = g.Key, PreppedIngredientId = prepped[g.Key], Mode = _rules.Prep.Mode, Status = PrepOrderStatus.Draft,
-                            InputQuantity = 0m, InputAmount = 0m,
-                        };
-                        _unitOfWork.PrepOrderRepository.Add(order);
-                    }
+                    var order = await DraftOrderAsync(g.Key, prepped[g.Key], receipt.WarehouseId);
                     foreach (var l in g)
                     {
                         decimal amount = Math.Round(l.AcceptedQuantity * (l.UnitCost ?? 0m), 2);
@@ -181,6 +162,35 @@ namespace AppDelicare.Services.Implement
                 _unitOfWork.RollbackTransaction();
                 return Result<PrepSendResultModel>.Fail(m);
             }
+        }
+
+        /// <summary>
+        /// Phiếu sơ chế Nháp để thêm hàng: ghép phiếu cùng ngày + kho + nguyên liệu, không có thì lập phiếu SC- mới. KHO-3 (D-182 c): FULL – chỉ ghép vào phiếu chưa cân,
+        /// lần giao đầu trong vòng Prep:MergeWindowHours (so cùng đồng hồ đóng dấu CreatedDate).
+        /// </summary>
+        private async Task<PrepOrder> DraftOrderAsync(Guid ingredientId, Guid preppedId, Guid warehouseId)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime day = _clock.Now.Date, nextDay = day.AddDays(1);
+            bool full = _rules.Prep.IsFull;
+            DateTime mergeFrom = DateTime.Now.AddHours(-(double)Math.Max(_rules.Prep.MergeWindowHours, 0m));
+            var order = await db.PrepOrder.Where(p => !p.IsDeleted && p.Status == PrepOrderStatus.Draft && p.IngredientId == ingredientId
+                    && p.WarehouseId == warehouseId && p.PrepDate >= day && p.PrepDate < nextDay
+                    && (!full || (p.OutputQuantity == null && p.CreatedDate >= mergeFrom
+                        && !db.PrepOrderLine.Any(x => x.PrepOrderId == p.Id && !x.IsDeleted && x.OutputQuantity != null))))
+                .OrderByDescending(p => p.CreatedDate).FirstOrDefaultAsync();
+            if (order == null)
+            {
+                var wh = await db.Warehouse.AsNoTracking().Where(w => w.Id == warehouseId).Select(w => w.OrganizationUnitId).FirstOrDefaultAsync();
+                order = new PrepOrder
+                {
+                    Id = Guid.NewGuid(), PrepOrderNumber = await _documentNumberService.NextAsync(DocumentKind.PrepOrder, day), PrepDate = day, WarehouseId = warehouseId,
+                    OrganizationUnitId = wh, IngredientId = ingredientId, PreppedIngredientId = preppedId, Mode = _rules.Prep.Mode, Status = PrepOrderStatus.Draft,
+                    InputQuantity = 0m, InputAmount = 0m,
+                };
+                _unitOfWork.PrepOrderRepository.Add(order);
+            }
+            return order;
         }
     }
 }

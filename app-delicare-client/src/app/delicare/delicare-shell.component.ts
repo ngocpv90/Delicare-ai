@@ -61,6 +61,7 @@ const SCRIPTS = [
   'modules/explorer.js',
   'modules/be3.js',
   'modules/ghep.js',
+  'modules/master-import.js', // NAP-1.8 (D-222): Nhập dữ liệu gốc theo 4 đợt + hộp nhập Excel của Nhân viên / máy chấm công – trước hr-employee.js, hr-attendance.js
   'modules/group-panel.js', // UI-6.21 (D-102): cột nhóm màn Nguyên liệu / Món ăn – sau menu.js, scm.js, ghep.js
   'modules/prod-menu.js', // UI-6.24 (D-105): Mẻ nấu + tab Sản lượng, Dây chuyền + tab Trạm bếp – sau ghep.js
   'modules/qc-temp.js', // UI-6.31 (D-112): Nhật ký nhiệt độ 3 tab – sau be3.js (thay biểu đồ trùng)

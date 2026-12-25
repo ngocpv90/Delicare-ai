@@ -101,6 +101,7 @@ public static partial class Seeds
             "wf-inbox?type=log-plan", // GV-2.3 (D-213 b): duyệt kế hoạch giao vận tuần – COO
             "wf-inbox?type=crm-recon-reopen", // ACC-3 (D-131 g): mở lại đối soát đã chốt
             "wf-inbox?type=acc-period-unlock", // ACC-4 (D-131 h): mở khóa kỳ kế toán
+            "wf-inbox?type=sys-import", // NAP-1.6 (D-223): duyệt nạp dữ liệu gốc đợt 3, 4
             "wf-inbox?type=scm-disposal", // KHO-2.4b (D-164 g): đề xuất hủy hàng (Kho + kho bảo quản)
             "wf-inbox?type=dash-waste-std", // SCB-4.2 (D-161 j): chuẩn hao hụt – lãnh đạo duyệt
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
@@ -236,11 +237,12 @@ public static partial class Seeds
         ["wf-task"] = ("Giao việc", "P8"), // HOME-1 (D-200 g): danh sách đủ việc được giao (WorkTask)
         ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)
         ["adm-job"] = ("Job tự động", "P0"),
-        ["sys-import"] = ("Nhập dữ liệu gốc (Excel)", "P0"),
+        ["sys-import"] = ("Nhập dữ liệu gốc", "P0"),
         // ACC-1 (D-131 b): nhóm Kế toán – Chứng từ kế toán (ACC-2), Khớp mã AMIS (ACC-1), Đối chiếu với AMIS (ACC-8), Khóa kỳ (ACC-4).
         ["acc-voucher"] = ("Chứng từ kế toán", "ACC"),
         ["wf-inbox?type=crm-recon-reopen"] = ("Mở lại đối soát", "ACC"), // ACC-3 (D-131 g)
         ["wf-inbox?type=acc-period-unlock"] = ("Mở khóa kỳ", "ACC"), // ACC-4 (D-131 h)
+        ["wf-inbox?type=sys-import"] = ("Nhập dữ liệu gốc", "SYS"), // NAP-1.6 (D-223)
         ["wf-inbox?type=scm-disposal"] = ("Đề xuất hủy hàng", "KHO"), // KHO-2.4b (D-164 g)
         ["wf-inbox?type=dash-waste-std"] = ("Chuẩn hao hụt", "SCB"), // SCB-4.2 (D-161 j)
         ["scm-purchase"] = ("Mua hàng", "PM"), // PM-1 (D-180 f); MENU-6 (D-201 g): "Kế hoạch & phiếu mua"; MH-1.9 (D-217 c): "Mua hàng" (đổi tên DB qua MenuRenames)
@@ -429,7 +431,7 @@ public static partial class Seeds
         G("CEO-PMO", ViewR, ["adm-orgunit", "wf-inbox"]);
         G("COO", ViewR, business);
         G("COO", ix, Kpi);
-        G("COO", ViewR, ["int-outbound", "wf-inbox"]);
+        G("COO", ViewR, ["int-outbound", "wf-inbox", "sys-import"]); // sys-import: NAP-1.6 (D-223) người duyệt mở màn để xem dữ liệu rồi duyệt; tải tệp lên vẫn chỉ FIN-IT
 
         G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
         G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng
@@ -913,6 +915,7 @@ public static partial class Seeds
         ("adm-user", ["FIN-IT"]), // HR-ACC-1.6 (D-82 f)
         ("crm-recon-reopen", ["COO"]), // ACC-3 (D-131 g): mở lại đối soát đã chốt
         ("acc-period-unlock", ["COO"]), // ACC-4 (D-131 h): mở khóa kỳ kế toán
+        ("sys-import", ["COO"]), // NAP-1.6 (D-223): duyệt nạp dữ liệu gốc đợt 3, 4
         ("scm-disposal", ["COO"]), // KHO-2.4b (D-164 g): duyệt đề xuất hủy hàng – mặc định COO
         ("dash-waste-std", ["COO", "CEO"]), // SCB-4.2 (D-161 j): lãnh đạo duyệt chuẩn hao hụt
         // AI-9 / AI-16 / AI-19 (D-133): người xác nhận lệnh agent – mỗi lệnh còn kiểm quyền thao tác trên màn đích. ROLE-2 (D-202 h): theo vai mới – kế hoạch, mua hàng,

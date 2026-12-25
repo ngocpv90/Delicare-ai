@@ -350,6 +350,7 @@ Làm theo **mục 4.1** (Kho hôm nay › Chờ nhận → Nhận hàng). Form g
 Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đầy đủ**); tắt thì màn báo "Chưa bật sơ chế". Dùng trên máy tính bảng ở khu sơ chế.
 
 1. **Kho giao:** trên phiếu nhận đã nhập kho bấm **Giao sơ chế** (nguyên liệu thô có đánh dấu Cần sơ chế và đã có mã dạng sơ chế). Hàng cùng nguyên liệu, cùng kho, cùng ngày gom vào **một phiếu sơ chế SC-YYMMDD-NNNN**, mỗi nhà cung cấp / lô một dòng.
+   - **Hàng tồn đầu kỳ** (nạp khi bắt đầu dùng phần mềm): hàng thô cần sơ chế nằm ở **Việc kho hôm nay › Nhận hàng**, nhóm **Đã nhận – còn việc**, ghi "Tồn đầu kỳ" → bấm **Giao sơ chế**. Lô đã hết hạn không giao được.
 2. **Bếp cân:** mở **Kho › Sơ chế hôm nay** → chip **Chờ cân sau** → chọn thẻ nguyên liệu (cột phải **Còn chờ**). Bảng trên thẻ là số kho đã cân theo NCC · lô. Gõ **một số** khối lượng sau sơ chế vào ô lớn (gõ "34,5" hoặc "34.5").
 3. Hệ thống hiện ngay **hao hụt %** = (trước − sau) ÷ trước, so với **TB 30 ngày** của nguyên liệu (lệch quá ngưỡng thì tô đỏ), **phần hao hụt chia cho từng NCC theo tỷ lệ khối lượng** và **giá trị chuyển nguyên** (tiền mua ÷ kg sau = đơn giá dạng sơ chế).
 4. **Đo đối chứng** (phiếu có từ 2 NCC): tick ô → nhập số sau riêng từng NCC / lô (khi sơ chế tách riêng để so NCC).
