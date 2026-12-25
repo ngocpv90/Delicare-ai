@@ -656,6 +656,36 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - `PARTIAL` (phần máy chủ đạt hết; đo token / chi phí thật chưa làm – không có khóa model) **AI-29.9 Nghiệm thu:** sinh ≥ 12 tệp bịa cài sẵn lỗi biết trước (đủ loại 29.4, lệch 29.5, tệp sạch không lỗi, tệp chứa câu lệnh giả, tệp có cột lương, tệp lớn, tệp hỏng). Ngưỡng: lỗi mức "Chắc chắn" báo sai = 0; tìm ra ≥ 90 % lỗi cài sẵn; tệp sạch không bị báo lỗi chắc chắn; số trong câu trả lời khớp số máy tính 100 %; người khác không mở được tệp (kể cả đoán đường dẫn); số hệ thống ngoài quyền không lộ. Đo token và chi phí thật từng kịch bản, so với ước tính ≤ 5.000 đ.
 - `DONE` **AI-29.10 Tài liệu + báo cáo:** build, `dotnet test`, full-flow, build FE xanh; `responsive-audit` 7 cỡ; ảnh so mockup; `docs/uat-e2e/<ngày>/AI-29.md`; HDSD 15 / 16 (cách chuẩn bị tệp, ý nghĩa 3 mức, giới hạn lãi theo ngày); `CONFIG_KEYS.md`. Bảng tổng đầu PROGRESS như AI-28.12, kèm **việc anh cần làm**.
 
+## ★ NET-FIX-1 – Ô CHỈ SỐ BỊ DÍNH VÀO NHAU: TÁCH TỪNG Ô Ở 26 MÀN (D-219 k, anh giao 2026-12-25 22:41) · `TODO`
+
+Đọc D-219 (c, e, f, k) · D-88 · D-210 c. Mockup `docs/frontend-handoff/assets/chi-so-tach-o/index.html`: nút **Trước / Sau**, dựng bằng `app.css` + `net.css` của `wt-net`; đoạn CSS đề xuất nằm sau dòng chú thích "ĐỀ XUẤT" trong tệp (lớp `.sau` chỉ để bật / tắt trong mockup, không đưa vào ứng dụng).
+
+**Nguyên nhân (chat đọc code `wt-net` ngày 25/12, chưa chạy ứng dụng):**
+- `net.css` ≈ 465 – 470, khối "B · K · C: thẻ chỉ số thành MỘT DẢI liền": `gap:0`, bỏ viền và bo góc từng thẻ, ẩn biểu tượng. Áp theo `APP.NET_KIND` (`core/app.js` ≈ 54 – 58): B 8 màn, K 5 màn, C 13 màn. Bảng điều hành có 9 thẻ trên 4 cột nên thẻ thứ 9 lẻ, để trống cả mảng.
+- Chữ phụ bị cắt ở máy tính bảng: `.kpis.compact .kpi-line` nowrap và `.kpi-sub` ellipsis trong `app.css`.
+- Ghi chú ở tab Giá vốn & lãi gộp: `cost-margin.js` `scopeNote` có hai thẻ `<b>` giữa câu; `app.css` ≈ 203 `.notice b{display:block}`, `net.css` chỉ sửa `b:first-child` → số tiền rơi xuống dòng riêng.
+
+- `TODO` **NET-FIX-1.0 Ảnh trước:** chụp đủ 26 màn ở 390 / 820 / 1366 / 1920; màn không có ô chỉ số ghi rõ "không có".
+- `TODO` **NET-FIX-1.1 Sửa chung một chỗ:** thay khối "một dải" trong `net.css` theo D-219 k. Không sửa riêng từng màn, không đổi `font-size`, không sửa `app.css`. Rà các quy tắc phụ thuộc dải cũ (`.hm-kpis`, `#owBand .kpis`, thẻ lẻ cuối trên điện thoại cho 3 / 5 / 7 thẻ, thêm 9 thẻ). Không đụng `.d360-top .kpis`.
+- `TODO` **NET-FIX-1.2 Ghi chú bị ngắt dòng:** sửa `scopeNote` để `<b>` nằm liền câu. Quét các `.notice` khác có `<b>` giữa câu, sửa cùng cách. Tiêu đề đậm đầu ghi chú giữ như cũ.
+- `TODO` **NET-FIX-1.3 Kiểm:** đủ AC, ảnh sau cạnh ảnh trước, cập nhật `net-1/NET2-PHU-MAN.md`, CLAUDE.md §4.4, PROGRESS.
+
+**AC:**
+1. Bảng điều hành: cả tab Tổng quan và Giá vốn & lãi gộp, các ô tách rời, có biểu tượng, giống bản **Sau** của mockup.
+2. Tổng quan 9 ô: 1920 px xếp 5 + 4; 1366 px xếp 3 × 3; 390 px xếp 2 cột, ô cuối đủ hàng. Người không có quyền xem ô Lệch gợi ý (còn 8 ô): xếp 4 + 4.
+3. 320 → 1920 px: không số nào, chữ phụ nào bị cắt, kể cả số âm dài "-244,76 tr ₫" ở 320 px; không tràn ngang.
+4. Ghi chú Giá vốn & lãi gộp liền một câu ở máy tính.
+5. Cả 26 màn đã xem: không màn nào còn dải dính, không màn nào vỡ. Màn kế hoạch (nhóm B) nêu số dòng bảng thấy được trước / sau ở 1366 × 768; giảm quá 1 dòng thì thu khoảng cách, không gom dải lại.
+6. Hồ sơ 360 khách hàng, NCC, nhân viên không đổi. Bỏ lớp `net` thì về giao diện cũ.
+7. Bấm vào ô vẫn mở đúng màn như trước; phím Tab thấy khung chọn.
+8. `ng build`, `responsive-audit`, `net-audit` xanh; chữ ≥ 4,5:1; 0 lỗi JS.
+
+**Không làm:** đổi số liệu, cách tính, quyền, API. Ngưỡng 55 % → 65 % thuộc TDM (D-224 f).
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án, chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn"; không chọn phương án trái D-219.
+
+**Giới hạn:** không push, không gộp `main` / `product`, không triển khai · chỉ DB dev · không đọc, in, commit khóa.
+
 ## ★ NET-1 – GIAO DIỆN NÉT HƠN TRÊN KHUNG HIỆN TẠI: MÀU ĐỦ TƯƠNG PHẢN · DÒNG NÉN · XẾP LẠI TRANG CHI TIẾT · **GIỮ CỠ CHỮ VÀ CỠ NÚT CŨ** (D-219, anh giao 2026-12-23 20:12, sửa 20:55) · `TODO` · **SAU KHI XNK-1 GỘP `main`**
 
 Đọc **D-219** + D-36, D-69, D-80, D-88, D-156, D-168, D-174, D-189 + CLAUDE.md §4.4, §4.5 + mockup **`docs/frontend-handoff/assets/net-chu-bang/index.html`** (mở qua máy chủ tĩnh, bấm Trước / Sau ở đủ cỡ màn trước khi code). Mockup và D-219 khác nhau thì D-219 thắng.

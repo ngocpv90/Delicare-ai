@@ -3300,6 +3300,8 @@ Bối cảnh: anh 23/12 yêu cầu chữ nét, dễ đọc, màn hiển thị nh
 | (h) Chưa làm | Nền tối, phông Archivo, menu mới, khối gợi ý của trợ lý trong trang. Các **màn đặc thù** (nhập / xuất kho, bếp hôm nay, chia suất, chuyến của tôi, lưới tuần, mua hàng, kế hoạch xe, trang chủ và bảng điều hành, phê duyệt, trợ lý) ở đợt này chỉ hưởng màu và độ đậm chữ; bố cục riêng làm sau khi anh duyệt mockup từng màn (NET-2). |
 | (i) Mockup | `docs/frontend-handoff/assets/net-chu-bang/index.html` (2 màn: danh sách và hồ sơ khách hàng; nút **Trước / Sau**; số liệu bịa; chạy qua máy chủ tĩnh). `net.css` trong đó là **CSS mẫu**, không chép nguyên vào ứng dụng (xem NET-1.3). Mockup đã sửa theo mục c: đo từng phần tử Trước / Sau, 0 chỗ đổi cỡ chữ. Đã kiểm 320 → 1920: 0 tràn ngang, 0 chữ dưới 4,5:1. Khách thấy được trên một màn: 1440 × 900 từ 9 lên 13, 1366 × 768 từ 6 lên 10, máy tính bảng dọc từ 7 lên 14. |
 
+**Bổ sung (k) – anh duyệt 2026-12-25 22:41, thay câu "chỉ số gom một dải" của NET-2 nhóm B, K, C:** ô chỉ số **tách rời từng khung** (cách 12 px, điện thoại 8 px), **có lại biểu tượng màu** (điện thoại dưới 768 px bỏ biểu tượng), chữ phụ xuống dòng thay vì cắt. 9 ô: màn ≥ 1600 px xếp 5 cột, 1200 – 1599 px xếp 3 cột. Cỡ chữ giữ (mục c). **Dải liền ở phần đầu hồ sơ 360 (mục e) không đổi.** Mockup `docs/frontend-handoff/assets/chi-so-tach-o/index.html` (nút Trước / Sau). ROADMAP: NET-FIX-1.
+
 ROADMAP: NET-1.
 
 ## D-220 – **Lô quá hạn khi hàng đang sơ chế: giữ tồn, chặn nhập kho, chờ QA kết luận** · mọi đường trừ tồn không lấy phần đang sơ chế (KHO-FIX-1 – anh giao 23/12/2026, lỗi Nghiêm trọng trên product)
