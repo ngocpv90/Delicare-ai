@@ -376,6 +376,12 @@
       }).catch(e => bad(HOST.errorText(e)));
     },
     // Đọc qua action riêng (GetDetail, GetBoard, GetHistory…). Resolve { ok, data, list, message }, không toast.
+    // PERF-1: chạy cb khi không còn Store.query nào đang chờ (liên tiếp ~0,6 s) – cho lời gọi phụ, nặng (Việc của tôi) đứng sau số liệu chính của màn; tối đa 12 s.
+    whenIdle(cb, maxMs) {
+      const t0 = Date.now(); let calm = 0;
+      const tick = () => { calm = Object.keys(qInflight).length ? 0 : calm + 1; if (calm >= 2 || Date.now() - t0 > (maxMs || 12000)) cb(); else setTimeout(tick, 300); };
+      setTimeout(tick, 300);
+    },
     query(path, params) {
       if (mode !== 'api' || !HOST) return Promise.resolve({ ok: false, demo: true });
       const q = qs(params), url = path + (q ? '?' + q : '');
