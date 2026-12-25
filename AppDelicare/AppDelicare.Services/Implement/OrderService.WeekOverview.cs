@@ -98,7 +98,14 @@ namespace AppDelicare.Services.Implement
             point.Amount = point.ListMealRow.Sum(r => r.Amount);
         }
 
-        public async Task<IResult<OrderWeekOverviewModel>> GetWeekOverview(OrderWeekOverviewRequest request)
+        public Task<IResult<OrderWeekOverviewModel>> GetWeekOverview(OrderWeekOverviewRequest request) => WeekOverviewCoreAsync(request, null, false, false);
+
+        /// <summary>
+        /// PERF-1: <paramref name="forList"/> = gọi từ danh sách tuần (GetWeeks) – bỏ số menu thêm / ô vượt FC từng điểm (danh sách không hiện);
+        /// <paramref name="skipMeta"/> = GetWeeks tự gắn Lập / Cập nhật / Chốt theo phạm vi khách (lọc người phụ trách) – không tính 2 lần;
+        /// <paramref name="closedLogs"/> = nhật ký chốt tuần đã đọc một lần cho mọi tuần của danh sách.
+        /// </summary>
+        private async Task<IResult<OrderWeekOverviewModel>> WeekOverviewCoreAsync(OrderWeekOverviewRequest request, Dictionary<DateTime, (DateTime At, int? Auto)>? closedLogs, bool forList, bool skipMeta)
         {
             try
             {
@@ -247,9 +254,15 @@ namespace AppDelicare.Services.Implement
                         && (m.EffectiveFrom == null || m.EffectiveFrom < end) && (m.EffectiveTo == null || m.EffectiveTo >= monday))
                     .OrderByDescending(m => m.EffectiveFrom).Select(m => m.Code).ToListAsync();
                 model.ListMenuCode = menus.Where(c => c != null).Select(c => c!).Distinct().Take(5).ToList();
-                await AttachMenuSetStatsAsync(model);
+                if (!forList)
+                {
+                    await AttachMenuSetStatsAsync(model);
+                }
                 await AttachConfirmStateAsync(model);
-                await AttachWeekMetaAsync(model);
+                if (!skipMeta)
+                {
+                    await AttachWeekMetaAsync(model, null, closedLogs);
+                }
                 return Result<OrderWeekOverviewModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
