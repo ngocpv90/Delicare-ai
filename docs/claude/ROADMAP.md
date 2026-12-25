@@ -656,7 +656,7 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - `PARTIAL` (phần máy chủ đạt hết; đo token / chi phí thật chưa làm – không có khóa model) **AI-29.9 Nghiệm thu:** sinh ≥ 12 tệp bịa cài sẵn lỗi biết trước (đủ loại 29.4, lệch 29.5, tệp sạch không lỗi, tệp chứa câu lệnh giả, tệp có cột lương, tệp lớn, tệp hỏng). Ngưỡng: lỗi mức "Chắc chắn" báo sai = 0; tìm ra ≥ 90 % lỗi cài sẵn; tệp sạch không bị báo lỗi chắc chắn; số trong câu trả lời khớp số máy tính 100 %; người khác không mở được tệp (kể cả đoán đường dẫn); số hệ thống ngoài quyền không lộ. Đo token và chi phí thật từng kịch bản, so với ước tính ≤ 5.000 đ.
 - `DONE` **AI-29.10 Tài liệu + báo cáo:** build, `dotnet test`, full-flow, build FE xanh; `responsive-audit` 7 cỡ; ảnh so mockup; `docs/uat-e2e/<ngày>/AI-29.md`; HDSD 15 / 16 (cách chuẩn bị tệp, ý nghĩa 3 mức, giới hạn lãi theo ngày); `CONFIG_KEYS.md`. Bảng tổng đầu PROGRESS như AI-28.12, kèm **việc anh cần làm**.
 
-## ★ NET-FIX-1 – Ô CHỈ SỐ BỊ DÍNH VÀO NHAU: TÁCH TỪNG Ô Ở 26 MÀN (D-219 k, anh giao 2026-12-25 22:41) · `TODO`
+## ★ NET-FIX-1 – Ô CHỈ SỐ BỊ DÍNH VÀO NHAU: TÁCH TỪNG Ô Ở 26 MÀN (D-219 k, anh giao 2026-12-25 22:41) · `PARTIAL` (25/12/2026 – 1.0 → 1.3 xong, đủ 5 AC; còn `full-flow.http` chưa chạy – xem PROGRESS)
 
 Đọc D-219 (c, e, f, k) · D-88 · D-210 c. Mockup `docs/frontend-handoff/assets/chi-so-tach-o/index.html`: nút **Trước / Sau**, dựng bằng `app.css` + `net.css` của `wt-net`; đoạn CSS đề xuất nằm sau dòng chú thích "ĐỀ XUẤT" trong tệp (lớp `.sau` chỉ để bật / tắt trong mockup, không đưa vào ứng dụng).
 
@@ -665,10 +665,10 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - Chữ phụ bị cắt ở máy tính bảng: `.kpis.compact .kpi-line` nowrap và `.kpi-sub` ellipsis trong `app.css`.
 - Ghi chú ở tab Giá vốn & lãi gộp: `cost-margin.js` `scopeNote` có hai thẻ `<b>` giữa câu; `app.css` ≈ 203 `.notice b{display:block}`, `net.css` chỉ sửa `b:first-child` → số tiền rơi xuống dòng riêng.
 
-- `TODO` **NET-FIX-1.0 Ảnh trước:** chụp đủ 26 màn ở 390 / 820 / 1366 / 1920; màn không có ô chỉ số ghi rõ "không có".
-- `TODO` **NET-FIX-1.1 Sửa chung một chỗ:** thay khối "một dải" trong `net.css` theo D-219 k. Không sửa riêng từng màn, không đổi `font-size`, không sửa `app.css`. Rà các quy tắc phụ thuộc dải cũ (`.hm-kpis`, `#owBand .kpis`, thẻ lẻ cuối trên điện thoại cho 3 / 5 / 7 thẻ, thêm 9 thẻ). Không đụng `.d360-top .kpis`.
-- `TODO` **NET-FIX-1.2 Ghi chú bị ngắt dòng:** sửa `scopeNote` để `<b>` nằm liền câu. Quét các `.notice` khác có `<b>` giữa câu, sửa cùng cách. Tiêu đề đậm đầu ghi chú giữ như cũ.
-- `TODO` **NET-FIX-1.3 Kiểm:** đủ AC, ảnh sau cạnh ảnh trước, cập nhật `net-1/NET2-PHU-MAN.md`, CLAUDE.md §4.4, PROGRESS.
+- `DONE` (25/12) **NET-FIX-1.0 Ảnh trước:** chụp đủ 26 màn ở 390 / 820 / 1366 / 1920; màn không có ô chỉ số ghi rõ "không có".
+- `DONE` (25/12) **NET-FIX-1.1 Sửa chung một chỗ:** thay khối "một dải" trong `net.css` theo D-219 k. Không sửa riêng từng màn, không đổi `font-size`, không sửa `app.css`. Rà các quy tắc phụ thuộc dải cũ (`.hm-kpis`, `#owBand .kpis`, thẻ lẻ cuối trên điện thoại cho 3 / 5 / 7 thẻ, thêm 9 thẻ). Không đụng `.d360-top .kpis`.
+- `DONE` (25/12) **NET-FIX-1.2 Ghi chú bị ngắt dòng:** sửa `scopeNote` để `<b>` nằm liền câu. Quét các `.notice` khác có `<b>` giữa câu, sửa cùng cách. Tiêu đề đậm đầu ghi chú giữ như cũ.
+- `DONE` (25/12) **NET-FIX-1.3 Kiểm:** đủ AC, ảnh sau cạnh ảnh trước, cập nhật `net-1/NET2-PHU-MAN.md`, CLAUDE.md §4.4, PROGRESS.
 
 **AC:**
 1. Bảng điều hành: cả tab Tổng quan và Giá vốn & lãi gộp, các ô tách rời, có biểu tượng, giống bản **Sau** của mockup.

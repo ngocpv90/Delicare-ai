@@ -670,6 +670,36 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### NET-FIX-1 – Ô chỉ số bị dính vào nhau: tách từng ô ở 26 màn (D-219 k; 25/12/2026; nhánh `feat/NET-1`, worktree `wt-net`) · **PARTIAL – đủ 5 AC, chưa chạy `full-flow.http`; chưa push / gộp / triển khai**
+
+**Đã làm:** `net.css` thay khối "một dải liền" (một chỗ, không sửa từng màn, không đổi `font-size`, không sửa `app.css`, không đụng `.d360-top`) · ghi chú `scopeNote` và 29 chỗ thông báo khác có chữ đậm giữa câu nằm liền câu · công cụ mới `tools/ui-check/kpi-tiles.mjs` · luật 9 ô trong `responsive-audit.mjs`.
+
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1. Bảng điều hành hai tab: ô tách rời, có biểu tượng | Đạt | ảnh `dash-exec-*`, `dash-exec-tab-cost-*` |
+| 2. 9 ô: 5+4 / 3×3 / 2 cột ô cuối đủ hàng; 8 ô: 4+4 | Đạt | admin (9 ô), `uat.fin-acc` (8 ô) ở 1920 / 1366 / 390 |
+| 3. 320 → 1920 không cắt số, chữ phụ; không tràn ngang | Đạt | `kpi-tiles --sweep`: 24 bề rộng × 8 màn / tab có ô = 192 lượt, ép "-244,76 tr ₫" + chữ phụ dài vào mọi ô: 0 lỗi |
+| 4. Ghi chú Giá vốn & lãi gộp liền một câu | Đạt | 1366: 5 dòng rời → 2 dòng (câu dài tự xuống dòng) |
+| 5. 26 màn không còn dải dính, không vỡ; số dòng B ở 1366 | Đạt | 0 lỗi mọi màn × 4 cỡ; số dòng 8 màn B **không giảm** (bảng ở `net-1/NET2-PHU-MAN.md`) |
+
+Kiểm khác: `responsive-audit` (`uat.fin-acc`, `uat.sal-head`, `uat.fin-hr`, `uat.ceo-coo`) còn 1 lượt có sẵn (dưới) · `net-audit` 8 màn: chữ < 4,5:1 = 0, đổi cỡ = 0 · `net-jscolors --check` = 0 · `ng build` xanh · `dotnet test`: lượt đủ 1.547 ca: 1.358 đạt, 3 bỏ qua, 186 trượt lúc máy chạy chung nhiều phiên (182 ca hết giờ chờ 100 giây, 4 ca khác); chạy lại các lớp có ca trượt: 823 / 823 đạt. Không đổi dòng C# nào
+
+**Quyết định tự chọn**
+
+| Vấn đề | Phương án | Chọn |
+|---|---|---|
+| Máy tính bảng: ô có biểu tượng rộng hơn nên 4 ô thành 3 + 1, 8 ô thành 3 + 3 + 2 (D-219 k không nêu) | a) để vậy · b) bỏ biểu tượng · c) 4 / 8 ô: 2 cột dưới 900 px, 4 cột từ 900; 3 / 9 ô: 3 cột | **c** – không ô trống, giữ biểu tượng. Đổi lại ở 820 px bảng bớt 2 – 3 dòng (trang tuần 19→16, phân ca 13→11, giá vốn 6→4) |
+| Trang tuần: ô nằm cạnh ‹ Danh sách nên hẹp; ở 1366 mất 1 dòng bảng, ở 1200 – 1365 số âm dài bị cắt | a) đưa ô xuống hàng riêng · b) chấp nhận · c) bớt lề trên dưới; 1200 – 1365 px bỏ biểu tượng | **c** – giữ 8 dòng, số không cắt |
+| Nhãn ô dài bị "…" ở máy tính | a) để vậy · b) rút tên nhãn · c) cho xuống dòng | **c** – đọc đủ, không đổi chữ |
+| Tràn ngang gặp khi quét (có từ trước NET-FIX-1): Trang chủ 900 px tràn 155 px (NET-2 C ép cột phải 360 px), Chấm công 1200 px tràn 51 px | a) chỉ ghi lại · b) che bằng `overflow` · c) sửa gốc | **c** – Trang chủ dưới 1200 px về một cột như `app.css`; 4 cột Chấm công co theo khung |
+| Chữ đậm giữa câu ở thông báo | a) đổi luật `.notice b` chung · b) thêm lớp mới · c) bọc câu bằng khối con (luật `app.css` có sẵn), thông báo có tiêu đề đậm đầu thì đặt `display:inline` cho chữ đậm giữa | **c** – không đụng tiêu đề đậm đầu |
+
+**Chưa làm / còn rủi ro**
+- `full-flow.http` chưa chạy: đợt này không đổi máy chủ / API / DB, API đang chạy trên máy là của phiên khác.
+- Có sẵn, ngoài phạm vi: nút trợ lý nổi che nút Duyệt của dòng nằm sát đáy màn Phê duyệt (cuộn trang là bấm được).
+- Các thông báo ngoài 26 màn chỉ sửa theo mẫu và kiểm cú pháp, chưa mở từng hộp thoại để xem.
+- Chưa xem trên máy tính bảng / điện thoại thật. HDSD chưa thay ảnh.
+
 ### NAP-1 – Làm lại Nhập dữ liệu gốc (25/12/2026; nhánh `feat/NAP-1` từ `origin/product` = `47e53da7`, worktree `wt-nap`, đã gộp làn 2) · **PARTIAL – đủ để chạy thử chiều 26/12**
 Quyết định **D-223** (số D-222 anh đã dùng cho "Xuất cho bếp"). Hợp đồng hai làn: `NAP1_HOP_DONG.md`. Sổ làn 2: `NAP1_LAN2.md`. Hướng dẫn chạy thật: `GOLIVE_NAP_DU_LIEU.md`.
 
