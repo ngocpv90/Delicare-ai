@@ -25,6 +25,14 @@ server {
     # Tải tệp đính kèm (DocumentStorage:MaxFileSizeMb = 20) + phần form → giới hạn request chung.
     client_max_body_size ${MAX_UPLOAD_MB}m;
 
+    # PERF-1: nén tệp tĩnh và phản hồi /api (gzip_proxied any – mặc định nginx không nén phản hồi đi qua proxy_pass).
+    gzip on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types text/plain text/css application/javascript application/json application/manifest+json image/svg+xml;
+
     root /usr/share/nginx/html;
     index index.html;
 

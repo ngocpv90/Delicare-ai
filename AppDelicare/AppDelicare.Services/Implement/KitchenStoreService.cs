@@ -113,9 +113,11 @@ namespace AppDelicare.Services.Implement
             var db = unitOfWork.DbContext;
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
             var kitchens = await KitchensAsync(allowed);
+            // PERF-1: danh sách đề xuất hủy đang chờ là chung cho mọi kho bảo quản → đọc MỘT lần (trước đây đọc lại ở từng kho).
+            var pending = kitchens.Count == 0 ? null : await PendingDisposalLotsAsync();
             foreach (var k in kitchens)
             {
-                var tasks = ToTasks(await BuildAsync(k.Id, allowed), rights);
+                var tasks = ToTasks(await BuildAsync(k.Id, allowed, pending), rights);
                 // UF2-Y (KSTORE2-E15-1): phụ trách nhiều kho bảo quản → tiêu đề thẻ ghi tên kho (trước đây các thẻ "Nhận dư Sáng" của từng kho trùng tên nhau).
                 if (kitchens.Count > 1) tasks.ForEach(t => t.Title = $"{t.Title} · {k.Name}");
                 list.AddRange(tasks);
@@ -505,7 +507,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>UF2-Y (KSTORE2-E17-3): HSD dạng ngày (00:00) của lô không phải hạn giữ kho bảo quản → hết hạn lúc hết ngày (00:00 hôm sau).</summary>
         public static DateTime? EffectiveExpiry(DateTime? expiry, bool holdLot) => expiry is { } x && !holdLot && x.TimeOfDay == TimeSpan.Zero ? x.Date.AddDays(1) : expiry;
 
-        private async Task<DayData> BuildAsync(Guid warehouseId, HashSet<Guid>? allowed)
+        private async Task<HashSet<Guid?>> PendingDisposalLotsAsync()
+            => ((await disposals.GetList(null)).Data?.ListItem ?? [])
+                .Where(d => d.Status == StockDisposalStatus.Pending || d.Status == StockDisposalStatus.Approved).Select(d => d.MaterialLotId).Where(x => x != null).ToHashSet();
+
+        private async Task<DayData> BuildAsync(Guid warehouseId, HashSet<Guid>? allowed, HashSet<Guid?>? pendingLots = null)
         {
             var db = unitOfWork.DbContext;
             DateTime now = clock.Now, today = clock.Today, tomorrowEnd = today.AddDays(2);
@@ -526,8 +532,7 @@ namespace AppDelicare.Services.Implement
                                  }).ToListAsync();
             var sources = await db.Ingredient.AsNoTracking().Where(i => holding.Select(h => h.IngredientId).Contains(i.Id))
                 .ToDictionaryAsync(i => i.Id, i => i.SourceIngredientId);
-            var pending = ((await disposals.GetList(null)).Data?.ListItem ?? [])
-                .Where(d => d.Status == StockDisposalStatus.Pending || d.Status == StockDisposalStatus.Approved).Select(d => d.MaterialLotId).Where(x => x != null).ToHashSet();
+            var pending = pendingLots ?? await PendingDisposalLotsAsync();
             int soon = Math.Max(1, _rules.KitchenStore.SoonHours);
             foreach (var h in holding)
             {
