@@ -501,3 +501,18 @@ html.net body.dc-body #content[data-net] table:is(.dc-table,.dt) :is(td,th){font
 @media(max-width:767.98px){
   html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis:is([data-n="3"],[data-n="5"],[data-n="7"])>.card.kpi:last-child{grid-column:1/-1}
 }
+/* --- B mẫu: Đăng ký suất tuần – trang một tuần (orderweek.js #owTop / #owBand / .ow5-table) – mockup net-ba-nhom «Suất tuần» --- */
+/* Lỗi có sẵn ① (ROADMAP NET-2): <col class="cf"> bị .cf{display:flex} của form khách hàng ăn vào → cột Xác nhận mất độ rộng, nút xuống 2–4 dòng.
+   Trả <col> về đúng loại cột (chỉ dưới html.net – bỏ lớp net là như cũ). */
+html.net body.dc-body .ow5-table col{display:table-column}
+@media(min-width:1200px){
+  /* ‹ Danh sách + chuyển tuần cùng hàng với dải 4 chỉ số */
+  html.net body.dc-body #content[data-net="B"]:has(>#owTop+#owBand){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-content:start}
+  html.net body.dc-body #content[data-net="B"]:has(>#owTop+#owBand)>*{grid-column:1/-1;min-width:0}
+  html.net body.dc-body #content[data-net="B"]:has(>#owTop+#owBand)>#owTop{grid-column:1;align-self:center;margin:0 0 12px}
+  html.net body.dc-body #content[data-net="B"]:has(>#owTop+#owBand)>#owBand{grid-column:2}
+  html.net body.dc-body #content[data-net="B"] #owBand .kpis{margin-bottom:12px}
+  html.net body.dc-body #content[data-net="B"] .page-heading:has(#owMain) .heading-actions{margin-left:auto}
+}
+/* Tiêu đề cột ngày hẹp 53px: «T2 10/07T3 11/07» dính nhau → thứ / ngày xuống 2 dòng (không đổi cỡ chữ) */
+html.net body.dc-body #content[data-net="B"] .ow5-table thead th{white-space:normal;line-height:16px;vertical-align:middle}
