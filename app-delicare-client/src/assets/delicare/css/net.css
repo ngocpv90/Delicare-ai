@@ -457,3 +457,47 @@ html.net body.dc-body .dc-sub{color:var(--net-muted);text-transform:none;letter-
   html.net body.dc-body .d360-top .kpis.compact .card.kpi:nth-child(n+3){border-top:1px solid #DDE3D3}
   html.net body.dc-body .d360-top .kpis.compact .kpi-value{white-space:nowrap}
 }
+
+/* ===== NET-2 (D-219 h, ROADMAP NET-2 – mockup net-ba-nhom đã duyệt 23/12 21:04): bố cục theo nhóm ===================================
+   Khung gắn #content[data-net] (core/app.js APP.NET_KIND): A hiện trường · B kế hoạch · K kế toán (NET-1.6, đầu trang theo B) · C điều hành.
+   Chỉ khoảng cách, viền, thứ tự khối, độ đậm. KHÔNG font-size, KHÔNG cỡ nút / ô nhập (D-219 c). Máy cảm ứng giữ dòng ≥ 44 px (D-156). */
+/* --- B · K · C: thẻ chỉ số thành MỘT DẢI liền, không biểu tượng (số, nhãn, dòng phụ giữ cỡ; lưới 2 / 3 / 4 cột theo D-88 giữ nguyên) --- */
+html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis{gap:0;border:1px solid var(--net-line);border-radius:10px;background:#fff;overflow:hidden;margin-bottom:12px}
+html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis.compact{margin-top:10px;padding-top:0}
+html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis>.card.kpi{border:0;border-radius:0;box-shadow:none;background:none;margin:0 -1px -1px 0;border-right:1px solid #E4E9DC;border-bottom:1px solid #E4E9DC;padding:8px 14px}
+html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis>.card.kpi.link:hover{background:#FAFBF7}
+html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis .kpi-icon{display:none}
+html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis .kpi-line{margin-top:0}
+/* --- B · K · C · A: thông báo một dòng (máy tính bảng / máy tính) – tiêu đề đậm cùng hàng nội dung, lề trong gọn --- */
+@media(min-width:768px){
+  html.net body.dc-body #content[data-net] .notice{padding:6px 12px;margin-bottom:8px;align-items:center}
+  html.net body.dc-body #content[data-net] .notice>div>b:first-child{display:inline;margin:0 8px 0 0}
+  html.net body.dc-body #content[data-net] .page-heading{margin-bottom:10px}
+}
+/* --- Bảng: tiêu đề cột (và dòng tổng ở B / K) đứng yên theo trang khi bảng vừa khung (UI.netFitAll gắn .net-fit) --- */
+@media(min-width:1200px){
+  html.net body.dc-body #content[data-net] .table-wrap.net-fit{overflow:visible;max-height:none}
+  html.net body.dc-body #content[data-net] .table-wrap.net-fit>table>thead th{position:sticky;top:var(--net-top,0px);z-index:3;background:var(--net-head-bg);box-shadow:inset 0 -1px var(--net-line)}
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"]) .table-wrap.net-fit>table>tfoot td{position:sticky;bottom:0;z-index:2;background:var(--net-head-bg);box-shadow:inset 0 1px var(--net-line)}
+}
+/* --- Bảng ngoài khuôn danh sách (dc-table / dt không nằm trong .dl-card): máy tính dùng chuột – dòng gọn, chữ số đều cột; máy cảm ứng giữ 44 px --- */
+html.net body.dc-body #content[data-net] table:is(.dc-table,.dt) :is(td,th){font-variant-numeric:tabular-nums}
+@media(min-width:1200px) and (pointer:fine){
+  html.net body.dc-body #content[data-net]:not([data-net="A"]) :not(.dl-card)>.table-wrap>table:is(.dc-table,.dt)>tbody>tr>td{height:38px;padding-top:4px;padding-bottom:4px}
+  html.net body.dc-body #content[data-net]:not([data-net="A"]) :not(.dl-card)>.table-wrap>table:is(.dc-table,.dt)>thead>tr>th{padding-top:6px;padding-bottom:6px;line-height:16px}
+}
+/* --- B · K · C: khoảng trống giữa / trong khối gọn lại (mẫu C: tiêu đề khối + mô tả cùng một hàng) --- */
+@media(min-width:768px){
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .grid{gap:12px}
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .dc-two{gap:12px}
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .card.panel{padding:12px 16px}
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .panel-head{margin-bottom:8px}
+}
+@media(min-width:1200px){
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .panel-head>div:first-child:has(>.panel-title+.panel-desc){display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .panel-head .panel-title+.panel-desc{margin-top:0}
+}
+/* dải chỉ số trên điện thoại (2 cột – D-88): số thẻ lẻ → thẻ cuối chiếm cả hàng, không để ô trống trong dải */
+@media(max-width:767.98px){
+  html.net body.dc-body #content:is([data-net="B"],[data-net="K"],[data-net="C"]) .kpis:is([data-n="3"],[data-n="5"],[data-n="7"])>.card.kpi:last-child{grid-column:1/-1}
+}

@@ -303,8 +303,29 @@
     const w = el && el.querySelector('.table-wrap'); if (!w) return;
     requestAnimationFrame(() => { w.classList.remove('net-fit'); const t = w.querySelector('table'); if (t && t.scrollWidth <= w.clientWidth + 1) w.classList.add('net-fit'); netTop(); });
   };
+  /* NET-2 (D-219 h): bảng trong màn có nhóm bố cục (#content[data-net]) – vừa khung (máy tính ≥ 1200) và không lớp cha nào cắt tràn
+   * → .net-fit: net.css cho tiêu đề cột (và dòng tổng ở màn kế hoạch) đứng yên theo trang. Bảng rộng hơn khung giữ khung cuộn ngang như cũ.
+   * Màn tự vẽ lại phần thân (tải dữ liệu, đổi tab) → theo dõi #content, đo lại sau 120 ms. */
+  UI.netFitAll = () => {
+    const c = document.getElementById('content'); if (!c || !UI.isNet() || !c.dataset.net) return;
+    c.querySelectorAll('.table-wrap').forEach(w => {
+      if (w.closest('.dl-host, .modal, .drawer')) return;
+      const t = w.querySelector(':scope > table'); if (!t) return;
+      w.classList.remove('net-fit');
+      let ok = innerWidth >= 1200 && t.scrollWidth <= w.clientWidth + 1;
+      for (let p = w.parentElement; ok && p && p !== c; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX !== 'visible' || o.overflowY !== 'visible') ok = false; }
+      if (ok) w.classList.add('net-fit');
+    });
+    netTop();
+  };
+  let netObs = null, netT;
+  UI.netWatch = el => {
+    if (netObs || !el || typeof MutationObserver === 'undefined') return;
+    netObs = new MutationObserver(() => { clearTimeout(netT); netT = setTimeout(UI.netFitAll, 120); });
+    netObs.observe(el, { childList: true, subtree: true });
+  };
   let netRz;
-  addEventListener('resize', () => { clearTimeout(netRz); netRz = setTimeout(() => { if (!UI.isNet()) return; netTop(); document.querySelectorAll('.dl-host').forEach(UI.netFit); }, 150); });
+  addEventListener('resize', () => { clearTimeout(netRz); netRz = setTimeout(() => { if (!UI.isNet()) return; netTop(); document.querySelectorAll('.dl-host').forEach(UI.netFit); UI.netFitAll(); }, 150); });
   document.addEventListener('mouseover', e => {
     if (!UI.isNet()) return;
     const td = e.target.closest && e.target.closest('table.dt td'); if (!td || td.title) return;

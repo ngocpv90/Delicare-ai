@@ -57,7 +57,8 @@ const sizes = [390, 820, 1366];
 //  · #ktFind / #kwIssue: label.btn bị lệch lề làm nút cao hơn chuẩn → net trả về đúng cỡ .btn 36 (≥ 44 trên máy cảm ứng).
 //  · .mg-tog (Kế hoạch mua 390): dòng bảng không còn xuống 4–5 dòng (luật tối đa 2 dòng D-219) → ô thấp lại, cỡ chữ / nút giữ nguyên.
 //  · button.lk 24→22 (Khóa sổ): nút dạng liên kết, cao theo dòng chữ khi ô không còn xuống dòng.
-const ACCEPT = [/^button#(ktFind|kwIssue): cao/, /button\.mg-tog: cao/, /button\.lk: cao 24→22/];
+//  · #kwFind (Xuất cho bếp, KHO-FIX-2): như #ktFind – nút Tìm cạnh ô quét về đúng cao ô nhập chuẩn (36 / 44), không phải đổi cỡ.
+const ACCEPT = [/^button#(ktFind|kwFind|kwIssue): cao/, /button\.mg-tog: cao/, /button\.lk: cao 24→22/];
 const okDiff = d => ACCEPT.some(re => re.test(d));
 const cell = (m, k) => { const v = m.get(k); if (!v) return null; const rs = sizes.map(s => v[s]).filter(Boolean); return { low: rs.reduce((a, r) => a + r.low.length, 0), diff: rs.reduce((a, r) => a + r.sizeDiff.filter(d => !okDiff(d)).length, 0), okd: rs.reduce((a, r) => a + r.sizeDiff.filter(okDiff).length, 0), rows: rs.reduce((a, r) => a + r.rows.length, 0), js: rs.reduce((a, r) => a + r.js.length, 0), shots: sizes.map(s => v[s] && v[s].shot), n: rs.length }; };
 const relShot = (dir, f) => (dir && f ? path.relative(path.dirname(OUT), path.join(dir, f)).replace(/\\/g, '/') : '');
