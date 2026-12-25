@@ -1072,6 +1072,10 @@ tr.bb-late td{background:#FFF5F4}
 .ac-tab:hover { color: #3A5115; }
 .ac-tab.on { color: #3A5115; font-weight: 600; border-bottom-color: #4F6B1F; }
 .ac-cnt { background: #FDECEA; color: #A12B1F; border-radius: 999px; padding: 1px 7px; font-size: 12px; font-weight: 600; }
+/* ACC-XLSX-1: hộp Tạo tài khoản từ Excel – 3 bước */
+.axl-steps { margin: 0 0 8px; padding-left: 0; list-style: none; }
+.axl-bad { color: #A12B1F; }
+.axl-steps > li { margin-bottom: 14px; line-height: 1.55; }
 .ac-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #DCE6CF; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; white-space: nowrap; }
 .ac-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #3F8A1C; }
 .ac-ring { flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c) 9%, #fff); border: 2px solid var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 9%, transparent); }

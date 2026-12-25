@@ -169,6 +169,48 @@ namespace AppDelicare.Model.Model
     {
         public List<AccountCreatedModel> ListCreated { get; set; } = [];
         public List<AccountRowErrorModel> ListError { get; set; } = [];
+        /// <summary>ACC-XLSX-1: tên đăng nhập / nhóm quyền sẽ dùng cho từng nhân viên (đã kiểm xong – có ở cả lần chỉ kiểm tra).</summary>
+        public List<AccountPlannedModel> ListPlanned { get; set; } = [];
+    }
+
+    public class AccountPlannedModel
+    {
+        public Guid EmployeeId { get; set; }
+        public string? UserName { get; set; }
+        public List<string> Groups { get; set; } = [];
+    }
+
+    /// <summary>ACC-XLSX-1: kết quả kiểm tra / tạo tài khoản từ tệp Excel – mỗi dòng của tệp một kết quả.</summary>
+    public class AccountImportModel
+    {
+        public string? FileName { get; set; }
+        public int RowCount { get; set; }
+        public int ValidCount { get; set; }
+        public int ErrorCount { get; set; }
+        /// <summary>true = đã tạo tài khoản (lần gửi create=true và mọi dòng hợp lệ).</summary>
+        public bool Created { get; set; }
+        public List<AccountImportRowModel> ListRow { get; set; } = [];
+        public List<AccountCreatedModel> ListCreated { get; set; } = [];
+    }
+
+    public class AccountImportRowModel
+    {
+        /// <summary>Số dòng trong sheet Tài khoản (như Excel hiển thị).</summary>
+        public int RowNo { get; set; }
+        public string? EmployeeCode { get; set; }
+        public string? FullName { get; set; }
+        public Guid? EmployeeId { get; set; }
+        public string? EmployeeName { get; set; }
+        /// <summary>Tên đăng nhập sẽ dùng (gõ trong tệp, hoặc hệ thống gợi ý khi để trống).</summary>
+        public string? UserName { get; set; }
+        public bool UserNameSuggested { get; set; }
+        public List<string> Groups { get; set; } = [];
+        public bool GroupsByPosition { get; set; }
+        public bool Valid { get; set; }
+        public List<string> ListError { get; set; } = [];
+        public List<string> ListWarning { get; set; } = [];
+        /// <summary>Tên gợi ý khi tên đăng nhập bị trùng.</summary>
+        public string? Suggestion { get; set; }
     }
 
     public class AccountRowErrorModel

@@ -48,6 +48,51 @@ namespace AppDelicare.WebApi.Controllers
         public Task<IActionResult> CreateForEmployees([FromBody] AppDelicare.Model.Model.UserCreateForEmployeesRequest request) => RunAccount(nameof(CreateForEmployees), () => accounts.CreateForEmployees(request ?? new()));
 
         /// <summary>UI-6.55 (D-150 d–f): nhóm quyền cho bộ chọn theo khối; system=true (chỉ quản trị) gồm nhóm hệ thống.</summary>
+        /// <summary>ACC-XLSX-1: tải tệp mẫu tạo tài khoản hàng loạt (Thêm adm-user – cùng quyền "Tạo tài khoản").</summary>
+        [HttpGet("GetAccountTemplate")]
+        [Security.Permission("adm-user", PermissionAction.Add)]
+        public async Task<IActionResult> GetAccountTemplate()
+        {
+            try
+            {
+                var result = await accounts.GetAccountTemplate();
+                if (result.ResponseCode != 200 || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetAccountTemplate: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>ACC-XLSX-1: tải tệp đã điền lên – create = false chỉ kiểm tra từng dòng; create = true tạo tài khoản khi mọi dòng hợp lệ (form: file .xlsx, create).</summary>
+        [HttpPost("ImportAccounts")]
+        [Security.Permission("adm-user", PermissionAction.Add)]
+        public async Task<IActionResult> ImportAccounts(IFormFile? file, [FromForm] bool create = false)
+        {
+            try
+            {
+                if (file == null || !Path.GetExtension(file.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest(ConstantHelper.Message.FileCorrectFormat);
+                }
+                await using var stream = file.OpenReadStream();
+                using var copy = new MemoryStream();
+                await stream.CopyToAsync(copy);
+                copy.Position = 0;
+                return Ok(await accounts.ImportAccounts(copy, file.FileName, create));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ImportAccounts: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetGroupOptions")]
         [Security.Permission("adm-user", PermissionAction.View, OrScreens = ["adm-employee"])]
         public Task<IActionResult> GetGroupOptions(bool system = false) => RunAccount(nameof(GetGroupOptions), () => accounts.GetGroupOptions(system));

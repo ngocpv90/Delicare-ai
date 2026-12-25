@@ -7,7 +7,8 @@
  *   ACC-OTHER (anh 20/12/2026): tab "Không phải nhân viên" – người dùng không có hồ sơ nhân viên (cộng tác viên, tư vấn, đối tác…): họ tên + SĐT +
  *   tên đăng nhập + nhóm nghiệp vụ → User/CreateForPerson (tạo thẳng, không qua duyệt; mật khẩu tạm xem một lần).
  * - APP.accountCreateBulk: "Tạo tài khoản cho n người" – bảng điền sẵn tên gợi ý (không trùng giữa dòng) + nhóm theo chức vụ, sửa từng dòng; User/CreateForEmployees
- *   (lỗi từng dòng, không tạo dở dang); mật khẩu tạm hiện một lần sau khi tạo (tải CSV được, không lưu). */
+ *   (lỗi từng dòng, không tạo dở dang); mật khẩu tạm hiện một lần sau khi tạo (tải CSV được, không lưu).
+ * - APP.accountImportXlsx (ACC-XLSX-1): tạo tài khoản từ Excel – tải mẫu · kiểm tra tệp (lỗi từng dòng) · tạo (User/GetAccountTemplate · ImportAccounts). */
 (function () {
   const U = UTIL, esc = U.esc;
   const FORMAT = /^[a-z0-9._-]{3,30}$/, RESERVED = ['admin', 'root', 'system', 'administrator', 'support'];
@@ -261,6 +262,55 @@
         },
       }));
     });
+  };
+
+  // ACC-XLSX-1 (anh giao 25/12/2026): tạo tài khoản từ Excel – ① tải file mẫu (sheet Tài khoản · Danh sách quyền: Mã quyền / Tên quyền · Nhân viên chưa có tài khoản)
+  // ② chọn tệp đã điền → Kiểm tra (User/ImportAccounts create=false: lỗi từng dòng, không ghi gì) ③ mọi dòng hợp lệ → Tạo (create=true) → mật khẩu tạm hiện một lần.
+  APP.accountImportXlsx = ({ onDone } = {}) => {
+    const icon = U.icon;
+    let file = null, checked = null, busy = false;
+    UI.modal({ title: 'Tạo tài khoản từ Excel', size: 'lg',
+      body: `<ol class="axl-steps">
+          <li><b>1. Tải file mẫu</b> – sheet <i>Danh sách quyền</i> có mã và tên quyền; sheet <i>Nhân viên chưa có tài khoản</i> có mã nhân viên và tên đăng nhập gợi ý.
+            <div class="mt"><button class="btn" id="axTpl">${icon('download')} Tải file mẫu</button></div></li>
+          <li><b>2. Điền sheet Tài khoản</b> từ dòng 4: Mã nhân viên, Tên đăng nhập (trống = hệ thống gợi ý), Mã quyền (nhiều mã cách nhau dấu phẩy; trống = theo chức vụ).</li>
+          <li><b>3. Tải lên và kiểm tra</b> – có dòng lỗi thì chưa tạo tài khoản nào.
+            <div class="row-flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn" style="cursor:pointer">${icon('upload')} Chọn tệp Excel<input type="file" id="axFile" accept=".xlsx" aria-label="Tệp Excel đã điền" hidden></label><span class="small muted" id="axName" style="flex:1;min-width:140px;align-self:center;overflow-wrap:anywhere">Chưa chọn tệp</span>
+            <button class="btn" id="axChk" disabled>${icon('check')} Kiểm tra tệp</button></div></li>
+        </ol><div id="axRes"></div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="axGo" disabled>Tạo tài khoản</button>',
+      onMount: (m, close) => {
+        const res = m.querySelector('#axRes'), go = m.querySelector('#axGo'), chk = m.querySelector('#axChk');
+        const send = create => { const fd = new FormData(); fd.append('file', file); fd.append('create', create ? 'true' : 'false'); return Store.act('User/ImportAccounts', { json: fd, tables: create ? ['User', 'Employee'] : undefined, quiet: true }); };
+        const draw = (d, msg, ok) => {
+          const rows = (d && d.listRow) || [];
+          checked = ok && rows.length ? d : null;
+          go.disabled = !checked; go.textContent = checked ? `Tạo ${U.num(d.validCount)} tài khoản` : 'Tạo tài khoản';
+          if (!rows.length) { res.innerHTML = msg ? `<div class="axl-bad small mt">${esc(msg)}</div>` : ''; return; }
+          res.innerHTML = `<div class="row-flex mt mb" style="gap:8px;flex-wrap:wrap">${UI.tag(U.num(d.rowCount) + ' dòng', 'blue')}${UI.tag(U.num(d.validCount) + ' hợp lệ', 'green')}${d.errorCount ? UI.tag(U.num(d.errorCount) + ' dòng lỗi', 'red') : ''}</div>
+            <div class="small mb ${ok ? 'muted' : 'axl-bad'}">${esc(ok ? 'Mọi dòng hợp lệ – bấm Tạo tài khoản' : msg || 'Sửa các dòng báo đỏ trong tệp rồi tải lên lại')}</div>
+            <div class="table-wrap" style="max-height:46vh"><table class="table dc-table"><thead><tr><th class="num">Dòng</th><th>Nhân viên</th><th>Tên đăng nhập</th><th>Mã quyền</th><th>Kết quả</th></tr></thead><tbody>${rows.map(r => `<tr>
+              <td class="num">${r.rowNo}</td>
+              <td><b class="mono">${esc(r.employeeCode || '–')}</b>${r.employeeName || r.fullName ? `<div class="small muted">${esc(r.employeeName || r.fullName)}</div>` : ''}</td>
+              <td><span class="mono">${esc(r.userName || '–')}</span>${r.userNameSuggested && r.userName ? '<div class="small muted">hệ thống gợi ý</div>' : ''}</td>
+              <td>${esc((r.groups || []).join(', ') || '–')}${r.groupsByPosition && (r.groups || []).length ? '<div class="small muted">theo chức vụ</div>' : ''}</td>
+              <td>${r.valid ? UI.tag('Hợp lệ', 'green') : (r.listError || []).map(e => `<div class="small axl-bad">${esc(e)}</div>`).join('')}${r.suggestion ? `<div class="small muted">Gợi ý: <span class="mono">${esc(r.suggestion)}</span></div>` : ''}${(r.listWarning || []).map(w => `<div class="small" style="color:#8A5A00">${esc(w)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`;
+        };
+        m.querySelector('#axTpl').onclick = () => Store.download('User/GetAccountTemplate');
+        m.querySelector('#axFile').onchange = e => { file = e.target.files[0] || null; chk.disabled = !file; m.querySelector('#axName').textContent = file ? file.name : 'Chưa chọn tệp'; draw(null); };
+        chk.onclick = () => {
+          if (!file || busy) return; busy = true; chk.disabled = true; res.innerHTML = '<div class="small muted mt">Đang kiểm tra…</div>';
+          send(false).then(x => { busy = false; chk.disabled = false; draw(x.data || (x.res && x.res.data), x.ok ? null : x.message, x.ok); });
+        };
+        go.onclick = () => {
+          if (!checked || busy) return; busy = true; go.disabled = true; go.textContent = 'Đang tạo…';
+          send(true).then(x => {
+            busy = false; const d = x.data || {};
+            if (!x.ok || !d.created) { draw(d, x.message || 'Chưa tạo được tài khoản', false); UI.toast(esc(x.message || 'Chưa tạo tài khoản nào'), 'err'); return; }
+            close(); result((d.listCreated || []).map(c => Object.assign({}, c, { fullName: c.fullName || ((d.listRow || []).find(r => r.employeeId === c.employeeId) || {}).employeeName }))); onDone && onDone();
+          });
+        };
+      } });
   };
 
   // Mật khẩu tạm: hiện một lần (D-208 h) – tải CSV được, không lưu ở đâu.
