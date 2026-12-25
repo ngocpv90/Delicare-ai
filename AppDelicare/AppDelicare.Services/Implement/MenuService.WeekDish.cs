@@ -391,13 +391,14 @@ namespace AppDelicare.Services.Implement
                         {
                             var dayUsed = lines.Where(l => l.DayOfWeek == day).Select(l => l.DishId).ToHashSet();
                             bool exempt = RepeatExempt(row.Category, null);
-                            var fresh = candidates.Where(p => !dayUsed.Contains(p.Id) && (exempt || RepeatExempt(p.CategoryName, p.Name) || useCount.GetValueOrDefault(p.Id) == 0)
+                            // D-224 e: cơm / đồ uống được lặp cả trong ngày và trong tuần.
+                            var fresh = candidates.Where(p => (exempt || RepeatExempt(p.CategoryName, p.Name) || (!dayUsed.Contains(p.Id) && useCount.GetValueOrDefault(p.Id) == 0))
                                 && !(IsMainCategory(row.Category) && day <= 3 && prevMains.Contains(p.Id))).ToList();
                             PoolDish? pick = fresh.OrderBy(p => useCount.GetValueOrDefault(p.Id)).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
                             if (pick == null)
                             {
                                 // Thiếu món: xoay đều – món dùng ít nhất trong tuần, không trùng trong ngày.
-                                pick = candidates.Where(p => !dayUsed.Contains(p.Id)).OrderBy(p => useCount.GetValueOrDefault(p.Id)).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
+                                pick = candidates.Where(p => !dayUsed.Contains(p.Id) || RepeatExempt(p.CategoryName, p.Name)).OrderBy(p => useCount.GetValueOrDefault(p.Id)).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
                                 if (pick == null)
                                 {
                                     break;
@@ -447,27 +448,31 @@ namespace AppDelicare.Services.Implement
                     string key = NoServeKey(day, meal);
                     if (noServe.Contains(key))
                     {
-                        warn.Add(new MenuWeekWarnModel { Kind = WarnNoServe, Day = day, MealType = meal, Text = $"{MealName(meal)} {DayLabel(day)}: Không phục vụ" });
+                        warn.Add(new MenuWeekWarnModel { Kind = WarnNoServe, Day = day, MealType = meal, Text = $"{MealName(meal)} {DowShort(day)}: Không phục vụ" });
                     }
                     else if (!mealsWithLines.Contains(key) && day > model.LockedDays && gridMeals.Contains(meal))
                     {
-                        warn.Add(new MenuWeekWarnModel { Kind = WarnNoDish, Day = day, MealType = meal, Text = $"{MealName(meal)} {DayLabel(day)}: chưa có món" });
+                        warn.Add(new MenuWeekWarnModel { Kind = WarnNoDish, Day = day, MealType = meal, Text = $"{MealName(meal)} {DowShort(day)}: chưa có món" });
                     }
                 }
             }
             if (model.BuildMode == ModeDish)
             {
+                // Món trùng: một dòng mỗi món, kèm các bữa đang dùng (vd "Chuối: T2 Trưa, CN Tối").
+                var dups = model.ListMeal.SelectMany(meal => meal.ListOption.SelectMany(o => o.ListRow).SelectMany(r => r.ListCell.Where(c => c.Flag == FlagDuplicate).Select(c => (meal.MealType, c.Day, c.DishName))))
+                    .GroupBy(x => x.DishName ?? string.Empty).OrderBy(g => g.Min(x => x.Day)).ToList();
+                foreach (var g in dups)
+                {
+                    var first = g.OrderBy(x => x.Day).ThenBy(x => MealRank(x.MealType)).First();
+                    warn.Add(new MenuWeekWarnModel { Kind = WarnDuplicate, Day = first.Day, MealType = first.MealType, Text = $"{g.Key}: {string.Join(", ", g.OrderBy(x => x.Day).ThenBy(x => MealRank(x.MealType)).Select(x => $"{DowShort(x.Day)} {MealName(x.MealType)}").Distinct())}" });
+                }
                 foreach (var meal in model.ListMeal)
                 {
                     foreach (var row in meal.ListOption.SelectMany(o => o.ListRow))
                     {
                         foreach (var cell in row.ListCell.Where(c => c.Flag == FlagEmpty && mealsWithLines.Contains(NoServeKey(c.Day, meal.MealType))))
                         {
-                            warn.Add(new MenuWeekWarnModel { Kind = WarnEmpty, Day = cell.Day, MealType = meal.MealType, Text = $"{meal.MealName} {DayLabel(cell.Day)}: còn trống {row.CategoryName}" });
-                        }
-                        foreach (var cell in row.ListCell.Where(c => c.Flag == FlagDuplicate))
-                        {
-                            warn.Add(new MenuWeekWarnModel { Kind = WarnDuplicate, Day = cell.Day, MealType = meal.MealType, Text = $"{meal.MealName} {DayLabel(cell.Day)}: {cell.DishName} trùng trong tuần" });
+                            warn.Add(new MenuWeekWarnModel { Kind = WarnEmpty, Day = cell.Day, MealType = meal.MealType, Text = $"{MealName(meal.MealType)} {DowShort(cell.Day)}: còn trống {row.CategoryName}" });
                         }
                     }
                 }
@@ -476,13 +481,13 @@ namespace AppDelicare.Services.Implement
             {
                 foreach (var c in model.ListSetCell.Where(c => c.Repeat || c.DupMain))
                 {
-                    warn.Add(new MenuWeekWarnModel { Kind = WarnDuplicate, Day = c.Day, MealType = c.MealType, Text = $"{c.MealName} {DayLabel(c.Day)}: {(c.Repeat ? "menu " + c.SetName + " lặp trong tuần" : "món chính trùng")}" });
+                    warn.Add(new MenuWeekWarnModel { Kind = WarnDuplicate, Day = c.Day, MealType = c.MealType, Text = $"{MealName(c.MealType)} {DowShort(c.Day)}: {(c.Repeat ? "menu " + c.SetName + " lặp trong tuần" : "món chính trùng")}" });
                 }
             }
             foreach (var f in model.ListFcOver)
             {
                 int day = MenuDayOf(f.Date);
-                warn.Add(new MenuWeekWarnModel { Kind = WarnFc, Day = day, MealType = f.MealType, Text = $"{f.MealName} {DayLabel(day)}: FC {ProductionRules.NumVi(f.FcPct)} % vượt {ProductionRules.NumVi(model.FcTargetPct)} %" });
+                warn.Add(new MenuWeekWarnModel { Kind = WarnFc, Day = day, MealType = f.MealType, Text = $"{MealName(f.MealType)} {DowShort(day)}: FC {ProductionRules.NumVi(f.FcPct)} % vượt {ProductionRules.NumVi(model.FcTargetPct)} %" });
             }
             var info = await DishInfoAsync(lines.Select(l => l.DishId));
             model.ListMissingRecipe = [.. lines.Select(l => info.GetValueOrDefault(l.DishId)).Where(d => d is { HasRecipe: false }).Select(d => d!.Name ?? string.Empty).Distinct().OrderBy(n => n)];
@@ -504,7 +509,7 @@ namespace AppDelicare.Services.Implement
                 {
                     var first = g.First();
                     bool ns = noServe.Contains(g.Key);
-                    model.ListAttention.Add($"{MealName(first.MealType)} {DayLabel(MenuDayOf(first.MealDate))}: đã đặt {ProductionRules.NumVi(g.Sum(x => x.Quantity))} suất nhưng {(ns ? "Không phục vụ" : "chưa có món")}");
+                    model.ListAttention.Add($"{MealName(first.MealType)} {DowShort(MenuDayOf(first.MealDate))} {first.MealDate:dd/MM}: đã đặt {ProductionRules.NumVi(g.Sum(x => x.Quantity))} suất nhưng {(ns ? "Không phục vụ" : "chưa có món")}");
                 }
             }
             await FillApproverAsync(model, menu, monday);

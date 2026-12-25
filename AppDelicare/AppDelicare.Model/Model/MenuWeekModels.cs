@@ -374,6 +374,8 @@ namespace AppDelicare.Model.Model
         public bool CheaperFirst { get; set; }
         /// <summary>TDM-3: hộp chọn món của kiểu “chọn từng món” – lấy tối đa Limit món (0 = như cũ 5 / 10), món chưa dùng trong tuần lên trước.</summary>
         public int Limit { get; set; }
+        /// <summary>TDM-3: món đang ở ô (không tính là "đã dùng" cho chính ô này).</summary>
+        public Guid? CurrentDishId { get; set; }
     }
 
     public class MenuDishSuggestionModel

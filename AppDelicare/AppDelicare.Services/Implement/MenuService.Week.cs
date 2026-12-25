@@ -533,7 +533,9 @@ namespace AppDelicare.Services.Implement
                 var catNames = await db.DishCategory.AsNoTracking().Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name);
                 // TDM-3: món đang có ở bữa khác của tuần (trừ chính ô này) – hộp chọn món gắn nhãn "đã dùng T3 Trưa", món chưa dùng lên trước.
                 var weekLines = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && candidates.Contains(l.DishId)).Select(l => new { l.DishId, l.DayOfWeek, l.MealType }).ToListAsync();
-                var usedIn = weekLines.Where(l => !(l.DayOfWeek == request.Day && string.Equals(l.MealType, mealType, StringComparison.OrdinalIgnoreCase)))
+                // Bỏ đúng một lần xuất hiện của món đang ở ô này; món khác cùng bữa / cùng ngày vẫn tính “đã dùng”.
+                var self = request.CurrentDishId is { } cur ? weekLines.FirstOrDefault(l => l.DishId == cur && l.DayOfWeek == request.Day && string.Equals(l.MealType, mealType, StringComparison.OrdinalIgnoreCase)) : null;
+                var usedIn = weekLines.Where(l => !ReferenceEquals(l, self))
                     .GroupBy(l => l.DishId).ToDictionary(g => g.Key, g => g.OrderBy(l => l.DayOfWeek).ThenBy(l => MealRank(l.MealType)).Select(l => $"{DowShort(l.DayOfWeek ?? 1)} {MealName(l.MealType)}").Distinct().ToList());
                 var list = info.Values.Select(d =>
                 {
