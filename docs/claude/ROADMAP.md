@@ -4,6 +4,59 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ TDM – LẬP THỰC ĐƠN TUẦN: CHỌN TUẦN BẤT KỲ, TỰ CHỌN TỪNG MÓN, SỬA CÁC PHẦN LIÊN QUAN (D-224, anh giao 2026-12-25 22:29) · `TODO` · **bắt đầu từ 29/12/2026**
+
+Đọc D-224 · D-207 · D-209 · D-196 · D-179 · D-181 · D-191 · D-212 · D-217 · D-223. Mockup **bản 5** `docs/frontend-handoff/assets/lap-thuc-don-tuan/index.html`: trang **Ghi chú duyệt** = danh sách nghiệm thu màn hình. Số liệu trong mockup là minh họa. Lý do và bảng 18 vấn đề: `docs/claude/DE_XUAT_THUC_DON_TUAN.md` (mục 7).
+
+**Bối cảnh (chat đọc code `wt-product` ngày 25/12, chưa chạy; dòng có thể đã lệch):**
+- `MenuService.WeekList.cs` ≈ 101 – 107: nút lập lấy tuần trống kế tiếp; `menu-week.js` ≈ 83 – 89 bấm là tạo ngay. `AutoDraft` (`MenuService.Week.cs` ≈ 571 – 646) không chặn tuần đã qua.
+- `MenuService.Week.cs` ≈ 272 (CanSubmit), `MenuService.WeekSet.cs` ≈ 228 và 645 – 686 (ApprovePublish): đòi đủ ô cả 4 bữa. `SaveCell` ≈ 381, `SuggestDish` ≈ 440, `BlankTemplate` ≈ 25 còn dùng lại được cho kiểu Từng món (dòng không có `SourceMenuId`).
+- `MenuService.WeekSet.cs` ≈ 469 – 504 `SuggestGrid`: thiếu menu thì lặp mãi một cặp; ≈ 217 – 229 chỉ so trùng trong tuần.
+- `MenuService.Set.cs` ≈ 44, 227 – 231: trần giá chặn lưu. Khóa `BusinessRules:KpiIngredientToRevenueMaxPct` = 55 đang dùng ở nhiều tệp, có thể gồm cả KPI: phải tách nghĩa trước khi đổi số.
+- `MenuChangeRequestService.Cell.cs` ≈ 91 – 132 + `ProductionRules.ApplyMenuChanges` ≈ 179 – 200: yêu cầu đổi món không lưu bữa, giữ số suất lúc gửi → đổi nhầm bữa, suất tăng vẫn tính món cũ.
+- `OrderService.Notice.cs` ≈ 141 – 170 `NoticeDishesAsync`: đọc thẳng `MenuLine`, không áp đổi món đã duyệt → tin gửi khách còn tên món cũ.
+- `ProductionRules.LinePortions` ≈ 53 – 83: một suất gồm mọi món của lựa chọn; bữa không có món bị bỏ qua, không báo. `OrderService.Week.cs` ≈ 184 – 193: bữa không món vẫn nhập suất được, không báo.
+- `MenuController.cs` ≈ 133 – 175: đường duyệt / công bố cũ còn gọi được, bỏ qua kiểm tra của màn tuần.
+
+### Đợt 1 – Sửa lỗi có sẵn (có thể đưa lên trước)
+
+- `DONE` **TDM-0 Rà và tái hiện:** worktree + nhánh như trên; chép D-224, mục này và mockup vào nhánh nếu chưa có. Kiểm số D-224 ở mọi nhánh, trùng thì đổi sang số trống kế tiếp và sửa mọi chỗ nhắc. Bảng Giữ / Thêm / Bỏ / Xung đột giữa mockup và code thật. Chốt chỗ lưu kiểu lập, Không phục vụ, bữa của yêu cầu đổi món. Test **đỏ trước** cho 3 lỗi ở TDM-1.
+- `DONE` **TDM-1 Đổi món và tin gửi khách:** đổi món theo đúng bữa + lựa chọn, áp cho số suất hiện tại; yêu cầu cũ chưa có bữa chỉ tự xác định khi món nằm ở đúng một bữa, còn lại báo người dùng chọn. Hộp đổi món báo phiếu mua đã có nguyên liệu món cũ. Tin gửi khách, sản xuất, tính nhu cầu mua dùng **chung một hàm** lấy món sau khi đổi. Đạt AC 1 – 3 thì ghi mốc commit "hết Đợt 1", làm tiếp ngay.
+
+### Đợt 2 – Màn lập mới và phần liên quan (phát hành cùng nhau)
+
+- `DONE` **TDM-2 Máy chủ:** D-224 a, b, c, d, e, f, g, h, i. Giới hạn số dòng, tuần đã qua, ngày đã qua, một tuần một kiểu đều kiểm ở máy chủ. Mọi dòng món thêm cùng `SequenceNo` = 1. Khóa đường duyệt / công bố cũ của thực đơn tuần hoặc cho đi qua cùng một bộ kiểm tra. Hai người cùng lập một tuần, bấm hai lần: không tạo hai thực đơn.
+- `DONE` **TDM-3 Màn hình:** theo mockup, trong khung và màu ứng dụng (NET nếu đã gộp): danh sách tuần có cột Kiểu lập; hộp chọn năm + tháng + 4 cách lập; lưới từng món có + / −; gợi ý; Không phục vụ; thanh cảnh báo lọc được; hộp gửi / duyệt có ô đã xem; lưới theo menu giữ như đang chạy.
+- `DONE` **TDM-4 Phần liên quan:** D-224 g, k, m, n. Đăng ký suất tuần và Đơn hàng theo ngày: khóa bữa Không phục vụ, cảnh báo đỏ bữa chưa có món (cả khi chép tuần trước, khách tự đặt nếu có). Cột Menu ở đơn ngày hiện món chính, bấm xem đủ. Nhắc 18:00, kiểm Thứ Tư, nhắc COO 09:00 và mở quyền CEO 15:00 Thứ Sáu: dùng job và thông báo sẵn có, chạy lại không nhắc trùng. Bổ sung món duyệt xong thì dòng đơn được gắn món, nhu cầu mua và sản xuất tính lại, không cộng trùng phiếu đã lập.
+- `PARTIAL` **TDM-5 Đồ uống:** nhận biết đồ uống theo **nhóm món**, không theo tên. Chuẩn bị câu lệnh chuyển nhóm và cách quay lại, chỉ chạy trên DB dev; product để anh duyệt danh sách món trước.
+
+### Đợt 3 – Thử trọn tuần, rồi phần làm sau
+
+- `PARTIAL` **TDM-6 Thử trọn một tuần trên DB dev (SQL 2022):** lập → gửi → duyệt → đăng ký suất → mua → nhập, xuất kho → nấu → giao → đối soát, cho **cả hai kiểu lập**, đúng vai UAT từng bước; có bữa Không phục vụ, bữa chưa có món, món bổ sung trước và sau 20:00, đổi món, suất tăng sau khi đổi. Lập bảng số mua, số nấu, số giao so với số tính tay. Tài liệu: BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD Kinh doanh + Bếp trưởng + COO, UAT_ROLES, GOLIVE_NAP_DU_LIEU (thêm bước lập thực đơn), PROGRESS.
+- `DONE` **TDM-7 Lấy menu riêng của khách từ tuần trước:** nút ở Đăng ký suất tuần; chỉ chép menu còn công thức khóa và bữa có phục vụ; hiện trước danh sách sẽ chép, dòng không chép được ghi rõ lý do.
+- `DONE` **TDM-8 Đổi cả menu của một bữa sau công bố (kiểu Theo menu):** một yêu cầu đổi cho cả bữa, dùng chung luật duyệt và cảnh báo phiếu mua của TDM-1. Vẽ mockup nhỏ trong nhánh trước khi làm, ghi vào PROGRESS để anh xem.
+
+**AC:**
+1. Một món có ở cả Trưa và Tối: đổi ở Tối thì Trưa không đổi, ở tin gửi khách, sản xuất và mua hàng.
+2. Đổi món lúc 100 suất, sau đó tăng lên 130: cả 130 suất tính theo món mới.
+3. Tin gửi khách sau khi đổi món không còn tên món cũ; đổi món khi đã có phiếu mua thì hộp đổi món báo số phiếu.
+4. Lập được tuần cách nhiều tháng và tuần của năm sau (cả năm có tuần 53). Gọi thẳng máy chủ với tuần đã qua, ngày đã qua, quá số dòng, trộn hai kiểu: đều bị từ chối, câu báo rõ.
+5. Sáng thêm tối đa đến 5, chính / phụ / rau 3, Đêm 4; canh, cơm, tráng miệng không có nút +. Dòng thêm chỉ chọn 2 ngày: 5 ngày còn lại không báo thiếu.
+6. Bữa Trưa 2 món chính, 100 suất: nhu cầu tính đủ 100 phần cho **mỗi** món.
+7. FC 70 %: lưu, gửi, duyệt được; cảnh báo hiện ở người lập và COO; Lịch sử ghi đã xem. Thiếu công thức khóa: máy chủ chặn gửi, nêu tên món.
+8. Bữa Không phục vụ không nhập suất được ở mọi đường. Bữa chưa có món mà có suất: cảnh báo ở đăng ký suất, đơn theo ngày, gửi khách.
+9. Bổ sung món trước 20:00: nhu cầu mua tăng đúng phần thiếu. Sau 20:00: hộp duyệt báo không kịp mua.
+10. Gợi ý đủ món: không trùng trong tuần; thiếu món: xoay đều, có cảnh báo; sữa không báo trùng, sữa chua có báo.
+11. Tuần đã lập theo menu trước đây mở, sửa, duyệt như cũ, số mua và số nấu không đổi so với trước khi sửa.
+12. Quyền kiểm ở máy chủ: Kinh doanh, Bếp trưởng, COO, CEO (chỉ sau 15:00 Thứ Sáu), vai khác chỉ xem.
+13. `dotnet test`, full-flow, `ng build`, `responsive-audit` xanh; 0 lỗi JS; 320 → 1920 không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+
+**Tự quyết (anh giao 2026-12-25 22:29):** gặp chỗ cần anh xác nhận → nêu **3 phương án** (ưu / nhược ngắn), chọn phương án tốt nhất, **làm luôn**, ghi PROGRESS mục "Quyết định tự chọn". Không được tự chọn phương án trái D-224 hoặc trái Giới hạn dưới đây: gặp thì ghi 3 phương án + đề xuất, để lại phần đó, làm tiếp mục khác.
+
+**Giới hạn:** không tự thêm bảng / cột; thiếu thì chọn cách không đổi cấu trúc và ghi GAP PROPOSED · chỉ DB dev, không chạm máy chủ product, không sửa / xóa dữ liệu thật · không đọc, in, commit khóa, mật khẩu, tệp .env · mỗi mục một commit · **không push, không gộp `product` / `main`, không triển khai** khi chưa có lệnh anh · không dừng hay sửa phần đang dở của phiên khác.
+
+**Báo anh khi xong:** bảng task · kết quả · commit · ảnh · quyết định tự chọn · GAP · phần chưa kiểm.
+
 ## ★ NAP-1 – LÀM LẠI NHẬP DỮ LIỆU GỐC: NẠP DỮ LIỆU THẬT CÓ KIỂM TRA, DUYỆT, ĐỐI CHIẾU (anh duyệt 2026-12-24 23:06) · `PARTIAL` (code xong, chờ chạy thử với tệp thật) · **mốc 12:00 Thứ Bảy 26/12**
 
 Đọc D-63 · D-103 · D-161 b · D-180 · D-182 (c, h, p) · D-183 · D-205 (j – l) · GAP-PREP-1. Mockup đã duyệt `docs/frontend-handoff/assets/nhap-du-lieu-goc/index.html` (thanh đen dưới = điều khiển mockup, **không** làm vào app; nút **Ghi chú duyệt** = giữ / thêm / bỏ + từng bước × màn × người làm). Bộ mẫu đã duyệt `docs/frontend-handoff/assets/nhap-du-lieu-goc/DELICARE_Mau_nhap_du_lieu_that.xlsx` (23 bảng; dòng 4 tiêu đề, dòng 5 ví dụ, dữ liệu từ dòng 6; sheet LIEN_KET, DANH_MUC).
@@ -124,6 +177,7 @@ Ví dụ hậu quả: `DB/data/real1/05_DinhMucCongThuc.xlsx` ghi Sa tế 100 LO
 7h. **UI-6** trang chi tiết toàn màn cho 14 hồ sơ / chứng từ + phần đầu gọn 3 màn 360 (D-80) – sau MENU-5, **một đợt**.
 7i. ~~**BOT-UX-2**~~ `REPLACED` (D-208 – bỏ bot Telegram) thao tác bot Vận hành tối đa 3 chạm, không gõ tay (anh chốt 2026-11-23 sau khi test thật trên Telegram) – xem bảng ĐỢT BOT; chỉ `AppDelicare.Messaging`, anh muốn làm sớm hơn thì đổi thứ tự.
 7j. **ĐỢT UI-6 PHẦN CÒN LẠI (chat tài liệu rà 2026-11-24 – D-125):** đã xong FIX-NOW-1, CHART-1, MENU-5, APR-UI-1, HR-ACC-1, UI-6 khung, UI-6.4 · 6.5 · 6.6 · 6.8 · 6.9 · 6.10 · 6.11 · 6.12 · 6.13 (**Claude Code sửa tiêu đề trạng thái các mục này trong ROADMAP cho khớp PROGRESS**). Làm tiếp theo 7 đợt, **sau mỗi đợt chạy UI-6.48 (hồi quy) trước khi sang đợt sau**; mọi task gộp / ẩn màn áp **UI-6.44** (không ai mất quyền xem); task nào đổi API bot đang dùng thì sửa bot ngay theo **UI-6.45**:
+    - **▶ TDM (D-224, anh giao 2026-12-25 22:29): LẬP THỰC ĐƠN TUẦN – chọn tuần bất kỳ, tự chọn từng món** – TDM-0 → TDM-8, **CHẾ ĐỘ TỰ CHẠY D-126**. **Bắt đầu từ 29/12/2026** (sau ngày phục vụ đầu tiên). Nhánh riêng `feat/TDM` từ `origin/product`, worktree `D:\Duan\Delicare\wt-tdm`; không dừng, không sửa tệp đang dở của phiên khác. **Không push, không gộp `product`.** Mockup `docs/frontend-handoff/assets/lap-thuc-don-tuan/index.html`.
     - **CHẾ ĐỘ TỰ CHẠY (D-126, anh chốt 2026-11-24):** Claude Code làm **liên tục toàn bộ 7 đợt + phần chốt** không dừng chờ anh. Gặp vấn đề / chỗ chưa rõ / mâu thuẫn giữa task và code: tự nêu **3 phương án** (ưu / nhược ngắn), **chọn phương án tốt nhất và làm luôn**, ghi vào PROGRESS mục "Quyết định tự chọn" (vấn đề · 3 phương án · phương án chọn · lý do · file / script liên quan) để anh xem lại sau. **Vẫn giữ luật cứng:** không commit bí mật; không thêm bảng / cột ngoài 2 lần anh đã duyệt (D-107, D-124) – cần thêm thì chọn phương án không đổi cấu trúc + ghi GAP PROPOSED; không xóa dữ liệu thật (chỉ dọn bằng script idempotent đã mô tả); DB dev chạy thật theo D-92. **Mỗi task:** nhánh riêng → build + `dotnet test` + full-flow + build FE xanh → **merge vào `main`** → commit + **push lên git** (thông điệp commit nêu mã task); hết mỗi đợt chạy UI-6.48 trên `main` rồi mới sang đợt sau. Test đỏ mà không sửa được sau 3 cách thử → chọn phương án an toàn nhất (giữ chức năng cũ, ẩn phần mới sau cờ cấu hình), ghi PROGRESS "Chưa làm / còn rủi ro", làm tiếp task sau – **không dừng cả đợt**. **Chỉ báo anh khi xong toàn bộ:** PROGRESS đầu file một bảng tổng (task · kết quả · commit · ảnh · quyết định tự chọn · rủi ro còn lại).
     - **Đợt 1:** UI-6.14 → 6.15 → 6.16 → 6.17.
     - **Đợt 2:** UI-6.20 → 6.21 → 6.22 → 6.19 → 6.18.
@@ -590,6 +644,13 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - `DONE` **MENU-SET-6.3 Test + tài liệu + kiểm:** `dotnet test`, full-flow; HDSD Thực đơn tuần (danh sách + tra soát); BUSINESS_FLOW_MAP (bỏ ⏳ MENU-SET-6 ở 1.44); `responsive-audit` 7 cỡ (1366 / 1180 / 1024 / 900 / 820 / 768 / 390) × vai NV kinh doanh, COO, Bếp trưởng; **chụp màn thật cạnh mockup** (1366 + 390, danh sách + chi tiết tuần đã qua) trước khi báo xong.
 
 **AC:** vào Thực đơn tuần thấy danh sách các tuần; tìm "tên món" ra được các tuần có món đó và ô nào; mở một tuần đã qua (kể cả đã Hết hiệu lực) thấy đủ 28 ô, chỉ xem, thấy món đã đổi; đường dẫn `?week=` cũ vẫn mở thẳng chi tiết; Gợi ý cả tuần vẫn tránh menu tuần trước; build + `dotnet test` + full-flow xanh.
+## ★ DKT-5 – ĐĂNG KÝ SUẤT TUẦN: "LẬP TUẦN KHÁC" CHỌN TUẦN GIỐNG THỰC ĐƠN TUẦN (anh giao 2026-12-26) · `DONE`
+- Hộp chọn tuần dùng chung `UI.weekPick` (`core/ui.js`): năm ‹ › + tháng / Cả năm + ô tuần ISO; tuần đã qua khóa; tuần đã có nền xanh + trạng thái, bấm → mở. Thực đơn tuần › Lập thực đơn (D-224 a) và Đăng ký suất tuần cùng dùng. **Bổ sung 26/12 (anh báo “vẫn logic cũ”):** đầu trang Đăng ký suất tuần thay “Làm tuần sau (dd/MM)” + “Lập tuần khác” bằng **một nút “Lập tuần”** mở hộp chọn tuần, như “Lập thực đơn” (người chỉ xem: “Xem tuần sau”). Không đổi API.
+
+## ★ DKT-4 – ĐĂNG KÝ SUẤT TUẦN: DANH SÁCH XẾP THEO NGÀY CẬP NHẬT, NGÀY LẬP GẦN NHẤT (D-211 p, anh giao 2026-12-26) · `PARTIAL`
+- `Order/GetWeeks` + bảng `orderweek.js`: cập nhật gần nhất trước → lập gần nhất trước; tuần sau chưa lưu số đứng đầu.
+- Sửa kèm: lọc "Khách tôi phụ trách" mà tuần không có đơn nào → không còn hiện người / ngày cập nhật của khách người khác.
+
 ## ★ DKT-3 – ĐĂNG KÝ SUẤT TUẦN: DANH SÁCH CÁC TUẦN → CHI TIẾT TUẦN THEO BỮA + TUẦN ĐÃ QUA CHỈ XEM (D-211 + bổ sung l → o, anh duyệt 2026-12-22 00:00 / 00:17) · `DONE` (22/12 – commit `bb246bbd` · `bc2ba96c` · `4d854217` trên `feat/DKT-3-danh-sach-tuan`, chưa gộp main – PROGRESS)
 
 Đọc **D-211** + D-177 (khuôn màn), D-169 (4 bước, gợi ý), D-165 i / DKT-1.3 (chốt T6 20:00, tự xác nhận), D-170 (sửa sau chốt), D-207 f (menu theo điểm giao), **D-209 / MENU-SET-6 (cùng khuôn danh sách tuần – dùng lại cách làm)** + mở mockup **bản 2 `docs/frontend-handoff/assets/dang-ky-suat-tuan-danh-sach-v2/index.html`** (chọn Vai, Mở nhanh; thử sửa ô bữa) – **bản 2 thay bản 1: ma trận chi tiết tuần theo BỮA, có thành tiền (D-211 l → o)** – **Ghi chú duyệt (vấn đề → cách sửa, bảng A ① → ⑤, bảng B, ảnh hưởng chéo) là danh sách nghiệm thu**. Chi tiết tuần **giữ các chức năng đang chạy** (tab việc, chọn nhiều, gửi khách, phiếu, trang điểm giao, menu thêm) nhưng **ma trận đổi sang theo bữa** (D-211 l). **Không bảng / cột mới.** Làm **sau khi MENU-SET-5 gộp main**.

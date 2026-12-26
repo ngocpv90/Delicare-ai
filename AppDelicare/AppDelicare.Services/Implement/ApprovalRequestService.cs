@@ -549,6 +549,7 @@ namespace AppDelicare.Services.Implement
                 var routes = await RoutesAsync(rowIds);
                 var userIds = rows.Where(r => r.RequestedBy != null).Select(r => r.RequestedBy!.Value).Distinct().ToList();
                 var names = await UserNamesAsync(userIds);
+                var pre = await PrefetchSummaryAsync(rows); // PERF-1: cảnh báo + tiêu đề đọc 1 lần cho cả danh sách
                 DateTime now = _clock.Now;
                 var list = new List<ApprovalPendingModel>();
                 foreach (var r in rows)
@@ -571,12 +572,12 @@ namespace AppDelicare.Services.Implement
                     DateTime? due = step?.DueAt ?? r.DueAt;
                     int stepCount = Math.Max(route?.Count ?? 0, Math.Max(steps.Count, 1));
                     // APR-1.2 / 1.3 (D-81): khuôn tóm tắt chung + sắp hết hạn + duyệt nhiều được không.
-                    var summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen);
+                    var summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen, pre);
                     list.Add(new ApprovalPendingModel
                     {
                         Summary = summary, DueSoon = DueSoon(due), CanBulk = h.BulkBlockReason == null, BulkBlockReason = h.BulkBlockReason,
                         Id = r.Id, RequestNo = r.RequestNo, BusinessType = r.BusinessType, BusinessId = r.BusinessId, ScreenId = screen,
-                        Title = r.BusinessId is { } bid ? await h.DescribeAsync(bid) : null,
+                        Title = r.BusinessId is { } bid ? await TitleOf(h, bid, pre) : null,
                         RequestedAt = r.RequestedAt, RequestedBy = r.RequestedBy,
                         RequestedByName = r.RequestedBy is { } uid ? names.GetValueOrDefault(uid) : null,
                         RequestStatus = r.RequestStatus, StepNo = stepNo, StepCount = Math.Max(route?.Count ?? 0, Math.Max(steps.Count, 1)),

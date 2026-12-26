@@ -154,6 +154,15 @@ BACKUP DATABASE [<DB_MOI>] TO DISK = N'<THU_MUC>/<DB_MOI>_truoc_dot<N>.bak' WITH
 - **Đợt 4 chỉ nạp được một lần.** Sai ít thì kiểm kê điều chỉnh; sai nhiều thì khôi phục bản trước đợt 4 (mục 8 b).
 - Chốt số tồn và nạp đợt 4 **sau** giờ xuất kho cuối cùng, trước giờ nhận hàng đầu tiên.
 
+### 5b. Lập thực đơn tuần đầu tiên (TDM, D-224)
+
+Sau đợt 2 (món, công thức khóa, menu) và trước khi khách đăng ký suất:
+
+1. *(Một lần)* chuyển đồ uống sang nhóm món **"Đồ uống"**: chạy `DB/scripts/TDM5_drink_groups.sql` với `@DryRun = 1`, gửi anh danh sách món để duyệt, rồi chạy `@DryRun = 0` (quay lại: `TDM5_drink_groups_rollback.sql`).
+2. NV kinh doanh mở **Kế hoạch kinh doanh › Thực đơn tuần** → **+ Lập thực đơn** → chọn tuần đầu tiên (và các tuần kế, lập không theo thứ tự) → chọn kiểu **Theo menu** hoặc **Chọn từng món** → Hệ thống gợi ý → sửa ô cần thiết → đánh dấu bữa **Không phục vụ** (nếu có) → **Gửi duyệt** (tích đã xem cảnh báo).
+3. COO **Duyệt & công bố**. Món chưa có công thức khóa → bếp trưởng khóa công thức trước (màn báo tên món).
+4. Kiểm: Đăng ký suất tuần mở được tuần đó, bữa Không phục vụ bị khóa, Kế hoạch mua tuần có cột Cần.
+
 ## 6. Kiểm sau nạp
 
 **Trên màn:** *Nhập dữ liệu gốc › Đối chiếu*, bấm **Nhập số kế toán** để ghi giá trị tồn trên sổ. Mọi dòng phải **Đạt**.

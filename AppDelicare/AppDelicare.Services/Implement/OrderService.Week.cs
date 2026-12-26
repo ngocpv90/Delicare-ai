@@ -10,7 +10,9 @@ using AppDelicare.Model.Option;
 using AppDelicare.Model.Request.Custom;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using AppDelicare.Services.Interface;
 using Serilog;
 
 namespace AppDelicare.Services.Implement
@@ -99,7 +101,7 @@ namespace AppDelicare.Services.Implement
             {
                 CustomerId = customerId, CustomerName = customer.DisplayName ?? customer.Name, DeliveryLocationId = locationId,
                 LocationCode = location.Code, LocationName = location.Name, WeekStart = monday, WeekEnd = sunday, Deadline = CutoffOf(monday),
-                MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
+                MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.Menu.FcWarnPct,
             };
             DateTime next = sunday.AddDays(1);
             // DKT-3.1b (D-211 o): lưới tuần = đơn tuần (ExtraReasonCode null, sớm nhất mỗi ngày); đơn phát sinh (Đơn hàng theo ngày) không đè số đăng ký, chỉ báo riêng.
@@ -166,9 +168,11 @@ namespace AppDelicare.Services.Implement
                     model.ContractNumber ??= contract.ContractNumber ?? contract.ContractNo;
                     var meals = await db.ContractMeal.AsNoTracking()
                         .Where(m => m.ContractId == contract.Id && !m.IsDeleted && (m.Status == null || m.Status == ActiveStatus) && m.MealType != null).ToListAsync();
+                    var noServe = await _services.GetRequiredService<IMenuService>().NoServeMealsAsync(date);
                     foreach (var meal in meals)
                     {
                         mealsById.TryAdd(meal.Id, meal);
+                        bool mealNoServe = noServe.Contains(meal.MealType!.Trim().ToUpperInvariant());
                         if (!defaultShift.TryGetValue(meal.MealType!, out var shift))
                         {
                             shift = await DefaultShiftAsync(meal.MealType);
@@ -190,6 +194,8 @@ namespace AppDelicare.Services.Implement
                             cell.UnitPrice = unitPrice;
                             cell.MenuCode = menu?.MenuCode;
                             cell.MenuLevel = menu?.Level;
+                            cell.NoServe = mealNoServe;
+                            cell.NoDish = !mealNoServe;
                             continue;
                         }
                         // MENU-SET-3 (D-207 f): hàng Mặc định = LC1 (lựa chọn nhỏ nhất); lựa chọn khác = menu thêm của khách khác → chỉ hiện ngày điểm này có suất.
@@ -215,6 +221,7 @@ namespace AppDelicare.Services.Implement
                             // Báo FC theo giá suất của khách (giá NL menu ÷ đơn giá) – chỉ báo, không chặn.
                             cell.FcPct = unitPrice is > 0 && option.Cost > 0 ? Math.Round(option.Cost / unitPrice.Value * 100m, 1) : null;
                             cell.FcOver = cell.FcPct > model.FcTargetPct;
+                            cell.NoServe = mealNoServe;
                         }
                     }
                 }
@@ -236,7 +243,7 @@ namespace AppDelicare.Services.Implement
                 day.Locked = day.LockReason != null;
                 foreach (var row in rows.Values)
                 {
-                    row.ListCell[i].Locked = day.Locked;
+                    row.ListCell[i].Locked = day.Locked || row.ListCell[i].NoServe;
                 }
                 model.ListDay.Add(day);
             }
@@ -245,8 +252,19 @@ namespace AppDelicare.Services.Implement
             {
                 for (int i = 0; i < 7; i++)
                 {
-                    row.ListCell[i].Locked = model.ListDay[i].Locked;
+                    row.ListCell[i].Locked = model.ListDay[i].Locked || row.ListCell[i].NoServe;
+                    // Ô có dòng đơn mà thực đơn không có món ngày đó (dòng lựa chọn khác / dòng chưa gắn thực đơn) cũng là "chưa có món".
+                    var cl = row.ListCell[i];
+                    cl.NoDish = cl.Available && !cl.NoServe && string.IsNullOrWhiteSpace(cl.DishText) && string.IsNullOrWhiteSpace(cl.SetName);
                 }
+            }
+            // TDM-4 (D-224 g, AC 8): bữa chưa có món (ngày còn sửa được) → cảnh báo đỏ đầu phiếu; vẫn cho nhập suất.
+            var noDish = rows.Values.OrderBy(r => MenuService.MealRank(r.MealType)).SelectMany(r => r.ListCell.Select((c, idx) => (r, c, idx))).Where(x => x.c.NoDish && !model.ListDay[x.idx].Locked)
+                .GroupBy(x => x.idx).OrderBy(g => g.Key)
+                .Select(g => $"{string.Join(", ", g.Select(x => MenuService.MealName(x.r.MealType)).Distinct())} {model.ListDay[g.Key].MealDate:dd/MM}").ToList();
+            if (noDish.Count > 0)
+            {
+                model.ListNoDish = noDish;
             }
             model.ListRow = rows.Values.OrderBy(r => MenuService.MealRank(r.MealType)).ThenBy(r => r.MealName).ThenBy(r => r.ShiftName)
                 .ThenBy(r => r.MenuOptionNo ?? 0).ToList();

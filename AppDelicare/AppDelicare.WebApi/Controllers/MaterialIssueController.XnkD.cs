@@ -22,5 +22,20 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>PERF-1 đợt 3: danh sách Chứng từ kho › Xuất kho – phiếu trong kỳ (fromDate trống = 90 ngày) + dòng + lệnh sản xuất tham chiếu, thay tải nguyên bảng. Quyền Xem #/scm-issue (Get*).</summary>
+        [HttpGet("GetDocList")]
+        public async Task<IActionResult> GetDocList(DateTime? fromDate = null)
+        {
+            try
+            {
+                return Ok(await _service.GetDocList(fromDate));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetDocList: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

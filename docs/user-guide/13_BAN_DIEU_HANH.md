@@ -25,7 +25,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Chính sách giá | `wf-inbox?type=crm-price-policy` | Duyệt | — | — | — |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
 | Phê duyệt › Công thức chế biến | `wf-inbox?type=menu-recipe` | — | — | Duyệt | — |
-| Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | — | — | Duyệt | — |
+| Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — |
 | Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — |
@@ -48,6 +48,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Ban điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | Sửa (IX) |
 | Khách hàng & NCC › Khách hàng | `crm-customer` | X | X | X | X (IX) |
 | Khách hàng & NCC › Hợp đồng | `crm-contract` | X | X | X | X (IX) |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | S | X | S | — |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X (IX) |
 | Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X | X | X | X (IX) |
 | Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |

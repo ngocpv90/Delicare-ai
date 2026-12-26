@@ -8,5 +8,8 @@ namespace AppDelicare.Services.Interface
     {
         /// <summary>Người xuất + người bếp nhận (tên, vai trò, giờ) của các phiếu xuất từ <paramref name="fromDate"/> (mặc định 90 ngày) – cột "Người làm" ở Chứng từ kho › Xuất kho.</summary>
         Task<IResults<XnkDocActorSummaryModel>> GetActorList(DateTime? fromDate);
+
+        /// <summary>PERF-1 đợt 3: phiếu xuất + dòng + lệnh sản xuất tham chiếu từ <paramref name="fromDate"/> (mặc định 90 ngày) – danh sách Chứng từ kho › Xuất kho.</summary>
+        Task<IResult<MaterialIssueDocListModel>> GetDocList(DateTime? fromDate);
     }
 }

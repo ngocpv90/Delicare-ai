@@ -22,6 +22,49 @@ namespace AppDelicare.Services.Implement
                 .Select(s => new MenuWeekSetOptionModel { SetId = s.Id, Code = s.Code, Name = s.Name, ListDish = s.DishNames, Cost = s.Cost }).ToList();
         }
 
+        /// <summary>TDM-7 (D-224 o): menu còn chép được không – menu ngừng / xóa, món ngừng dùng, món chưa có công thức khóa (nêu tên món).</summary>
+        public async Task<Dictionary<Guid, (string? Name, List<string> Meals, string? Reason)>> SetCopyCheckAsync(IEnumerable<Guid> setIds)
+        {
+            var ids = setIds.Distinct().ToList();
+            var db = _unitOfWork.DbContext;
+            var sets = await db.Menu.AsNoTracking().Where(m => ids.Contains(m.Id) && m.MenuType == MenuSetRules.Type).Select(m => new { m.Id, m.Name, m.MealTypes, m.Status, m.IsDeleted }).ToListAsync();
+            var lines = await db.MenuLine.AsNoTracking().Where(l => ids.Contains(l.MenuId) && !l.IsDeleted).Select(l => new { l.MenuId, l.DishId }).ToListAsync();
+            var dishes = await SetDishesAsync(lines.Select(l => l.DishId));
+            var result = new Dictionary<Guid, (string? Name, List<string> Meals, string? Reason)>();
+            foreach (var id in ids)
+            {
+                var s = sets.FirstOrDefault(x => x.Id == id);
+                if (s == null)
+                {
+                    result[id] = (null, [], ConstantHelper.Message.MenuSetStopped);
+                    continue;
+                }
+                string? reason = s.IsDeleted || !(s.Status == MenuSetRules.Active || s.Status == MenuSetRules.OverCap) ? ConstantHelper.Message.MenuSetStopped : null;
+                var ls = lines.Where(l => l.MenuId == id).ToList();
+                if (reason == null && ls.Count == 0)
+                {
+                    reason = ConstantHelper.Message.MenuSetStopped;
+                }
+                foreach (var l in ls)
+                {
+                    if (reason != null)
+                    {
+                        break;
+                    }
+                    if (!dishes.TryGetValue(l.DishId, out var d) || !d.Active)
+                    {
+                        reason = string.Format(ConstantHelper.Message.MenuSetDishStopped, d?.Name ?? "đã xóa");
+                    }
+                    else if (!d.Locked)
+                    {
+                        reason = string.Format(ConstantHelper.Message.MenuSetNoRecipe, d.Name);
+                    }
+                }
+                result[id] = (s.Name, MenuSetRules.ParseMeals(s.MealTypes), reason);
+            }
+            return result;
+        }
+
         /// <summary>
         /// Lựa chọn của menu <paramref name="setId"/> trong thực đơn <paramref name="menuId"/> ngày <paramref name="mealDate"/> bữa <paramref name="mealType"/>:
         /// đã có (LC ≥ 2 cùng SourceMenuId) → trả số đó; chưa có → thêm lựa chọn kế tiếp, chép món (đã lưu). Menu là mặc định của ô → lỗi.
@@ -147,7 +190,7 @@ namespace AppDelicare.Services.Implement
                             r.Quantity, r.Quantity * (r.UnitPrice ?? 0m), r.Quantity * opt.Cost));
                     }
                 }
-                decimal target = _rules.KpiIngredientToRevenueMaxPct;
+                decimal target = _rules.Menu.FcWarnPct;
                 MenuWeekMarginRowModel Row(Guid? id, string? code, string? name, string? note, IEnumerable<(decimal Qty, decimal Revenue, decimal Cost)> xs)
                 {
                     var list = xs.ToList();

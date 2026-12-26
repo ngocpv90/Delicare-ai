@@ -295,6 +295,30 @@ namespace AppDelicare.Services.Implement
                         return Fail(string.Format(ConstantHelper.Message.MenuChangeDishNotInMenu, mealDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
                     }
                 }
+                // TDM-1 (D-224 l): bữa + lựa chọn – gửi lên thì dùng; trống → món cũ nằm đúng 1 bữa thì tự lấy, nhiều bữa → bắt chọn.
+                int dow = MenuService.MenuDayOf(mealDate);
+                var spots = await db.MenuLine.AsNoTracking()
+                    .Where(l => !l.IsDeleted && l.DishId == request.OriginalDishId && l.DayOfWeek == dow && (menuId == null || l.MenuId == menuId))
+                    .Select(l => new { l.MealType, Option = l.SequenceNo ?? 1 }).Distinct().ToListAsync();
+                string? mealType = request.MealType?.Trim().ToUpperInvariant();
+                int option = request.OptionNo is > 0 ? request.OptionNo.Value : 1;
+                if (string.IsNullOrEmpty(mealType))
+                {
+                    var distinct = spots.Select(x => ((x.MealType ?? string.Empty).Trim().ToUpperInvariant(), x.Option)).Distinct().ToList();
+                    if (distinct.Count > 1)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.MenuChangeMealRequired, mealDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                            string.Join(", ", distinct.Select(x => MenuService.MealLabel(x.Item1) + (distinct.Count(y => y.Item1 == x.Item1) > 1 ? " LC" + x.Option : string.Empty)))));
+                    }
+                    if (distinct.Count == 1)
+                    {
+                        (mealType, option) = distinct[0];
+                    }
+                }
+                if (!string.IsNullOrEmpty(mealType))
+                {
+                    reason = MenuChangeScope.Tag(mealType, option, request.Quantity == null) + reason;
+                }
                 var entity = new MenuChangeRequest
                 {
                     Id = Guid.NewGuid(),
@@ -424,6 +448,20 @@ namespace AppDelicare.Services.Implement
             });
         }
 
+        /// <summary>TDM-8: "Menu A → Menu B" ghi sau dấu đổi menu trong lý do.</summary>
+        internal static string? SwapNames(string? reason)
+        {
+            string text = MenuChangeScope.Strip(reason) ?? string.Empty;
+            int at = text.IndexOf(']');
+            if (!text.StartsWith("[Đổi menu", StringComparison.Ordinal) || at < 0)
+            {
+                return null;
+            }
+            string rest = text[(at + 1)..].Trim();
+            int dot = rest.IndexOf(" · ", StringComparison.Ordinal);
+            return dot > 0 ? rest[..dot] : rest;
+        }
+
         /// <summary>Tiêu đề hộp duyệt: số phiếu – món cũ → món mới – ngày ăn – số suất (– đơn).</summary>
         public async Task<string?> DescribeAsync(Guid id)
         {
@@ -432,7 +470,17 @@ namespace AppDelicare.Services.Implement
             {
                 return null;
             }
-            return $"Đổi món {r.RequestNo}: {detail.OriginalDishName} → {detail.RequestedDishName} – ngày ăn {r.MealDate:dd/MM/yyyy} – {Num(r.Quantity)} suất"
+            var (meal, option, all) = MenuChangeScope.Parse(r.Reason);
+            string mealText = meal == null ? string.Empty : $" bữa {MenuService.MealLabel(meal).ToLowerInvariant()}{(option is > 1 ? " LC" + option : string.Empty)}";
+            if (MenuChangeScope.ParseSwap(r.Reason) is { } sw)
+            {
+                return $"Đổi menu {r.RequestNo}: {SwapNames(r.Reason) ?? sw.From + " → " + sw.To} – ngày ăn {r.MealDate:dd/MM/yyyy}{mealText} – mọi suất ({Num(r.Quantity)} suất lúc gửi)";
+            }
+            if (r.OriginalDishId == null)
+            {
+                return $"Bổ sung món {r.RequestNo}: {detail.RequestedDishName} – ngày ăn {r.MealDate:dd/MM/yyyy}{mealText} – mọi suất ({Num(r.Quantity)} suất lúc gửi)";
+            }
+            return $"Đổi món {r.RequestNo}: {detail.OriginalDishName} → {detail.RequestedDishName} – ngày ăn {r.MealDate:dd/MM/yyyy}{mealText} – {(all ? "mọi suất (" + Num(r.Quantity) + " suất lúc gửi)" : Num(r.Quantity) + " suất")}"
                 + (detail.OrderNumber != null ? $" – đơn {detail.OrderNumber}" : string.Empty);
         }
 
@@ -453,6 +501,14 @@ namespace AppDelicare.Services.Implement
             r.ApprovedAt = _clock.Now;
             _unitOfWork.MenuChangeRequestRepository.Update(r);
             DateTime day = r.MealDate.Date, next = day.AddDays(1);
+            if (MenuChangeScope.ParseSwap(r.Reason) is { } swap)
+            {
+                return await ApplySwapAsync(r, swap.To);
+            }
+            if (r.OriginalDishId == null)
+            {
+                return await ApplyAddDishAsync(r);
+            }
             var plan = _unitOfWork.ProductionPlanRepository.GetAll().Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next)
                 .OrderBy(p => p.CreatedDate).FirstOrDefault();
             if (plan == null)
@@ -498,6 +554,160 @@ namespace AppDelicare.Services.Implement
                 }
                 target.PlannedQuantity += moved;
                 target.PlannedQty = target.PlannedQuantity;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// TDM-4 (D-224 k, AC 9): duyệt bổ sung món – thêm <c>MenuLine</c> vào đúng thực đơn / thứ / bữa / lựa chọn (mọi suất của bữa, kể cả suất tăng sau).
+        /// Nhu cầu mua + sản xuất đọc MenuLine nên tự có món mới ở lần tính kế tiếp; kế hoạch mua trừ phần đã có phiếu (OpenRequestLines) nên không cộng trùng.
+        /// Kế hoạch SX ngày đó còn Nháp → thêm dòng món mới = số suất hiện tại của bữa; đã phát hành → báo bếp / kho xử lý tay.
+        /// </summary>
+        private async Task<string?> ApplyAddDishAsync(MenuChangeRequest r)
+        {
+            var (meal, option, _) = MenuChangeScope.Parse(r.Reason);
+            if (r.MenuId is not { } menuId || meal == null || r.RequestedDishId is not { } dishId)
+            {
+                return ConstantHelper.Message.MenuCellInvalid;
+            }
+            int opt = option ?? 1, dow = MenuService.MenuDayOf(r.MealDate);
+            var cell = _unitOfWork.MenuLineRepository.GetAll().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && (l.SequenceNo ?? 1) == opt && l.DayOfWeek == dow).ToList();
+            if (cell.All(l => l.DishId != dishId))
+            {
+                _unitOfWork.MenuLineRepository.Add(new MenuLine
+                {
+                    Id = Guid.NewGuid(), MenuId = menuId, DishId = dishId, MealType = meal, SequenceNo = opt, DayOfWeek = dow, PortionQty = 1m, IsRequired = true,
+                    SortOrder = cell.Count == 0 ? 1 : cell.Max(l => l.SortOrder) + 1, Note = $"Bổ sung món {r.RequestNo}",
+                });
+            }
+            DateTime day = r.MealDate.Date, next = day.AddDays(1);
+            // Dòng đơn đặt khi bữa chưa có món (MenuId trống) → gắn thực đơn chung để kế hoạch SX / nhu cầu mua / tin báo thấy món bổ sung (như Menu/Publish).
+            if (_unitOfWork.MenuRepository.GetSingle(m => m.Id == menuId)?.MenuType == MenuScope.Common)
+            {
+                string[] open = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked];
+                var loose = (from l in _unitOfWork.OrderLineRepository.GetAll()
+                             join o in _unitOfWork.OrderRepository.GetAll() on l.OrderId equals o.Id
+                             where !l.IsDeleted && !o.IsDeleted && l.MenuId == null && l.MealType == meal && o.MealDate >= day && o.MealDate < next && open.Contains(o.Status!)
+                             select l).ToList();
+                foreach (var l in loose)
+                {
+                    l.MenuId = menuId;
+                    l.MenuOptionNo ??= opt;
+                    _unitOfWork.OrderLineRepository.Update(l);
+                }
+            }
+            var plan = _unitOfWork.ProductionPlanRepository.GetAll().Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next)
+                .OrderBy(p => p.CreatedDate).FirstOrDefault();
+            if (plan == null)
+            {
+                return null;
+            }
+            if (plan.Status != ProductionPlanStatus.Draft)
+            {
+                await AlertReleasedPlanAsync(r, plan);
+                return null;
+            }
+            decimal qty = (await ScopeAsync(menuId, meal, opt, day, true)).Lines.Sum(l => l.Qty);
+            if (qty > 0 && !_unitOfWork.ProductionPlanLineRepository.GetAll().Any(l => l.ProductionPlanId == plan.Id && !l.IsDeleted && l.DishId == dishId && l.ShiftId == r.ShiftId))
+            {
+                _unitOfWork.ProductionPlanLineRepository.Add(new ProductionPlanLine
+                {
+                    Id = Guid.NewGuid(), ProductionPlanId = plan.Id, DishId = dishId, ShiftId = r.ShiftId, Status = ProductionPlanStatus.Draft, PlannedQuantity = qty, PlannedQty = qty,
+                });
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// TDM-8 (D-224 o): duyệt đổi cả menu – ô (thực đơn, thứ, bữa, lựa chọn) thay toàn bộ món bằng món của menu mới (SourceMenuId = menu mới), nên mọi suất
+        /// (kể cả tăng sau), kế hoạch SX sinh lại, nhu cầu mua, tin báo khách đều theo menu mới. Kế hoạch SX ngày đó còn Nháp → bớt món cũ / thêm món mới theo số suất
+        /// hiện tại của bữa; đã phát hành → báo bếp / kho xử lý tay.
+        /// </summary>
+        private async Task<string?> ApplySwapAsync(MenuChangeRequest r, string toCode)
+        {
+            var (meal, option, _) = MenuChangeScope.Parse(r.Reason);
+            var set = _unitOfWork.MenuRepository.GetAll().FirstOrDefault(m => !m.IsDeleted && m.MenuType == MenuSetRules.Type && m.Code == toCode);
+            if (r.MenuId is not { } menuId || meal == null || set == null)
+            {
+                return ConstantHelper.Message.MenuCellInvalid;
+            }
+            int opt = option ?? 1, dow = MenuService.MenuDayOf(r.MealDate);
+            var setLines = _unitOfWork.MenuLineRepository.GetAll().Where(l => l.MenuId == set.Id && !l.IsDeleted).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ToList();
+            if (setLines.Count == 0)
+            {
+                return ConstantHelper.Message.MenuSetStopped;
+            }
+            var cell = _unitOfWork.MenuLineRepository.GetAll().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && (l.SequenceNo ?? 1) == opt && l.DayOfWeek == dow).ToList();
+            var oldPortions = cell.GroupBy(l => l.DishId).ToDictionary(g => g.Key, g => g.Sum(l => l.PortionQty is > 0 ? l.PortionQty.Value : 1m));
+            var newPortions = setLines.GroupBy(l => l.DishId).ToDictionary(g => g.Key, g => g.Sum(l => l.PortionQty is > 0 ? l.PortionQty.Value : 1m));
+            int sort = cell.Count == 0 ? MenuService.MealRank(meal) * 100 : cell.Min(l => l.SortOrder);
+            foreach (var l in cell)
+            {
+                l.IsDeleted = true;
+                _unitOfWork.MenuLineRepository.Update(l);
+            }
+            int i = 0;
+            foreach (var l in setLines)
+            {
+                _unitOfWork.MenuLineRepository.Add(new MenuLine
+                {
+                    Id = Guid.NewGuid(), MenuId = menuId, DishId = l.DishId, MealType = meal, SequenceNo = opt, DayOfWeek = dow, SortOrder = sort + i++,
+                    PortionQty = l.PortionQty is > 0 ? l.PortionQty : 1m, StandardQuantity = l.StandardQuantity, IsRequired = true, SourceMenuId = set.Id, Note = $"Đổi menu {r.RequestNo}",
+                });
+            }
+            DateTime day = r.MealDate.Date, next = day.AddDays(1);
+            var plan = _unitOfWork.ProductionPlanRepository.GetAll().Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next)
+                .OrderBy(p => p.CreatedDate).FirstOrDefault();
+            if (plan == null)
+            {
+                return null;
+            }
+            if (plan.Status != ProductionPlanStatus.Draft)
+            {
+                await AlertReleasedPlanAsync(r, plan);
+                return null;
+            }
+            decimal qty = (await ScopeAsync(menuId, meal, opt, day)).Lines.Sum(l => l.Qty);
+            if (qty <= 0)
+            {
+                return null;
+            }
+            var planLines = _unitOfWork.ProductionPlanLineRepository.GetAll().Where(l => l.ProductionPlanId == plan.Id && !l.IsDeleted).ToList();
+            foreach (var dish in oldPortions.Keys.Union(newPortions.Keys))
+            {
+                decimal delta = qty * (newPortions.GetValueOrDefault(dish) - oldPortions.GetValueOrDefault(dish));
+                if (delta < 0)
+                {
+                    decimal remaining = -delta;
+                    foreach (var line in planLines.Where(l => l.DishId == dish && (r.ShiftId == null || l.ShiftId == null || l.ShiftId == r.ShiftId)))
+                    {
+                        decimal take = Math.Min(line.PlannedQuantity, remaining);
+                        if (take <= 0)
+                        {
+                            continue;
+                        }
+                        line.PlannedQuantity -= take;
+                        line.PlannedQty = line.PlannedQuantity;
+                        remaining -= take;
+                        _unitOfWork.ProductionPlanLineRepository.Update(line);
+                    }
+                }
+                else if (delta > 0)
+                {
+                    var target = planLines.FirstOrDefault(l => l.DishId == dish && l.ShiftId == r.ShiftId);
+                    if (target == null)
+                    {
+                        target = new ProductionPlanLine { Id = Guid.NewGuid(), ProductionPlanId = plan.Id, DishId = dish, ShiftId = r.ShiftId, Status = ProductionPlanStatus.Draft };
+                        _unitOfWork.ProductionPlanLineRepository.Add(target);
+                        planLines.Add(target);
+                    }
+                    else
+                    {
+                        _unitOfWork.ProductionPlanLineRepository.Update(target);
+                    }
+                    target.PlannedQuantity += delta;
+                    target.PlannedQty = target.PlannedQuantity;
+                }
             }
             return null;
         }

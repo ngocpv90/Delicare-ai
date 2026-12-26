@@ -86,6 +86,12 @@ namespace AppDelicare.Services.Implement
             model.AutoConfirmed = hasLog ? log.Auto : null;
             if (orders.Count == 0)
             {
+                // DKT-4: lọc theo người phụ trách mà không có đơn nào → bỏ người / ngày của khách khác (model đã điền cho mọi khách ở GetWeekOverview).
+                model.CreatedAt = model.UpdatedAt = null;
+                model.CreatedByName = model.UpdatedByName = null;
+                model.CreatedBySystem = false;
+                model.EditorCount = 0;
+                model.DeliveredTotal = null;
                 return;
             }
             var first = orders.OrderBy(o => o.CreatedDate).First();
@@ -164,9 +170,17 @@ namespace AppDelicare.Services.Implement
                 var mealDays = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && o.Status != OrderStatus.Cancelled && (scopeIds == null || scopeIds.Contains(o.CustomerId))
                         && (request.BranchId == null || db.Customer.Any(c => c.Id == o.CustomerId && c.BranchId == request.BranchId)))
-                    .Select(o => o.MealDate.Date).Distinct().ToListAsync();
-                var withOrder = mealDays.Select(MondayOf).ToHashSet();
-                var mondays = withOrder.Append(next).Distinct().OrderByDescending(m => m).ToList();
+                    .GroupBy(o => o.MealDate.Date)
+                    .Select(g => new { Day = g.Key, CreatedAt = g.Min(o => o.CreatedDate), UpdatedAt = g.Max(o => o.ModifiedDate ?? o.CreatedDate) }).ToListAsync();
+                // DKT-4 (D-211 p): tuần cập nhật gần nhất lên trước, cùng giờ thì tuần lập gần nhất – cùng cách tính với cột "Cập nhật gần nhất · Lập" (AttachWeekMetaAsync).
+                // Tuần sau chưa lưu số (chưa có ngày nào) đứng đầu – việc phải làm, không bị đẩy xuống cuối.
+                var stamps = mealDays.GroupBy(x => MondayOf(x.Day)).ToDictionary(g => g.Key, g => (CreatedAt: g.Min(x => x.CreatedAt), UpdatedAt: g.Max(x => x.UpdatedAt)));
+                var withOrder = stamps.Keys.ToHashSet();
+                var mondays = withOrder.Append(next).Distinct()
+                    .OrderBy(m => stamps.ContainsKey(m))
+                    .ThenByDescending(m => stamps.TryGetValue(m, out var t) ? t.UpdatedAt : default)
+                    .ThenByDescending(m => stamps.TryGetValue(m, out var t) ? t.CreatedAt : default)
+                    .ThenByDescending(m => m).ToList();
                 var logs = await WeekClosedLogsAsync(db, mondays);
                 result.ListYear = mondays.SelectMany(m => new[] { m.Year, m.AddDays(6).Year }).Distinct().OrderByDescending(y => y).ToList();
                 bool InYear(DateTime m) => request.Year == null || m.Year == request.Year || m.AddDays(6).Year == request.Year;
@@ -234,7 +248,7 @@ namespace AppDelicare.Services.Implement
                     {
                         return hit;
                     }
-                    var ov = (await GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = m, BranchId = request.BranchId })).Data;
+                    var ov = (await WeekOverviewCoreAsync(new OrderWeekOverviewRequest { WeekStart = m, BranchId = request.BranchId }, logs, true, scope != null)).Data;
                     if (ov != null && scope != null)
                     {
                         RestrictOverview(ov, scope);

@@ -69,6 +69,8 @@ namespace AppDelicare.Model.Model
         public Guid DishId { get; set; }
         public string? DishCode { get; set; }
         public string? DishName { get; set; }
+        /// <summary>TDM-4 (D-224): món chính (nhóm có chữ "chính" / món ăn sáng / món ăn đêm) – cột Menu của đơn ngày hiện món chính.</summary>
+        public bool IsMain { get; set; }
     }
 
     /// <summary>T13: chi tiết đơn + dòng + thao tác được phép + yêu cầu duyệt lệch suất đang chờ.</summary>

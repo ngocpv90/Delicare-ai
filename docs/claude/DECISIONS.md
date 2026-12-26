@@ -3098,6 +3098,7 @@ Bối cảnh: anh 21/12 23:31 hỏi Đăng ký suất tuần có cần màn danh
 | (m) Máy chủ cho (l) | `GetWeekOverview` trả mỗi điểm giao **danh sách bữa** (ContractMeal, đơn giá, số 7 ngày, gợi ý, trạng thái ô – dữ liệu `ListMeal` DKT-2.2 đã có, mở rộng thêm đơn giá + thành tiền); lệnh sửa tại ô nhận **(điểm giao, ngày, bữa, số)** → ghi đúng dòng bữa qua `SaveWeek` (thay `SaveWeekTotals`; giữ quy tắc lệch > ngưỡng / quá giờ chốt như cũ); `GetWeeks` + tổng tuần thêm thành tiền. **Khách trả lời Zalo "SỬA T3 3000"** (`CustomerChannel` → `ReplyWeek`, đang dùng `DayTotalsToCells`): điểm giao **1 bữa** → ghi như cũ; điểm giao **nhiều bữa** → **không tự chia**, ghi nhận "Khách sửa số" (EDIT) + nội dung tin vào lịch sử + thẻ việc NV KD nhập theo bữa. **Phiếu Excel gửi khách / khách gửi lại** (`ExportWeekSlip` / `ImportWeekSlip(s)`): kiểm đã theo bữa (hàng "Số suất" theo từng bữa / menu) – chưa thì sửa theo bữa. Không thêm bảng / cột. |
 | (n) **Liên kết với Đơn hàng theo ngày** | Hai màn **cùng đọc / ghi một đơn** (điểm giao × ngày, dòng theo bữa) – không có bản sao. Ranh giới: trước giờ chốt ngày (20:00 hôm trước) sửa ở **cả hai màn**; từ 20:00 đến 23:59 (sửa sau chốt, cần Trưởng KD / COO duyệt – D-165 / D-170) **chỉ Đơn hàng theo ngày** – ô bữa đó trên màn tuần **khóa**, hiện số sau duyệt (+ số chờ duyệt); ngày đã qua: không sửa. Đường dẫn: màn tuần – ô ngày đã khóa / tiêu đề cột ngày → `#/crm-order?date=…` lọc sẵn điểm giao; màn ngày – mỗi dòng điểm giao có link **"Xem cả tuần"** → `#/crm-order-week?week=…&loc=…`. |
 | (o) **Đơn phát sinh trên màn tuần** | Đơn phát sinh (EXTRA: tiệc, đặt thêm, đơn bù – tạo ở Đơn hàng theo ngày) **không trộn** vào số đăng ký với khách: màn tuần hiện riêng (dòng / nhãn "Phát sinh +n" dưới điểm giao, không sửa ở đây), tổng tuần ghi rõ "gồm n suất phát sinh". **Nghi lỗi cần xác nhận:** `GetWeekOverview` (WeekOverview.cs ~dòng 109) lấy **đơn mới nhất mỗi ngày** của điểm giao → ngày có đơn phát sinh tạo sau có thể hiện **số của đơn phát sinh thay số đăng ký**; DKT-3 viết test tái hiện, đúng là lỗi thì sửa (gộp theo nguồn WEEK / EXTRA). |
+| (p) **Thứ tự danh sách tuần** (anh yêu cầu 26/12/2026 – thay "mới nhất trên đầu" ở (a)) | Mặc định: **cập nhật gần nhất trước**, cùng giờ thì **lập gần nhất trước** (đúng số ở cột "Cập nhật gần nhất · Lập", theo phạm vi khách đang lọc). Áp ở máy chủ (`Order/GetWeeks`, cả phân trang) và bảng. Tuần sau **chưa lưu số** không có ngày nào → đứng đầu (em chọn – PROPOSED). Người dùng vẫn bấm tiêu đề cột để xếp cách khác; ‹ n / N › ở chi tiết đi theo thứ tự đang xem. |
 
 ROADMAP: DKT-3.
 
@@ -3360,6 +3361,31 @@ Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xu
 | GAP-NAP-1 | Không có bảng cho lần nạp dữ liệu | Tệp ở `DocumentFile` (Id = mã lần nạp), nhật ký ở `AuditChange` | Giữ như vậy: màn chỉ dùng vài lần, không đáng thêm bảng |
 | GAP-NAP-2 | Nhân viên không có cột "Vai trên hệ thống" | Lập yêu cầu cấp tài khoản từ cột này; mục đối chiếu đọc lại từ tệp đã nạp | Giữ như vậy; vai thật nằm ở nhóm quyền của tài khoản |
 | GAP-NAP-3 | "NV phụ trách" của khách trỏ tới **tài khoản**, trong khi lúc nạp nhân viên chưa có tài khoản | Khách nạp được, để trống người phụ trách, có ghi chú trong kết quả nạp | Cấp tài khoản cho nhóm Kinh doanh xong thì nạp lại tệp khách (chỉ sửa ô này), hoặc chọn tay trên màn Khách hàng |
+
+## D-224 – **Lập thực đơn tuần: chọn tuần bất kỳ, hai kiểu lập (Theo menu · Từng món), FC 65 % chỉ cảnh báo** (anh chốt – 2026-12-25 22:26 và 22:29)
+
+✅ **Anh duyệt 2026-12-25** (mockup bản 5 + cách xử lý ảnh hưởng + 7 đề xuất; giao Claude Code làm toàn bộ).
+
+| # | Đã chốt |
+|---|---|
+| (a) Chọn tuần | Lập tuần **bất kỳ**, năm nay và các năm sau, lọc theo năm và tháng, không theo thứ tự. **Chặn tuần đã qua** ở màn hình và máy chủ. Tuần đang chạy: khóa hôm nay và các ngày đã qua. Bấm nút chỉ mở hộp chọn, không tạo ngay. |
+| (b) Cách lập | Gợi ý từ menu · khung trống theo menu · nhân bản tuần · **tự chọn từng món**. **Mỗi tuần một kiểu**, không trộn. Chỉ đổi kiểu khi còn Nháp, hỏi trước khi xóa món đã chọn. |
+| (c) Dòng món (kiểu Từng món) | Sáng 3 · Trưa, Tối: chính, phụ, rau, canh, cơm, tráng miệng mỗi nhóm 1 · Đêm 2. Nút **+** thêm **tối đa 2 dòng** cùng nhóm: Sáng 5; chính, phụ, rau 3; Đêm 4. Canh, cơm, tráng miệng không thêm. Dòng thêm có nút **−** đỏ để bỏ, chọn riêng từng ngày; để trống thì không báo thiếu. |
+| (d) Cách tính suất | **Mỗi suất ăn đủ các món của bữa**: các dòng thêm thuộc cùng một lựa chọn, không phải lựa chọn 2, 3. Khách muốn khác dùng **+ Thêm menu**. |
+| (e) Gợi ý món | Điền ô trống hoặc gợi ý lại cả tuần. Không trùng món trong ngày, trong tuần; món chính so thêm với cuối tuần trước. Cơm và đồ uống không tính trùng. Thiếu món thì xoay đều, vẫn lặp thì cảnh báo. Áp cho cả gợi ý theo menu. |
+| (f) FC | Ngưỡng **65 %** dùng chung (menu, thực đơn, đổi món, đăng ký suất), **chỉ cảnh báo**, không chặn lưu, gửi, duyệt. Cảnh báo chung tính theo **giá hợp đồng bình quân**; giá từng khách chỉ dùng khi xem từng khách. Đổi món vượt 65 % vẫn chuyển COO, không tự duyệt. |
+| (g) Bữa trống | **Không phục vụ**: khóa nhập suất bữa đó; đã có suất thì báo người lập xử lý trước khi gửi. **Chưa có món**: vẫn gửi, duyệt, nhập suất được, có cảnh báo đỏ; 18:00 hôm trước nhắc Kinh doanh, Bếp trưởng, COO. |
+| (h) Gửi và duyệt | Người gửi và người duyệt đều thấy cảnh báo và phải tích **đã xem**; lưu vào Lịch sử. **Chỉ chặn** món chưa có công thức khóa. COO duyệt và công bố. Gửi duyệt thì báo Bếp trưởng góp ý trong nửa ngày, **không chặn**. |
+| (i) Quá hạn duyệt | Thứ Sáu của tuần liền trước: 09:00 nhắc COO, từ 15:00 CEO được duyệt thay. Người lập không tự duyệt. |
+| (k) Bổ sung món sau công bố | Kinh doanh gửi cho bữa trống, COO duyệt. Duyệt xong tính lại nhu cầu mua và sản xuất. Sau 20:00 hôm trước: báo "không kịp mua, chỉ dùng hàng tồn", COO quyết. |
+| (l) Đổi món | Áp **đúng bữa, đúng lựa chọn, đủ mọi suất** kể cả suất tăng sau khi gửi; báo khi nguyên liệu món cũ đã có phiếu mua. |
+| (m) Báo suất cho khách | Lấy món **sau khi đổi**. Bữa có suất mà chưa có món: người gửi phải xác nhận mới gửi được. |
+| (n) Kiểm lại trước tuần | Mỗi Thứ Tư kiểm thực đơn đã công bố của tuần sau: món mất công thức khóa, FC vượt 65 % → báo Kinh doanh, Bếp trưởng, COO. |
+| (o) Làm sau cùng | Nút Lấy menu riêng của khách từ tuần trước; đổi cả menu của một bữa sau công bố. |
+| (p) Thay quyết định | D-207 b (trần 55 % chặn lưu menu), D-207 d (đủ ô mới công bố), D-179 c (ô trống khóa Gửi duyệt). Phần còn lại của D-207, D-209, D-196 giữ nguyên. |
+| (q) Không đổi | Giá bán, hợp đồng, công thức tính mua hàng, đối soát, kế toán, cách lập theo menu. |
+
+**GAP có thể có:** chỗ lưu kiểu lập, Không phục vụ, bữa của yêu cầu đổi món. Ưu tiên cột sẵn có. Mockup `docs/frontend-handoff/assets/lap-thuc-don-tuan/index.html` (bản 5, số liệu minh họa); mockup lệch bảng trên thì **theo bảng**. ROADMAP: TDM.
 
 ## D-226 – **Phối màu sáng, nút chính xanh sáng có độ bóng, áp toàn ứng dụng** (anh chốt – 2026-12-26 03:58) · thay bảng màu ở D-219 (b)
 

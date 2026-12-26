@@ -495,6 +495,8 @@ namespace AppDelicare.Services.Implement
             var portions = c.Portions;
             var bufferPortions = new Dictionary<Guid, decimal>();
             var lineDemands = new List<ProductionRules.DishDemand>();
+            // BE2.2 + TDM-1: đổi món đã duyệt – một hàm "món sau đổi" (ProductionRules.PortionsAfterChanges) dùng chung với kế hoạch SX / tin báo khách.
+            var menuChanges = orderLines.Count == 0 ? [] : await ProductionRules.ApprovedMenuChangesAsync(db, date);
             foreach (var line in orderLines.OrderBy(l => orderNo[l.OrderId]).ThenBy(l => l.MealType))
             {
                 if (line.MenuId == null)
@@ -502,7 +504,7 @@ namespace AppDelicare.Services.Implement
                     warnings.Add(string.Format(ConstantHelper.Message.MrpOrderLineNoMenu, orderNo[line.OrderId], line.MealType, Round4(line.Quantity)));
                     continue;
                 }
-                var linePortions = ProductionRules.LinePortions(line, menuLines, _rules, out bool optionMissing);
+                var linePortions = ProductionRules.PortionsAfterChanges(line, menuLines, menuChanges, _rules, out bool optionMissing);
                 if (linePortions.Count == 0)
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.MrpMenuNoDish, menuNames.GetValueOrDefault(line.MenuId.Value), line.MealType, dayOfWeek == 7 ? "CN" : (dayOfWeek + 1).ToString(CultureInfo.InvariantCulture),
@@ -517,15 +519,15 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (var p in linePortions)
                 {
-                    lineDemands.Add(new ProductionRules.DishDemand(line.OrderId, line.Id, line.ShiftId ?? Guid.Empty, p.DishId, p.Quantity));
+                    lineDemands.Add(new ProductionRules.DishDemand(line.OrderId, line.Id, line.ShiftId ?? Guid.Empty, p.DishId, p.Quantity,
+                        ProductionRules.OptionKey.Meal(line.MealType), ProductionRules.OptionKey.Of(line, menuLines)));
                     if (p.Quantity > p.Even)
                     {
                         bufferPortions[p.DishId] = bufferPortions.GetValueOrDefault(p.DishId) + p.Quantity - p.Even;
                     }
                 }
             }
-            // BE2.2 (spec 6.4): đổi món đã duyệt (MenuChangeRequest) chuyển suất món cũ → món mới trước khi tính nguyên liệu.
-            var menuChanges = lineDemands.Count == 0 ? [] : await ProductionRules.ApprovedMenuChangesAsync(db, date);
+            // BE2.2 (spec 6.4): đổi một phần (có số suất) chuyển suất món cũ → món mới trước khi tính nguyên liệu.
             if (menuChanges.Count != 0)
             {
                 lineDemands = ProductionRules.ApplyMenuChanges(lineDemands, menuChanges);

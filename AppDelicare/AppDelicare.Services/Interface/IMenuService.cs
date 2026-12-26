@@ -44,6 +44,8 @@ namespace AppDelicare.Services.Interface
         // MENU-SET-3: menu thêm theo khách (lựa chọn LC2.. của thực đơn tuần) – gọi từ OrderService.
         public Task<List<AppDelicare.Model.Model.MenuWeekSetOptionModel>> SetOptionsForMealAsync(string mealType);
         public Task<(int? OptionNo, bool Created, string? Error)> EnsureSetOptionAsync(Guid menuId, string mealType, DateTime mealDate, Guid setId);
+        /// <summary>TDM-7: menu (SET) còn dùng được không – (tên, bữa gắn, lý do không dùng được hoặc null).</summary>
+        public Task<Dictionary<Guid, (string? Name, List<string> Meals, string? Reason)>> SetCopyCheckAsync(IEnumerable<Guid> setIds);
         public Task<int> CleanupSetOptionsAsync(Guid menuId, DateTime mealDate);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekMarginModel>> GetWeekMargin(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SuggestWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
@@ -54,6 +56,12 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<AppDelicare.Model.Model.MenuDishSuggestionModel>> SuggestDish(AppDelicare.Model.Model.MenuSuggestRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SubmitWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuAutoDraftResultModel>> AutoDraft(DateTime? weekStart, Guid? sourceId = null, bool blank = false);
+        /// <summary>TDM-2 (D-224 a, b): tạo thực đơn tuần theo 4 cách lập, chặn tuần đã qua, không tạo trùng.</summary>
+        public Task<IResult<AppDelicare.Model.Model.MenuAutoDraftResultModel>> CreateWeek(AppDelicare.Model.Request.Custom.MenuWeekCreateRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ChangeWeekMode(AppDelicare.Model.Request.Custom.MenuWeekModeRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SetNoServe(AppDelicare.Model.Request.Custom.MenuNoServeRequest request);
+        /// <summary>TDM-4 (D-224 g): bữa Không phục vụ của ngày ăn (mã bữa).</summary>
+        public Task<HashSet<string>> NoServeMealsAsync(DateTime date);
         public Task<IResult<byte[]>> ExportWeekTemplate(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuImportModel>> ImportWeek(Guid menuId, System.IO.Stream file, bool apply, IReadOnlyDictionary<string, Guid>? picks = null);
     }

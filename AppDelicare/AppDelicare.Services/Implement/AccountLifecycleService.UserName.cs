@@ -139,16 +139,22 @@ namespace AppDelicare.Services.Implement
         /// UI-6.55 (D-150 a): tạo tài khoản cho nhiều nhân viên. Kiểm hết các dòng trước (nhân viên đang làm chưa có tài khoản, tên đúng định dạng, không trùng tài khoản / yêu cầu
         /// khác và không trùng giữa các dòng, nhóm hợp lệ – trống thì theo chức vụ); có dòng lỗi → không tạo dòng nào, trả lỗi từng dòng. Đúng hết → tạo cả lô trong một giao dịch.
         /// </summary>
-        public async Task<IResult<AccountCreateManyModel>> CreateForEmployees(UserCreateForEmployeesRequest request)
+        public Task<IResult<AccountCreateManyModel>> CreateForEmployees(UserCreateForEmployeesRequest request)
+            => CreateManyAsync(request.ListItem ?? [], dryRun: false, max: 100);
+
+        /// <summary>
+        /// Lõi tạo nhiều tài khoản – dùng chung cho bảng "Tạo tài khoản cho n người" và nhập từ Excel (ACC-XLSX-1).
+        /// <paramref name="dryRun"/> = chỉ kiểm tra: cùng mọi quy tắc, trả ListPlanned (tên đăng nhập / nhóm sẽ dùng), không ghi gì.
+        /// </summary>
+        private async Task<IResult<AccountCreateManyModel>> CreateManyAsync(List<UserCreateForEmployeeRequest> rows, bool dryRun, int max)
         {
-            var rows = request.ListItem ?? [];
             if (rows.Count == 0)
             {
                 return Result<AccountCreateManyModel>.Fail("Chọn ít nhất một nhân viên");
             }
-            if (rows.Count > 100)
+            if (rows.Count > max)
             {
-                return Result<AccountCreateManyModel>.Fail("Tạo tối đa 100 tài khoản mỗi lần");
+                return Result<AccountCreateManyModel>.Fail($"Tạo tối đa {max} tài khoản mỗi lần");
             }
             using var tran = await unitOfWork.OpenTransaction();
             try
@@ -212,10 +218,16 @@ namespace AppDelicare.Services.Implement
                     }
                     plan.Add((r.EmployeeId, u, groups));
                 }
+                m.ListPlanned = plan.Select(p => new AccountPlannedModel { EmployeeId = p.EmployeeId, UserName = p.UserName, Groups = p.Groups }).ToList();
                 if (m.ListError.Count > 0)
                 {
                     unitOfWork.RollbackTransaction();
                     return Result<AccountCreateManyModel>.Fail($"{m.ListError.Select(x => x.EmployeeId).Distinct().Count()} dòng cần sửa – chưa tạo tài khoản nào", m);
+                }
+                if (dryRun)
+                {
+                    unitOfWork.RollbackTransaction();
+                    return Result<AccountCreateManyModel>.Success(m, $"{plan.Count} dòng hợp lệ – sẵn sàng tạo tài khoản");
                 }
                 foreach (var (employeeId, userName, groups) in plan)
                 {
@@ -240,7 +252,7 @@ namespace AppDelicare.Services.Implement
             }
             catch (Exception ex)
             {
-                Log.Error(string.Concat("[", GetType().Name, "]", " CreateForEmployees: ", ex.ToString()));
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreateManyAsync: ", ex.ToString()));
                 unitOfWork.RollbackTransaction();
                 throw;
             }

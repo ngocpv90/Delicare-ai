@@ -434,3 +434,18 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 - Chữ nói ra KHÔNG tự gửi (trừ tùy chọn cá nhân "Tự gửi khi nói xong", localStorage dc-voice-auto). Tự dừng khi im ~2 giây hoặc 60 giây.
 - Câu gửi có phần nói → Agent/Chat nhận inputMode = VOICE → chỉ thêm "in":"VOICE" vào JSON nhật ký lượt chat (IntegrationLog agent_chat) để thống kê; câu gõ chữ giữ nguyên dạng nhật ký cũ. Không thêm bảng / cột.
 - Đọc to = speechSynthesis giọng vi-VN của máy, mặc định tắt (localStorage dc-voice-read); chỉ đọc phần chữ chính (bỏ khối kpi / callout / sources / followups, bảng, link, Markdown, emoji); dừng khi bấm 🎤 / gửi câu mới / đóng khung. Máy không có giọng vi-VN → không có nút, hiện chú thích.
+
+## 16. Lập thực đơn tuần (TDM, D-224 – anh chốt 25/12/2026)
+- **Tuần:** lập tuần bất kỳ từ tuần đang chạy trở đi (tuần ISO, có tuần 53). Tuần đã qua → chặn ở màn hình và máy chủ. Tuần đang chạy: hôm nay và các ngày đã qua khóa (ô, Không phục vụ, gợi ý, chép tuần, xóa trắng).
+- **Kiểu lập (một tuần một kiểu, ghi `[Kiểu lập] MENU|MON` trong `Menu.Note` – GAP chỗ lưu, không thêm cột):** Theo menu (gợi ý / khung trống / nhân bản tuần) hoặc Chọn từng món. Đổi kiểu chỉ khi còn Nháp, phải xác nhận xóa món đã chọn.
+- **Số dòng (kiểu Chọn từng món):** Sáng 3 (+2 → 5) · Trưa, Tối: chính, phụ, rau 1 (+2 → 3); canh, cơm, tráng miệng 1 (không thêm) · Đêm 2 (+2 → 4). Mọi dòng cùng **lựa chọn 1** – mỗi suất ăn đủ món của bữa (nhu cầu = số suất cho **mỗi** món). Dòng thêm để trống không báo thiếu.
+- **Gợi ý:** không trùng món trong ngày, trong tuần; món chính so thêm cuối tuần trước; **cơm và nhóm món "Đồ uống"** không tính trùng (sữa chua thuộc tráng miệng – vẫn tính). Thiếu món → xoay đều, vẫn lặp thì cảnh báo.
+- **FC:** `BusinessRules:Menu:FcWarnPct` = 65 % dùng chung (menu, thực đơn, đổi món, đăng ký suất) – **chỉ cảnh báo**; cảnh báo chung theo giá hợp đồng bình quân.
+- **Gửi / duyệt:** chỉ **món chưa có công thức khóa** chặn (nêu tên món). Có cảnh báo (ô trống, Không phục vụ, trùng, FC) → người gửi và người duyệt phải tích **đã xem** (ghi Lịch sử). Người lập không tự duyệt. Nhóm duyệt chính `Menu:ApproverGroups` (COO); nhóm duyệt thay `Menu:BackupApproverGroups` (CEO) chỉ từ `Menu:BackupApproveTime` (Thứ Sáu 15:00 tuần trước). Gửi duyệt báo Bếp trưởng góp ý (không chặn).
+- **Bữa trống:** *Không phục vụ* (`[Không phục vụ] <ngày><bữa>` trong `Menu.Note`) → không nhận suất qua đăng ký tuần, tạo / sửa đơn, thêm dòng, chép tuần; đơn có sẵn chỉ được giảm về 0. *Chưa có món* → vẫn gửi, duyệt, nhận suất; cảnh báo đỏ ở Đăng ký suất tuần, Đơn hàng theo ngày, Báo suất khách (người gửi phải xác nhận); 18:00 hôm trước nhắc.
+- **Sau công bố (yêu cầu đổi món – `MenuChangeRequest`, bữa / lựa chọn ghi `[Bữa TRUA/1/*]` trong Reason):**
+  - *Đổi món:* đúng bữa + lựa chọn, mọi suất kể cả suất tăng sau; tự duyệt khi cùng nhóm + có công thức khóa + FC ≤ 65 % + trước giờ chốt (20:00 hôm trước), còn lại COO duyệt; hộp đổi báo **số phiếu mua** đã gom nguyên liệu món cũ cho ngày đó.
+  - *Bổ sung món* (`[Bổ sung món]`): KD gửi, **luôn COO duyệt**; duyệt xong thêm món cho mọi suất của bữa, nhu cầu mua / sản xuất tính lại ở lần chạy kế; sau giờ chốt hôm trước → báo "không kịp mua, chỉ dùng hàng tồn".
+  - *Đổi cả menu* (`[Đổi menu CŨ → MỚI]`, chỉ tuần Theo menu): **một yêu cầu cho cả bữa**, cùng luật tự duyệt (công thức khóa đủ món, FC, trần, giờ chốt); duyệt xong thay dòng thực đơn của ô (chỉ ngày + bữa đó).
+  - Hôm nay / ngày đã qua → chặn mọi loại.
+- **Quyền máy chủ:** lập / sửa / gửi = quyền Sửa màn `menu-menu` (KD, Bếp trưởng, COO, CEO); duyệt = `PermissionAction.Approve` của `menu-menu`; vai khác chỉ xem.

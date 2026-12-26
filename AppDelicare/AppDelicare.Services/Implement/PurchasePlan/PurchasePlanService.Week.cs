@@ -434,6 +434,11 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         public async Task<List<(string? Ingredient, decimal Short, string? Unit)>> TomorrowGapAsync()
         {
+            // PERF-1 đợt 3: quá hạn chốt của ngày mai thì kết quả luôn rỗng (IsLate dưới đây cùng công thức) → khỏi chạy cả phép tính kế hoạch mua.
+            if (PurchaseSlipRules.DeadlineOf(clock.Today.AddDays(1), PurchasePlanRules.ParseTime(_plan.SupplierCutoffTime, new TimeSpan(20, 0, 0))) <= clock.Now)
+            {
+                return [];
+            }
             var (run, _) = await WeekAsync(new PurchaseWeekPlanRequest { FromDate = clock.Today.AddDays(1), Days = 1 });
             if (run == null || run.Model.ListDay.FirstOrDefault()?.IsLate != false)
             {

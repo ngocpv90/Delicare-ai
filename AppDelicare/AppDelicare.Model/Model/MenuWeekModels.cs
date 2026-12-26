@@ -101,9 +101,34 @@ namespace AppDelicare.Model.Model
         public List<MenuWeekExtraModel> ListExtra { get; set; } = [];
         /// <summary>Tab Lịch sử: gợi ý / gửi / rút lại / trả lại / duyệt &amp; công bố (dấu trong Menu.Note).</summary>
         public List<MenuWeekHistoryModel> ListHistory { get; set; } = [];
+        /// <summary>TDM-2 (D-224 b): kiểu lập của tuần – MENU (chọn menu cho ô) / MON (chọn từng món). Tuần cũ không có dấu = MENU.</summary>
+        public string BuildMode { get; set; } = "MENU";
+        public string? BuildModeName { get; set; }
+        /// <summary>TDM-2 (D-224 g): bữa Không phục vụ – khóa "thứ|bữa" (vd "3|TRUA"); khóa nhập suất ở Đăng ký suất tuần / Đơn theo ngày.</summary>
+        public List<string> ListNoServe { get; set; } = [];
+        /// <summary>TDM-2 (D-224 a): tuần đang chạy – số ngày đầu tuần đã khóa (hôm nay + ngày đã qua); 0 = tuần sau.</summary>
+        public int LockedDays { get; set; }
+        /// <summary>TDM-2 (D-224 f, h): cảnh báo (lọc được): NO_DISH · EMPTY · NO_SERVE · DUPLICATE · FC_OVER · NO_RECIPE. Chỉ NO_RECIPE chặn gửi / duyệt.</summary>
+        public List<MenuWeekWarnModel> ListWarn { get; set; } = [];
+        /// <summary>TDM-2: "Cần xem ngay" – suất đã đặt vào bữa Không phục vụ / bữa chưa có món.</summary>
+        public List<string> ListAttention { get; set; } = [];
+        /// <summary>TDM-2 (D-224 h): tên món thiếu công thức khóa (lý do chặn gửi / duyệt).</summary>
+        public List<string> ListMissingRecipe { get; set; } = [];
+        /// <summary>TDM-2 (D-224 i): người đang xem duyệt được không (COO; CEO sau giờ thay; không tự duyệt thực đơn mình lập) + lý do khi không.</summary>
+        public bool ActorCanApprove { get; set; } = true;
+        public string? ApproveBlockReason { get; set; }
     }
 
     /// <summary>MENU-SET-2: giá suất chuẩn + trần của một bữa (trống = chưa đặt giá chuẩn → chỉ hiện FC theo giá bình quân hợp đồng).</summary>
+    /// <summary>TDM-2: một cảnh báo của tuần (thanh cảnh báo có lọc, hộp gửi / duyệt "đã xem").</summary>
+    public class MenuWeekWarnModel
+    {
+        public string Kind { get; set; } = string.Empty;
+        public int Day { get; set; }
+        public string? MealType { get; set; }
+        public string Text { get; set; } = string.Empty;
+    }
+
     public class MenuWeekMealCapModel
     {
         public string MealType { get; set; } = string.Empty;
@@ -136,6 +161,9 @@ namespace AppDelicare.Model.Model
         public bool UsedRecently { get; set; }
         public bool MissingRecipe { get; set; }
         public int ExtraCount { get; set; }
+        /// <summary>TDM-8: có yêu cầu đổi cả menu đang chờ duyệt / ghi chú đã đổi menu (số phiếu, menu cũ → mới).</summary>
+        public bool SwapPending { get; set; }
+        public string? SwapNote { get; set; }
     }
 
     public class MenuWeekSetDishModel
@@ -243,6 +271,10 @@ namespace AppDelicare.Model.Model
         /// <summary>REAL-1 (D-129): thứ tự dòng trong cùng nhóm (0 = dòng đầu) – vd. bữa trưa 2 món chính, bữa sáng bánh + trứng + sữa.</summary>
         public int Slot { get; set; }
         public List<MenuWeekCellModel> ListCell { get; set; } = [];
+        /// <summary>TDM-2 (D-224 c): dòng thêm (Slot ≥ số dòng mặc định) – ô trống không báo thiếu, nút − đỏ; Max = số dòng tối đa của nhóm, CanAdd = còn thêm được.</summary>
+        public bool Extra { get; set; }
+        public int Max { get; set; } = 1;
+        public bool CanAdd { get; set; }
     }
 
     public class MenuWeekCellModel
@@ -275,6 +307,10 @@ namespace AppDelicare.Model.Model
         /// <summary>SHORTAGE / PRICE / SUPPLIER / QUALITY / OTHER.</summary>
         public string? ReasonCode { get; set; }
         public string? Note { get; set; }
+        /// <summary>TDM-4 (D-224 k): bổ sung món vào bữa đã công bố (không có món cũ – <see cref="OriginalDishId"/> bỏ qua) – KD gửi, COO duyệt.</summary>
+        public bool AddDish { get; set; }
+        /// <summary>TDM-8 (D-224 o): đổi CẢ menu của bữa (tuần kiểu Theo menu, sau công bố) sang menu lập sẵn này – một yêu cầu cho cả bữa.</summary>
+        public Guid? RequestedSetId { get; set; }
     }
 
     public class MenuChangeCellPreviewModel
@@ -291,6 +327,15 @@ namespace AppDelicare.Model.Model
         public bool FcOk { get; set; }
         public bool AutoApprove { get; set; }
         public List<string> ListBlock { get; set; } = [];
+        /// <summary>TDM-1 (AC 3): số phiếu mua (chưa hủy / từ chối) đã gom nguyên liệu của món cũ cho ngày ăn – đổi món phải báo mua điều chỉnh.</summary>
+        public List<string> ListSlip { get; set; } = [];
+        /// <summary>TDM-4 (D-224 k, AC 9): bổ sung món sau giờ chốt (20:00 hôm trước) – không kịp mua; vẫn gửi được, hộp thoại cảnh báo.</summary>
+        public bool TooLateToBuy { get; set; }
+        /// <summary>TDM-8: đổi cả menu – menu đang là / menu mới + món.</summary>
+        public string? FromSetName { get; set; }
+        public string? ToSetName { get; set; }
+        public List<string> ListFromDish { get; set; } = [];
+        public List<string> ListToDish { get; set; } = [];
     }
 
     public class MenuChangeWeekItemModel
@@ -312,6 +357,9 @@ namespace AppDelicare.Model.Model
         public Guid? MenuId { get; set; }
         public Guid? OriginalDishId { get; set; }
         public Guid? RequestedDishId { get; set; }
+        /// <summary>TDM-1: bữa của yêu cầu ("Trưa"…; yêu cầu cũ món ở nhiều bữa → "Chưa rõ bữa").</summary>
+        public string? MealName { get; set; }
+        public int? OptionNo { get; set; }
     }
 
     public class MenuCellRequest
@@ -338,6 +386,10 @@ namespace AppDelicare.Model.Model
         public string? Search { get; set; }
         /// <summary>UI-6.27 (D-108): mở từ ngày vượt ngưỡng FC → món rẻ hơn cùng nhóm lên trước.</summary>
         public bool CheaperFirst { get; set; }
+        /// <summary>TDM-3: hộp chọn món của kiểu “chọn từng món” – lấy tối đa Limit món (0 = như cũ 5 / 10), món chưa dùng trong tuần lên trước.</summary>
+        public int Limit { get; set; }
+        /// <summary>TDM-3: món đang ở ô (không tính là "đã dùng" cho chính ô này).</summary>
+        public Guid? CurrentDishId { get; set; }
     }
 
     public class MenuDishSuggestionModel
@@ -349,6 +401,8 @@ namespace AppDelicare.Model.Model
         public decimal? NewFcPct { get; set; }
         public bool HasRecipe { get; set; }
         public int? DaysSinceUsed { get; set; }
+        /// <summary>TDM-3: các bữa khác của tuần đang có món này, vd "T3 Trưa" (cơm / đồ uống không tính trùng – để trống).</summary>
+        public List<string> ListUsedIn { get; set; } = [];
     }
 
     public class MenuAutoDraftResultModel
@@ -421,6 +475,9 @@ namespace AppDelicare.Model.Model
         public int OptionNo { get; set; }
         public Guid MenuId { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>TDM-1: mã bữa + đổi mọi suất hiện có (không nhập số suất / nhập ≥ suất dòng).</summary>
+        public string? MealType { get; set; }
+        public bool AllPortions { get; set; }
         public Guid? RequestedDishId { get; set; }
         public bool AutoApprove { get; set; }
         public List<string> ListBlock { get; set; } = [];
@@ -512,6 +569,10 @@ namespace AppDelicare.Model.Model
         public int FilledCells { get; set; }
         public int TotalCells { get; set; }
         public int RepeatCells { get; set; }
+        /// <summary>TDM-3: kiểu lập MENU / MON + tên hiển thị; số cảnh báo của tuần (không tính Không phục vụ).</summary>
+        public string BuildMode { get; set; } = "MENU";
+        public string? BuildModeName { get; set; }
+        public int WarnCount { get; set; }
         public decimal? AvgFcPct { get; set; }
         /// <summary>Số điểm giao có menu thêm theo khách trong tuần.</summary>
         public int ExtraLocationCount { get; set; }

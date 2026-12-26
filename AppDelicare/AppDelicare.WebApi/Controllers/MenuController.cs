@@ -524,15 +524,54 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>MENU-SET-2: tạo thực đơn tuần – mặc định khung + Gợi ý cả tuần theo menu; SourceId = nhân bản tuần chọn; Blank = khung trống. Form. Quyền Thêm.</summary>
         [HttpPost("CreateWeek")]
-        public async Task<IActionResult> CreateWeek([FromForm] DateTime? weekStart, [FromForm] Guid? sourceId, [FromForm] bool blank)
+        public async Task<IActionResult> CreateWeek([FromForm] MenuWeekCreateRequest request)
         {
             try
             {
-                return Ok(await _service.AutoDraft(weekStart, sourceId, blank));
+                // TDM-2 (D-224 a, b): Mode = SUGGEST · BLANK · COPY (SourceId) · DISH; form cũ (weekStart, sourceId, blank) vẫn dùng được.
+                return Ok(await _service.CreateWeek(request ?? new()));
             }
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " CreateWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>TDM-2 (D-224 b): đổi kiểu lập của tuần (chỉ Nháp; còn món → Confirm). Form. Quyền Sửa.</summary>
+        [HttpPost("ChangeWeekMode")]
+        public async Task<IActionResult> ChangeWeekMode([FromForm] MenuWeekModeRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ChangeWeekMode(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ChangeWeekMode: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>TDM-2 (D-224 g): đặt / bỏ Không phục vụ cho bữa của một ngày (Nháp, ngày chưa khóa). Form. Quyền Sửa.</summary>
+        [HttpPost("SetNoServe")]
+        public async Task<IActionResult> SetNoServe([FromForm] MenuNoServeRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SetNoServe(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SetNoServe: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

@@ -10,6 +10,11 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static class MenuOptionRules
     {
+        /// <summary>TDM-4: món chính của bữa – nhóm "Món chính" (Trưa / Tối), "Món ăn sáng", "Món ăn đêm" (trừ nhóm đồ uống).</summary>
+        public static bool IsMainDish(string? categoryName)
+            => categoryName != null && !categoryName.Contains("uống", StringComparison.OrdinalIgnoreCase)
+               && (categoryName.Contains("chính", StringComparison.OrdinalIgnoreCase) || categoryName.Contains("ăn sáng", StringComparison.OrdinalIgnoreCase) || categoryName.Contains("ăn đêm", StringComparison.OrdinalIgnoreCase));
+
         public static int OptionOf(int? sequenceNo) => sequenceNo is > 0 ? sequenceNo.Value : 1;
 
         /// <summary>Lựa chọn (kèm món, theo SortOrder) của nhiều thực đơn cho 1 ngày: khóa = (MenuId, MealType chữ hoa).</summary>
@@ -24,8 +29,10 @@ namespace AppDelicare.Services.Implement
             int dayOfWeek = MenuService.MenuDayOf(day.Date);
             var rows = await (from l in db.MenuLine.AsNoTracking()
                               join d in db.Dish.AsNoTracking() on l.DishId equals d.Id
+                              join c in db.DishCategory.AsNoTracking() on (d.DishCategoryId ?? d.CategoryId) equals (Guid?)c.Id into cj
+                              from c in cj.DefaultIfEmpty()
                               where ids.Contains(l.MenuId) && !l.IsDeleted && l.DayOfWeek == dayOfWeek
-                              select new { l.MenuId, l.MealType, l.SequenceNo, l.SortOrder, l.DishId, d.Code, d.Name, l.SourceMenuId, l.PortionQty, d.StandardCost }).ToListAsync();
+                              select new { l.MenuId, l.MealType, l.SequenceNo, l.SortOrder, l.DishId, d.Code, d.Name, l.SourceMenuId, l.PortionQty, d.StandardCost, Cat = c == null ? null : c.Name }).ToListAsync();
             // MENU-SET-3/4: lựa chọn lấy từ menu nào (Danh sách menu) – tên / mã để in / đối soát / đăng ký suất hiện tên menu.
             var setIds = rows.Where(r => r.SourceMenuId != null).Select(r => r.SourceMenuId!.Value).Distinct().ToList();
             var sets = setIds.Count == 0 ? [] : await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToDictionaryAsync(m => m.Id);
@@ -34,7 +41,7 @@ namespace AppDelicare.Services.Implement
                 result[g.Key] = g.GroupBy(r => OptionOf(r.SequenceNo)).OrderBy(o => o.Key).Select(o =>
                 {
                     var dishes = o.OrderBy(r => r.SortOrder).ThenBy(r => r.Name)
-                        .Select(r => new MenuOptionDishModel { DishId = r.DishId, DishCode = r.Code, DishName = r.Name }).ToList();
+                        .Select(r => new MenuOptionDishModel { DishId = r.DishId, DishCode = r.Code, DishName = r.Name, IsMain = IsMainDish(r.Cat) }).ToList();
                     Guid? setId = o.Select(r => r.SourceMenuId).FirstOrDefault(x => x != null);
                     var set = setId is { } sid ? sets.GetValueOrDefault(sid) : null;
                     return new MenuOptionModel
