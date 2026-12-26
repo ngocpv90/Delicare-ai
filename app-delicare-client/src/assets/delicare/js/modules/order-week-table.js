@@ -109,7 +109,7 @@
       return `<td data-d="${i}" class="${x.noDish ? 'otw-nd' : ''}"><button type="button" class="otw-cl" data-otc="${esc(m.mealType)}|${i}" title="Xem khách và điểm giao"><span class="q">${U.num(x.total)}</span> <small>suất</small></button>`
         + (Number(x.extraOrder) ? `<div class="otw-ex">gồm ${U.num(x.extraOrder)} phát sinh</div>` : '')
         + (x.noDish ? `<div class="otw-bad">Chưa có món · ${U.num(x.noDishQuantity)} suất</div>` : '')
-        + menus.slice(0, 3).map(y => `<div class="otw-mn ${y.isDefault ? '' : 'x'}"><b>${menuName(y)}</b> · ${U.num(y.quantity)}${ot.show.dish && y.name && (y.listDish || []).length ? `<div class="d">${y.listDish.map((z, j) => j ? esc(z) : `<em>${esc(z)}</em>`).join(' · ')}</div>` : ''}</div>`).join('')
+        + menus.slice(0, 3).map(y => `<div class="otw-mn ${y.isDefault ? '' : 'x'}"><div class="n" title="${menuName(y)} · ${U.num(y.quantity)} suất"><b>${menuName(y)}</b> · ${U.num(y.quantity)}</div>${ot.show.dish && y.name && (y.listDish || []).length ? `<div class="d">${y.listDish.map((z, j) => j ? esc(z) : `<em>${esc(z)}</em>`).join(' · ')}</div>` : ''}</div>`).join('')
         + (menus.length > 3 ? `<button type="button" class="otw-cl otw-more" data-otc="${esc(m.mealType)}|${i}">+${menus.length - 3} menu khác · ${U.num(menus.slice(3).reduce((a, y) => a + Number(y.quantity), 0))} suất</button>` : '') + '</td>';
     }).join('')}<td class="num"><b>${U.num(m.total)}</b></td></tr>`).join('');
     const tot = i => d.listMeal.reduce((a, m) => a + Number(m.listDay[i].total || 0), 0);
