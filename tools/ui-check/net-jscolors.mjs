@@ -33,10 +33,11 @@ export const ratio = (a, b) => { const x = lum(hex(a)), y = lum(hex(b)); return 
 const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
   if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return [h, s, l]; };
 // vai trò màu → biến NET (giá trị ở net.css, khối 1)
-export const ROLE = { muted: ['--net-muted', '#55625A'], green: ['--net-green-t', '#3F5A17'], orange: ['--net-orange-t', '#A84A06'], red: ['--net-red-t', '#A12B1F'],
-  blue: ['--net-blue-t', '#2F5F8C'], purple: ['--net-purple-t', '#5A3F92'], ink: ['--net-ink-strong', '#1C2414'] };
-const BG_ROLE = { muted: ['--net-muted', '#55625A'], green: ['--net-btn', '#4F6B1F'], orange: ['--net-orange', '#B84F06'], red: ['--net-red-t', '#A12B1F'],
-  blue: ['--net-blue-t', '#2F5F8C'], purple: ['--net-purple-t', '#5A3F92'], ink: ['--net-ink-strong', '#1C2414'] };
+// Giá trị theo D-226 (NET-FIX-2) – chỉ để test đối chiếu net.css; dự phòng trong JS vẫn là mã màu cũ từng chỗ
+export const ROLE = { muted: ['--net-muted', '#616C78'], green: ['--net-green-t', '#3D7420'], orange: ['--net-orange-t', '#A9520A'], red: ['--net-red-t', '#C2382D'],
+  blue: ['--net-blue-t', '#2F6DB0'], purple: ['--net-purple-t', '#6B4FB3'], ink: ['--net-ink-strong', '#1F2937'] };
+const BG_ROLE = { muted: ['--net-muted', '#616C78'], green: ['--net-btn', '#468524'], orange: ['--net-orange', '#C2560C'], red: ['--net-red-t', '#C2382D'],
+  blue: ['--net-blue-t', '#2F6DB0'], purple: ['--net-purple-t', '#6B4FB3'], ink: ['--net-ink-strong', '#1F2937'] };
 const role = h => { const [hu, s] = hsl(hex(h)); if (s < .18) return 'muted'; if (hu < 18 || hu >= 335) return 'red'; if (hu < 52) return 'orange'; if (hu < 165) return 'green'; if (hu < 255) return 'blue'; return 'purple'; };
 const WHITE = /^(#fff|#ffffff|#fffffe|white)$/i;
 

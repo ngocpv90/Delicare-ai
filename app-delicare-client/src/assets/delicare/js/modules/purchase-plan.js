@@ -22,7 +22,7 @@
   const BS = { PLANNED: 'n', PENDING: 'o', TO_SEND: 'r', SENT: 'b', CONFIRMED: 'g' };
   const FLT = { send: 'Cần gửi NCC', wait: 'Chờ duyệt', sent: 'NCC chưa xác nhận' };
   const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const COL = ['#4F6B1F', '#2B6CB0', '#D08A3A', '#8A63C9'];
+  const COL = ['var(--net-fill,#4F6B1F)', '#2B6CB0', '#D08A3A', '#8A63C9'];
   const ymd = v => String(v || '').slice(0, 10);
   const dd = v => U.date(ymd(v)).slice(0, 5);
   const wd = v => WD[new Date(ymd(v) + 'T00:00').getDay()];
@@ -41,18 +41,18 @@
     if (document.getElementById('pp3Style')) return;
     const s = document.createElement('style'); s.id = 'pp3Style';
     s.textContent = `
-.g-todo{--c:#C8372A;--bg:#FDECEA;--tx:#A12B1F}.g-doing{--c:#D69A12;--bg:#FFF4DA;--tx:#8A5A00}.g-done{--c:#3F8A1C;--bg:#E9F3DF;--tx:#2E6B12}.g-plan{--c:#B9C0B0;--bg:#F4F5F1;--tx:#5E6853}.g-enough{--c:#E4E9DC;--bg:#fff;--tx:#9AA391}.g-sub{--c:#4F6B1F;--bg:#EEF4E4;--tx:#3A5115}
+.g-todo{--c:#C8372A;--bg:#FDECEA;--tx:var(--net-red-t,#A12B1F)}.g-doing{--c:#D69A12;--bg:#FFF4DA;--tx:#8A5A00}.g-done{--c:var(--net-fill,#3F8A1C);--bg:#E9F3DF;--tx:var(--net-green-t,#2E6B12)}.g-plan{--c:#B9C0B0;--bg:#F4F5F1;--tx:#5E6853}.g-enough{--c:#E4E9DC;--bg:#fff;--tx:#9AA391}.g-sub{--c:var(--net-fill,#4F6B1F);--bg:#EEF4E4;--tx:var(--net-green-t,#3A5115)}
 .pp2-box{padding:0;overflow:hidden}
 .pp2-tabs{display:flex;gap:4px;border-bottom:1px solid #E4E9DC;padding:0 12px;overflow-x:auto}.pp2-tabs button{padding:12px 14px;min-height:44px;border:0;background:none;font:inherit;font-size:14px;color:#5E6853;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
-.pp2-tabs button.on{color:#3A5115;font-weight:600;border-bottom-color:#4F6B1F}
+.pp2-tabs button.on{color:var(--net-green-t,#3A5115);font-weight:600;border-bottom-color:var(--net-fill,#4F6B1F)}
 .pp2-tbl{width:100%;border-collapse:collapse}.pp2-tbl th,.pp2-tbl td{padding:9px 12px;border-bottom:1px solid #F0F3EB;text-align:left;vertical-align:middle}.pp2-tbl th{font-size:12px;color:#5E6853;font-weight:600;background:#FAFBF7;white-space:nowrap}
 .pp2-tbl th:first-child,.pp2-tbl td:first-child{padding-left:16px}.pp2-tbl th:last-child,.pp2-tbl td:last-child{padding-right:16px}
 .pp2-grid th:first-child,.pp2-grid td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #F0F3EB}.pp2-grid thead th:first-child{background:#FAFBF7;z-index:2}.pp2-grid tr.grp td:first-child{background:#F7FAF1}
-.pp2-tbl td.num,.pp2-tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pp2-tbl tr.grp td{background:#F7FAF1;font-weight:600;color:#3A5115;font-size:13px}
+.pp2-tbl td.num,.pp2-tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pp2-tbl tr.grp td{background:#F7FAF1;font-weight:600;color:var(--net-green-t,#3A5115);font-size:13px}
 .pp2-dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block;flex:none;margin-right:8px;vertical-align:-1px}
 .pp2-tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;background:var(--bg);color:var(--tx);display:inline-block}
 .pp2-cell{width:100%;min-width:104px;min-height:48px;border:1px solid transparent;border-radius:10px;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px;text-align:left;font:inherit;cursor:pointer}
-.pp2-cell b{font-size:14px;color:#1C2414}.pp2-cell span{font-size:11px;line-height:1.3}.pp2-cell:hover,.pp2-cell:focus-visible{border-color:var(--c);outline:none}.pp2-cell.dim{opacity:.3}
+.pp2-cell b{font-size:14px;color:var(--net-ink-strong,#1C2414)}.pp2-cell span{font-size:11px;line-height:1.3}.pp2-cell:hover,.pp2-cell:focus-visible{border-color:var(--c);outline:none}.pp2-cell.dim{opacity:.3}
 .pp2-thd{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.pp2-thd:hover b{text-decoration:underline}.pp2-thd small{display:block;font-weight:400;font-size:11px}
 .pp2-src{font-size:11px;color:#5E6853}
 .pp2-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;font-size:12px}.pp2-legend button{display:inline-flex;gap:6px;align-items:center;border:1px solid #E4E9DC;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}
@@ -61,21 +61,21 @@
 .pp2-menu button{display:block;width:100%;text-align:left;padding:10px 14px;min-height:44px;border:0;background:none;font:inherit;color:inherit;cursor:pointer}.pp2-menu button:hover{background:#F4F8EC}.pp2-menu button:disabled{color:var(--net-muted,#9AA391);cursor:default}
 .pp3-ms{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:13px}
 .pp3-ms span{display:inline-flex;align-items:center;gap:6px;border:1px solid #E4E9DC;background:#fff;border-radius:20px;padding:4px 12px;white-space:nowrap}
-.pp3-ms .done{color:var(--net-green-t,#3F8A1C)}.pp3-ms .next{border-color:#F07825;color:#B8560F;font-weight:600}.pp3-ms .error{border-color:#E7B2AB;color:#A12B1F}.pp3-ms .wait,.pp3-ms .off{color:var(--net-muted,#7C8673)}
+.pp3-ms .done{color:var(--net-green-t,#3F8A1C)}.pp3-ms .next{border-color:#F07825;color:#B8560F;font-weight:600}.pp3-ms .error{border-color:#E7B2AB;color:var(--net-red-t,#A12B1F)}.pp3-ms .wait,.pp3-ms .off{color:var(--net-muted,#7C8673)}
 .kpis [data-k]{cursor:pointer}.kpis [data-k].on{box-shadow:0 0 0 2px #91AF42 inset}
 .pp3-sup{border:1px solid #E4E9DC;border-radius:14px;margin:12px;overflow:hidden;background:#fff}.pp3-sup.focus{box-shadow:0 0 0 3px rgba(145,175,66,.45)}
 .pp3-sh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;cursor:pointer}
 .pp3-sh h3{margin:0;font-size:16px;line-height:1.3}.pp3-sh .meta{font-size:13px;color:#5E6853;margin-top:2px}
 .pp3-sh .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.pp3-sh .amt{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pp3-pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
-.pp3-pill.g{background:#EEF6E7;color:#4F7A22}.pp3-pill.b{background:#EDF4FA;color:#3B6E9E}.pp3-pill.r{background:#FDECEA;color:#A12B1F}.pp3-pill.o{background:#FFF3E8;color:var(--net-orange-t,#B8560F)}.pp3-pill.n{background:#F1F3EF;color:#5E6853}
+.pp3-pill.g{background:#EEF6E7;color:var(--net-green-t,#4F7A22)}.pp3-pill.b{background:#EDF4FA;color:#3B6E9E}.pp3-pill.r{background:#FDECEA;color:var(--net-red-t,#A12B1F)}.pp3-pill.o{background:#FFF3E8;color:var(--net-orange-t,#B8560F)}.pp3-pill.n{background:#F1F3EF;color:#5E6853}
 .pp3-tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;white-space:nowrap;background:#FFF3E8;color:var(--net-orange-t,#B8560F);margin-left:6px;vertical-align:2px}
 .pp3-sb{border-top:1px solid #F1F3EE;padding:4px 16px 12px}.pp3-sup.done .pp3-sh{opacity:.75}
 .pp3-lt{width:100%;border-collapse:collapse;font-size:14px}.pp3-lt th{font-size:12px;color:#5E6853;font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid #E4E9DC}
 .pp3-lt td{padding:8px 6px;border-bottom:1px solid #F4F6F1;vertical-align:middle}.pp3-lt tr:last-child td{border-bottom:0}.pp3-lt .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pp3-lt tr.chg td{background:#FFFBF4}
 .pp3-more{width:36px;height:36px;border-radius:9px;border:1px solid #E4E9DC;background:#fff;cursor:pointer;font-size:18px;line-height:1}
 .pp3-sf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding-top:8px;font-size:13px;color:#5E6853}
-.pp3-note{font-size:12px;color:#5E6853}.pp3-od{color:#A12B1F;font-size:13px}
+.pp3-note{font-size:12px;color:#5E6853}.pp3-od{color:var(--net-red-t,#A12B1F);font-size:13px}
 .pp3-eq{background:#FAFBF8;border:1px solid #E4E9DC;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.9}.pp3-eq b{font-size:15px}
 .pp3-dw details{border:1px solid #E4E9DC;border-radius:12px;padding:10px 14px;margin-top:10px}.pp3-dw summary{cursor:pointer;font-weight:600;min-height:28px}
 .pp3-opt{display:flex;align-items:center;gap:10px;border:1px solid #E4E9DC;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}.pp3-opt.on{border-color:#91AF42;background:#FAFDF5}.pp3-opt .nm{flex:1;min-width:0}.pp3-opt small{display:block;color:#5E6853}
@@ -173,7 +173,7 @@
       ${open ? `<div class="pp3-sb">${b.isOverdue ? `<div class="notice warn small mt"><div>${esc(b.note || '')}</div></div>` : b.note ? `<div class="small muted mt">${esc(b.note)}</div>` : ''}
         ${dec.map(x => `<div class="notice warn small mt"><div><div>${esc(x.ingredientName || '')}: ${num(x.orderedQuantity)} → <b>${num(x.newQuantity)}</b> ${esc(x.unitName || '')} (dư ${num(x.pct, 0)} %). Báo NCC trước 20:00 rồi bấm "Báo NCC giảm" để giảm dòng trên đơn đã gửi.</div></div></div>`).join('')}
         <table class="pp3-lt"><thead><tr><th>Nguyên liệu</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="pp3-sf"><span>${foot}</span><span>Tổng <b style="color:#263238">${money(b.total)} đ</b></span></div></div>` : ''}</section>`;
+        <div class="pp3-sf"><span>${foot}</span><span>Tổng <b style="color:var(--net-ink,#263238)">${money(b.total)} đ</b></span></div></div>` : ''}</section>`;
   }
 
   function supTab(d) {
@@ -209,7 +209,7 @@
         const k = grp(c), dim = st.filter !== 'all' && st.filter !== k;
         return `<td><button class="pp2-cell g-${k} ${dim ? 'dim' : ''}" data-cell="${r.ingredientId}" data-d="${ymd(c.date)}" title="${esc([c.statusName, c.sub].filter(Boolean).join(' · '))}"><b>${num(c.quantity, 1)}</b><span>${esc(cellLabel(c))}</span>${SRC[c.source] ? `<span class="pp2-src">${SRC[c.source]}</span>` : ''}</button></td>`;
       }).join('');
-      return g + `<tr><td style="min-width:200px"><b>${esc(r.ingredientName || '')}</b> <span class="muted small">${esc(r.unitName || '')}</span>${r.hasSubstitute || r.isSubstitute ? `<div style="font-size:11px;color:#3A5115">⇄ ${esc(r.note || '')}</div>` : ''}${r.leadTimeDays ? `<div class="muted" style="font-size:11px">NCC giao trước ${r.leadTimeDays} ngày</div>` : ''}</td>${cells}</tr>`;
+      return g + `<tr><td style="min-width:200px"><b>${esc(r.ingredientName || '')}</b> <span class="muted small">${esc(r.unitName || '')}</span>${r.hasSubstitute || r.isSubstitute ? `<div style="font-size:11px;color:var(--net-green-t,#3A5115)">⇄ ${esc(r.note || '')}</div>` : ''}${r.leadTimeDays ? `<div class="muted" style="font-size:11px">NCC giao trước ${r.leadTimeDays} ngày</div>` : ''}</td>${cells}</tr>`;
     }).join('');
     const chips = ['todo', 'doing', 'done', 'plan'].map(k => `<button class="g-${k} ${st.filter === k ? 'on' : ''}" data-f="${k}" aria-pressed="${st.filter === k}"><span class="pp2-dot"></span>${GN[k]}</button>`).join('');
     return `<div class="pp2-legend">${chips}<span class="muted">· ● đơn chốt · ◐ đơn xác nhận · ○ dự báo · bấm tiêu đề ngày để xem theo ngày sản xuất</span></div>
@@ -348,7 +348,7 @@
         const pane = dw.querySelector('[data-pane="0"]');
         if (!x.ok) { pane.innerHTML = `<div class="notice gap">${I('alert')}<div>${esc(x.message || 'Không tải được chi tiết')}</div></div>`; return; }
         const c = x.data || {}, s = c.substitution, n = (c.listNet || []).find(v => v.ingredientId === ing) || (c.listNet || [])[0], u = esc((n && n.unitName) || '');
-        const eq = n ? `<div class="pp3-eq">Cần theo thực đơn <b>${num(n.required)}</b> + tồn an toàn <b>${num(n.safetyStock)}</b> − tồn dùng được <b>${num(n.available)}</b> − hàng sắp về <b>${num(n.incoming)}</b>${n.requested ? ` − đề nghị đang mở <b>${num(n.requested)}</b>` : ''}<br>= Phải mua <b style="color:#3A5115">${num(n.toBuy)} ${u}</b>${hit && hit.c.quantity && Math.abs(hit.c.quantity - n.toBuy) > 0.005 ? ` · trên kế hoạch <b>${num(hit.c.quantity)} ${u}</b> (gồm đề nghị / đơn đã lập)` : ''}</div>`
+        const eq = n ? `<div class="pp3-eq">Cần theo thực đơn <b>${num(n.required)}</b> + tồn an toàn <b>${num(n.safetyStock)}</b> − tồn dùng được <b>${num(n.available)}</b> − hàng sắp về <b>${num(n.incoming)}</b>${n.requested ? ` − đề nghị đang mở <b>${num(n.requested)}</b>` : ''}<br>= Phải mua <b style="color:var(--net-green-t,#3A5115)">${num(n.toBuy)} ${u}</b>${hit && hit.c.quantity && Math.abs(hit.c.quantity - n.toBuy) > 0.005 ? ` · trên kế hoạch <b>${num(hit.c.quantity)} ${u}</b> (gồm đề nghị / đơn đã lập)` : ''}</div>`
           : '<div class="muted">Không còn phần phải mua – đã đặt đủ.</div>';
         const dishes = c.listDish || [];
         const orders = c.listOrder || [];
@@ -386,7 +386,7 @@
           const opts = L.map(o => `<label class="pp3-opt ${ed.pick === o.supplierId ? 'on' : ''}"><input type="radio" name="ppPick" value="${o.supplierId}" ${ed.pick === o.supplierId ? 'checked' : ''}><span class="nm"><b title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))}</b>
             <small>${o.unitPrice ? money(o.unitPrice) + ' đ / ' + esc(sp.unitName || '') : 'chưa có giá'}${o.minQuantity ? ' · mua tối thiểu ' + num(o.minQuantity) : ''}${o.isPreferred ? ' · ưu tiên' : ''}${o.supplierId === b.supplierId ? ' · đang chọn' : ''}${o.eligible === false && o.reason ? ' · ' + esc(o.reason) : ''}</small></span><span class="small">${o.unitPrice ? tr(sp.quantity * o.unitPrice) : ''}</span></label>`).join('') || '<div class="muted small">Chưa có nhà cung cấp có giá còn hiệu lực – bổ sung ở Nguyên liệu › Giá nhà cung cấp.</div>';
           const rows = L.map((o, k) => { const q = Math.round(sp.quantity * (Number(ed.pct[o.supplierId]) || 0)) / 100, low = q > 0 && o.minQuantity && q < o.minQuantity;
-            return `<tr><td><span class="pp2-dot" style="--c:${COL[k % 4]}"></span>${esc(sn(o.supplierName))}</td><td class="num"><input class="input" type="number" min="0" max="100" step="5" data-sup="${o.supplierId}" value="${Number(ed.pct[o.supplierId]) || 0}" aria-label="Tỷ lệ ${esc(o.supplierName || '')}"> %</td><td class="num">${num(q)}${low ? '<div class="small" style="color:#A12B1F">dưới mức tối thiểu</div>' : ''}</td></tr>`; }).join('');
+            return `<tr><td><span class="pp2-dot" style="--c:${COL[k % 4]}"></span>${esc(sn(o.supplierName))}</td><td class="num"><input class="input" type="number" min="0" max="100" step="5" data-sup="${o.supplierId}" value="${Number(ed.pct[o.supplierId]) || 0}" aria-label="Tỷ lệ ${esc(o.supplierName || '')}"> %</td><td class="num">${num(q)}${low ? '<div class="small" style="color:var(--net-red-t,#A12B1F)">dưới mức tối thiểu</div>' : ''}</td></tr>`; }).join('');
           pane.innerHTML = `<div class="pp3-dw"><div class="small muted mb">Đang ở: <b>${esc(b.supplierName || '')}</b> · giao ${wd(date)} ${dd(date)} · cần ${num(sp.quantity)} ${esc(sp.unitName || '')}${sp.manual ? ' · người mua đã sửa phần chia ngày này' : ''}</div>
             <h4 style="margin:6px 0 8px;font-size:15px">Chuyển sang nhà cung cấp khác</h4>${opts}
             <details ${ed.mode === 'split' ? 'open' : ''} data-splitbox><summary>Chia nhiều nhà cung cấp theo %</summary>

@@ -670,6 +670,68 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### NET-FIX-2 – Phối màu sáng toàn ứng dụng, nút chính xanh sáng có độ bóng (D-226; 26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **PARTIAL – đủ AC 1 – 9, AC 10 thiếu full-flow (không có ngày trống) · chưa push / gộp / triển khai**
+
+**Kế hoạch:** 2.0 ảnh trước + bảng màu ghi cứng (`tools/ui-check/net-palette.mjs --list` → `NET_PALETTE.md`) → 2.1 biến màu + nút ở `net.css` (tách 3 biến xanh) → 2.2 màu ghi cứng (sinh ghi đè `app.css` vào `net.css`, đổi tại chỗ trong JS) → 2.3 chữ, nhãn, thẻ, bảng, menu, thanh trên (đo cuộn 100 dòng khi bật kính mờ) → 2.4 kiểm AC, `net-audit` thêm ngoại lệ nút chính, CLAUDE.md §4.4.
+
+**2.0 (xong):** ảnh trước ngoài repo `D:\Duan\Delicare\NETFIX2-anh\truoc\` – 58 màn (54 mục menu quản trị + đăng nhập, chấm công QR, không có quyền, 404) × 5 cỡ 390 / 820 / 1366 / 1920 / 2560 × tỷ lệ điểm ảnh 1 và 1,5 = 590 ảnh; `truoc-ac1\` Trang chủ, Khách hàng, Hồ sơ khách hàng. `net-audit.mjs` thêm cỡ 2560 và `--dpr 1,1.5`. Đo lượt trước (mốc so sánh): chữ < 4,5:1 = 131 chỗ (có sẵn, nhiều nhất `#A6A6A6` trên trắng ở 390), đổi cỡ 6 (nút Tìm ô quét lô màn Kho hôm nay – QĐ-NET-5 có sẵn), lỗi JS 0. Bảng màu ghi cứng: 414 chỗ (Đổi 320 · Giữ 94) ở `docs/claude/NET_PALETTE.md`.
+
+**2.1 (xong):** `net.css` khối 1 thay theo D-226, **tách 3 vai xanh**: nền nút chính `--net-pri-a/-b/-line` (#62A33A → #579730, viền #529030; rê chuột #579730 → #4C8829; nhấn #4C8829), chữ xanh `--net-green-t` #3D7420, nền xanh nhỏ `--net-fill` #468524 (số trang, số bước, nút chuyển; `--net-btn` giữ làm tên cũ của nền nhỏ vì JS viết `var(--net-btn,#…)`). 6 chỗ dùng `--net-btn` làm **chữ** (tab đang chọn, số trên tab, tên thương hiệu, tiêu đề + liên kết đăng nhập, tab hồ sơ) → `--net-green-t`. Khối nút cuối tệp: nút chính, nút trong dòng bảng (mọi cỡ) và nút `sm` / `xs` trong thẻ → nền nhạt #EDF6E6 / chữ #3D7420 (trừ chân hộp thoại, ngăn kéo, đầu màn), nút phụ trắng viền #DCE1E6, nút cam #C2560C, nút xóa trong dòng xám → rê chuột đỏ, nút bị khóa xám #EEF1F4 (khác nút nền nhạt), nút đang chạy `aria-busy` (UI.modal «Đang lưu…» gắn thuộc tính) giữ màu nút, khung chọn bằng phím `outline` 2 px (không đổi cỡ). `net-audit`: ngoại lệ duy nhất chữ trắng trên nút chính đặc ≥ 3,0:1; đếm vùng đầu màn / chân hộp thoại có > 1 nút xanh đặc. Không sửa `app.css`, `clinic.css`.
+
+**2.2 (xong):** `net-palette.mjs --write`: ① 156 quy tắc `app.css` còn xanh rêu / mực cũ → sinh ghi đè vào `net.css` (khối NET-FIX-2 giữa 2 dòng đánh dấu, chỉ đổi màu trong giá trị; nền mực gần đen của nút chuyển / thẻ lọc đang bật → nền xanh nhỏ, của thông báo nổi / thanh chọn nhiều → mực trung tính; biến gốc `:root` viết tay ở khối 1). ② 104 khai báo CSS trong 19 tệp JS → `var(--net-…,#cũ)` tại chỗ (tắt lớp `net` = màu cũ). ③ Sửa tay: 4 chỗ màu trong biểu thức JS (ai.js 2, chấm công, phân ca), biểu đồ Chart.js nhận `var(--net-fill,#4F6B1F)` qua `UI.cssColor` (rpt, purchase-plan, sales), đường nhỏ trong thẻ (rpt, ai) và biểu tượng trợ lý nổi dùng `style="stroke:var(…)"`; dải chào Trang chủ điện thoại → nền xanh nhỏ, chữ phụ trắng hẳn (đo 4,1 → 4,53:1); trang chấm công QR `:host-context(html.net)` đổi biến (mã QR giữ đen trên trắng); `theme-color` đặt #579730 trong `ThemeService` khi bật NET (index.html giữ #6F9131); `clinic.css` tiêu đề trang + liên kết rê chuột. **Còn giữ, có lý do:** biến gốc của trang QR (bị ghi đè khi bật net), sơ đồ bán kính điểm chấm công (`admin-org.js`, `geo-pick.js` – hình vẽ SVG, nét mảnh), màu nhận diện mặc định của trợ lý (`ai-assist.js` 174 – dữ liệu). `net-palette --check` = 0; `net-colors --check` khớp (3 quy tắc viết tay về thông báo nổi nằm lạc trong khối sinh NET-1.2 → chuyển ra ngoài, lỗi có sẵn làm `--check` báo sai).
+
+**2.3 (xong):** khối cuối `net.css`: nền trang #F6F8F8, viền thẻ #E9EDF0 + bóng nhẹ, đầu bảng #FAFBFC, kẻ dòng #EFF2F4; chữ thường #333E4A / mạnh #1F2937 / phụ #616C78, tên màn và số lớn 700, tiêu đề khối 600; nhãn 5 màu D-226 e (luôn kèm chữ); ô biểu tượng chỉ số nền phấn; menu trái chữ #4A5562, mục đang mở #3D7420 600 nền #EDF6E6; số thông báo / số chờ duyệt đỏ #CF3F32; cảnh báo hồ sơ nền #FFF9F1. Màn điểm ảnh ≥ 1,5: viền thẻ, kẻ bảng 0,5 px; nút phụ giữ viền 1 px trong suốt + vòng 0,5 px (không đổi cao). **Kính mờ thanh trên** chỉ từ 992 px và khi có `backdrop-filter`. Đo cuộn bảng 100 dòng (Khách hàng, nhân bản dòng, 240 khung hình, 3 lượt mỗi bên): 1366 × 1 – có kính mờ khung hình trung bình 16,79 ms, p95 17,4 ms, khung > 25 ms 1,7 / lượt; không kính mờ 16,76 ms, 17,2 ms, 0,7 / lượt · 1920 × 1,5 – 16,71 / 17,0 / 0,3 so với 16,66 / 17,0 / 0 → chênh < 0,1 ms, **giữ kính mờ**. Ảnh so mockup: `NETFIX2-anh\mockup\` (bản «Sau (đã chọn)») ↔ `sau-ac1\`.
+
+**2.4 (kiểm):** `net-audit.mjs` thêm cỡ 320 / 2560, `--dpr`, ngoại lệ chữ trắng trên nút chính đặc (≥ 3,0), đếm > 1 nút xanh đặc mỗi vùng (đầu màn, chân hộp thoại, chân ngăn kéo), đo tràn ngang trang. `net-palette --check` thêm phép kiểm **màu chữ trạng thái bị đè** (quy tắc sinh `html.net body.dc-body X{color}` mạnh hơn `X.on{color:#fff}` của `app.css` → nút đoạn «Hôm nay» màn Trợ lý chữ mực trên nền xanh 2,41:1); 9 chỗ trả lại bằng tay. Sửa thêm khi kiểm: nút bị khóa trong dòng / nút phụ bị khóa trước đó vẫn giống nút nền nhạt / nút phụ (độ ưu tiên) → `!important`; khung chọn bằng phím không hiện vì `style.css` theme `.btn:focus{outline:0!important}` → `outline … !important`; nút «Từ chối / Hủy / Loại» trong dòng chữ đỏ, nút xóa / bỏ dòng xám (rê chuột đỏ); chữ phụ thẻ «Đang nạp» `.dc-boot` (#A6A6A6, 2,44:1 – Bootstrap `.text-muted` có `!important`); Đơn khách lẻ 320 tràn ngang 5 px (lỗi có sẵn, ô địa chỉ / món `min-width:160px` ở dạng thẻ → lớp `rt-wrap`, bỏ min-width < 576 px). CLAUDE.md §4.4 thêm luật «chỉ dùng biến màu, không ghi cứng mã màu». `net-audit` thêm đếm **nút xanh đặc lặp trong thân trang** (> 1 ngoài đầu màn / hộp thoại / ngăn kéo): quét 54 màn + hộp thoại ở 1366 → chỉ hộp **Phê duyệt** (31 nút «Duyệt / Xem & duyệt» `.apr-btns`) → nền nhạt; quét lại uat.coo 390 / 1366 / 1920 × 1 / 1,5 = 0. `net-jscolors.mjs` bảng vai màu (dùng cho test) cập nhật theo D-226.
+
+**net-audit (admin, 54 mục menu + hộp thoại, 6 cỡ 320 / 390 / 820 / 1366 / 1920 / 2560 × tỷ lệ điểm ảnh 1 và 1,5):**
+
+| Chỉ số | Trước (mốc 2.0, 590 lượt) | Sau (662 lượt, trước khi sửa vòng 2.4) | Sau sửa 2.4 (đo lại màn có lỗi) |
+|---|---|---|---|
+| Chữ < 4,5:1 | 131 | 40 + 212 chữ thẻ «Đang nạp» | 0 (30 lượt đo lại: adm-audit, log-complaint, ai-agents, sal-retail-order, crm-customer × 320 / 390 / 1366 × 1 / 1,5) |
+| Đổi cỡ (bật / tắt net) | 6 (nút Tìm Kho hôm nay – QĐ-NET-5 có sẵn) | 0 | 0 |
+| > 1 nút xanh đặc / vùng | – | 0 | 0 |
+| Tràn ngang | – | 1 (Đơn khách lẻ 320, có sẵn khi tắt net) | 0 |
+| Lỗi JS | 0 | 0 | 0 |
+
+Trong 40 chỗ chữ thấp «sau»: 6 là nút đoạn Trợ lý (lỗi thật – đã sửa), 34 ở adm-audit / log-complaint cỡ 320 đo lúc trang đang hiện dần (màu nửa trong suốt, đo lại = 0). Trang công khai (đăng nhập, chấm công QR mã sai, 403, 404) × 12 lượt: 0 lỗi. Ảnh: trước `D:\Duan\Delicare\NETFIX2-anh\truoc\`, sau `…\sau\` (1 ảnh / lượt), trạng thái nút `…\ac5\trang-thai-nut-{net,tat-net}[@1.5].png`, vai trò `…\ac7\`, mockup `…\mockup\` ↔ `…\sau-ac1\`.
+
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1 Trang chủ, Khách hàng, Hồ sơ khách hàng giống mockup «Sau (đã chọn)» 1366 / 1920 | Đạt | `NETFIX2-anh\mockup\mockup-{hm,ds,ct}-{1366,1920}.png` ↔ `sau-ac1\`; net-audit 3 màn × 390 / 1366 / 1920 = 0 |
+| 2 ≤ 1 nút xanh đặc đầu màn; nút lặp trong dòng nền nhạt; hộp thoại / ngăn kéo 1 nút đặc | Đạt | đếm `__netSolid` vùng đầu màn / hộp thoại / ngăn kéo 662 lượt = 0; nút đặc lặp trong thân trang: 1 màn (Phê duyệt) → đã sửa, quét lại 0; ảnh `ac5` hàng «Trong dòng bảng», `ac7-sau\wf-inbox-*.png` |
+| 3 Chữ ≥ 4,5:1 (chỉ chữ trên nút chính 3,0 – 4,5); nhãn đỏ / cam / xanh phân biệt, luôn có chữ | Đạt | bảng trên; nhãn 5 màu D-226 e ở ảnh `ac5` |
+| 4 Không đổi cỡ | Đạt | đổi cỡ 0 / 662 lượt; chiều cao 18 nút ở ảnh trạng thái bật = tắt net (36 / 32 / 30 px) |
+| 5 Đủ trạng thái nút; bị khóa khác nút nhạt | Đạt | `ac5\trang-thai-nut-net.png` (thường, rê chuột, nhấn, chọn bằng phím, bị khóa, đang lưu) |
+| 6 Không còn xanh rêu đậm ở đăng nhập, QR, hộp thoại, ngăn kéo, thông báo nổi, lịch, biểu đồ, màn Angular cũ, Trang chủ điện thoại | Đạt (QR quét bằng điện thoại thật: **chưa kiểm**) | `net-palette --check` sạch; ảnh `sau\` đăng nhập / QR / hộp thoại; mã QR giữ đen trên trắng |
+| 7 Kinh doanh, Kho, COO: Duyệt / Từ chối / Xóa phân biệt rõ; việc quá hạn nổi hơn | Đạt | Duyệt nền xanh nhạt · Từ chối chữ đỏ · Xóa xám (rê đỏ); việc quá hạn thanh trái + chữ đỏ; `responsive-audit` 3 vai trò – xem dưới; ảnh `ac7\` |
+| 8 Không tràn 320 → 2560; 2560 × 1,5 viền mảnh, không mất kẻ bảng | Đạt | tràn 0 sau sửa; ảnh `sau\*-2560@1.5.png` (viền 0,5 px) |
+| 9 In, email, Excel, cổng bán lẻ không đổi; bỏ lớp `net` = như cũ | Đạt | không tệp nào của cổng / in / email / Excel / backend trong diff; ảnh `ac5\trang-thai-nut-tat-net.png`; mọi màu JS `var(--net-x,#cũ)` |
+| 10 `ng build`, `responsive-audit`, `net-audit`, full-flow xanh; 0 lỗi JS | **Chưa đủ** – full-flow chưa chạy được | `ng build` đạt; net-audit như trên; `responsive-audit` uat.sal-sales (32 mục) · uat.ops-wh (15) · uat.coo (40) × 390 / 820 / 1180 / 1440 = 296 lượt, 1 lỗi «nút trợ lý nổi che nút Duyệt dòng cuối» Phê duyệt 1440 (bố cục có sẵn, NET-FIX-2 không đổi vị trí / cỡ nút nổi – ghi «còn rủi ro»), chữ tiếng Anh / mã + thẻ chỉ số 0; test JS `tools/ui-check/*.test.mjs` 13 / 13; full-flow: xem «Chưa làm» |
+
+**Quyết định tự chọn (mỗi mục đã cân 3 phương án):**
+- **Worktree:** `wt-net` đang được phiên khác dùng (đã chuyển sang `feat/DKT-4-…` lúc 04:02) → ① dùng chung `wt-net` (đụng phiên khác – loại) ② chờ (không biết bao giờ – loại) ③ **tạo `wt-netfix2` cùng nhánh `feat/NET-1`** (chọn).
+- **Nền mực gần đen trong `app.css`:** ① đổi hết sang xanh (thông báo nổi, thanh chọn nhiều thành xanh – sai nghĩa) ② giữ đen (trái D-226 d) ③ **nút chuyển / thẻ lọc đang bật → nền xanh nhỏ `--net-fill`, còn lại → mực trung tính `--net-ink-strong`** (chọn).
+- **Màu biểu đồ Chart.js:** ① mã màu cứng mới (trái luật biến) ② đọc biến lúc vẽ trong từng màn (lặp mã) ③ **`UI.cssColor` giải `var(--x,#cũ)` một chỗ** (chọn).
+- **Kính mờ thanh trên:** đo cuộn 100 dòng chênh < 0,1 ms → **giữ** (bỏ / chỉ bật ≥ 1920 kém hơn về giống mockup).
+- **Sơ đồ bán kính điểm chấm công (`admin-org.js`, `geo-pick.js`) + màu nhận diện mặc định trợ lý:** **giữ màu cũ** (hình vẽ SVG / dữ liệu, không phải chữ hay nút) – đổi sẽ lệch với màu đã lưu.
+- **Chữ thương hiệu mockup khác D-226:** mockup dùng xanh hơi sáng; ① theo mockup ② trộn ③ **theo D-226 `#3D7420`** (chọn – D-226 là bản anh chốt).
+- **Quy tắc thông báo nổi nằm trong khối sinh NET-1.2:** chuyển ra ngoài (để `net-colors --check` đúng) thay vì sửa trình sinh hay tắt kiểm.
+- **Màu chữ trạng thái bị đè:** ① hạ độ ưu tiên khối sinh (đụng mọi quy tắc NET-1.2) ② sinh lại cả quy tắc trạng thái (trình sinh phức tạp) ③ **viết tay 9 quy tắc + `net-palette --check` báo khi thiếu** (chọn).
+- **Nút đỏ trong dòng:** D-226 b chỉ nói «xóa trong dòng xám» → ① mọi nút đỏ xám (Từ chối lẫn với Xóa – trái AC7) ② mọi nút đỏ chữ đỏ (trái D-226 b) ③ **nút xóa / bỏ dòng (`data-del`, thùng rác…) xám, nút từ chối / hủy / loại chữ đỏ** (chọn).
+- **full-flow không có ngày trống:** ① **ghi chưa đạt, nêu lý do** (chọn – NET-FIX-2 không đổi API) ② chạy ngày > +20 (bước hạn lô sai – kết quả vô nghĩa) ③ hủy kế hoạch demo cũ lấy ngày (sửa dữ liệu – trái luật).
+
+**Ảnh HDSD cần chụp lại:** HDSD (`docs/user-guide/00_CHUNG.md` mục Trang chủ) dẫn tới `docs/uat-e2e/2026-12-21/HOME-2/` – 26 ảnh `home-{bep,coo,kd,kho,kt,nvb}-{ok,bad,chuoi-12-khau}-{1366,390}.png` (4 ảnh `mockup-*` giữ). Các chương HDSD khác không có ảnh.
+
+**Chưa làm / còn rủi ro:**
+- **full-flow:** không có ngày ăn trống trong +2 … +20 ngày (mọi ngày đã có kế hoạch từ lượt trước). Lượt thử `--day 2027-03-17` chạy 170 / 260 – 90 lỗi đều do ngày đó đã có kế hoạch hoàn thành + thực đơn chung đã công bố (không phải do NET-FIX-2); lượt này đã tạo bộ `[DEMO]` `DEMOSQMFO2` trên DB dev. Nợ của NET-FIX-1 vẫn còn. Chạy lại khi có ngày trống.
+- **`dotnet test`:** 1481 / 1547 đạt, 63 lỗi – 61 hết thời gian chờ HTTP 100 s (máy đang chạy 5 API + 6 FE của các nhánh), 1 đếm dữ liệu DB dev chung (PurchaseRequest 13 ≠ 14), 1 đo tốc độ > 1 phút; chạy riêng 4 test hết giờ → 4 / 4 đạt (3 s). NET-FIX-2 không đổi dòng backend nào (`git diff d4bc2b24 -- AppDelicare` rỗng). Chạy lại toàn bộ khi máy rảnh.
+- Quét mã QR chấm công bằng điện thoại thật: chưa kiểm (headless chỉ kiểm màu; mã QR giữ đen trên trắng, không đổi).
+- Chưa kiểm SQL Server 2022: không áp dụng (chỉ giao diện).
+- Kính mờ thanh trên trên máy yếu thật: mới đo headless.
+- Nút trợ lý nổi (`#asFab`, góc phải dưới) che một phần nút cuối danh sách khi chưa cuộn (Phê duyệt 1440) – có sẵn, không thuộc phối màu; đề xuất task riêng (chừa lề dưới cho danh sách).
+- Chưa push / gộp `main` / `product` / triển khai.
+
 ### NET-FIX-1 – Ô chỉ số bị dính vào nhau: tách từng ô ở 26 màn (D-219 k; 25/12/2026; nhánh `feat/NET-1`, worktree `wt-net`) · **PARTIAL – đủ 5 AC, chưa chạy `full-flow.http`; chưa push / gộp / triển khai**
 
 **Đã làm:** `net.css` thay khối "một dải liền" (một chỗ, không sửa từng màn, không đổi `font-size`, không sửa `app.css`, không đụng `.d360-top`) · ghi chú `scopeNote` và 29 chỗ thông báo khác có chữ đậm giữa câu nằm liền câu · công cụ mới `tools/ui-check/kpi-tiles.mjs` · luật 9 ô trong `responsive-audit.mjs`.
