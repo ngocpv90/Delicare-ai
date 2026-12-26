@@ -837,6 +837,9 @@ public static partial class Seeds
         g("OPS-KIT-HEAD", EditR, ["menu-menu"]);
         g("COO", EditR, ["menu-menu"]);
         g("CEO", EditR, ["menu-menu"]);
+        // MKT-4 (D-227 AC 13): Đơn hàng theo ngày (cả chế độ Tuần – số suất kèm món) – Bếp trưởng, Quản lý kho (mua hàng) chỉ xem; Kinh doanh sửa; COO xem (business).
+        g("OPS-KIT-HEAD", ViewR, ["crm-order"]);
+        g("OPS-SCM-HEAD", ViewR, ["crm-order"]);
         Union("OPS-KIT-HEAD", "OPS-MNT");
         // Kế toán trưởng (cộng thêm): Chốt sổ tháng › Khóa kỳ (Q + In + Xuất); NV kế toán chỉ xem Khóa kỳ (D-202 i).
         g("FIN-ACC-HEAD", OwnR.Or(PrintR), ["acc-period"]);

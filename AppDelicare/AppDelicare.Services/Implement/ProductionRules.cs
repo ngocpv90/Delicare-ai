@@ -141,6 +141,14 @@ namespace AppDelicare.Services.Implement
         public static async Task<(List<DishDemand> Demands, List<Order> Orders, List<OrderLine> Skipped, Shift? Fallback)> DishDemandsAsync(
             DatabaseContext db, DateTime date, IReadOnlyCollection<string> statuses, BusinessRulesOptions rules)
         {
+            var r = await DishDemandsFullAsync(db, date, statuses, rules);
+            return (r.Demands, r.Orders, r.Skipped, r.Fallback);
+        }
+
+        /// <summary>MKT-4 (D-227 k): như <see cref="DishDemandsAsync"/> và trả thêm dòng đơn + MenuLine của ngày (bảng tuần Đơn hàng theo ngày dùng cùng hàm món sau đổi).</summary>
+        public static async Task<(List<DishDemand> Demands, List<Order> Orders, List<OrderLine> Skipped, Shift? Fallback, List<OrderLine> Lines, List<MenuLine> MenuLines)> DishDemandsFullAsync(
+            DatabaseContext db, DateTime date, IReadOnlyCollection<string> statuses, BusinessRulesOptions rules)
+        {
             var fallback = await db.Shift.AsNoTracking().FirstOrDefaultAsync(s => s.Code == rules.ProductionDefaultShiftCode && !s.IsDeleted);
             DateTime day = date.Date, next = day.AddDays(1);
             var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= day && o.MealDate < next && statuses.Contains(o.Status!)).ToListAsync();
@@ -171,7 +179,7 @@ namespace AppDelicare.Services.Implement
             {
                 demands = ApplyMenuChanges(demands, changes);
             }
-            return (demands, orders, skipped, fallback);
+            return (demands, orders, skipped, fallback, orderLines, menuLines);
         }
 
         /// <summary>BE2.2 (spec 6.4): yêu cầu đổi món Đã duyệt – đổi <see cref="Quantity"/> suất (null = tất cả) món cũ → món mới, trong phạm vi đơn / ca nếu có.</summary>

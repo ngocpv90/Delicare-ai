@@ -11,7 +11,7 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 | MKT-1 Quy tắc tăng / giảm suất | DONE | (MKT-1) |
 | MKT-2 Máy chủ đổi menu cả khách | DONE | (MKT-2) |
 | MKT-3 Màn Đăng ký suất tuần | DONE | (MKT-3) |
-| MKT-4 Đơn hàng theo ngày chế độ Tuần | TODO | |
+| MKT-4 Đơn hàng theo ngày chế độ Tuần | DONE | (MKT-4) |
 | MKT-5 Thử trọn luồng + tài liệu | TODO | |
 
 **Kế hoạch:** (1) chép D-227 / mục MKT / mockup, kiểm số D-227 · (2) test đỏ lỗi tăng suất · (3) một hàm chia số cho mọi đường sửa số · (4) API Xem trước / Áp dụng / Hoàn tác (dùng chung bộ kiểm, đọc theo lô) · (5) màn Đăng ký suất tuần · (6) API + màn tuần của Đơn hàng theo ngày (món dùng chung hàm sản xuất) · (7) thử trọn luồng DB dev, tài liệu.
@@ -87,6 +87,23 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 **Quyết định tự chọn (MKT-3):**
 - MKT-QĐ6 – Chỗ đặt "Áp cho điểm khác": ① nút riêng ngoài đầu trang (vượt 3 nút D-172) ② trong hộp + Thêm menu ③ **nút thứ tư → tự vào ⋯ theo `respHead`** (chọn – đúng D-172, không dựng menu riêng).
 - MKT-QĐ7 – Lấy menu điền sẵn khi Áp cho điểm khác: ① mọi bữa (hộp chỉ một bữa) ② bữa đầu tiên ③ **bữa có nhiều ô menu khác nhất** (chọn – đúng ý "menu của điểm này").
+
+### MKT-4 – Đơn hàng theo ngày, chế độ Tuần (D-227 j – m)
+
+- API (`OrderController`, màn `crm-order`): `GET Order/GetWeekMeals` (Xem) · `GET Order/ExportWeekMeals` (Xuất – Excel 3 trang "Bữa và món" / "Theo món" / "Theo khách hàng", A3 ngang, vừa 1 trang ngang, cố định 3 dòng đầu). Lọc: khách, bữa, tìm (không dấu, tên khách + điểm), chỉ menu khác mặc định, gồm / bỏ suất chưa xác nhận, chi nhánh. Chỉ xem, không có tiền.
+- `OrderService.WeekMeals.cs`: 7 ngày × `ProductionRules.DishDemandsFullAsync` (bản mở rộng của hàm kế hoạch sản xuất / MRP / đóng gói – trả thêm dòng đơn + dòng thực đơn; `DishDemandsAsync` gọi lại nó nên mọi chỗ cũ không đổi) → món sau đổi món / đổi cả menu đã duyệt, đúng lựa chọn của dòng, PortionQty. Tên khách / điểm / món / nhóm món đọc **một lần**. Số truy vấn theo **ngày** (7 vòng), **không theo điểm giao**. Đủ 4 bữa (Sáng / Trưa / Tối / Đêm); đơn phát sinh cộng vào tổng + nhãn "+n phát sinh"; đơn hủy không tính; bữa Không phục vụ có nhãn; bữa có suất mà chưa có món → đỏ + thẻ chỉ số.
+- 4 thẻ: Tổng suất tuần (kèm **tuần trước** cùng phạm vi) · Khách · điểm giao · Bữa có suất nhưng chưa có món · Suất chưa xác nhận. Dưới tên ngày: **Đã chốt / Còn sửa được** (giờ chốt chung `CutoffOf`).
+- `order-week-table.js` (`APP.orderWeekTable`, nạp ở `delicare-shell.component.ts`; `sales.js` chuyển sang khi `?mode=week`): nút Ngày / Tuần ở tiêu đề (màn ngày + màn tuần), 3 tab, ô tìm, ‹ tuần ›, bữa, khách, **Hiển thị** (chỉ menu khác / gồm chưa xác nhận / hiện đủ món – nhớ trên máy `localStorage dc.orderWeek.show`), điện thoại chọn ngày bằng chip; bấm ô → hộp khách của ô + "Mở chi tiết ngày"; tên ngày → màn ngày; địa chỉ giữ `mode / week / tab` (`history.replaceState`, Quay lại của trình duyệt về đúng tab); In A3 ngang; nút Mở Đăng ký suất tuần.
+- Quyền (AC 13): Bếp trưởng (`OPS-KIT-HEAD`) + Quản lý kho / mua hàng (`OPS-SCM-HEAD`) thêm **Xem `crm-order`** ở nguồn `Seeds.Menu5.cs` → sinh lại `--layers security` (UserRole_seed, D79_permission_matrix, CHECK_menu_permission, PermissionStandard / ConfigCheckSql.Generated, MENU5_MATRIX, HDSD 04 / 05). COO, Kế toán, Giao vận đã có. Xuất Excel cần quyền Xuất (KD, Kế toán có; Bếp trưởng chỉ Xem → 403 – đúng ma trận).
+- **DB dev:** `D79_permission_matrix.sql` DryRun=1 → 3 ô (2 ô của MKT-4 + COO `#/sys-import` đã có trong nguồn main, DB dev chưa chạy) → DryRun=0 "Cập nhật: 3 dòng" → chạy lại 0. `CHECK_menu_permission.sql` = **7 dòng lệch có sẵn, không dòng nào về quyền**: `TDM5_drink_groups.sql` chưa ghi nhận (script TDM-5 chờ anh duyệt), `#/sys-import` đổi tên + 4 mục `wf-inbox` lệch thứ tự + thiếu `wf-inbox?type=sys-import` (của NAP-1.6, DB dev chưa chạy D79_menu_regroup) – không thuộc MKT, không chạy hộ.
+- Test `Tests/Menu/MktWeekMealsTests.cs` 4/4: tổng tuần = Đăng ký suất tuần = cộng các ngày; Bữa và món (A 300 + B 100; C 30); Theo món = món của menu từng ô × suất; tuần trước + Đã chốt / Còn sửa được; **đổi món đã duyệt** (A → D) hiện ở Theo món + tên món của menu; lọc chỉ menu khác (130), chỉ đã xác nhận (500), chưa xác nhận tính trên phạm vi (1.500 / 3 điểm), bữa Tối (0), tìm "xuong 1" (500), đơn hủy không tính; bữa có suất chưa có món (400 suất, thẻ 1 bữa); Excel 3 trang A3 ngang; Xem qua `crm-order` được, Xuất cần quyền Xuất, màn khác → 403.
+- Giao diện (DB dev, `uat.ops-kit-head` + `uat.sal-sales`): ảnh 3 tab + hộp chi tiết ô + Hiển thị ở 1366 / 820 / 390 (0 lỗi JS / HTTP, tràn 0); tên ngày → màn ngày → Quay lại về `?mode=week&tab=mon`; tràn ngang 320 → 1920 0 lỗi; responsive-audit `crm-order` + `crm-order-week` + 4 trang con: **32 lượt 0 lỗi**; net-audit 18 lượt: tương phản 0 · đổi cỡ 0 · lệch 0 · nút đặc thừa 0 (đã sửa: chữ "Còn sửa được", chip ngày, chữ tên menu cam, nút Ngày / Tuần đang chọn thành nền nhạt – D-226 a); ng build xanh. Tốc độ: xem MKT-5.
+
+**Quyết định tự chọn (MKT-4):**
+- MKT-QĐ8 – Bếp trưởng / Mua hàng xem tuần: ① quyền riêng trên action (gắn màn `prod-plan`) – lệch khung `ScreenMap` ② không cho xem ③ **thêm Xem `crm-order` cho OPS-KIT-HEAD + OPS-SCM-HEAD ở nguồn ma trận** (chọn – đúng AC 13 "xem nhờ quyền crm-order", cùng cách TDM-QĐ21). **Product cần chạy lại `D79_permission_matrix.sql`** (DryRun trước) khi anh cho triển khai.
+- MKT-QĐ9 – Lấy món: ① gọi `GetDay` 7 lần ② truy vấn riêng ③ **mở rộng hàm sản xuất `DishDemandsFullAsync`** (chọn – Theo món = kế hoạch sản xuất theo định nghĩa, AC 7 / 8).
+- MKT-QĐ10 – Số tuần trước: ① bỏ ② gọi lại cả hàm tuần ③ **một truy vấn tổng theo cùng phạm vi khách / bữa / chi nhánh / trạng thái**; đang tìm hoặc chỉ menu khác thì không so (chọn – nhẹ, đúng mockup).
+- MKT-QĐ11 – Nút Ngày / Tuần đang chọn: ① xanh đặc như mockup (net-audit báo 2 nút đặc – D-226 a) ② ẩn nút đang chọn ③ **nền xanh nhạt, chữ đậm** (chọn).
 
 ## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
 

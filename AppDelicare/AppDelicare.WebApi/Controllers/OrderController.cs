@@ -698,6 +698,49 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>MKT-3: lần đổi menu cả khách gần nhất còn hoàn tác được của tuần (theo khách) – dải Hoàn tác. Quyền Xem.</summary>
+        /// <summary>MKT-4 (D-227 k, l): Đơn hàng theo ngày – chế độ Tuần: bữa và món, theo món, theo khách hàng (một lần gọi cả tuần, lọc ở máy chủ). Quyền Xem Đơn hàng theo ngày.</summary>
+        [HttpGet("GetWeekMeals")]
+        public async Task<IActionResult> GetWeekMeals([FromQuery] AppDelicare.Model.Model.OrderWeekMealsRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetWeekMeals(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeekMeals: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MKT-4: Excel bảng tuần đang xem – 3 trang, A3 ngang. Quyền Xuất Đơn hàng theo ngày.</summary>
+        [HttpGet("ExportWeekMeals")]
+        public async Task<IActionResult> ExportWeekMeals([FromQuery] AppDelicare.Model.Model.OrderWeekMealsRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                var result = await _service.ExportWeekMeals(request);
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportWeekMeals: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetChangeMenuLast")]
         public async Task<IActionResult> GetChangeMenuLast([FromQuery] DateTime weekStart, [FromQuery] Guid? customerId)
         {

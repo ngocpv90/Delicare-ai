@@ -917,6 +917,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM-HEAD', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-purchase', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-po', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -1028,6 +1029,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KIT-HEAD', N'#/menu-dish', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-KIT-HEAD', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-menu', 1, 1, 1, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-dish-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-KIT-HEAD', N'#/prod-book', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KIT-HEAD', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -1282,10 +1284,10 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-customer', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-contract', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
-    (N'SAL-HEAD', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1);
+    (N'SAL-HEAD', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1);
 INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
+    (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
