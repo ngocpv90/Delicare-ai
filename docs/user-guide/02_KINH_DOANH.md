@@ -213,17 +213,18 @@ Dùng khi khách muốn đổi menu **một bữa cho nhiều điểm giao, nhi�
 - **Tăng / giảm suất sau khi đổi:** đổi **toàn bộ** rồi tăng 100 → 120 thì cả 120 suất ăn menu đã đổi; đổi **một phần** 30 / 100 rồi tăng 120 thì 90 mặc định + 30 menu đã đổi (cùng quy tắc ở mọi chỗ sửa số: màn tuần, màn ngày, khách sửa số, Excel, chép tuần trước).
 
 ### 4.4c Đơn hàng cả tuần (MKT, D-227)
-**Đăng ký suất tuần › Đơn hàng cả tuần** hoặc **Đơn hàng theo ngày › Tuần** (nút Ngày / Tuần cạnh tên màn). Chỉ xem, không có tiền.
+**Đăng ký suất tuần › Đơn hàng cả tuần** hoặc **Đơn hàng theo ngày › Tuần**. Nút **Ngày / Tuần** đứng ngay sau tên màn, cùng một chỗ ở hai chế độ; nút đang chọn nền xanh chữ trắng. Nhãn *Tự chốt 20:00 · còn …* (chế độ Ngày) đứng sau hai nút này. Chỉ xem, không có tiền.
 - 4 thẻ: **Tổng suất tuần** (kèm tuần trước) · **Khách · điểm giao** · **Bữa có suất nhưng chưa có món** · **Suất chưa xác nhận**. Dưới tên ngày: *Đã chốt* / *Còn sửa được*.
-- 3 tab: **Bữa và món** (mỗi ô: tổng suất + từng menu và món; vạch xanh = mặc định, vạch cam = menu khách chọn) · **Theo món** (số suất từng món mỗi ngày – trùng kế hoạch sản xuất) · **Theo khách hàng** (từng điểm giao, nhãn *Chưa xác nhận*).
-- Lọc: ô tìm (không dấu), ‹ tuần ›, bữa, khách; **Hiển thị**: chỉ menu khác mặc định · gồm suất chưa xác nhận · hiện đủ món (máy nhớ lựa chọn).
+- 3 tab: **Bữa và món** (mỗi ô: tổng suất + từng menu và món; vạch xanh = mặc định, vạch cam = menu khách chọn) · **Theo món** (số suất từng món mỗi ngày – trùng kế hoạch sản xuất) · **Theo khách hàng** (từng điểm giao, nhãn *Chưa xác nhận*; số dòng tên khách thẳng cột với dòng điểm giao).
+- **Chọn tuần (MKT-FIX-1, D-227 o):** ‹ › lùi / tới một tuần; **bấm tên tuần** mở hộp chọn: Năm ‹ › · Tháng hoặc Cả năm · nút **Tuần này** · ô tuần (cả tuần 53). Xem lại được **tuần đã qua** (nhãn *Đã qua, xem lại*), lùi được năm trước. Chọn xong hộp đóng, bảng tải đúng tuần, địa chỉ đổi theo (tải lại trang vẫn đúng tuần). Esc hoặc bấm ra ngoài để đóng. Màn Lập tuần, Lập thực đơn vẫn khóa tuần đã qua.
+- Lọc: ô tìm (không dấu), bữa, khách (ô gọn – tên dài rút gọn, rê chuột xem đủ); **Hiển thị**: chỉ menu khác mặc định · gồm suất chưa xác nhận · hiện đủ món (máy nhớ lựa chọn). Mở Hiển thị thì hộp chọn tuần đóng và ngược lại.
 - Bấm một ô → danh sách khách / điểm / menu của ô + **Mở chi tiết ngày**; bấm tên ngày → Đơn hàng theo ngày của ngày đó (nút Quay lại của trình duyệt về đúng tab). Gửi liên kết cho người khác: địa chỉ giữ tuần + tab.
 - **Xuất Excel** (3 trang, cần quyền Xuất) · **In bảng tuần** (A3 ngang).
 
 ### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96 → DNG-1, D-170 → DNG-2, D-178)
 Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Số cả tuần vẫn gợi ý / gửi khách ở **Đăng ký suất tuần** (4.5b) – hai màn ghi **cùng một đơn**, số luôn khớp. Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn.
 
-**Đầu màn (DNG-2):** tên màn + **?** (giải thích quy tắc đổi số theo giờ) + nhãn giờ chốt: *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (xám, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Bên phải: nút chính **+ Thêm đơn phát sinh** · *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính); quá 3 nút thì vào **⋯**.
+**Đầu màn (DNG-2, MKT-FIX-1):** tên màn + **?** (giải thích quy tắc đổi số theo giờ) + nút **Ngày / Tuần** + nhãn giờ chốt (đứng sau nút, điện thoại xuống dòng): *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (xám, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Bên phải: nút chính **+ Thêm đơn phát sinh** · *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính); quá 3 nút thì vào **⋯**.
 
 **Xem cả tuần (DKT-3):** dưới tên mỗi điểm giao có link **Xem cả tuần** → Đăng ký suất tuần của tuần chứa ngày đang xem, mở đúng điểm giao. Ngược lại, bấm ô đã khóa ở Đăng ký suất tuần mở màn này **lọc 1 điểm giao** (nút **✕ 1 điểm giao** trên thanh công cụ để bỏ lọc).
 

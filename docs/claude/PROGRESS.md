@@ -1,6 +1,40 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ MKT-FIX-1 – ĐƠN HÀNG THEO NGÀY: CHỌN TUẦN BẤT KỲ, TÔ ĐẬM NÚT NGÀY / TUẦN, NHÃN TỰ CHỐT ĐỨNG SAU (D-227 o, p, q) – DONE
+
+> Lưu ý tên: commit `c5af1374` (sửa chồng chữ tên menu trong bảng tuần, đã gộp main theo lệnh anh) lỡ đặt tiền tố "MKT-FIX-1" trước khi có task này – trong tài liệu gọi là **MKT-FIX-0**.
+
+| Mục | Trạng thái | Việc |
+|---|---|---|
+| MKT-FIX-1.0 | DONE | Chép mục MKT-FIX-1, D-227 (o, p, q), mockup bản 4 vào nhánh (`73bd4c34`) |
+| MKT-FIX-1.1 Chọn tuần | DONE | `UI.weekPick` + tùy chọn `allowPast` / `thisWeek` (mặc định khóa như cũ); tên tuần thành nút mở hộp chọn; ‹ › giữ; Esc / bấm ngoài đóng; hộp Hiển thị và hộp chọn tuần đóng nhau; hộp tự dịch trái khi sắp lòi mép phải (máy tính bảng) |
+| MKT-FIX-1.2 Nút Ngày / Tuần | DONE | Quy tắc chung cuối `net.css`: `.btn` đang chọn (`.on` / `.active` / `aria-pressed="true"`) nền `#468524` chữ trắng đậm, giữ khi rê chuột / chọn bằng phím; `app.css` `.od-mode .btn.on` cùng màu (khi không bật net); nhãn Tự chốt chuyển ra sau nút (`sales.js`), điện thoại xuống dòng gọn |
+| MKT-FIX-1.3 Theo khách hàng | DONE | Ô ngày ở dòng tên khách canh giữa như dòng điểm giao, chữ số đều cột; ô lọc khách hàng 260 px, tên dài "…" (rê chuột xem đủ) |
+| MKT-FIX-1.4 Kiểm + tài liệu | DONE | Kịch bản 24 điểm, ảnh trước / sau, HDSD 02 §4.4c + §4.5, biên bản `docs/uat-e2e/2026-12-26/MKT-FIX-1.md` |
+
+**Màn có nút đang chọn đã sửa** (dò thật 122 màn bằng `tools/uat/mkt-fix-btnon.mjs` + rà mã mọi nút `.btn` có `.on` / `.active` / `aria-pressed`):
+1. **Đơn hàng theo ngày** (`crm-order`) – nút **Ngày** (chế độ Ngày): trước nền trắng như nút thường → sau `#468524`.
+2. **Đơn hàng theo ngày › Tuần** (`crm-order?mode=week`) – nút **Tuần**: như trên.
+3. **Trợ lý** (màn Trợ lý và khung trợ lý nổi) – nút **Đọc to** khi bật (`.vc-spk.on`): trước nền trắng (chỉ khác màu chữ) → sau `#468524` (đo bằng cách gắn nút cùng lớp lên màn thật: trước `rgb(255,255,255)`, sau `rgb(70,133,36)`).
+- Không đổi: nút "Lọc (n)" trên điện thoại (`.f-btn` – nút báo số lọc, giữ kiểu riêng); các nút chọn dạng `.chip`, `.seg-b`, `.cf-role`, `.mw-opt-btn`… không mang lớp `.btn` nên không bị quy tắc nền trắng ghi đè.
+
+**Kiểm tra (DB dev, giao diện wt-mkt 4270 ↔ API 5133):**
+- `tools/uat/mkt-fix-1.mjs`: **24 / 24 đạt** – AC1 tới tuần cách 3 tháng **4 lần bấm** (Tuần 12 · 22/03/2027), tuần 53/2026, tuần đã qua 09/11 (*Đã qua, xem lại*), lùi năm 2025, Tuần này, Esc / bấm ngoài / hai hộp đóng nhau · AC2 Lập tuần + Lập thực đơn vẫn khóa tuần đã qua (năm trước khóa, không có nút Tuần này) · AC3 đổi tab / tải lại / lùi trình duyệt / Mở Đăng ký suất tuần đúng tuần, bấm nhanh 5 tuần → bảng tuần cuối · AC4 vị trí Ngày / Tuần **lệch 0 px** qua 10 lần chuyển ở 1366 và 1920, nhãn Tự chốt dài không đẩy nút, điện thoại xuống dòng · AC5 nền `rgb(70,133,36)` chữ trắng 700, giữ khi rê chuột / focus, 4,53 : 1, `aria-pressed` · AC6 8 khách × 8 cột: canh giống nhau, lệch tâm **0 px** · AC7 50 lượt 320 → 1920 không tràn, hộp chọn tuần không bị cắt, 0 lỗi JS / máy chủ.
+- `responsive-audit` (crm-order, crm-order-week, menu-menu + 3 trang con Tuần · uat.sal-sales, uat.ops-kit-head): **36 lượt, 0 lỗi** (lần đầu 4 lượt "chữ bị cắt" ở tên menu 2 dòng → khai `text-overflow: ellipsis` cho phần cắt chủ ý).
+- `net-audit` cùng màn: **9 lượt, 0 lỗi** (tương phản, nút đặc thừa). `ng build` xanh. Không đổi API / số liệu / quyền → không chạy lại dotnet test, full-flow (lần MKT-5: 260 / 260).
+- Ảnh trước (giao diện main 4200, chưa sửa) / sau: `D:\Duan\Delicare\MKT-anh\fix-1\truoc\`, `...\sau\` – 01 đầu trang Ngày, 02 đầu trang Tuần, 03 Theo khách hàng, 04 hộp chọn tuần (1366 / 390), 05 nhãn Tự chốt dài 390.
+
+**Quyết định tự chọn:**
+- **MKT-QĐ15 – Hộp chọn tuần xem lại tuần đã qua:** (1) thêm tùy chọn `allowPast` / `thisWeek` vào `UI.weekPick` dùng chung, mặc định giữ khóa ← **chọn** (một hộp chọn cho 3 màn, Lập tuần / Lập thực đơn không đổi – AC2 kiểm bằng giao diện thật); (2) viết hộp riêng cho bảng tuần như mockup – trùng mã, lệch dần; (3) bỏ khóa tuần đã qua ở `UI.weekPick` – sai D-224 a cho màn lập.
+- **MKT-QĐ16 – Nút đang chọn bị net.css ghi đè:** (1) một quy tắc chung cuối `net.css` cho `.btn` `.on` / `.active` / `aria-pressed="true"`, trừ `.f-btn` ← **chọn** (đúng "sửa chung một chỗ", thắng cả :hover / :focus / khối @media); (2) sửa từng màn – sót; (3) chỉ tăng độ ưu tiên `.od-mode` – còn lỗi ở nút Đọc to.
+- **MKT-QĐ17 – Hộp chọn tuần lòi mép phải ở máy tính bảng (768 / 820):** (1) đo sau khi mở, dịch trái vừa đủ ← **chọn** (giữ hộp ngay dưới nút); (2) luôn canh phải – lệch xa nút ở máy tính; (3) mở thành hộp thoại giữa màn – thêm bước, khác mockup.
+- **MKT-QĐ18 – Bấm chọn tuần: thay địa chỉ (replaceState), không thêm lịch sử:** như ‹ › đã làm ở MKT-4; tải lại / gửi liên kết đúng tuần, lùi trình duyệt về màn trước (AC3 kiểm: từ chi tiết ngày lùi về đúng tuần đang chọn).
+
+**Chưa làm / còn rủi ro:**
+- Chưa kiểm SQL Server 2022 thật (máy chưa có Docker) – task chỉ đổi giao diện.
+- Nút Đọc to của Trợ lý giờ nền xanh đặc khi bật (theo quy tắc chung D-226 c) – anh xem lại khi UAT nếu muốn giữ nền nhạt riêng cho nút này.
+
 ## ▶ MKT – ĐỔI MENU CHO CẢ KHÁCH MỘT LẦN + ĐƠN HÀNG THEO NGÀY CHẾ ĐỘ TUẦN (D-227) – TỰ CHẠY D-126
 
 Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare\wt-mkt`. Không push, không gộp `product` / `main`, không triển khai.
