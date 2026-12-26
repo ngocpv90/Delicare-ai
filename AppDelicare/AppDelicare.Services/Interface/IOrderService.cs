@@ -63,6 +63,11 @@ namespace AppDelicare.Services.Interface
         public Task<AppDelicare.Model.Model.OrderWeekAutoConfirmModel> AutoConfirmWeek(DateTime monday);
         /// <summary>DKT-1.4: sửa tại ô – số tổng theo ngày của 1 điểm giao (chia dòng ở máy chủ).</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekTotals(AppDelicare.Model.Model.OrderWeekTotalsRequest request);
+        /// <summary>MKT-2 (D-227): đổi menu cả khách – Xem trước (không ghi), Áp dụng, Hoàn tác, lần đổi gần nhất.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> PreviewChangeMenu(AppDelicare.Model.Model.OrderMenuChangeRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> ApplyChangeMenu(AppDelicare.Model.Model.OrderMenuChangeRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> UndoChangeMenu(Guid batchId);
+        public Task<IResults<AppDelicare.Model.Model.OrderMenuChangeLastModel>> GetChangeMenuLast(Guid? customerId, DateTime weekStart);
         // MENU-SET-3 (D-207 f, g): menu thêm theo điểm giao.
         public Task<IResults<AppDelicare.Model.Model.MenuWeekSetOptionModel>> GetWeekSetOptions(AppDelicare.Model.Request.Custom.OrderWeekSetRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekSet(AppDelicare.Model.Request.Custom.OrderWeekSetRequest request);

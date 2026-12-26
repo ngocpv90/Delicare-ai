@@ -9,7 +9,7 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 |---|---|---|
 | MKT-0 Rà và tái hiện | DONE | (MKT-0) |
 | MKT-1 Quy tắc tăng / giảm suất | DONE | (MKT-1) |
-| MKT-2 Máy chủ đổi menu cả khách | TODO | |
+| MKT-2 Máy chủ đổi menu cả khách | DONE | (MKT-2) |
 | MKT-3 Màn Đăng ký suất tuần | TODO | |
 | MKT-4 Đơn hàng theo ngày chế độ Tuần | TODO | |
 | MKT-5 Thử trọn luồng + tài liệu | TODO | |
@@ -57,6 +57,23 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 - Nối vào: `MealTotalToCells` (đường 1, 2, 6), `CopyPreviousWeek` (đường 9), `SaveWeekSet` sửa ô menu thêm khi mặc định = 0 (đường 4), bot `AgentCommands.Customer` + `.Ops` (đường 7 – sửa luôn lỗi cộng trùng dòng đầu).
 - Bữa về 0 rồi nhập lại (ô bữa) mà khách có ăn menu khác ngày khác → cảnh báo `OrderMealZeroToDefault` nói rõ số đang tính vào menu mặc định nào.
 - Kiểm: `MktMealSplitTests` (10 trường hợp chia + đường 1, 2, 4 + đổi một phần 30/100 → 90/30 + hai menu 60/40 → 75/50 + chép tuần trước) xanh (2 test đỏ ở MKT-0 nay xanh); `AgentWriteAi10Tests.Order_change_splits_meal_total…` xanh; 262 test Order / MenuSet / Tdm / Agent liên quan xanh.
+
+### MKT-2 – Máy chủ đổi menu cả khách (D-227 a – i)
+
+- API (`OrderController`, quyền như `SaveWeekSet` = `crm-order` Sửa; đọc = Xem): `POST Order/PreviewChangeMenu` (JSON – có danh sách ngày / phần; không ghi; gọi không có ngày → trả ngày + menu mặc định, điểm giao + nhãn "đã xác nhận" / "có menu riêng" / "khách mới", danh sách menu có FC theo giá khách, menu tuần trước), `POST Order/ApplyChangeMenu` (JSON), `POST Order/UndoChangeMenu` (form `batchId`), `GET Order/GetChangeMenuLast` (dải Hoàn tác).
+- `Services/Implement/OrderService.MenuChange.cs`: đọc theo lô (khách, điểm, đơn tuần, dòng của bữa, yêu cầu duyệt đang mở, gợi ý, phiếu mua – số truy vấn theo **ngày**, không theo điểm); **một bộ kiểm** `PlanMenuChange` cho cả Xem trước và Áp dụng; Áp dụng khóa `MenuChangeLock` rồi đọc + kiểm lại từ đầu, ghi từng điểm qua chính `SaveWeek` (mỗi điểm một giao dịch, lỗi một điểm ghi lỗi ô, điểm khác vẫn áp), lựa chọn mới qua `EnsureSetOptionAsync` (hai điểm cùng menu → một lựa chọn), dọn lựa chọn không dùng.
+- Lý do từng ô: ngày đã qua · đã chốt (dùng Đổi món) · không hợp đồng / không đặt bữa · Không phục vụ · chưa có món · đơn đã khóa / đang chờ duyệt sửa số · khách mới chưa có số · đã có menu riêng (giữ, trừ Ghi đè) · đã là menu này · tối đa n menu mỗi bữa · 9 lựa chọn / bữa / ngày toàn công ty · số phần lớn hơn tổng. Cảnh báo không chặn: FC > 65 % giá khách, ngày đã có phiếu mua, điểm đã xác nhận (giữ Đã xác nhận), lấy số gợi ý (lưu nháp).
+- Lịch sử: mỗi đơn một dòng `AddOrderLog` "Đổi menu cả khách: mặc định 100 → Menu B 100". Lần đổi (trước / sau từng ô) lưu `AuditChange` (EntityName `ORDER_MENU_CHANGE`, Action APPLY / UNDO) – chỉ ghi thêm.
+- Hoàn tác: so số từng ô hiện tại với "sau khi đổi"; khác ở ô nào → từ chối, nêu điểm + ngày; ô đã chốt → hết hiệu lực; trả đúng menu cũ kể cả menu riêng bị ghi đè.
+- Việc của tôi: `MENU_CHANGE_NOTIFY` – **một việc cho một khách** (gộp mọi lần đổi chưa báo), cho người phụ trách khách (không có → người đổi); tự đóng khi đã gửi khách sau lần đổi hoặc đã hoàn tác.
+- Test `Tests/Menu/MktChangeMenuTests.cs` 6/6: AC 1 (5 điểm × 5 ngày: Xem trước 19 đổi / 6 bỏ qua = Áp dụng), AC 4 (tổng suất, thành tiền, Đã xác nhận không đổi), một lựa chọn cho menu B, bấm lần 2 không cộng trùng, Lịch sử, một việc nhắc; AC 5 (Ghi đè → Hoàn tác về C 30 / mặc định 70; sửa tiếp → từ chối nêu "Xưởng 2 T3"); AC 6 (đã chốt, 9 lựa chọn, chưa có món, Không phục vụ, tối đa 1 menu – gọi thẳng API chỉ ghi ô hợp lệ); AC 3 (một phần 30/100 rồi 120 → 90 / 30); hai người bấm cùng lúc → 1 thành công, 1 báo không còn ô; quyền (chỉ Xem → 403 khi đổi, vẫn xem được dải Hoàn tác; Sửa → đổi được). Nhóm Order / MenuSet / MyTask / MktMealSplit 47/47.
+
+**Quyết định tự chọn (MKT-2):**
+- MKT-QĐ1 – Lưu lần đổi để Hoàn tác: ① bảng mới (cấm – luật 7) ② `IntegrationLog` (sổ tích hợp, sai nghĩa) ③ **`AuditChange` JSON trước / sau, chỉ ghi thêm** (chọn – đúng nghĩa nhật ký thay đổi, không thêm cột; Hoàn tác ghi thêm dòng UNDO, không sửa dòng cũ).
+- MKT-QĐ2 – Chống bấm hai lần / hai người: ① khóa lạc quan theo RowVersion (không có cột) ② khóa SQL `sp_getapplock` (không chạy được với DB thử InMemory) ③ **khóa trong tiến trình + kiểm lại từ đầu sau khi vào khóa** (chọn – một máy chủ api D-60; lần 2 thấy "Đã là menu này" nên không ghi). Rủi ro: chạy nhiều bản api thì cần đổi sang ②.
+- MKT-QĐ3 – "Một phần": ① số phần trăm ② số chuyển thêm (cộng dồn) ③ **số tuyệt đối suất của menu mới trên ô** (chọn – đúng mockup "30 / 100", bấm lại không cộng dồn).
+- MKT-QĐ4 – Ghi số: ① ghi thẳng OrderLine (trùng luật với SaveWeek) ② gọi SaveWeekSet từng menu (nhiều lần lưu, số trung gian sai) ③ **một lần `SaveWeek` mỗi điểm với đủ ô mặc định + menu thêm** (chọn – dùng lại giờ chốt, duyệt lệch, Lịch sử, tính tiền có sẵn).
+- MKT-QĐ5 – Phiếu mua đã có: chỉ cảnh báo ở Xem trước "Mua hàng cần lập lại phần nguyên liệu thay đổi" (D-227 h), không tự hủy phiếu.
 
 ## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
 

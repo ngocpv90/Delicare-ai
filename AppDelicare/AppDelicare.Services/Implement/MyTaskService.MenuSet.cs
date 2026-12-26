@@ -37,6 +37,53 @@ namespace AppDelicare.Services.Implement
             board.ListTask.Add(t);
         }
 
+        /// <summary>
+        /// MKT-2 (D-227 g): đổi menu cả khách ở điểm khách đã xác nhận → MỘT việc cho MỘT khách "Báo lại khách … đã đổi menu" (gộp mọi lần đổi, mọi ô).
+        /// Hết việc khi gửi lại bảng tuần cho các điểm đó (nhật ký Gửi khách sau lần đổi), hoàn tác, hoặc tuần đã qua. Việc của người phụ trách khách
+        /// (khách chưa giao → người đổi).
+        /// </summary>
+        private async Task MenuChangeNotifyAsync(MyTaskBoardModel board, Guid me)
+        {
+            var db = unitOfWork.DbContext;
+            DateTime today = clock.Today;
+            var batches = (await OrderService.MenuChangeBatchesAsync(db, clock.Now.AddDays(-14)))
+                .Where(b => b.Batch.Confirmed.Count > 0 && b.Batch.WeekStart.AddDays(6) >= today).ToList();
+            if (batches.Count == 0)
+            {
+                return;
+            }
+            var cusIds = batches.Select(b => b.Batch.CustomerId).Distinct().ToList();
+            var owners = await db.Customer.AsNoTracking().Where(c => cusIds.Contains(c.Id)).Select(c => new { c.Id, c.UserAssignId }).ToDictionaryAsync(c => c.Id, c => c.UserAssignId);
+            var locs = batches.SelectMany(b => b.Batch.Confirmed).Distinct().ToList();
+            var sent = await OrderWeekLog.StateAsync(db, locs, batches.Min(b => b.Batch.WeekStart), [OrderWeekLog.Sent]);
+            foreach (var g in batches.GroupBy(b => b.Batch.CustomerId))
+            {
+                Guid? owner = owners.GetValueOrDefault(g.Key);
+                if (!(owner == me || (owner == null && g.Any(b => b.By == me))))
+                {
+                    continue;
+                }
+                // Còn điểm đã xác nhận chưa được gửi lại sau lần đổi.
+                var open = g.Where(b => b.Batch.Confirmed.Any(l => !(sent.TryGetValue(l, out var s) && s.Monday == b.Batch.WeekStart.Date && s.At >= b.At))).ToList();
+                if (open.Count == 0)
+                {
+                    continue;
+                }
+                var last = open.OrderByDescending(b => b.At).First();
+                int cells = open.Sum(b => b.Batch.Cells.Count);
+                var t = New(SourceSales, "MENU_CHANGE_NOTIFY", $"Báo lại khách {last.Batch.CustomerName}: đã đổi menu {cells} ô", MyTaskUrgency.High);
+                t.Description = string.Join(" · ", open.Select(b => $"{MenuService.MealName(b.Batch.MealType)} tuần {b.Batch.WeekStart:dd/MM}").Distinct())
+                    + $" · {open.SelectMany(b => b.Batch.Confirmed).Distinct().Count()} điểm đã xác nhận – gửi lại bảng tuần cho khách";
+                t.CustomerId = g.Key;
+                t.CustomerName = last.Batch.CustomerName;
+                t.DueAt = orderService.CutoffOf(last.Batch.WeekStart);
+                t.ObjectType = "ORDER_WEEK";
+                t.ActionCode = "OPEN"; t.ActionLabel = "Mở Đăng ký suất tuần"; t.CanAct = true;
+                t.Link = $"#/crm-order-week?week={last.Batch.WeekStart:yyyy-MM-dd}";
+                board.ListTask.Add(t);
+            }
+        }
+
         /// <summary>MENU-SET-2 (D-207 d): thực đơn chung tuần Nháp bị COO trả lại (dấu "[Trả lại …]" gần nhất) → "Sửa thực đơn tuần dd/MM bị trả lại" + lý do.</summary>
         private async Task MenuWeekReturnedAsync(MyTaskBoardModel board)
         {
