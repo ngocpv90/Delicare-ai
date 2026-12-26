@@ -73,6 +73,11 @@ updated: 2026-12-23
 - Thứ Sáu tuần trước 09:00 hệ thống nhắc COO; chưa duyệt đến **15:00** thì **CEO duyệt thay** được.
 - Yêu cầu **đổi món / đổi cả menu** vượt luật (khác nhóm, FC > 65 %, vượt trần, sau giờ chốt) và mọi yêu cầu **bổ sung món** về hộp Phê duyệt › Đổi món: tóm tắt ghi món / menu cũ → mới, ngày, bữa, số suất; duyệt xong thực đơn và đơn của mọi khách đổi theo.
 
+### Kế hoạch tuần (KHT, D-228 – khi bật Kế hoạch tuần)
+- **Thực đơn tuần – cấp COO / cấp Tổng giám đốc:** COO duyệt trước (chưa công bố), Tổng giám đốc duyệt sau (công bố). Một người không duyệt cả hai cấp. Nhóm duyệt thay Tổng giám đốc (nếu quản trị cấu hình) chỉ duyệt được từ 15:00 thứ Sáu tuần trước; Lịch sử ghi "Duyệt thay".
+- **Kế hoạch tuần – cấp COO / cấp Tổng giám đốc:** mở thẳng Kế hoạch tuần › bước 4. Số đã đổi từ lúc trình (vd. khách trả lời) → bảng thay đổi hiện trước, phải tích **Tôi đã xem các thay đổi** mới duyệt được. Có cảnh báo → tích **Tôi đã xem các cảnh báo**. Trả lại bắt buộc lý do.
+- Quá 20:00 thứ Sáu mà kế hoạch chưa duyệt: hệ thống **vẫn** mua / nấu / giao như thường; COO + Tổng giám đốc nhận một cảnh báo đỏ.
+
 ## 4. Thao tác từng bước – màn Phê duyệt (`wf-inbox`)
 
 1. Bấm **Phê duyệt** trên sidebar. Đầu màn: 4 thẻ **Chờ tôi duyệt** (số có cảnh báo / bình thường) · **Quá hạn** · **Hết hạn trong 8 giờ** · **Tôi gửi đang chờ** (lâu nhất bao lâu). Ô **Tìm** (số chứng từ, khách, NCC, người gửi) lọc ngay tại chỗ. Danh sách tự làm mới 30 giây.

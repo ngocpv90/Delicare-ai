@@ -47,6 +47,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
 | Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | S (IX) | — | S (IX) | — |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | S | — | S | — |
 | Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X (IX) | — | X (IX) | — |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | — | X | — |
 | Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
@@ -199,6 +200,15 @@ Màn riêng "Độ chính xác dự báo" **đã bỏ** (link cũ tự mở **Đ
 Chỉ so những ngày **đơn đã chốt** (Đã khóa / Đang sản xuất / Đã giao / Đã đối soát); ngày còn đơn chưa chốt chưa tính – tránh coi là "thực nhận 0".
 
 Số gợi ý được dùng: (1) điền sẵn số gửi khách ở Đăng ký suất tuần; (2) kế hoạch mua cho ngày chưa có đơn (sau đơn đã chốt → đã xác nhận → đơn chờ khách xác nhận).
+
+### 4.4a Kế hoạch tuần – `week-plan` (KHT, D-228 – chỉ khi quản trị bật Kế hoạch tuần)
+Một màn cho cả tuần: **danh sách** (một dòng một tuần: Tình trạng · Việc tiếp theo – ai, làm gì, hạn · Suất; nút **Làm tiếp / Duyệt / Xem** theo vai trò) và **chi tiết 4 bước**. Màn Thực đơn tuần và Đăng ký suất tuần vẫn giữ trên menu.
+1. **Lập kế hoạch tuần** (nút đầu trang): chọn tuần + cách lập (gợi ý cả tuần, khung trống, nhân bản tuần khác, tự chọn từng món) → mở bước 1.
+2. **Bước 1 – Thực đơn tuần:** làm như màn Thực đơn tuần → **Gửi duyệt**. COO duyệt → chờ Tổng giám đốc; Tổng giám đốc duyệt → **công bố**. Bị trả lại: sửa theo góp ý rồi gửi lại.
+3. **Bước 2 – Đăng ký suất:** nhập / sửa / chép số suất **bất cứ lúc nào**. Thực đơn chưa công bố: **chưa gửi khách được** (nút xám, có lý do); xác nhận thay khách vẫn làm được.
+4. **Bước 3 – Menu riêng của khách** (mở sau khi công bố): thêm menu (tối đa 3 mỗi bữa), đổi menu cả khách, hoàn tác; **Lấy menu riêng tuần trước cho tất cả khách** → xem trước từng điểm → Áp dụng (điểm lỗi không làm hỏng điểm khác; bấm lại không cộng trùng).
+5. **Bước 4 – Duyệt kế hoạch:** xem Tổng hợp (số suất, cần chú ý; tiền chỉ hiện với CEO, COO, Trưởng phòng KD, Kế toán), Theo khách hàng / Theo menu, Nguyên liệu → **Trình duyệt toàn bộ kế hoạch** (COO → Tổng giám đốc). Trong lúc chờ duyệt bạn **không sửa** được kế hoạch (muốn sửa: **Rút lại để sửa**); khách vẫn trả lời số bình thường.
+6. **Đã duyệt mà còn đổi** số / món trước 20:00 thứ Sáu → tình trạng **Đang điều chỉnh** → trình lại cả kế hoạch. Sau 20:00 thứ Sáu không phải trình lại.
 
 ### 4.4b Đổi menu cho cả khách một lần (MKT, D-227)
 Dùng khi khách muốn đổi menu **một bữa cho nhiều điểm giao, nhiều ngày** trong tuần (trước giờ chốt ngày 20:00 hôm trước).

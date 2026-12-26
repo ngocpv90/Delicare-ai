@@ -27,6 +27,10 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Công thức chế biến | `wf-inbox?type=menu-recipe` | — | — | Duyệt | — |
 | Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — |
+| Phê duyệt › Thực đơn tuần – cấp COO | `wf-inbox?type=week-plan-menu-l1` | — | — | Duyệt | — |
+| Phê duyệt › Thực đơn tuần – cấp Tổng giám đốc | `wf-inbox?type=week-plan-menu-l2` | Duyệt | — | — | — |
+| Phê duyệt › Kế hoạch tuần – cấp COO | `wf-inbox?type=week-plan-l1` | — | — | Duyệt | — |
+| Phê duyệt › Kế hoạch tuần – cấp Tổng giám đốc | `wf-inbox?type=week-plan-l2` | Duyệt | — | — | — |
 | Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — |
 | Phê duyệt › Phiếu điều chỉnh tồn | `wf-inbox?type=scm-adjustment` | — | — | Duyệt | — |
@@ -137,6 +141,12 @@ Xem `03_KE_HOACH.md` mục 4.10–4.11 (giá thành suất theo khách / ngày, 
 
 ### 4.5 Duyệt và công bố thực đơn tuần – `menu-menu` (TDT-1, D-179)
 Mở **Thực đơn tuần** (tuần sau mặc định): nhãn trạng thái + hạn công bố cạnh tên màn; nút chính **Duyệt** (mờ "còn n việc" khi bếp chưa xử lý hết ô trống / thiếu công thức / FC vượt) → **Công bố** → **Gửi phiếu đăng ký** (mở Đăng ký suất tuần đúng tuần). **Xuất gửi khách** (tệp Excel thực đơn) ở nút phụ / **⋯**. FC TB tuần / mục tiêu ở bên phải thanh công cụ. Chi tiết: HDSD Kế hoạch 03 §4.4.
+
+### 4.5b Kế hoạch tuần – `week-plan` (KHT, D-228 – khi bật)
+- Danh sách tuần: tab **Chờ duyệt** là việc của bạn (nút **Duyệt**). Cột Doanh thu / FC / Lãi sau nguyên liệu chỉ hiện với CEO, COO, Trưởng phòng KD, Kế toán.
+- **Duyệt thực đơn** (bước 1): COO duyệt cấp 1 → Tổng giám đốc duyệt cấp 2 = **công bố** (gắn món cho đơn, báo Kinh doanh / bếp / kho).
+- **Duyệt kế hoạch** (bước 4): xem Tổng hợp + Cần chú ý + thay đổi so với bản đã trình / đã duyệt → **Duyệt kế hoạch** hoặc **Trả lại** (ghi lý do). Ô "Chi phí khác mỗi suất" chỉ để thử tính, không lưu.
+- 09:00 thứ Tư / Năm / Sáu: nhắc duyệt thực đơn nếu bạn đang giữ. 20:00 thứ Sáu kế hoạch chưa duyệt: một cảnh báo đỏ – đơn vẫn chạy.
 
 ## 5. Trạng thái
 Không có chứng từ riêng; xem trạng thái chứng từ ở `91_PHU_LUC.md`.

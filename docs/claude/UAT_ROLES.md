@@ -42,6 +42,23 @@ Chỉ tài khoản (không gắn nhân viên, không quản trị). Quyền = h�
 Trưởng đơn vị gán khi đơn vị chưa có trưởng (cây ROLE-2): DLC / CEO = uat.ceo · SAL = uat.sal-head · OPS-SCM = uat.ops-scm-head · OPS-KIT = uat.ops-kit-head · FIN-ACC = uat.fin-acc-head · FIN-HR = uat.fin-hr-head · SEC = uat.sec-head · QA = uat.qa.
 Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17:00, thứ 2–7), OPS-KIT / OPS-WH / OPS-LOG / QA ca bếp SANG_6H mọi ngày.
 
+## Kế hoạch tuần – ai làm bước nào (KHT-7, D-228 – chỉ khi bật `BusinessRules:WeekPlan:Enabled`; kịch bản `tools/uat/kht-7-flow.mjs` bật · `kht-7-off.mjs` tắt · `kht-7-ui.mjs` giao diện · `kht-7-probe.mjs`)
+
+| Bước | Tài khoản | Kết quả kỳ vọng |
+|---|---|---|
+| Lập kế hoạch tuần (4 cách: gợi ý cả tuần · khung trống · nhân bản · tự chọn từng món) → bước 1 → Gửi duyệt | `uat.sal-sales` | Tạo tuần đúng kiểu; Gửi duyệt → chờ COO |
+| Tổng giám đốc duyệt khi COO chưa duyệt | `uat.ceo` | Bị chặn «Bạn không có quyền duyệt loại yêu cầu này» (cả gọi thẳng API) |
+| COO duyệt cấp 1 thực đơn | `uat.coo` | Thực đơn **chưa** công bố, dòng đơn chưa gắn món |
+| Một người duyệt cả hai cấp | `uat.ceo-coo` (kiêm nhiệm) | Cấp 2 bị chặn «cấp sau phải do người khác duyệt» |
+| Tổng giám đốc duyệt cấp 2 | `uat.ceo` | Công bố; dòng đơn gắn món |
+| Thực đơn chưa công bố: nhập / chép số suất, xác nhận thay khách | `uat.sal-sales` | Được |
+| Thực đơn chưa công bố: gửi khách, tải phiếu gửi khách, đổi menu khách, trình kế hoạch | `uat.sal-sales` | Bị chặn ở máy chủ, câu báo rõ |
+| Bước 3: Lấy menu riêng tuần trước cho tất cả khách (xem trước → áp → chạy lại) | `uat.sal-sales` | Chạy lại = 0 thay đổi; điểm tuần trước không có menu riêng → bỏ qua kèm lý do |
+| Bước 4: trình kế hoạch → COO → Tổng giám đốc | `uat.sal-sales` → `uat.coo` → `uat.ceo` | Chờ duyệt thì KD sửa bị chặn, khách trả lời vẫn ghi; Đã duyệt |
+| Đã duyệt, đổi 1 suất + 1 món trước 20:00 thứ Sáu | `uat.sal-sales` | Đang điều chỉnh, bảng thay đổi đúng 2 dòng (Thực đơn + Số suất), trình lại đủ 2 cấp |
+| Xem tiền (doanh thu / lãi / FC %) ở bước 4 | `uat.ceo`, `uat.coo`, `uat.sal-head`, `uat.fin-acc` · `uat.sal-sales`, `uat.ops-kit` | Thấy · **dữ liệu trả về không có** tiền (không chỉ ẩn) |
+| Tắt công tắc | mọi vai | Hai màn cũ y như trước: duyệt 1 bước, không khóa theo kế hoạch, Kế hoạch tuần báo «chưa được bật» |
+
 ## Đổi menu cả khách + Đơn hàng cả tuần – ai làm bước nào (MKT-5, D-227 – kịch bản `tools/uat/mkt-5-flow.mjs`, ảnh `tools/uat/mkt-shots.mjs`)
 
 | Bước | Tài khoản | Kết quả kỳ vọng |

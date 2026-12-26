@@ -126,6 +126,33 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Approved_plan_changed_before_cutoff_is_adjusting_after_cutoff_no_resubmit()
+        {
+            // AC7 (phần sau mốc): đã duyệt, số đổi trước 20:00 thứ Sáu → Đang điều chỉnh, trình lại được; qua mốc → không đòi trình lại.
+            var s = await SeedAsync("KHT7C", published: true);
+            var c = s.F.CreateAuthorizedClient();
+            string wk = Monday.ToString("yyyy-MM-dd");
+            (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer, listDeliveryLocationId = new[] { s.Loc } })).Ok();
+            (await c.PostFormAsync("/api/WeekPlan/Submit", ("WeekStart", wk), ("WarningsSeen", "true"))).Ok();
+            (await s.F.CreateAuthorizedClient(s.Coo).PostFormAsync("/api/WeekPlan/Decide", ("WeekStart", wk), ("Approve", "true"), ("WarningsSeen", "true"))).Ok();
+            (await s.F.CreateAuthorizedClient(s.Ceo).PostFormAsync("/api/WeekPlan/Decide", ("WeekStart", wk), ("Approve", "true"), ("WarningsSeen", "true"))).Ok();
+
+            Guid user = await CustomerUserAsync(s);
+            using (var scope = s.F.Services.CreateScope())
+            {
+                (await scope.ServiceProvider.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "Sửa T4 320")).Should().NotBeNull();
+            }
+            var before = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={wk}")).Ok();
+            before.GetProperty("item").GetProperty("state").GetString().Should().Be("PLAN_ADJ", "đổi số sau khi duyệt, trước mốc → Đang điều chỉnh");
+            before.GetProperty("canSubmit").GetBoolean().Should().BeTrue();
+
+            s.F.Clock.FixedNow = Monday.AddDays(-3).AddHours(20).AddMinutes(5);
+            var after = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={wk}")).Ok();
+            after.GetProperty("item").GetProperty("state").GetString().Should().Be("PLAN_OK", "qua 20:00 thứ Sáu không đòi trình lại");
+            after.GetProperty("canSubmit").GetBoolean().Should().BeFalse();
+        }
+
+        [Fact]
         public async Task Cutoff_without_plan_approval_still_confirms_orders_and_sends_one_red_alert()
         {
             var s = await SeedAsync("KHT9", published: true);

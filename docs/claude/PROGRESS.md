@@ -1,7 +1,7 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
-## ▶ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228) – TỰ CHẠY D-126
+## ▶ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228) – TỰ CHẠY D-126 – PARTIAL
 
 Nhánh `feat/KHT` (worktree `D:\Duan\Delicare\wt-kht`, tách từ `feat/MKT` 0c70b8e5 – feat/MKT chưa vào `product`). Công tắc `BusinessRules:WeekPlan:Enabled` **mặc định tắt**.
 
@@ -15,9 +15,60 @@ Nhánh `feat/KHT` (worktree `D:\Duan\Delicare\wt-kht`, tách từ `feat/MKT` 0c7
 7. KHT-6: mục quyền mới (Seeds.Menu5 → sinh lại D-134), quyền xem tiền (D-228 l) kiểm ở máy chủ; thông báo / Việc của tôi / Phê duyệt mở đúng tuần, bước khi bật.
 8. KHT-7: chạy trọn luồng DB dev, bật rồi tắt; tài liệu.
 
-**Quyết định tự chọn:** (ghi dần)
+**Quyết định tự chọn** (luật: không sai suất / mua / nấu → không mất tính năng cũ → khớp D-228 → ít code → dễ hoàn tác):
+- **QĐ1 – Duyệt thực đơn 2 cấp.** Vấn đề: thực đơn cũ duyệt 1 bước bằng dấu trong `Menu.Note`. (1) engine duyệt nhiều cấp sẵn có, loại `MENU_WEEK`, giữ dấu Note cũ song song; (2) thêm cấp bằng dấu Note thứ hai; (3) bảng trạng thái mới (cấm). Chọn (1): đúng D-228 c "qua engine sẵn có", Lịch sử / hộp Phê duyệt / bot / Việc của tôi tự có, cấp cuối gọi đúng phần kiểm + công bố cũ. Thực đơn gửi theo luật cũ (không có yêu cầu) vẫn duyệt đường cũ. Hoàn tác: tắt công tắc (yêu cầu đang mở vẫn duyệt / rút được).
+- **QĐ2 – Không thêm mã job.** (1) gắn hành vi vào job sẵn có theo công tắc (`MenuApproverReminderJob` nhắc 09:00 T4/T5/T6 người đang giữ, `MenuBackupApproveJob` tắt khi bật, `OrderWeekCloseJob` báo đỏ); (2) 2 job mới (test `JobTests` có danh sách mã cố định – phải sửa kỳ vọng cũ); (3) cron ngoài. Chọn (1). Hoàn tác: tắt công tắc.
+- **QĐ3 – Rút lại.** Engine chỉ cho người gửi hủy. (1) `CancelForBusinessAsync` – ai có quyền Sửa màn (như "Rút lại để sửa" cũ); (2) chỉ người gửi; (3) admin. Chọn (1): giữ hành vi cũ. Hoàn tác: gọi `Cancel`.
+- **QĐ4 – Link cũ.** D-228 n "link cũ chuyển về đúng tuần, bước". (1) giữ hai màn cũ chạy song song 2 tuần thật, KHÔNG chuyển hướng link cũ; chỉ thông báo / Việc của tôi / Phê duyệt mới (khi bật) mở Kế hoạch tuần; (2) chuyển hướng ngay khi bật (mất màn cũ trong 2 tuần chạy song song – trái D-228 n "chạy song song"); (3) chuyển hướng theo cờ riêng. Chọn (1) – ghi đề xuất: sau 2 tuần anh duyệt thì thêm dòng chuyển hướng ở `core/app.js` (MENU6_OLD).
+- **QĐ5 – Nội dung duyệt kế hoạch.** (1) BusinessId = Menu.Id thực đơn chung; nội dung băm = món từng bữa + số suất / menu từng điểm × ngày × bữa (đọc `GetWeekOverview` – cùng số với màn Đăng ký suất tuần); tiền để ở phần đề xuất (không băm); (2) băm cả tiền (đổi đơn giá làm hỏng duyệt); (3) ảnh chụp riêng (cần bảng – cấm). Chọn (1).
+- **QĐ6 – Khóa sửa khi chờ duyệt.** `SaveWeek` / `SaveWeekSet` được gọi cả từ đường khách trả lời, chép tuần, đổi menu. (1) khóa ở hàm vào của Kinh doanh (`SaveWeekManual` cho `Order/SaveWeek`, `SaveWeekTotals`, `SaveWeekSet`, `ApplyChangeMenu`, `CopyPreviousSets` áp dụng, `ImportWeekSlips`); (2) khóa trong hàm lõi (chặn cả khách – trái D-228); (3) cờ trên request. Chọn (1). Không khóa: khách trả lời, xác nhận thay khách, Đơn hàng theo ngày.
+- **QĐ7 – Số đổi sau khi trình (AC8).** (1) người duyệt xem bảng khác biệt + tích "đã xem thay đổi" → engine ghi lại nội dung hiện tại (`RefreshStateAsync`) rồi duyệt; (2) tự trả lại khi khác (người trình phải trình lại mỗi lần khách trả lời); (3) bỏ kiểm. Chọn (1).
+- **QĐ8 – Duyệt thay Tổng giám đốc (D-228 o).** (1) móc `DelegateAsync` trong engine: nhóm cấu hình (`CeoDelegateGroups`, trống mặc định) duyệt cấp cuối từ `CeoDelegateFrom`, ghi "[Duyệt thay Tổng giám đốc]"; vẫn không một người duyệt cả hai cấp; không tự công bố; (2) cấp quyền mục duyệt cấp 2 cho nhóm thay (không giới hạn giờ); (3) không làm. Chọn (1). Người duyệt thay không thấy thẻ trong hộp duyệt (chỉ duyệt khi mở Kế hoạch tuần) – ghi rủi ro.
+- **QĐ9 – Quyền xem tiền.** (1) mục quyền ẩn `week-plan-money` (Ui6HiddenLinks, giữ dòng quyền) cho CEO, COO, SAL-HEAD, FIN-ACC, FIN-ACC-HEAD – máy chủ bỏ doanh thu / lãi / FC% khỏi dữ liệu trả về (Kế hoạch tuần + `Menu/GetWeekMargin` khi bật); (2) dùng quyền `cost-meal` (đang cấp cả SAL-SALES, OPS-PLAN – sai D-228 l); (3) theo tên nhóm trong code (cấm). Chọn (1). Test D79 có danh sách mục ẩn được miễn – thêm `#/week-plan-money` vào danh sách đó (không đổi kỳ vọng cũ).
+- **QĐ10 – Vị trí menu.** Test D-212 b bắt nhóm "Kế hoạch kinh doanh" bắt đầu bằng 6 mục cũ. (1) đặt "Kế hoạch tuần" sau 6 mục đó; (2) đặt đầu nhóm + sửa test (trái AC1); (3) nhóm mới. Chọn (1).
+- **QĐ11 – Bước 4 tab Theo khách hàng / Theo menu.** (1) cả hai dùng tab Giá vốn & biên cũ (đã có bảng theo khách + theo menu); (2) viết 2 bảng mới (trùng logic); (3) gộp 1 tab (lệch D-228 f). Chọn (1).
 
-**Chưa làm / còn rủi ro:** (ghi dần)
+- **QĐ12 – Gửi khách khi kế hoạch đang chờ duyệt.** (1) cho gửi (D-228 d chỉ khóa khi thực đơn chưa công bố; số khác lúc trình → bảng khác biệt + bắt "đã xem thay đổi"); (2) khóa gửi khi chờ duyệt (khách không nhận được số, trái "không khóa khách"); (3) gửi nhưng tự rút yêu cầu duyệt (mất bản đã trình). Chọn (1).
+- **QĐ13 – Thành tiền ở bước 2 (Đăng ký suất tuần nhúng).** (1) giữ cột thành tiền như màn cũ cho Kinh doanh, chỉ che lãi / biên / FC % (D-228 l nói doanh thu – lãi lỗ ở bước 4); (2) che cả thành tiền (mất tính năng cũ của KD); (3) tách 2 bản màn. Chọn (1).
+- **QĐ14 – Tốc độ danh sách.** (1) chỉ tính số cho 4 tuần trước → 8 tuần tới, tab Đã qua tải khi bấm, tuần xa tính khi mở ("Mở tuần để xem số suất"); (2) tính hết mọi tuần (5,6 s); (3) bảng tổng hợp lưu sẵn (cần bảng mới – cấm). Chọn (1). Kèm: lọc trước điểm ở "Lấy menu riêng tuần trước" theo `ExtraSets > 0` (22 s → 0,19 s), bản chụp duyệt gồm đổi món đã duyệt (MenuChangeRequest), `#/week-plan-money` vào HiddenKeepRights.
+- **QĐ15 – Màn mới vào nhóm bố cục B.** Bước 1 / 2 nhúng màn nhóm B (kế hoạch) nhưng `#content[data-net]` lấy theo màn chủ. (1) thêm `week-plan` vào nhóm B + biểu tượng lịch; (2) đổi `data-net` theo bước (vẽ lại cả khung khi đổi bước); (3) để trống (phần nhúng mất khuôn NET). Chọn (1).
+
+**Trạng thái (27/12/2026):**
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| KHT-0 Bảng đối chiếu | DONE | 518dfc5d, 6535c54e |
+| KHT-1 Công tắc + trạng thái chung | DONE | a3797e46 |
+| KHT-2 Duyệt thực đơn 2 cấp | DONE | a3797e46, 885dba09 |
+| KHT-3 Màn Kế hoạch tuần | DONE | 3c58a01d, 8d37e016, 82ef286f, 13381792 |
+| KHT-4 Khóa theo điều kiện + bước 3 | DONE | a3797e46 |
+| KHT-5 Bước 4 + trình toàn bộ | DONE | a3797e46, 885dba09, 13381792 (giải thích chênh tab Nguyên liệu) |
+| KHT-6 Quyền, nhắc việc, liên kết | DONE | a3797e46, 885dba09 |
+| KHT-7 Thử trọn luồng + tài liệu | **PARTIAL** | 885dba09, 946faca5, 13381792, (commit tài liệu này) |
+
+**Kiểm tra (DB dev, API 5135 bật công tắc ↔ giao diện 4280):**
+- `tools/uat/kht-7-flow.mjs` (2 tuần liền 20/12 Gợi ý + 27/12 Tự chọn món): **37 / 37**; `kht-7-off.mjs` (tắt): **11 / 11**; `kht-7-probe.mjs`: 9 / 9 (Khung trống, Nhân bản, + / − dòng món 6 → 7 → 6, ClearWeek, GetMaterialShortage, lịch sử đơn, Việc của tôi COO / KD); `kht-7-ui.mjs`: 26 ngữ cảnh (9 hộp thoại) 0 lỗi JS / 0 lỗi 5xx; địa chỉ cũ `?week / ?loc / ?tab / ?flag / crm-forecast`: **10 / 10**.
+- `dotnet test`: 1 606 test – lượt đầy đủ 1 370 đạt + 185 hết giờ HttpClient 100 s do máy tải (14 API / FE của phiên khác chạy cùng) → chạy lại riêng **206 / 206 đạt**; KHT 11 / 11 (thêm test AC7 sau mốc). full-flow 260 / 260 (tắt) + 260 / 260 (bật). `ng build` xanh; mọi tệp JS engine qua `node --check`.
+- `responsive-audit` (week-plan + 5 trang con + Thực đơn tuần + Đăng ký suất tuần · uat.sal-sales / coo / ceo / sal-head · 390 / 820 / 1180 / 1440): **160 lượt, 0 lỗi**; thêm tab Nguyên liệu bước 4: 40 lượt, 0 lỗi. 320 → 1920: 25 lượt không tràn ngang. `net-audit` week-plan 15 lượt: tương phản **0** (đã sửa dấu ✓ bước xong 1,19 và chữ hạn trễ 3,75), lệch 0, nút đặc thừa 0; 14 "đổi cỡ" là ô lịch nhúng – **giống hệt màn cũ** `menu-menu?week=` (có từ trước).
+- Bảng `KHT_DOI_CHIEU.md` 199 dòng: **187 đạt · 8 đạt gián tiếp / một phần · 1 không áp dụng · 3 chưa thử** (A15, A17, A38).
+- Tốc độ (trung vị, máy đang tải, tuần 124 điểm): WeekPlan/GetList 5,6 → **2,39 s** (Order/GetWeeks cửa sổ 1,15 s + Menu/GetWeeks 0,59 s; Order/GetWeeks cũ tất cả 3,6 s) · GetDetail 3 → **0,86 s** · Xem trước lấy menu riêng 22 → 0,19 s · tab Nguyên liệu (API cũ GetMaterialShortage) 5,2 s – tải khi bấm tab.
+- Ảnh (ngoài repo, có dữ liệu thật): `D:\Duan\Delicare\MKT-anh\kht-anh\sizes\` (list / b1–b4 × 390 / 820 / 1366 + mockup-390 / 820 / 1366 để đặt cạnh, b4-nl-1440), `...\<vai>\`, `...\net\`.
+
+**Tiêu chí (14 AC):** đạt 1, 3, 4, 5, 6, 7, 8, 9 (test – không dời giờ API thật), 10 (test), 11, 12 · **chưa đạt 2** (3 dòng chưa thử + 8 gián tiếp), **13** (danh sách 2,39 s > 1,5 s; DB dev 124 điểm < 136; chưa đo số câu truy vấn theo số điểm), **14 một phần** (chưa ghép ảnh cạnh mockup thành bảng; chưa kiểm SQL Server 2022 Docker).
+
+**Bật công tắc trên DB dev:** biến môi trường tiến trình API `BusinessRules__WeekPlan__Enabled=true` (hoặc `appsettings.Development.local.json` → `BusinessRules:WeekPlan:Enabled: true`), khởi động lại API. Duyệt thay TGĐ: `BusinessRules__WeekPlan__CeoDelegateGroups__0=<mã nhóm>` (trống = chỉ TGĐ), mốc `CeoDelegateFrom` mặc định "Friday 15:00". Tắt = bỏ biến, khởi động lại – dữ liệu duyệt đã có giữ nguyên.
+
+**Chưa làm / còn rủi ro:**
+- AC13: danh sách 2,39 s (mục tiêu 1,5 s) – phần chậm là `Order/GetWeeks` (SP danh sách tuần của Đăng ký suất tuần). Đề xuất: index không unique / tách SP đếm tuần cho cửa sổ 12 tuần – làm task riêng (đụng SP dùng chung màn cũ).
+- 3 dòng đối chiếu chưa thử: A15 nhớ trang danh sách, A17 dải "tuần đang chạy" (tuần này đã có thực đơn), A38 dải "Cần xem ngay" (không có dữ liệu bữa Không phục vụ có suất); 8 dòng chỉ kiểm gián tiếp (B35, B36, B37 thấy nhưng chưa bấm; B47 cần giờ 20:00–00:00 thật; B60 hộp Đổi menu cả khách chưa mở vì tuần thử đã duyệt; D15, F3, F11 soát tĩnh).
+- AC9 / AC10 chỉ kiểm bằng test (không dời được giờ API thật).
+- Duyệt thay TGĐ chưa hiện nhãn riêng ở hộp Phê duyệt (Lịch sử có "[Duyệt thay Tổng giám đốc]").
+- Link cũ (Việc của tôi, thông báo, bot) vẫn mở màn cũ trong thời gian chạy song song (QĐ4) – chuyển hướng khi anh quyết bỏ màn cũ.
+- Không có bước tự động kiểm cú pháp JS engine (`ng build` không quét assets) – lỗi `orderweek.js` ở KHT-3 chỉ lộ nhờ responsive-audit; đề xuất thêm `node --check` vào /verify.
+- Lọc trước "Lấy menu riêng tuần trước" dựa vào `ExtraSets` của tổng quan tuần trước.
+- Tuần xa (> 8 tuần tới) không hiện số suất ở danh sách cho tới khi mở.
+- Chưa kiểm SQL Server 2022 thật (máy chưa có Docker); DB dev mức tương thích 160.
+- Dữ liệu thử tạo trên DB dev (gắn [UAT]): tuần 2027-12-20 / 27, 2031-01-06 / 13 / 20 / 27, 2031-02-03.
 
 ## ▶ MKT-FIX-1 – ĐƠN HÀNG THEO NGÀY: CHỌN TUẦN BẤT KỲ, TÔ ĐẬM NÚT NGÀY / TUẦN, NHÃN TỰ CHỐT ĐỨNG SAU (D-227 o, p, q) – DONE
 
