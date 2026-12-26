@@ -4,6 +4,34 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ MKT-FIX-1 – ĐƠN HÀNG THEO NGÀY: CHỌN TUẦN BẤT KỲ, TÔ ĐẬM NÚT NGÀY / TUẦN, NHÃN TỰ CHỐT ĐỨNG SAU (D-227 o, p, q, anh giao 2026-12-26 17:21) · `DONE`
+
+Đọc D-227 (k, l, m, o, p, q) · D-226 (a, c) · D-219 c. Mockup **bản 4** `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`, màn **2. Đơn hàng cả tuần**: bấm tên tuần, chuyển Ngày / Tuần.
+
+**Nguyên nhân (chat đọc code `wt-mkt` chiều 26/12, chưa chạy; dòng có thể đã lệch):**
+- `order-week-table.js` `tool()`: tuần chỉ là chữ `.wk` giữa hai nút ‹ › (mockup bản 3 thiếu hộp chọn).
+- `app.css` ≈ 2986 `.od-mode .btn.on` có tô màu nhưng bị `net.css` ≈ 826 `html.net body.dc-body .btn:not([class*="btn-"]):not(.primary)…` ghi đè thành nền trắng.
+- `sales.js` ≈ 193 chèn `#odCut` (nhãn Tự chốt) **trước** `.od-mode`; chế độ Tuần không có nhãn này nên nút nhảy chỗ.
+- `app.css` ≈ 3001 – 3006: ô ngày canh giữa, `.num` canh phải → dòng tên khách lệch cột so với dòng điểm giao.
+
+- `DONE` **MKT-FIX-1.1 Chọn tuần:** nút tên tuần mở hộp chọn dùng `UI.weekPick`, thêm **tùy chọn** cho phép chọn tuần đã qua và lùi năm (mặc định vẫn khóa như cũ), nhãn "Tuần này", "Đã qua, xem lại". Chọn xong đóng hộp, tải tuần, đổi địa chỉ. Esc, bấm ra ngoài thì đóng; đóng hộp Hiển thị khi mở hộp này và ngược lại.
+- `DONE` **MKT-FIX-1.2 Nút Ngày / Tuần và nhãn Tự chốt:** theo D-227 p. Tìm mọi nút khác có trạng thái đang chọn (`.btn.on`, `.btn.active`, `aria-pressed="true"`) bị cùng quy tắc ghi đè; sửa **chung một chỗ** trong `net.css`, liệt kê các màn đã sửa.
+- `DONE` **MKT-FIX-1.3 Tab Theo khách hàng và thanh lọc:** theo D-227 q.
+- `DONE` **MKT-FIX-1.4 Kiểm + tài liệu:** đủ AC, ảnh trước / sau, HDSD nếu có ảnh màn này, PROGRESS.
+
+**AC:**
+1. Từ tuần hiện tại tới một tuần cách 3 tháng: **không quá 4 lần bấm**. Mở được tuần 53 của năm 2026, tuần năm sau và tuần đã qua.
+2. Đăng ký suất tuần › Lập tuần và Thực đơn tuần › Lập thực đơn **không đổi**: tuần đã qua vẫn khóa ở màn hình và máy chủ.
+3. Chọn tuần rồi đổi tab, tải lại trang, bấm lùi của trình duyệt: đúng tuần. Nút Mở Đăng ký suất tuần, Xuất Excel, In đều theo tuần đang chọn. Bấm nhanh nhiều tuần liên tiếp: bảng hiện đúng tuần cuối.
+4. Chuyển Ngày ↔ Tuần 5 lần ở 1366 và 1920: vị trí nút lệch **0 px**. Nhãn Tự chốt dài ("Đã chốt 20:00 · sửa phải xin duyệt đến 23:59…", "Quá giờ chốt…") không đẩy nút, xuống dòng gọn ở điện thoại.
+5. Nút đang chọn nhìn ra ngay, chữ ≥ 4,5 : 1, có `aria-pressed`; rê chuột và khung chọn bằng phím vẫn giữ màu đang chọn.
+6. Số ở dòng tên khách và dòng điểm giao thẳng cột ở cả 7 ngày và cột Cả tuần.
+7. 320 → 1920 không tràn ngang; hộp chọn tuần không bị khung bảng cắt; 0 lỗi JS; `ng build`, `responsive-audit`, `net-audit` xanh.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án, chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn"; không chọn phương án trái D-227, D-226.
+
+**Giới hạn:** không đổi API, số liệu, quyền · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev · không đọc, in, commit khóa · không đụng phiên khác.
+
 ## ★ MKT – ĐỔI MENU CHO CẢ KHÁCH MỘT LẦN + ĐƠN HÀNG THEO NGÀY CHẾ ĐỘ TUẦN (D-227, anh giao 2026-12-26 13:24) · `TODO`
 
 Đọc D-227 · D-224 · D-207 (e, f, g, h, j) · D-211 (l, m, n) · D-178 · D-165 · D-212 · D-226 · D-219 c. Mockup **bản 3** `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`: hai màn bấm được + trang **Ghi chú duyệt** (danh sách nghiệm thu). Số liệu, tên khách là minh họa; thanh đen trên cùng chỉ của mockup.

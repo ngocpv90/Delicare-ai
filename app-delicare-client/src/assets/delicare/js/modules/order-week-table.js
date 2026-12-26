@@ -10,7 +10,24 @@
   const mondayOf = iso => { const d = new Date(iso + 'T00:00'), wd = d.getDay(); return U.addDays(iso, wd === 0 ? -6 : 1 - wd); };
   const dm = d => U.date(U.day(d)).slice(0, 5);
   const isoWeek = ymd => { const d = new Date(ymd + 'T00:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y) / 864e5 - 3 + ((y.getDay() + 6) % 7)) / 7); };
-  const ot = { week: '', tab: 'bua', q: '', cus: '', meal: '', data: null, key: '', mob: 0, show: null, op: false };
+  const ot = { week: '', tab: 'bua', q: '', cus: '', meal: '', data: null, key: '', mob: 0, show: null, op: false, wo: false, el: null, f: null };
+  // MKT-FIX-1.1 (D-227 o): hộp chọn tuần / hộp Hiển thị – Esc hoặc bấm ra ngoài thì đóng (gắn một lần cho cả màn).
+  let docWired = false;
+  function wireDoc() {
+    if (docWired) return; docWired = true;
+    document.addEventListener('click', e => {
+      if (!ot.el || !ot.el.isConnected || !e.target.isConnected) return;
+      let ch = false;
+      if (ot.wo && !e.target.closest('.otw-wk')) { ot.wo = false; ch = true; }
+      if (ot.op && !e.target.closest('.otw-opw')) { ot.op = false; ch = true; }
+      if (ch) tool(ot.el, ot.f);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !ot.el || !ot.el.isConnected) return;
+      const id = ot.wo ? '#otWk' : ot.op ? '#otOp' : null; if (!id) return;
+      ot.wo = false; ot.op = false; tool(ot.el, ot.f); const b = ot.el.querySelector(id); if (b) b.focus();
+    });
+  }
   const loadShow = () => { try { const v = JSON.parse(localStorage.getItem(SHOW_KEY) || 'null'); if (v && typeof v === 'object') return { only: !!v.only, sug: v.sug !== false, dish: v.dish !== false }; } catch (_) { } return { only: false, sug: true, dish: true }; };
   const saveShow = () => { try { localStorage.setItem(SHOW_KEY, JSON.stringify(ot.show)); } catch (_) { } };
   const href = () => APP.href(`crm-order?mode=week&week=${ot.week}${ot.tab !== 'bua' ? '&tab=' + ot.tab : ''}`);
@@ -25,6 +42,7 @@
     if (wk !== ot.week) { ot.week = wk; ot.data = null; ot.key = ''; }
     ot.tab = TABS.some(t => t[0] === hp.tab) ? hp.tab : 'bua';
     if (!ot.show) ot.show = loadShow();
+    ot.el = el; ot.f = f; ot.wo = false; ot.op = false; wireDoc();
     const perm = Store.perm(f.id);
     el.innerHTML = APP.header(f, `<button class="btn" id="otWeek">Mở Đăng ký suất tuần</button><button class="btn" id="otXls" ${perm.exp === false ? 'disabled title="Tài khoản không có quyền Xuất"' : ''}>${I('export')} Xuất Excel</button><button class="btn" id="otPrint">${I('down')} In bảng tuần</button>`, { noNote: true, noSub: true })
       + `<div id="otKpi"></div><div class="card panel dl-card dl-in otw-card"><div class="tabs dl-tabs" id="otTabs" role="tablist"></div><div id="otTool"></div><div id="otBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
@@ -55,9 +73,9 @@
     const d = ot.data || {}, sh = ot.show, n = (sh.only ? 1 : 0) + (sh.sug ? 1 : 0) + (ot.tab === 'bua' && sh.dish ? 1 : 0);
     const cus = (d.listCustomerOption || []), meals = (d.listMealType || []);
     box.innerHTML = `<div class="dl-toolbar otw-tool"><input class="input" id="otQ" placeholder="Tìm khách, điểm giao…" aria-label="Tìm khách, điểm giao" value="${esc(ot.q)}">
-      <span class="otw-wk"><button class="btn icon" id="otPrev" aria-label="Tuần trước" title="Tuần trước">‹</button><span class="wk">Tuần ${isoWeek(ot.week)} · ${dm(ot.week)} – ${dm(U.addDays(ot.week, 6))}</span><button class="btn icon" id="otNext" aria-label="Tuần sau" title="Tuần sau">›</button></span>
+      <span class="otw-wk"><button class="btn icon" id="otPrev" aria-label="Tuần trước" title="Tuần trước">‹</button><button type="button" class="btn otw-wkb" id="otWk" aria-haspopup="dialog" aria-expanded="${ot.wo}" title="Chọn tuần bất kỳ"><span class="wk">Tuần ${isoWeek(ot.week)} · ${dm(ot.week)} – ${dm(U.addDays(ot.week, 6))}</span> ▾</button><button class="btn icon" id="otNext" aria-label="Tuần sau" title="Tuần sau">›</button>${ot.wo ? '<div class="otw-wkp" id="otWkp" role="dialog" aria-label="Chọn tuần"></div>' : ''}</span>
       <select class="select" id="otMeal" aria-label="Lọc bữa"><option value="">Mọi bữa</option>${meals.map(m => `<option value="${esc(m.code)}" ${ot.meal === m.code ? 'selected' : ''}>${esc(m.name || m.code)}</option>`).join('')}${ot.meal && !meals.some(m => m.code === ot.meal) ? `<option value="${esc(ot.meal)}" selected>${esc(ot.meal)}</option>` : ''}</select>
-      <select class="select" id="otCus" aria-label="Lọc khách hàng"><option value="">Mọi khách hàng</option>${cus.map(c => `<option value="${c.customerId}" ${ot.cus === c.customerId ? 'selected' : ''}>${esc(c.name || '')}</option>`).join('')}</select>
+      <select class="select" id="otCus" aria-label="Lọc khách hàng" title="${esc((cus.find(c => c.customerId === ot.cus) || {}).name || 'Mọi khách hàng')}"><option value="">Mọi khách hàng</option>${cus.map(c => `<option value="${c.customerId}" ${ot.cus === c.customerId ? 'selected' : ''} title="${esc(c.name || '')}">${esc(c.name || '')}</option>`).join('')}</select>
       <span class="otw-opw"><button type="button" class="btn" id="otOp" aria-haspopup="true" aria-expanded="${ot.op}">Hiển thị <span class="tag ok">${n}</span> ▾</button>${ot.op ? `<div class="otw-opp" role="group" aria-label="Tùy chọn hiển thị">
         <label><input type="checkbox" id="otOnly" ${sh.only ? 'checked' : ''}><span>Chỉ menu khác mặc định<small>Ẩn suất ăn menu mặc định</small></span></label>
         <label><input type="checkbox" id="otSug" ${sh.sug ? 'checked' : ''}><span>Gồm suất chưa xác nhận<small>Bỏ tích để xem số đã xác nhận trở đi</small></span></label>
@@ -71,14 +89,19 @@
     g('#otNext').onclick = () => goWeek(el, f, U.addDays(ot.week, 7));
     g('#otMeal').onchange = e => { ot.meal = e.target.value; load(el, f); };
     g('#otCus').onchange = e => { ot.cus = e.target.value; load(el, f); };
-    g('#otOp').onclick = () => { ot.op = !ot.op; tool(el, f); };
+    g('#otOp').onclick = () => { ot.wo = false; ot.op = !ot.op; tool(el, f); };
+    g('#otWk').onclick = () => { ot.op = false; ot.wo = !ot.wo; tool(el, f); const b = el.querySelector(ot.wo ? '#otWkp button.sel, #otWkp button' : '#otWk'); if (b) b.focus(); };
+    if (ot.wo) UI.weekPick(g('#otWkp'), { allowPast: true, thisWeek: true, start: ot.week, pick: ot.week, legend: '',
+      onChange: p => { if (!p) return; ot.wo = false; goWeek(el, f, p); const b = el.querySelector('#otWk'); if (b) b.focus(); } });
+    // Hộp rộng 520 px: nhóm tuần nằm giữa thanh lọc (máy tính bảng) → dịch sang trái cho khỏi lòi mép phải màn.
+    const wp = g('#otWkp'); if (wp) { const r = wp.getBoundingClientRect(), over = r.right - (window.innerWidth - 12); if (over > 0) wp.style.left = -Math.min(over, Math.max(r.left - 12, 0)) + 'px'; }
     const opt = (id, k, reload) => { const c = g(id); if (c) c.onchange = () => { ot.show[k] = c.checked; saveShow(); tool(el, f); if (reload) load(el, f); else draw(el, f); }; };
     opt('#otOnly', 'only', 1); opt('#otSug', 'sug', 1); opt('#otDish', 'dish', 0);
     if (g('#otOpR')) g('#otOpR').onclick = () => { const re = ot.show.only || !ot.show.sug; ot.show = { only: false, sug: true, dish: true }; saveShow(); tool(el, f); if (re) load(el, f); else draw(el, f); };
     if (g('#otOpX')) g('#otOpX').onclick = () => { ot.op = false; tool(el, f); };
     box.querySelectorAll('[data-otmob]').forEach(b => b.onclick = () => { ot.mob = +b.dataset.otmob; tool(el, f); const w = el.querySelector('.otw-wrap'); if (w) w.className = 'table-wrap otw-wrap m' + ot.mob; });
   }
-  function goWeek(el, f, wk) { ot.week = wk; ot.data = null; ot.key = ''; setUrl(); load(el, f); }
+  function goWeek(el, f, wk) { ot.week = wk; ot.data = null; ot.key = ''; setUrl(); tool(el, f); load(el, f); }
 
   function draw(el, f) {
     const d = ot.data; if (!d) return;
@@ -123,7 +146,7 @@
       + '<div class="small muted ow4-pad">Số phần món = số suất × số phần món của suất, sau đổi món / đổi menu đã duyệt – cùng cách tính của kế hoạch sản xuất.</div>';
   }
   function tabCus(d, th) {
-    const rows = d.listCustomer.map(c => `<tr class="otw-cu"><td class="l"><b>${esc(c.name || '')}</b> <span class="small muted">· ${c.listPoint.length} điểm</span></td>${c.listQuantity.map((v, i) => `<td class="num" data-d="${i}">${num(v)}</td>`).join('')}<td class="num"><b>${U.num(c.total)}</b></td></tr>`
+    const rows = d.listCustomer.map(c => `<tr class="otw-cu"><td class="l"><b>${esc(c.name || '')}</b> <span class="small muted">· ${c.listPoint.length} điểm</span></td>${c.listQuantity.map((v, i) => `<td data-d="${i}">${num(v)}</td>`).join('')}<td class="num"><b>${U.num(c.total)}</b></td></tr>`
       + c.listPoint.map(p => p.listMeal.map((m, mi) => `<tr><td class="l">${mi ? '' : `<b class="otw-pt">${esc(p.name || '')}</b>${p.unconfirmed ? ' <span class="tag warn">Chưa xác nhận</span>' : ''}<br>`}<span class="small muted">${esc(m.mealName || m.mealType)}</span></td>${m.listCell.map((x, i) => {
         if (!Number(x.quantity)) return `<td data-d="${i}"><span class="muted">–</span></td>`;
         const menus = (x.listMenu || []).filter(y => !y.isDefault || x.listMenu.length > 1);

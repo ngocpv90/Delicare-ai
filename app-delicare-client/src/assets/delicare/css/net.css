@@ -909,3 +909,11 @@ html.net body.dc-body #content [data-hm-att] b[style*="purple"],html.net body.dc
   html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(:disabled){border-color:transparent;box-shadow:inset 0 0 0 .5px #C3CBD3,0 1px 1.5px rgba(23,34,48,.05)}
   html.net body.dc-body table .btn.xs:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger){box-shadow:none}
 }
+
+/* MKT-FIX-1.2 (D-227 p, D-226 c): NÚT ĐANG CHỌN – một chỗ cho mọi màn. Quy tắc nút thường ở trên (nền trắng) từng lấn cả .on / .active / aria-pressed="true"
+ * → nút chế độ Ngày / Tuần, nút đọc to của trợ lý, nút chọn trong hộp thoại trông y như nút thường. Đặt cuối tệp (sau cả khối @media) để thắng cả :hover / :focus.
+ * Nền #468524 + chữ trắng đậm (4,53 : 1); rê chuột, khung chọn bằng phím vẫn giữ màu đang chọn. Không áp cho nút "Lọc (n)" (.f-btn – nút báo số lọc, không phải nút chọn). */
+html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(.f-btn):is(.on,.active,[aria-pressed="true"]),
+html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(.f-btn):is(.on,.active,[aria-pressed="true"]):is(:hover,:focus,:active,:not(:disabled)){background:#468524;background-image:none;border-color:#468524;color:#fff;font-weight:700;box-shadow:0 1px 2px rgba(40,90,18,.25)}
+html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(.f-btn):is(.on,.active,[aria-pressed="true"]):focus-visible{outline:2px solid #2F5E16;outline-offset:2px}
+html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(.f-btn):is(.on,.active,[aria-pressed="true"]) :is(svg,i,b,span,small){color:inherit}
