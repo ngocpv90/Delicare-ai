@@ -3316,3 +3316,17 @@ body:has(.tl-fl) .as-fab{display:none}
 @keyframes tbPop{0%{transform:scale(1)}35%{transform:scale(.82)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes tbBadge{0%{transform:scale(0)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.dc-tabbar .tb-i .i,.dc-tabbar .tb-i::before,.dc-tabbar .tb-logo{transition:none!important;animation:none!important}}
+
+/* ---------- KHT-3 (D-228): Kế hoạch tuần – thanh 4 bước gắn trên màn cũ ---------- */
+.wp-steps{margin-bottom:12px}
+.wp-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.wp-nav{display:flex;gap:6px}
+.wp-stepper .step small{white-space:normal;max-width:220px;margin:2px auto 0}
+.wp-stepper .step.wp-lock .dot{background:#F1F3EF;border-color:#DCE3D5;color:#A0A99F}
+.wp-stepper .step.wp-lock .lbl{color:#A0A99F}
+.wp-s3,.wp-t4{margin-bottom:12px}
+.wp-warn{margin:6px 0 10px 18px;padding:0}
+.wp-warn li{margin:2px 0}
+.wp-list td{vertical-align:top}
+.red-text{color:var(--red)}
+@media (max-width:640px){.wp-head{flex-direction:column;align-items:flex-start}.wp-stepper .step{min-width:96px}}

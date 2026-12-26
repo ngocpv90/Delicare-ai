@@ -421,7 +421,7 @@
     const key = st.week + '|' + (Store.ctx.branch || '') + '|' + (st.gapRev || 0);
     if (st.gapKey === key) return;
     st.gapKey = key; st.gap = null;
-    APP.materialGap.load(st.week, U.addDays(st.week, 6), !!st.gapRev).then(g => { if (st.gapKey !== key) return; st.gap = g; if (!st.det && box.isConnected && APP.current === 'crm-order-week') drawOv(el, f, box); });
+    APP.materialGap.load(st.week, U.addDays(st.week, 6), !!st.gapRev).then(g => { if (st.gapKey !== key) return; st.gap = g; if (!st.det && box.isConnected && (APP.current === 'crm-order-week' || APP.current === 'week-plan')) drawOv(el, f, box); // KHT-3: nhúng trong Kế hoạch tuần });
   }
   function loadOv(el, f, force) {
     if (force) st.gapRev = (st.gapRev || 0) + 1;

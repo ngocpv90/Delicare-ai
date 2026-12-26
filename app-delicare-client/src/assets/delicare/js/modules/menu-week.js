@@ -642,7 +642,7 @@
       body: (!submit && d.submitNote ? `<div class="notice info"><div><b>Ghi chú người gửi:</b> ${esc(d.submitNote)}</div></div>` : '')
         + (att.length ? `<div class="notice bad">${I('alert')}<div><b>Có suất đặt nhưng không có món:</b> ${att.map(esc).join(' · ')}. Bếp sẽ không có món để nấu.</div></div>` : '')
         + (any ? sec + `<label class="mwd-chk"><input type="checkbox" id="mwdSeen"> ${submit ? 'Tôi đã xem các cảnh báo trên' : 'Tôi đã xem và chấp nhận các cảnh báo trên'}</label>` : '<p>Không có cảnh báo.</p>')
-        + (submit ? '<div class="field mt"><label>Ghi chú cho COO (không bắt buộc)</label><input class="input" id="mwdNote" maxlength="300"></div>' : '<p class="small muted">Một bước: duyệt và công bố ngay – gắn thực đơn cho dòng đơn tuần, báo kinh doanh, bếp, kho.</p>'),
+        + (submit ? '<div class="field mt"><label>Ghi chú cho COO (không bắt buộc)</label><input class="input" id="mwdNote" maxlength="300"></div>' : (d.approvalStepCount > 1 ? (d.approvalStepNo >= 2 ? '<p class="small muted">Cấp Tổng giám đốc: duyệt và công bố ngay – gắn thực đơn cho dòng đơn tuần, báo kinh doanh, bếp, kho.</p>' : '<p class="small muted">Cấp COO: duyệt xong chuyển Tổng giám đốc duyệt công bố – thực đơn CHƯA công bố, dòng đơn chưa gắn món.</p>') : '<p class="small muted">Một bước: duyệt và công bố ngay – gắn thực đơn cho dòng đơn tuần, báo kinh doanh, bếp, kho.</p>')),
       foot: `<button class="btn" data-close>Hủy</button><button class="btn ${submit ? 'primary' : 'orange'}" id="mwdOk" ${any ? 'disabled' : ''}>${submit ? 'Gửi duyệt' : 'Duyệt &amp; công bố'}</button>`,
       onMount: (m, close) => {
         const ok = m.querySelector('#mwdOk'), ck = m.querySelector('#mwdSeen');
@@ -678,6 +678,8 @@
       .then(x => { if (!x.ok) return; st.want = {}; st.flag = ''; if (x.data) st.data = x.data; reload(el, f, (x.res && x.res.responseMessage) || 'Đã đổi kiểu lập'); }), { ok: 'Xóa và đổi kiểu', danger: true, title: 'Đổi kiểu lập' });
   }
 
+  // KHT-3 (D-228): Kế hoạch tuần › “Lập kế hoạch tuần” mở đúng hộp này (đủ 4 cách lập + 2 kiểu lập).
+  APP.menuWeekCreate = (el, f, pre) => createWeek(el, f, pre);
   // Hộp “Lập thực đơn” (D-224 a, b): năm ‹ › + tháng (hoặc cả năm) + ô tuần ISO (cả tuần 53; tuần đã qua khóa; tuần đã có → mở) + 4 cách lập.
   function createWeek(el, f, pre) {
     const cw = { way: 'SUGGEST' };
