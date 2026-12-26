@@ -51,6 +51,14 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        // PERF-1: ghi log khối chậm (> 300 ms) để biết Việc của tôi chậm ở nguồn nào – không đổi kết quả.
+        private static async Task Timed(string name, Func<Task> work)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            await work();
+            if (sw.ElapsedMilliseconds > 300) Log.Information("[MyTaskService] BuildFor {Section}: {Ms} ms", name, sw.ElapsedMilliseconds);
+        }
+
         public async Task<MyTaskBoardModel> BuildFor(Guid userId)
         {
             var perms = await permissionService.GetAsync(userId);
@@ -59,34 +67,34 @@ namespace AppDelicare.Services.Implement
             if (permissionService.IsAllowed(perms, "crm-order", PermissionAction.Edit))
             {
                 board.ListSource.Add(SourceSales);
-                await SalesAsync(board, userId, perms);
+                await Timed("Sales", () => SalesAsync(board, userId, perms));
             }
             if (permissionService.IsAllowed(perms, "crm-order", PermissionAction.Approve))
             {
                 board.ListSource.Add(SourceSalesHead);
-                await SalesHeadAsync(board);
+                await Timed("SalesHead", () => SalesHeadAsync(board));
             }
             if (permissionService.IsAllowed(perms, PurchaseSlipRules.ScreenId, PermissionAction.Edit)) // PM-1.6 (D-180): việc Mua hàng theo màn Mua hàng
             {
                 board.ListSource.Add(SourcePurchase);
-                await PurchaseAsync(board);
+                await Timed("Purchase", () => PurchaseAsync(board));
             }
             if (permissionService.IsAllowed(perms, "scm-inv-balance", PermissionAction.View))
             {
                 board.ListSource.Add(SourceWarehouse);
-                await WarehouseAsync(board, userId, perms);
+                await Timed("Warehouse", () => WarehouseAsync(board, userId, perms));
             }
             // SCB-2.2 (D-164 d): việc Kho bảo quản hôm nay – cùng hàm với màn Kho bảo quản hôm nay (Sửa scm-kstore).
             if (permissionService.IsAllowed(perms, KitchenStoreService.ScreenId, PermissionAction.Edit))
             {
                 if (!board.ListSource.Contains(SourceWarehouse)) board.ListSource.Add(SourceWarehouse);
-                board.ListTask.AddRange(await kitchenStore.GetTasksAsync(userId, perms));
+                await Timed("KitchenStore", async () => board.ListTask.AddRange(await kitchenStore.GetTasksAsync(userId, perms)));
             }
             // CT-1 (D-181 d): COO (quyền duyệt công thức cấp cuối) – hậu kiểm công thức Bếp trưởng áp dụng ngay.
             if (permissionService.IsAllowed(perms, RecipeService.ScreenId, PermissionAction.Approve))
             {
                 int before = board.ListTask.Count;
-                await RecipeReviewAsync(board, userId);
+                await Timed("RecipeReview", () => RecipeReviewAsync(board, userId));
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceRecipe);
             }
             // SX-1 (D-191 e + D-194 PLAN-E07-2): Cần xử lý của Kế hoạch sản xuất – Kế hoạch (Sửa prod-plan): chưa có kế hoạch / chưa phát hành / chưa ra lệnh;
@@ -97,31 +105,31 @@ namespace AppDelicare.Services.Implement
             if (planner || chef || lead)
             {
                 int before = board.ListTask.Count;
-                await ProductionAsync(board, planner, chef, lead);
+                await Timed("Production", () => ProductionAsync(board, planner, chef, lead));
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
             }
             // MENU-SET-1 (D-207 b): menu vượt trần sau khi giá đổi – việc của người lập (người có quyền Sửa Menu món ăn).
             if (permissionService.IsAllowed(perms, MenuSetScreenId, PermissionAction.Edit))
             {
                 int before = board.ListTask.Count;
-                await MenuSetOverCapAsync(board, userId);
+                await Timed("MenuSetOverCap", () => MenuSetOverCapAsync(board, userId));
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
             }
             // MENU-SET-2 (D-207 d): thực đơn tuần bị COO trả lại – việc của người lập (người có quyền Sửa Thực đơn tuần, không phải người duyệt).
             if (permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Edit) && !permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Approve))
             {
                 int before = board.ListTask.Count;
-                await MenuWeekReturnedAsync(board);
+                await Timed("MenuWeekReturned", () => MenuWeekReturnedAsync(board));
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
             }
             // VCT-1 (D-194 gói 5): bàn giao cho mọi vai + Chờ người khác + Tin báo.
-            await HandoffAsync(board, userId, perms);
-            await WaitAsync(board);
-            await NewsAsync(board, userId);
+            await Timed("Handoff", () => HandoffAsync(board, userId, perms));
+            await Timed("Wait", () => WaitAsync(board));
+            await Timed("News", () => NewsAsync(board, userId));
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
             if (board.ListSource.Count > 0 || board.ListWait.Count > 0 || board.ListNews.Count > 0)
             {
-                board.ListDone = await DoneAsync(userId);
+                await Timed("Done", async () => board.ListDone = await DoneAsync(userId));
             }
             return board;
         }

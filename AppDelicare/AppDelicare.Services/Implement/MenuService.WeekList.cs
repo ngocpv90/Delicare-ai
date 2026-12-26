@@ -202,36 +202,45 @@ namespace AppDelicare.Services.Implement
                                 select new { o.MealDate, l.Quantity }).ToListAsync();
             var userIds = weeks.Select(w => w.Menu.CreatedBy).ToList();
             var names = await CommonAccess.UserNamesAsync(db, userIds);
-            foreach (var w in weeks)
+            // PERF-1 đợt 3: đọc trước một lần cho mọi tuần của trang; BuildWeekAsync (cùng hàm chi tiết tuần) lấy từ đây thay vì ~20 câu SQL / tuần.
+            _weekPre = await PrefetchWeeksAsync(weeks.Select(w => w.Monday).ToList());
+            try
             {
-                var week = await BuildWeekAsync(w.Monday);
-                var marks = ParseMarks(w.Menu.Note);
-                var approve = marks.LastOrDefault(x => x.Mark == ApprovePublishMark || x.Mark == ApproveMark);
-                DateTime end = w.Monday.AddDays(7);
-                result[w.Menu.Id] = new MenuWeekListItemModel
+                foreach (var w in weeks)
                 {
-                    WeekStart = w.Monday, WeekNo = ISOWeek.GetWeekOfYear(w.Monday), MenuId = w.Menu.Id, MenuCode = w.Menu.Code,
-                    WeekState = w.State, WeekStateName = ListStateLabel(w.State), IsPast = w.Past, IsCurrent = w.Monday == thisMonday, IsNext = w.Monday == nextMonday,
-                    // Chi tiết đọc đúng thực đơn này (cùng thứ tự chọn) → ô / lặp / FC / menu thêm khớp màn chi tiết.
-                    TotalCells = week.MenuId == w.Menu.Id ? week.ListSetCell.Count : MenuSetRules.Meals.Length * 7,
-                    FilledCells = week.MenuId == w.Menu.Id ? week.ListSetCell.Count(c => c.ListDish.Count > 0) : 0,
-                    RepeatCells = week.MenuId == w.Menu.Id ? week.RepeatCells : 0,
-                    // TDM-3 (D-224 b): cột Kiểu lập + số cảnh báo (không tính bữa Không phục vụ).
-                    BuildMode = ModeOf(w.Menu), BuildModeName = ModeName(ModeOf(w.Menu)), WarnCount = week.MenuId == w.Menu.Id ? week.ListWarn.Count(x => x.Kind != WarnNoServe) : 0,
-                    AvgFcPct = week.MenuId == w.Menu.Id ? week.AvgFcPct : null,
-                    ExtraLocationCount = week.MenuId == w.Menu.Id ? week.ListExtra.Select(x => (x.CustomerName, x.LocationName)).Distinct().Count() : 0,
-                    ChangeCount = changes.Count(c => c.MenuId == w.Menu.Id && c.MealDate >= w.Monday && c.MealDate < end),
-                    OrderedMeals = orders.Where(o => o.MealDate >= w.Monday && o.MealDate < end).Sum(o => o.Quantity),
-                    CreatedByName = w.Menu.CreatedBy is { } cb ? names.GetValueOrDefault(cb) : null,
-                    CreatedDate = w.Menu.CreatedDate,
-                    ApprovedBy = approve?.By, ApprovedAt = approve?.At,
-                    ListCell = week.MenuId != w.Menu.Id ? [] : week.ListSetCell.Where(x => x.ListDish.Count > 0).OrderBy(x => x.Day).ThenBy(x => MealRank(x.MealType))
-                        .Select(x => new MenuWeekListCellModel
-                        {
-                            Day = x.Day, MealType = x.MealType, Label = $"{DowShort(x.Day)} {MealName(x.MealType)}", SetName = x.SetName,
-                            ListDish = x.ListDish.Select(d => d.ChangedDishName ?? d.DishName).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).ToList(),
-                        }).ToList(),
-                };
+                    var week = await BuildWeekAsync(w.Monday);
+                    var marks = ParseMarks(w.Menu.Note);
+                    var approve = marks.LastOrDefault(x => x.Mark == ApprovePublishMark || x.Mark == ApproveMark);
+                    DateTime end = w.Monday.AddDays(7);
+                    result[w.Menu.Id] = new MenuWeekListItemModel
+                    {
+                        WeekStart = w.Monday, WeekNo = ISOWeek.GetWeekOfYear(w.Monday), MenuId = w.Menu.Id, MenuCode = w.Menu.Code,
+                        WeekState = w.State, WeekStateName = ListStateLabel(w.State), IsPast = w.Past, IsCurrent = w.Monday == thisMonday, IsNext = w.Monday == nextMonday,
+                        // Chi tiết đọc đúng thực đơn này (cùng thứ tự chọn) → ô / lặp / FC / menu thêm khớp màn chi tiết.
+                        TotalCells = week.MenuId == w.Menu.Id ? week.ListSetCell.Count : MenuSetRules.Meals.Length * 7,
+                        FilledCells = week.MenuId == w.Menu.Id ? week.ListSetCell.Count(c => c.ListDish.Count > 0) : 0,
+                        RepeatCells = week.MenuId == w.Menu.Id ? week.RepeatCells : 0,
+                        // TDM-3 (D-224 b): cột Kiểu lập + số cảnh báo (không tính bữa Không phục vụ).
+                        BuildMode = ModeOf(w.Menu), BuildModeName = ModeName(ModeOf(w.Menu)), WarnCount = week.MenuId == w.Menu.Id ? week.ListWarn.Count(x => x.Kind != WarnNoServe) : 0,
+                        AvgFcPct = week.MenuId == w.Menu.Id ? week.AvgFcPct : null,
+                        ExtraLocationCount = week.MenuId == w.Menu.Id ? week.ListExtra.Select(x => (x.CustomerName, x.LocationName)).Distinct().Count() : 0,
+                        ChangeCount = changes.Count(c => c.MenuId == w.Menu.Id && c.MealDate >= w.Monday && c.MealDate < end),
+                        OrderedMeals = orders.Where(o => o.MealDate >= w.Monday && o.MealDate < end).Sum(o => o.Quantity),
+                        CreatedByName = w.Menu.CreatedBy is { } cb ? names.GetValueOrDefault(cb) : null,
+                        CreatedDate = w.Menu.CreatedDate,
+                        ApprovedBy = approve?.By, ApprovedAt = approve?.At,
+                        ListCell = week.MenuId != w.Menu.Id ? [] : week.ListSetCell.Where(x => x.ListDish.Count > 0).OrderBy(x => x.Day).ThenBy(x => MealRank(x.MealType))
+                            .Select(x => new MenuWeekListCellModel
+                            {
+                                Day = x.Day, MealType = x.MealType, Label = $"{DowShort(x.Day)} {MealName(x.MealType)}", SetName = x.SetName,
+                                ListDish = x.ListDish.Select(d => d.ChangedDishName ?? d.DishName).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).ToList(),
+                            }).ToList(),
+                    };
+                }
+            }
+            finally
+            {
+                _weekPre = null;
             }
             return result;
         }

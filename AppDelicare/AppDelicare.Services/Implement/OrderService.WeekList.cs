@@ -234,7 +234,7 @@ namespace AppDelicare.Services.Implement
                     {
                         return hit;
                     }
-                    var ov = (await GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = m, BranchId = request.BranchId })).Data;
+                    var ov = (await WeekOverviewCoreAsync(new OrderWeekOverviewRequest { WeekStart = m, BranchId = request.BranchId }, logs, true, scope != null)).Data;
                     if (ov != null && scope != null)
                     {
                         RestrictOverview(ov, scope);

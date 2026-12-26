@@ -248,6 +248,7 @@
   const userCode = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 
   // UI-6: trang chi tiết <screen>-detail dùng quyền màn gốc – thêm qua Store.permAlias (modules/detail-page.js).
+  const qInflight = {}; // PERF-1: GET đang chạy theo url (Store.query)
   const DASH_TABS = ['kpi-daily', 'cost-meal', 'dash-pl']; // UI-6.52 / RPT-1: mục quyền các tab của Bảng điều hành
   const BRIEF_TABS = ['ai-tasks' /* AI-28.9b: Giao xử lý câu hỏi trợ lý – mục quyền, không mở màn */, 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd'];
   const AGENT_TABS = ['ai-flow', 'ai-agent-log', 'ai-schedule', 'ai-cost', 'ai-bao-cao-ngay']; // AI-21 → AI-28.9b (D-215 g): mục quyền các tab của Vận hành trợ lý (tab Giao việc bỏ; Trợ lý ai-bot-tro-ly là màn riêng)
@@ -375,14 +376,28 @@
       }).catch(e => bad(HOST.errorText(e)));
     },
     // Đọc qua action riêng (GetDetail, GetBoard, GetHistory…). Resolve { ok, data, list, message }, không toast.
+    // PERF-1: chạy cb khi không còn Store.query nào đang chờ (liên tiếp ~0,6 s) – cho lời gọi phụ, nặng (Việc của tôi) đứng sau số liệu chính của màn; tối đa 12 s.
+    whenIdle(cb, maxMs) {
+      const t0 = Date.now(); let calm = 0;
+      const tick = () => { calm = Object.keys(qInflight).length ? 0 : calm + 1; if (calm >= 2 || Date.now() - t0 > (maxMs || 12000)) cb(); else setTimeout(tick, 300); };
+      setTimeout(tick, 300);
+    },
     query(path, params) {
       if (mode !== 'api' || !HOST) return Promise.resolve({ ok: false, demo: true });
-      const q = qs(params);
-      return HOST.get(path + (q ? '?' + q : '')).then(res => {
+      const q = qs(params), url = path + (q ? '?' + q : '');
+      // PERF-1: cùng lúc nhiều khối của một màn gọi CÙNG một GET (cùng tham số) → chỉ gửi một lần; người gọi sau nhận bản sao
+      // (structuredClone – không dùng chung đối tượng, một khối sửa dữ liệu không ảnh hưởng khối khác). Xong là bỏ khỏi danh sách: lần gọi sau vẫn lấy mới.
+      const own = qInflight[url];
+      if (own) return own.then(r => (typeof structuredClone === 'function' ? structuredClone(r) : JSON.parse(JSON.stringify(r))));
+      const p = HOST.get(url).then(res => {
         if (typeof res === 'string') return { ok: false, message: res };
         const fail = failOf(res); if (fail) return { ok: false, message: fail };
         return { ok: true, res, data: res && res.data, list: listOf(res) };
       }).catch(e => ({ ok: false, message: HOST.errorText(e) }));
+      // Thứ tự callback trên p: (1) bỏ khỏi danh sách, (2) người gọi đầu nhận qua một nhịp .then → bản sao của người gọi sau (gắn thẳng trên p)
+      // luôn chụp dữ liệu TRƯỚC khi người gọi đầu kịp sửa.
+      qInflight[url] = p; p.then(() => { if (qInflight[url] === p) delete qInflight[url]; });
+      return p.then(r => r);
     },
     // Tải tệp: in phiếu (<Controller>/Print?id=…), xuất danh sách (Common/ExportList…), in hàng loạt (Common/PrintBatch + json).
     download(path, params, json, opts) { // opts.print: PDF mở thẳng hộp thoại in (tem lô), không lưu tệp
@@ -429,6 +444,8 @@
     idle() { const p = Object.values(inflight); return p.length ? Promise.all(p).then(() => Store.idle()) : Promise.resolve(); },
     // ---- Đọc ----
     rows(t, withDeleted) { Store.ensure(t); return (data[t] || []).filter(r => withDeleted || !r.IsDeleted); },
+    // PERF-1 đợt 3: đổi 1 bản ghi API (camelCase) sang dòng bảng như Store.rows – cho màn tự tải danh sách lọc theo kỳ thay vì cả bảng.
+    fromApi(t, obj) { return S.tables[t] ? fromApi(t, obj) : obj; },
     get(t, id) { Store.ensure(t); return idx[t] && idx[t][id]; },
     where(t, fn) { return Store.rows(t).filter(fn); },
     by(t, col, val) { return Store.rows(t).filter(r => r[col] === val); },

@@ -403,7 +403,8 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>MUA-01.2: các dòng còn chờ duyệt của phiếu (lọc theo nhóm nếu có) khiến duyệt phải ghi lý do.</summary>
-        internal static async Task<List<(string Key, string Text)>> SlipReasonLinesAsync(AppDelicare.Data.Connection.DatabaseContext db, AppDelicare.Model.Option.BusinessRulesOptions rules, DateTime today, PurchaseRequest pr, List<PurchaseRequestLine> lines)
+        internal static async Task<List<(string Key, string Text)>> SlipReasonLinesAsync(AppDelicare.Data.Connection.DatabaseContext db, AppDelicare.Model.Option.BusinessRulesOptions rules, DateTime today, PurchaseRequest pr, List<PurchaseRequestLine> lines,
+            Dictionary<(Guid IngredientId, Guid UnitId), PurchaseLineCheck.Ref>? historyAll = null, Dictionary<Guid, string>? namesAll = null, Dictionary<Guid, string>? unitsAll = null)
         {
             var pending = lines.Where(l => PurchaseSlipRules.DecisionOf(l) == PurchaseSlipRules.Pending && !PurchaseSlipRules.IsDecrease(l) && PurchaseSlipRules.SupplierOf(l) != null).ToList();
             if (pending.Count == 0)
@@ -411,9 +412,10 @@ namespace AppDelicare.Services.Implement
                 return [];
             }
             var ingIds = pending.Select(l => l.IngredientId).Distinct().ToList();
-            var history = await PurchaseLineCheck.HistoryAsync(db, rules, ingIds, today, pr.Id);
-            var names = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name ?? i.Code ?? string.Empty);
-            var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
+            // PERF-1 đợt 3: nơi gọi đã đọc cho mọi dòng của phiếu (tập lớn hơn, mỗi nguyên liệu tính riêng nên giá trị như nhau) → dùng lại.
+            var history = historyAll ?? await PurchaseLineCheck.HistoryAsync(db, rules, ingIds, today, pr.Id);
+            var names = namesAll ?? await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name ?? i.Code ?? string.Empty);
+            var units = unitsAll ?? await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
             var result = new List<(string, string)>();
             foreach (var l in pending)
             {

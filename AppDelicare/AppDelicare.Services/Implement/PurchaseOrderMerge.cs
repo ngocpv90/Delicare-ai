@@ -266,13 +266,19 @@ namespace AppDelicare.Services.Implement
             var ids = purchaseRequestIds.Distinct().ToList();
             DateTime? first = await db.PurchaseRequest.AsNoTracking().Where(p => ids.Contains(p.Id)).MinAsync(p => (DateTime?)p.CreatedDate);
             DateTime since = first is { } f0 && f0 > DateTime.MinValue.AddDays(2) ? f0.AddDays(-1) : DateTime.MinValue;
-            var rows = await (from o in db.PurchaseOrder.AsNoTracking()
-                              join l in db.PurchaseOrderLine.AsNoTracking() on o.Id equals l.PurchaseOrderId
-                              where !o.IsDeleted && !l.IsDeleted && (includeCancelled || o.Status != PurchaseOrderStatus.Cancelled)
-                                    && ((o.PurchaseRequestId != null && ids.Contains(o.PurchaseRequestId.Value))
-                                        || (l.PurchaseRequestId != null && ids.Contains(l.PurchaseRequestId.Value))
-                                        || (l.Note != null && l.Note.Contains(SourcePrefix) && o.CreatedDate >= since))
-                              select new { o.Id, o.PurchaseRequestId, o.Status, l.IngredientId, LineSource = l.PurchaseRequestId, l.Note }).ToListAsync();
+            // PERF-1 đợt 3: trước đây 1 câu gộp 3 điều kiện bằng OR → SQL Server quét cả bảng dòng đơn mua (~1 s trên DB dev). Tách 3 câu (mỗi câu dùng được chỉ mục)
+            // rồi gộp – kết quả như cũ (cuối hàm Distinct theo PoLink, dòng trùng giữa các câu không đổi kết quả).
+            var baseRows = from o in db.PurchaseOrder.AsNoTracking()
+                           join l in db.PurchaseOrderLine.AsNoTracking() on o.Id equals l.PurchaseOrderId
+                           where !o.IsDeleted && !l.IsDeleted && (includeCancelled || o.Status != PurchaseOrderStatus.Cancelled)
+                           select new { o, l };
+            var rows = (await baseRows.Where(x => x.o.PurchaseRequestId != null && ids.Contains(x.o.PurchaseRequestId.Value))
+                    .Select(x => new { x.o.Id, x.o.PurchaseRequestId, x.o.Status, x.l.IngredientId, LineSource = x.l.PurchaseRequestId, x.l.Note }).ToListAsync())
+                .Concat(await baseRows.Where(x => x.l.PurchaseRequestId != null && ids.Contains(x.l.PurchaseRequestId.Value))
+                    .Select(x => new { x.o.Id, x.o.PurchaseRequestId, x.o.Status, x.l.IngredientId, LineSource = x.l.PurchaseRequestId, x.l.Note }).ToListAsync())
+                .Concat(await baseRows.Where(x => x.l.Note != null && x.l.Note.Contains(SourcePrefix) && x.o.CreatedDate >= since)
+                    .Select(x => new { x.o.Id, x.o.PurchaseRequestId, x.o.Status, x.l.IngredientId, LineSource = x.l.PurchaseRequestId, x.l.Note }).ToListAsync())
+                .ToList();
             var set = ids.ToHashSet();
             return [.. rows.SelectMany(r => SourcesOf(r.LineSource, r.Note, r.PurchaseRequestId).Where(set.Contains).Select(p => new PoLink(r.Id, p, r.IngredientId, r.Status))).Distinct()];
         }

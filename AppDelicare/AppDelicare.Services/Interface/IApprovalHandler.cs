@@ -14,6 +14,9 @@ namespace AppDelicare.Services.Interface
         public int StepNo { get; init; } = 1;
         public int StepCount { get; init; } = 1;
         public string? StepScreenId { get; init; }
+
+        /// <summary>PERF-1 đợt 3: bộ nhớ chung cho cả danh sách hộp duyệt (dữ liệu không phụ thuộc từng phiếu, vd. bảng đơn vị tính). Null = đọc lẻ từng phiếu.</summary>
+        public Dictionary<string, object>? Memo { get; init; }
     }
 
     /// <summary>
