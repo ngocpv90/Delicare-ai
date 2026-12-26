@@ -792,6 +792,18 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### LOGIN-IMG – Màn đăng nhập: ảnh nhân vật hạt gạo, ẩn khung ảnh dưới 992 px (26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **DONE – chưa push / gộp / triển khai**
+
+**Đã làm:** `src/assets/images/login.png` thay bằng ảnh nhân vật hạt gạo DELI-CARE anh đã duyệt (tệp anh đặt ở `wt-net`, chép nguyên byte). `sign-in.component.html`: khung ảnh `col-xl-6 col-sm-6 d-none d-sm-block` → `col-lg-6 d-none d-lg-block` – từ 992 px hai cột như cũ; hẹp hơn (iPad dọc 820, điện thoại) chỉ còn form ở giữa (sửa lỗi có sẵn: khung ảnh rơi xuống dưới form, rộng nửa màn). Không đổi cỡ chữ, cỡ nút, luồng đăng nhập, mã xác nhận.
+
+**Ảnh cũ trong bộ nhớ trình duyệt / PWA:** `public/sw.js` không lưu đệm tệp (không có trình xử lý fetch) → PWA không giữ ảnh. Nhưng `deploy/docker/nginx/default.conf.template` đặt `expires 30d` cho `.png`, còn `app-delicare-client/nginx.conf` không đặt Cache-Control cho `/assets/images/` (trình duyệt tự đoán thời gian giữ) → người dùng cũ **có thể** giữ ảnh cũ. Xử lý: `<img src="assets/images/login.png?v=20261226">` – mẫu HTML nằm trong tệp JS có mã băm (bản build mới → đường dẫn ảnh mới → tải ảnh mới).
+
+**Quyết định tự chọn:** (1) Worktree: `wt-net` đang ở nhánh `feat/DKT-4-…` của phiên khác, `feat/NET-1` đang mở ở `wt-netfix2` (git không cho mở một nhánh ở hai worktree) → ① đổi nhánh `wt-net` (đụng phiên khác) ② gỡ `wt-netfix2` rồi đổi (cũng đổi nhánh `wt-net`) ③ **làm ở `wt-netfix2`, chép ảnh sang** (chọn – không đụng phiên khác; `wt-net` còn tệp ảnh sửa chưa commit, em không đụng). (2) Ảnh cũ: ① **thêm `?v=` vào đường dẫn** (chọn – một dòng, chắc chắn, không đổi máy chủ) ② đổi tên tệp (trái yêu cầu giữ tệp) ③ đặt no-cache cho mọi ảnh ở nginx (sửa cấu hình triển khai, ảnh hưởng mọi ảnh).
+
+**Kiểm:** ảnh trước / sau 1366, 1024, 820, 390 (ngoài repo: `scratchpad/login/truoc`, `sau`); `net-audit --login` (390 / 820 / 1366: tương phản 0, đổi cỡ 0, tràn 0) + đăng nhập thật `uat.coo` qua lượt đó; `ng build` đạt (đường dẫn `login.png?v=20261226` có trong chunk build); `tools/ui-check` test 13/13; ảnh tải 200 (69.576 byte).
+
+**Chưa làm / còn rủi ro:** chưa xem trên iPad / điện thoại thật (chỉ trình duyệt headless). Lần sau thay ảnh đăng nhập phải đổi số `?v=`.
+
 ### NET-FIX-2 – Phối màu sáng toàn ứng dụng, nút chính xanh sáng có độ bóng (D-226; 26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **PARTIAL – đủ AC 1 – 9, AC 10 thiếu full-flow (không có ngày trống) · chưa push / gộp / triển khai**
 
 **Kế hoạch:** 2.0 ảnh trước + bảng màu ghi cứng (`tools/ui-check/net-palette.mjs --list` → `NET_PALETTE.md`) → 2.1 biến màu + nút ở `net.css` (tách 3 biến xanh) → 2.2 màu ghi cứng (sinh ghi đè `app.css` vào `net.css`, đổi tại chỗ trong JS) → 2.3 chữ, nhãn, thẻ, bảng, menu, thanh trên (đo cuộn 100 dòng khi bật kính mờ) → 2.4 kiểm AC, `net-audit` thêm ngoại lệ nút chính, CLAUDE.md §4.4.

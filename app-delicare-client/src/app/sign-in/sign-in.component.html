@@ -78,14 +78,16 @@
           </form>
         </div>
       </div>
-      <div class="col-xl-6 col-sm-6 d-none d-sm-block">
+      <!-- LOGIN-IMG: khung ảnh chỉ hiện từ 992 px; màn hẹp hơn (iPad dọc, điện thoại) chỉ còn form ở giữa. -->
+      <div class="col-lg-6 d-none d-lg-block">
         <div class="pages-left h-100">
           <div class="login-content">
             <h3 class="mb-2">{{ shortName }}</h3>
             <p>{{ projectName }}</p>
           </div>
           <div class="login-media text-center">
-            <img src="assets/images/login.png" alt="" />
+            <!-- ?v=: đổi số khi thay ảnh – trình duyệt / nginx (expires 30d) không giữ ảnh cũ. -->
+            <img src="assets/images/login.png?v=20261226" alt="DELI-CARE" />
           </div>
         </div>
       </div>
