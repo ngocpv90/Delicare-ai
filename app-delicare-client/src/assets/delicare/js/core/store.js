@@ -371,7 +371,8 @@
       const bad = msg => { console.warn('[DELICARE]', path, msg); if (!opt.quiet) toast(UTIL.esc(msg), 'err'); return { ok: false, message: msg }; };
       return HOST.send(opt.method || 'POST', path, body).then(res => {
         if (typeof res === 'string') return bad(res);           // JwtInterceptor nuốt 401 / 403
-        const fail = failOf(res); if (fail) return bad(fail);
+        // ACC-XLSX-1: giữ dữ liệu kèm lỗi nghiệp vụ (lỗi từng dòng khi tạo hàng loạt / nhập Excel) – trước đây mất, chỉ còn câu báo.
+        const fail = failOf(res); if (fail) return Object.assign(bad(fail), { res, data: res && res.data !== undefined ? res.data : undefined });
         return Store.reload(opt.tables).then(() => ({ ok: true, res, data: res && res.data !== undefined ? res.data : res }));
       }).catch(e => bad(HOST.errorText(e)));
     },
