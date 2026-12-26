@@ -7,7 +7,7 @@
  * MENU-SET-3 (D-207 e, f): danh sách có nhãn "+n menu" / "Vượt FC" + lọc Menu; chi tiết: dòng Mặc định / Menu thêm theo bữa, "+ Thêm menu" chuyển suất từ Mặc định (tổng bữa không đổi), FC theo giá khách (chỉ cảnh báo).
  * DKT-2.2: lọc Buổi – GetWeekOverview trả thêm ListMealType + ô ListMeal (số đơn / gợi ý theo buổi); đang lọc thì ô / tổng tính theo buổi, ẩn điểm không có buổi đó, tạm khóa sửa tại ô (số cả ngày).
  * DKT-3 (D-211, bản 2 – anh duyệt 22/12): #/crm-order-week (không ?week / ?loc / ?tab) = DANH SÁCH các tuần (Order/GetWeeks – tab Tất cả · Đang lập · Đã chốt · Đã qua,
- *   tìm khách / điểm giao, Năm, Khách phụ trách; nút Làm tuần sau / Lập tuần khác); ?week= mở thẳng chi tiết tuần: ‹ Danh sách + ‹ n / N › (thay ô Tuần ‹ ›), dải 4 ô
+ *   tìm khách / điểm giao, Năm, Khách phụ trách; nút Lập tuần – chọn tuần như Thực đơn tuần, DKT-5); ?week= mở thẳng chi tiết tuần: ‹ Danh sách + ‹ n / N › (thay ô Tuần ‹ ›), dải 4 ô
  *   (Tổng suất · thành tiền / Lập / Cập nhật / Chốt), nút + thông báo theo trạng thái tuần; ma trận THEO BỮA (D-211 l): hàng điểm giao in đậm = tổng ngày chỉ xem,
  *   mỗi bữa một hàng (giá riêng) sửa đúng ô bữa × ngày (Order/SaveWeek.ListMealTotal), cột Thành tiền; ô đã qua giờ chốt ngày khóa → Đơn hàng theo ngày đúng ngày + điểm;
  *   đơn phát sinh hiện riêng "+n"; tuần đã qua chỉ xem + cột Đã giao / Chênh.
@@ -131,10 +131,11 @@
   const openWeek = id => { if (APP.D360 && APP.D360.rememberList) APP.D360.rememberList(id); location.hash = APP.href('crm-order-week?week=' + id); };
   function weekList(el, f) {
     const perm = Store.perm(f.id), canEdit = perm.edit !== false, d = lw.data, next = d ? U.day(d.nextWeek) : nextMonday();
-    const acts = canEdit ? `<button class="btn primary" id="owlNext">${I('edit')} Làm tuần sau (${dm(next)})</button><button class="btn" id="owlOther">${I('plus')} Lập tuần khác</button>` : `<button class="btn" id="owlNext">Xem tuần sau</button>`;
+    // DKT-5: một nút “Lập tuần” mở hộp chọn tuần (như Thực đơn tuần › Lập thực đơn) – thay “Làm tuần sau (dd/MM)” + “Lập tuần khác”.
+    const acts = canEdit ? `<button class="btn primary" id="owlNew">${I('plus')} Lập tuần</button>` : `<button class="btn" id="owlNext">Xem tuần sau</button>`;
     el.innerHTML = APP.header(f, acts, { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="owlMore"></div><div id="owlBody">' + UI.listLoading('Đang tải danh sách tuần…') + '</div></div>';
-    el.querySelector('#owlNext').onclick = () => openWeek(next);
-    if (el.querySelector('#owlOther')) el.querySelector('#owlOther').onclick = () => otherWeekDialog();
+    if (el.querySelector('#owlNext')) el.querySelector('#owlNext').onclick = () => openWeek(next);
+    if (el.querySelector('#owlNew')) el.querySelector('#owlNew').onclick = () => newWeekDialog();
     const nr = d && (d.listData || []).find(r => r.Id === next), h1 = el.querySelector('.page-heading h1');
     if (h1 && nr && nr.weekLockAt && left(nr.weekLockAt)) h1.insertAdjacentHTML('beforeend', `<span class="ow4-cut"><span class="ow3-tag">Chốt tuần sau: còn ${esc(left(nr.weekLockAt))}</span></span>`);
     if (!d) { if (!lw.busy) { lw.busy = true; loadWeeks().then(x => { lw.busy = false; if (x && el.isConnected && APP.current === 'crm-order-week' && st.inList) weekList(el, f); }); } return; }
@@ -195,12 +196,12 @@
       body.addEventListener('click', e => { if (e.target.closest('[data-qx], [data-clrall]')) { lw.q = ''; const i = cols.indexOf(MATCH_COL); if (i >= 0) cols.splice(i, 1); } }, true);
     }
   }
-  // DKT-3.2 (D-211 h, g ⑤): "Lập tuần khác" – chỉ mở chi tiết tuần tương lai (Chưa bắt đầu: số gợi ý theo khách × điểm giao × bữa); không ghi gì cho tới khi sửa số / gửi khách.
+  // DKT-3.2 (D-211 h, g ⑤): "Lập tuần" – chỉ mở chi tiết tuần (Chưa bắt đầu: số gợi ý theo khách × điểm giao × bữa); không ghi gì cho tới khi sửa số / gửi khách.
   // DKT-5: chọn tuần giống Thực đơn tuần › Lập thực đơn (UI.weekPick – năm ‹ › + tháng / Cả năm + ô tuần ISO; tuần đã qua khóa; tuần đã có trên danh sách nền xanh, bấm → mở).
-  function otherWeekDialog() {
+  function newWeekDialog() {
     const rows = () => (lw.data && lw.data.listData) || [];
-    UI.modal({ title: 'Lập tuần khác', size: 'md',
-      body: `<div class="small muted mb">Chọn tuần bất kỳ để lập sớm – tuần chưa có số mở ở trạng thái <b>Chưa bắt đầu</b>, số gợi ý theo từng khách × điểm giao × bữa (dự báo đã công bố; điểm chưa có gợi ý dùng <b>Chép số tuần trước</b> trong chi tiết điểm giao).</div>
+    UI.modal({ title: 'Lập tuần', size: 'md',
+      body: `<div class="small muted mb">Chọn tuần cần lập – tuần đã có trên danh sách (nền xanh) bấm là mở; tuần chưa có số mở ở trạng thái <b>Chưa bắt đầu</b>, số gợi ý theo từng khách × điểm giao × bữa (dự báo đã công bố; điểm chưa có gợi ý dùng <b>Chép số tuần trước</b> trong chi tiết điểm giao).</div>
         <h4 class="mwc-h">Chọn tuần</h4><div id="owlPick"></div>
         <div class="notice info mt">${I('help')}<div>Chưa lưu gì cho tới khi sửa số hoặc gửi khách – mở xem rồi đóng không tạo dữ liệu.</div></div>`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="owlGo" disabled>Chọn tuần trước</button>',

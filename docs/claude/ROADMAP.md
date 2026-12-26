@@ -645,7 +645,7 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 
 **AC:** vào Thực đơn tuần thấy danh sách các tuần; tìm "tên món" ra được các tuần có món đó và ô nào; mở một tuần đã qua (kể cả đã Hết hiệu lực) thấy đủ 28 ô, chỉ xem, thấy món đã đổi; đường dẫn `?week=` cũ vẫn mở thẳng chi tiết; Gợi ý cả tuần vẫn tránh menu tuần trước; build + `dotnet test` + full-flow xanh.
 ## ★ DKT-5 – ĐĂNG KÝ SUẤT TUẦN: "LẬP TUẦN KHÁC" CHỌN TUẦN GIỐNG THỰC ĐƠN TUẦN (anh giao 2026-12-26) · `DONE`
-- Hộp chọn tuần dùng chung `UI.weekPick` (`core/ui.js`): năm ‹ › + tháng / Cả năm + ô tuần ISO; tuần đã qua khóa; tuần đã có nền xanh + trạng thái, bấm → mở. Thực đơn tuần › Lập thực đơn (D-224 a) và Đăng ký suất tuần › Lập tuần khác (thay ô chọn 8 tuần) cùng dùng. Không đổi API.
+- Hộp chọn tuần dùng chung `UI.weekPick` (`core/ui.js`): năm ‹ › + tháng / Cả năm + ô tuần ISO; tuần đã qua khóa; tuần đã có nền xanh + trạng thái, bấm → mở. Thực đơn tuần › Lập thực đơn (D-224 a) và Đăng ký suất tuần cùng dùng. **Bổ sung 26/12 (anh báo “vẫn logic cũ”):** đầu trang Đăng ký suất tuần thay “Làm tuần sau (dd/MM)” + “Lập tuần khác” bằng **một nút “Lập tuần”** mở hộp chọn tuần, như “Lập thực đơn” (người chỉ xem: “Xem tuần sau”). Không đổi API.
 
 ## ★ DKT-4 – ĐĂNG KÝ SUẤT TUẦN: DANH SÁCH XẾP THEO NGÀY CẬP NHẬT, NGÀY LẬP GẦN NHẤT (D-211 p, anh giao 2026-12-26) · `PARTIAL`
 - `Order/GetWeeks` + bảng `orderweek.js`: cập nhật gần nhất trước → lập gần nhất trước; tuần sau chưa lưu số đứng đầu.
