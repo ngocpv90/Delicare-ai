@@ -12,7 +12,7 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 | MKT-2 Máy chủ đổi menu cả khách | DONE | (MKT-2) |
 | MKT-3 Màn Đăng ký suất tuần | DONE | (MKT-3) |
 | MKT-4 Đơn hàng theo ngày chế độ Tuần | DONE | (MKT-4) |
-| MKT-5 Thử trọn luồng + tài liệu | TODO | |
+| MKT-5 Thử trọn luồng + tài liệu | DONE | (MKT-5) |
 
 **Kế hoạch:** (1) chép D-227 / mục MKT / mockup, kiểm số D-227 · (2) test đỏ lỗi tăng suất · (3) một hàm chia số cho mọi đường sửa số · (4) API Xem trước / Áp dụng / Hoàn tác (dùng chung bộ kiểm, đọc theo lô) · (5) màn Đăng ký suất tuần · (6) API + màn tuần của Đơn hàng theo ngày (món dùng chung hàm sản xuất) · (7) thử trọn luồng DB dev, tài liệu.
 
@@ -104,6 +104,32 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 - MKT-QĐ9 – Lấy món: ① gọi `GetDay` 7 lần ② truy vấn riêng ③ **mở rộng hàm sản xuất `DishDemandsFullAsync`** (chọn – Theo món = kế hoạch sản xuất theo định nghĩa, AC 7 / 8).
 - MKT-QĐ10 – Số tuần trước: ① bỏ ② gọi lại cả hàm tuần ③ **một truy vấn tổng theo cùng phạm vi khách / bữa / chi nhánh / trạng thái**; đang tìm hoặc chỉ menu khác thì không so (chọn – nhẹ, đúng mockup).
 - MKT-QĐ11 – Nút Ngày / Tuần đang chọn: ① xanh đặc như mockup (net-audit báo 2 nút đặc – D-226 a) ② ẩn nút đang chọn ③ **nền xanh nhạt, chữ đậm** (chọn).
+
+### MKT-5 – Thử trọn luồng trên DB dev + tài liệu
+
+- Kịch bản `tools/uat/mkt-5-flow.mjs` (mọi thay đổi qua API theo vai, chạy lại được) trên DB dev, tuần 08/02/2027, khách [UAT-E2E] Thử Luồng 4: tạo 4 điểm `[UAT-E2E] MKT Xưởng 2..5` (DP-00824 → 00827) · Trưa 100 T2–T6 cho 4 điểm, Xưởng 5 trống · Xưởng 4 thứ 4 menu riêng C 30 · Xưởng 3 đã xác nhận → Xem trước / Áp dụng menu B T2–T5 → Hoàn tác → áp lại → tăng 120 → Hoàn tác bị từ chối → Một phần 30 menu D thứ 6 → tăng 120 → Đơn hàng cả tuần → Số mua so tính tay → tốc độ. **32 / 32 đạt** (chạy 3 lần liên tiếp đều đạt). Biên bản: `docs/uat-e2e/2026-12-26/MKT-5.md`.
+  - Xem trước 15 ô đổi / 5 bỏ qua (Xưởng 5 "Khách mới chưa có số", Xưởng 4 thứ 4 "Đã có menu riêng, giữ nguyên") = Áp dụng 15, từng ô trùng; tổng suất từng điểm + trạng thái (Xưởng 3 Đã xác nhận) không đổi; bấm lần 2 không đổi; một việc "Báo lại khách"; dải Hoàn tác 15 ô; Hoàn tác trả đúng; đổi toàn bộ rồi 100 → 120 = B 120; Hoàn tác sau khi sửa → 400 nêu "Xưởng 2 T2 08/02"; Một phần 70 / 30 → tăng 120 = 90 / 30.
+  - Đơn hàng cả tuần (uat.ops-kit-head): tổng 2.120 = Đăng ký suất tuần = cộng các ngày; lọc khách 2.040 = tổng khách; **Theo món = món của menu từng ô × suất tính tay: 50 / 50 món-ngày khớp**; Excel: KD 200, Kế toán 200, Bếp trưởng 403 (chỉ Xem); Quản lý kho xem 200; Nhân viên bếp 403.
+  - **Số mua** (Mua hàng › Kế hoạch mua tuần, uat.ops-scm-head) so với tính tay BIZ-1.1 trên **mọi khách có số tuần đó**: T2 15/15 · T3 9/9 · T4 27/27 · T5 9/9 · T6 16/16 nguyên liệu khớp, 0 lệch.
+  - **Tốc độ** (140 điểm × 7 ngày, DB dev, máy đang chạy nhiều server): bảng tuần 70–185 ms · Xem trước 101–170 ms · Áp dụng 15 ô / 4 điểm 1,9–2,1 s · Kế hoạch mua tuần 0,56–0,65 s. Số truy vấn của bảng tuần / Xem trước theo **ngày** (vòng 7 ngày, đọc theo lô), không theo điểm giao – theo cấu trúc mã; chưa đo bằng bộ đếm SQL.
+- Ảnh (ngoài repo): `D:\Duan\Delicare\MKT-anh\` – 01 Đăng ký tuần (tên menu trong ô), 02 hộp bước 1, 03 Xem trước, 04 trang điểm, 04b Áp cho điểm khác, 05–09 Đơn hàng cả tuần (3 tab, chi tiết ô, Hiển thị) × 1366 / 820 / 390; mockup cùng cỡ ở `mockup\`. `tools/uat/mkt-shots.mjs` 31 lượt 0 lỗi; `tools/uat/mkt-overflow.mjs` 320 → 1920 50 lượt 0 lỗi.
+- full-flow `seed-demo --base http://localhost:5133 --day 2027-03-01`: **260 / 260 đạt**.
+- Tài liệu: BUSINESS_FLOW_MAP bản 1.56 (2.2a Đổi menu cả khách, 2.2c Đơn hàng cả tuần, ảnh hưởng chéo), BUSINESS_RULES §17, HDSD 02 Kinh doanh §4.4b / 4.4c, HDSD 07 Bếp §4.7b, UAT_ROLES (bảng vai MKT), HDSD 04 / 05 + MENU5_MATRIX (sinh lại ở MKT-4).
+- `dotnet test`: toàn bộ 1.596 test – lần 1 (máy tải nặng, 4 luồng) 1.380 đạt, 165 lỗi **đều do quá giờ HttpClient 100 s** (164) / quá 10 giây hoàn tác (1), 51 bỏ qua (có sẵn); chạy lại riêng 165 lớp có lỗi (2 luồng): **680 / 680 đạt** → 0 lỗi thật. Nhóm MKT (MktMealSplit, MktChangeMenu, MktWeekMeals) + D79 / CatalogMenu / Permission: 125 / 125. ng build xanh.
+- Không có Docker → **chưa kiểm SQL Server 2022 thật** (test `SqlServer2022CompatibilityTests` nằm trong bộ test).
+
+**Quyết định tự chọn (MKT-5):**
+- MKT-QĐ12 – Dữ liệu thử 5 điểm: ① sửa khách [DEMO] thật nhiều điểm (không có – mọi khách thử 1 điểm) ② chèn SQL ③ **tạo 4 điểm `[UAT-E2E] MKT Xưởng n` cho khách [UAT-E2E] Thử Luồng 4 qua API** (chọn – đúng luật dữ liệu thử, chạy lại không tạo trùng).
+- MKT-QĐ13 – Phạm vi tính tay số mua: ① chỉ khách thử (lệch vì tuần có khách [DEMO] khác) ② bỏ ngày có khách khác ③ **cộng mọi điểm có số trong tuần từ Đăng ký suất tuần** (chọn – so đúng số Mua hàng thấy).
+- MKT-QĐ14 – "Số nấu" so tay: ① kế hoạch sản xuất tuần 08/02 (chưa sinh – chỉ sinh khi chốt ngày) ② chạy job chốt sớm (đổi dữ liệu ngày tương lai) ③ **tab Theo món (cùng hàm `DishDemandsFullAsync` với kế hoạch sản xuất) so với món × suất tính tay** (chọn – full-flow đã kiểm chuỗi chốt → kế hoạch → nấu → giao cùng hàm).
+
+**Chưa làm / còn rủi ro:**
+- Chưa kiểm SQL Server 2022 thật (máy không có Docker).
+- `DELICARE_API_Catalog.xlsx` chưa cập nhật (máy không có python / openpyxl; ghi xlsx bằng thư viện khác dễ mất định dạng) – 6 API mới: `Order/PreviewChangeMenu`, `ApplyChangeMenu`, `UndoChangeMenu`, `GetChangeMenuLast`, `GetWeekMeals`, `ExportWeekMeals`.
+- Product khi triển khai: chạy `DB/scripts/D79_permission_matrix.sql` (DryRun=1 → 0) để Bếp trưởng / Quản lý kho có Xem `crm-order`.
+- DB dev `CHECK_menu_permission.sql` còn 7 dòng lệch **có sẵn** (TDM-5 chờ duyệt, menu NAP-1.6 chưa regroup) – không thuộc MKT.
+- Chống bấm trùng dùng khóa trong tiến trình (MKT-QĐ2) – nếu chạy nhiều bản api phải đổi sang khóa SQL.
+- Ô đỏ "Chưa có món" trên giao diện chỉ kiểm bằng test (tuần DB dev không có bữa thiếu món).
 
 ## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
 

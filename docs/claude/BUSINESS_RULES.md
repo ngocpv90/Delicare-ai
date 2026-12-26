@@ -449,3 +449,18 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
   - *Đổi cả menu* (`[Đổi menu CŨ → MỚI]`, chỉ tuần Theo menu): **một yêu cầu cho cả bữa**, cùng luật tự duyệt (công thức khóa đủ món, FC, trần, giờ chốt); duyệt xong thay dòng thực đơn của ô (chỉ ngày + bữa đó).
   - Hôm nay / ngày đã qua → chặn mọi loại.
 - **Quyền máy chủ:** lập / sửa / gửi = quyền Sửa màn `menu-menu` (KD, Bếp trưởng, COO, CEO); duyệt = `PermissionAction.Approve` của `menu-menu`; vai khác chỉ xem.
+
+## 17. Đổi menu cả khách · quy tắc tăng / giảm suất · Đơn hàng cả tuần (MKT, D-227 – anh chốt 26/12/2026)
+- **Một quy tắc tăng / giảm suất cho mọi đường sửa số** (`MealSplitRules` – màn tuần, trang điểm, màn ngày, khách sửa số, bot / agent, Excel, chép tuần trước, điền gợi ý). Suy từ dữ liệu, không thêm cột:
+  - Mặc định = 0 mà bữa có menu thêm → coi là **đã đổi toàn bộ**: suất tăng vào menu thêm (một menu → vào menu đó; nhiều menu → chia theo tỷ lệ, phần dư vào menu nhiều suất nhất).
+  - Còn mặc định → suất tăng vào **mặc định** (đổi một phần 30 / 100 rồi tăng 120 → 90 mặc định / 30 menu thêm).
+  - Giảm: theo tỷ lệ như cũ. Bữa về 0 rồi nhập lại → tính vào mặc định (báo rõ).
+- **Đổi menu cả khách** (`Order/PreviewChangeMenu` · `ApplyChangeMenu` · `UndoChangeMenu` · `GetChangeMenuLast`; quyền như `SaveWeekSet` = Sửa `crm-order`):
+  - Một bữa × một tuần × điểm chọn (rỗng = mọi điểm); menu từng ngày (Giữ nguyên / menu / Về menu mặc định); **Toàn bộ** hoặc **Một phần** (số tuyệt đối suất của menu mới trên ô, bấm lại không cộng dồn).
+  - Xem trước và Áp dụng **dùng chung một bộ kiểm**; Áp dụng kiểm lại từ đầu, mỗi điểm một giao dịch; bấm hai lần / hai người → lần sau thấy "Đã là menu này", không cộng trùng (khóa trong tiến trình – một bản api, D-60).
+  - Bỏ qua từng ô kèm lý do: ngày đã qua · qua giờ chốt ngày (20:00 D-1 – dùng Đổi món) · không hợp đồng / không đặt bữa · Không phục vụ · chưa có món · đơn khóa / chờ duyệt sửa số · khách mới chưa có số · đã có menu riêng (giữ, trừ **Ghi đè**) · vượt `Menu:MaxSetsPerMeal` (3) · vượt 9 lựa chọn.
+  - Cảnh báo không chặn: FC > `FcTargetPct` (65 %) theo giá khách · đã có phiếu mua (Mua hàng lập lại phần nguyên liệu đổi) · điểm đã xác nhận.
+  - Không đổi: tổng suất, thành tiền, trạng thái Đã xác nhận. Lịch sử: mỗi đơn một dòng. Lần đổi (trước / sau từng ô) ghi `AuditChange` (`ORDER_MENU_CHANGE`, APPLY / UNDO – chỉ ghi thêm).
+  - **Hoàn tác:** chỉ khi số từng ô hiện tại = lúc vừa đổi (có người sửa tiếp → từ chối, nêu điểm + ngày); ô đã chốt → hết hiệu lực; trả đúng menu cũ, kể cả menu riêng bị ghi đè.
+  - Việc nhắc `MENU_CHANGE_NOTIFY`: **một việc cho một khách** (gộp mọi lần đổi chưa báo), cho KD phụ trách; tự đóng khi đã gửi khách sau lần đổi hoặc đã hoàn tác.
+- **Đơn hàng cả tuần** (Đơn hàng theo ngày › Tuần – `Order/GetWeekMeals`, `ExportWeekMeals`): chỉ xem, không có tiền; món lấy từ **cùng hàm kế hoạch sản xuất** (`ProductionRules.DishDemandsFullAsync` – món sau đổi món / đổi cả menu đã duyệt); tính đơn Nháp → Đã đối soát (bỏ đơn hủy); đơn phát sinh cộng vào tổng + nhãn riêng; bữa có suất chưa có món → đỏ. Xem = quyền Xem `crm-order` (KD, Bếp trưởng, Quản lý kho, COO, Kế toán, Giao vận); Xuất Excel = quyền Xuất.
