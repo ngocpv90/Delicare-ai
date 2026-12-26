@@ -183,7 +183,8 @@ namespace AppDelicare.Services.Implement
                     .ThenByDescending(m => m).ToList();
                 var logs = await WeekClosedLogsAsync(db, mondays);
                 result.ListYear = mondays.SelectMany(m => new[] { m.Year, m.AddDays(6).Year }).Distinct().OrderByDescending(y => y).ToList();
-                bool InYear(DateTime m) => request.Year == null || m.Year == request.Year || m.AddDays(6).Year == request.Year;
+                bool InYear(DateTime m) => (request.Year == null || m.Year == request.Year || m.AddDays(6).Year == request.Year)
+                    && (request.FromWeek == null || m >= request.FromWeek.Value.Date) && (request.ToWeek == null || m <= request.ToWeek.Value.Date);
                 string StateOf(DateTime m) => WeekStateOf(m, withOrder.Contains(m), logs.ContainsKey(m));
 
                 // Tìm: tên / mã khách, điểm giao → các khách khớp; "tuần nn" / "dd/MM" → tuần khớp.

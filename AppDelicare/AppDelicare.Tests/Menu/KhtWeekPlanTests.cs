@@ -175,7 +175,7 @@ namespace AppDelicare.Tests.Menu
                 (await s.F.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == menuId))).Should().Be(0);
                 (await co.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
                 (await s.F.QueryAsync(db => db.Menu.Where(m => m.Id == menuId).Select(m => m.Status).SingleAsync())).Should().Be("Published");
-                (await ck.PostFormAsync("/api/WeekPlan/Submit", ("WeekStart", Week.ToString("yyyy-MM-dd")))).Fail("chưa bật");
+                (await ck.PostFormAsync("/api/WeekPlan/Submit", ("WeekStart", Week.ToString("yyyy-MM-dd")))).Fail("chưa được bật");
             }
         }
 

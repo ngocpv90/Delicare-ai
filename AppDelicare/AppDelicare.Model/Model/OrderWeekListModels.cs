@@ -14,6 +14,9 @@ namespace AppDelicare.Model.Model
         /// <summary>PERF-1: true + OwnerId trống = nếu người gọi có phụ trách khách thì lọc luôn theo chính họ (mặc định "Khách tôi phụ trách" trong 1 lần gọi; MeIsOwner cho biết đã áp).</summary>
         public bool? Mine { get; set; }
         public Guid? BranchId { get; set; }
+        /// <summary>KHT (D-228): chỉ các tuần có Thứ Hai trong [FromWeek, ToWeek] (trống = không giới hạn) – Kế hoạch tuần đọc 1 tuần / các tuần gần, không tính lại mọi tuần.</summary>
+        public DateTime? FromWeek { get; set; }
+        public DateTime? ToWeek { get; set; }
         public int Page { get; set; } = 1;
         /// <summary>Số tuần mỗi trang (≤ 500 – giao diện tải hết rồi phân trang tại chỗ).</summary>
         public int PageSize { get; set; } = 500;

@@ -193,8 +193,8 @@ log('\n== Điều chỉnh sau duyệt (tuần A)');
 // AC11: tiền chỉ trả cho vai được xem.
 log('\n== Doanh thu / lãi lỗ theo vai');
 for (const [name, c, expect] of [['uat.sal-sales', KD, false], ['uat.ops-kit', KIT, false], ['uat.sal-head', HEAD, true], ['uat.coo', COO, true], ['uat.ceo', CEO, true], ['uat.fin-acc', FIN, true]]) {
-  const l = await c.get('/WeekPlan/GetList', {});
-  const it = (l.data?.listData || []).find(x => String(x.weekStart).slice(0, 10) === WEEK_A);
+  const l = await c.get('/WeekPlan/GetDetail', { WeekStart: WEEK_A }); // chi tiết luôn tính tiền (danh sách chỉ tính tuần gần – QĐ14)
+  const it = l.data?.item;
   const m = await c.get('/Menu/GetWeekMargin', { WeekStart: WEEK_A });
   const seen = !!(it && it.revenue != null) || (m.data && !m.data.moneyHidden && Number(m.data.revenue) > 0);
   const kitNoScreen = !ok(l) && !expect;
