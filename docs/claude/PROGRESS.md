@@ -792,6 +792,16 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### DKT-5 – Đăng ký suất tuần: "Lập tuần khác" chọn tuần giống Thực đơn tuần (26/12/2026; nhánh `feat/DKT-5-chon-tuan-lap` từ `main` d15b8848, worktree `wt-dkt5`) · **DONE – chưa push / gộp / triển khai**
+
+**Đã làm:** hàm chung `UI.weekPick(box, o)` (`core/ui.js`) – năm ‹ › (không lùi quá năm nay) + tháng / Cả năm + ô tuần ISO (cả tuần 53), tuần đã qua khóa, tuần đã có dữ liệu nền xanh + nhãn trạng thái (bấm → mở), cùng lớp CSS `mwc-*` sẵn có. `menu-week.js` (Lập thực đơn) chuyển phần chọn tuần sang hàm chung – phần "2. Chọn cách lập", cảnh báo tuần đang chạy, nút Tạo tuần giữ nguyên. `orderweek.js` (Lập tuần khác): thay ô chọn 8 tuần bằng `UI.weekPick`; tuần đã có trên danh sách (Đang lập / Đã chốt / Chưa bắt đầu) bấm là mở; tuần khác → **Mở tuần dd/MM** (vẫn không ghi gì tới khi sửa số / gửi khách); danh sách chưa tải xong thì hộp tự vẽ lại khi có dữ liệu. HDSD 02_KINH_DOANH sửa theo. Không đổi API, không DB.
+
+**Quyết định tự chọn:** ① chép nguyên khối HTML của Thực đơn tuần sang `orderweek.js` (nhanh, nhưng hai chỗ sẽ lệch dần) ② gọi chéo hàm của `menu-week.js` (hai màn phụ thuộc nhau) ③ **tách hàm chung `UI.weekPick`, hai màn cùng gọi** (chọn – luôn giống nhau, sửa một chỗ).
+
+**Kiểm (DB dev, API main 5125, FE 4260):** `uat.sal-sales` Lập tuần khác ở 1366 / 820 / 390 – tuần 49 – 51 khóa, tuần 52 / 53 nền xanh "Đã chốt", năm sau + Cả năm → chọn 04/01/2027 → nút "Mở tuần 04/01" → mở `crm-order-week?week=2027-01-04`; `uat.coo` Lập thực đơn 1366 / 820 / 390 – cùng lưới, tuần đã có "Đã công bố", chọn → "Tạo tuần dd/MM" (không bấm tạo); 0 lỗi JS. `responsive-audit` crm-order-week (uat.sal-sales) 8 lượt + menu-menu (uat.coo) 8 lượt → 0 lỗi; `ng build` đạt; `tools/ui-check` 13/13. Ảnh (ngoài repo): `scratchpad/dkt5/*.png`.
+
+**Chưa làm / còn rủi ro:** danh sách tuần tải theo trang – tuần chưa nằm trong phần đã tải không được tô xanh (bấm vẫn mở đúng tuần). Không chạy full-flow (chỉ đổi giao diện chọn tuần, không đổi API).
+
 ### LOGIN-IMG – Màn đăng nhập: ảnh nhân vật hạt gạo, ẩn khung ảnh dưới 992 px (26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **DONE – chưa push / gộp / triển khai**
 
 **Đã làm:** `src/assets/images/login.png` thay bằng ảnh nhân vật hạt gạo DELI-CARE anh đã duyệt (tệp anh đặt ở `wt-net`, chép nguyên byte). `sign-in.component.html`: khung ảnh `col-xl-6 col-sm-6 d-none d-sm-block` → `col-lg-6 d-none d-lg-block` – từ 992 px hai cột như cũ; hẹp hơn (iPad dọc 820, điện thoại) chỉ còn form ở giữa (sửa lỗi có sẵn: khung ảnh rơi xuống dưới form, rộng nửa màn). Không đổi cỡ chữ, cỡ nút, luồng đăng nhập, mã xác nhận.

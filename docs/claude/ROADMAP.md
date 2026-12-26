@@ -644,6 +644,9 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - `DONE` **MENU-SET-6.3 Test + tài liệu + kiểm:** `dotnet test`, full-flow; HDSD Thực đơn tuần (danh sách + tra soát); BUSINESS_FLOW_MAP (bỏ ⏳ MENU-SET-6 ở 1.44); `responsive-audit` 7 cỡ (1366 / 1180 / 1024 / 900 / 820 / 768 / 390) × vai NV kinh doanh, COO, Bếp trưởng; **chụp màn thật cạnh mockup** (1366 + 390, danh sách + chi tiết tuần đã qua) trước khi báo xong.
 
 **AC:** vào Thực đơn tuần thấy danh sách các tuần; tìm "tên món" ra được các tuần có món đó và ô nào; mở một tuần đã qua (kể cả đã Hết hiệu lực) thấy đủ 28 ô, chỉ xem, thấy món đã đổi; đường dẫn `?week=` cũ vẫn mở thẳng chi tiết; Gợi ý cả tuần vẫn tránh menu tuần trước; build + `dotnet test` + full-flow xanh.
+## ★ DKT-5 – ĐĂNG KÝ SUẤT TUẦN: "LẬP TUẦN KHÁC" CHỌN TUẦN GIỐNG THỰC ĐƠN TUẦN (anh giao 2026-12-26) · `DONE`
+- Hộp chọn tuần dùng chung `UI.weekPick` (`core/ui.js`): năm ‹ › + tháng / Cả năm + ô tuần ISO; tuần đã qua khóa; tuần đã có nền xanh + trạng thái, bấm → mở. Thực đơn tuần › Lập thực đơn (D-224 a) và Đăng ký suất tuần › Lập tuần khác (thay ô chọn 8 tuần) cùng dùng. Không đổi API.
+
 ## ★ DKT-4 – ĐĂNG KÝ SUẤT TUẦN: DANH SÁCH XẾP THEO NGÀY CẬP NHẬT, NGÀY LẬP GẦN NHẤT (D-211 p, anh giao 2026-12-26) · `PARTIAL`
 - `Order/GetWeeks` + bảng `orderweek.js`: cập nhật gần nhất trước → lập gần nhất trước; tuần sau chưa lưu số đứng đầu.
 - Sửa kèm: lọc "Khách tôi phụ trách" mà tuần không có đơn nào → không còn hiện người / ngày cập nhật của khách người khác.

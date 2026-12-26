@@ -196,17 +196,23 @@
     }
   }
   // DKT-3.2 (D-211 h, g ⑤): "Lập tuần khác" – chỉ mở chi tiết tuần tương lai (Chưa bắt đầu: số gợi ý theo khách × điểm giao × bữa); không ghi gì cho tới khi sửa số / gửi khách.
+  // DKT-5: chọn tuần giống Thực đơn tuần › Lập thực đơn (UI.weekPick – năm ‹ › + tháng / Cả năm + ô tuần ISO; tuần đã qua khóa; tuần đã có trên danh sách nền xanh, bấm → mở).
   function otherWeekDialog() {
-    const next = lw.data ? U.day(lw.data.nextWeek) : nextMonday(), have = new Set(((lw.data && lw.data.listData) || []).map(r => r.Id));
-    const opts = Array.from({ length: 8 }, (_, i) => U.addDays(next, 7 * (i + 1)));
-    const last = ((lw.data && lw.data.listData) || []).filter(r => r.totalWeek > 0).map(r => r.Id).sort().reverse()[0];
-    UI.modal({ title: 'Lập tuần khác', size: 'sm',
-      body: `<div class="small muted mb">Tuần sau (${dm(next)}) đã có sẵn trên danh sách. Chọn tuần xa hơn để lập sớm – mở tuần ở trạng thái <b>Chưa bắt đầu</b>, số gợi ý theo từng khách × điểm giao × bữa (dự báo đã công bố; điểm chưa có gợi ý dùng <b>Chép số tuần trước</b> trong chi tiết điểm giao).</div>
-        <div class="field"><label for="owlW">Tuần</label><select class="select" id="owlW">${opts.map(m => `<option value="${m}">Tuần ${isoWeek(m)} · ${esc(rangeText(m))}${have.has(m) ? ' (đã có số)' : ''}</option>`).join('')}</select></div>
-        ${last ? `<div class="small mt">Tuần gần nhất đã có số: <b>Tuần ${isoWeek(last)} · ${esc(rangeText(last))}</b></div>` : ''}
+    const rows = () => (lw.data && lw.data.listData) || [];
+    UI.modal({ title: 'Lập tuần khác', size: 'md',
+      body: `<div class="small muted mb">Chọn tuần bất kỳ để lập sớm – tuần chưa có số mở ở trạng thái <b>Chưa bắt đầu</b>, số gợi ý theo từng khách × điểm giao × bữa (dự báo đã công bố; điểm chưa có gợi ý dùng <b>Chép số tuần trước</b> trong chi tiết điểm giao).</div>
+        <h4 class="mwc-h">Chọn tuần</h4><div id="owlPick"></div>
         <div class="notice info mt">${I('help')}<div>Chưa lưu gì cho tới khi sửa số hoặc gửi khách – mở xem rồi đóng không tạo dữ liệu.</div></div>`,
-      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="owlGo">Mở tuần</button>',
-      onMount: (m, close) => { m.querySelector('#owlGo').onclick = () => { const w = m.querySelector('#owlW').value; close(); location.hash = APP.href('crm-order-week?week=' + w); }; } });
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="owlGo" disabled>Chọn tuần trước</button>',
+      onMount: (m, close) => {
+        const go = m.querySelector('#owlGo');
+        const pk = UI.weekPick(m.querySelector('#owlPick'), { legend: 'Tuần đã qua bị khóa · nền xanh: đã có trên danh sách',
+          info: w => { const r = rows().find(x => x.Id === w); return r ? (WK_ST[r.weekState] || [r.weekStateName || ''])[0] : null; },
+          onChange: p => { go.disabled = !p; go.textContent = p ? 'Mở tuần ' + dm(p) : 'Chọn tuần trước'; },
+          onHas: w => { close(); openWeek(w); } });
+        go.onclick = () => { if (!pk.pick) return; close(); openWeek(pk.pick); };
+        if (!lw.data) loadWeeks().then(() => { if (m.isConnected) pk.paint(); });
+      } });
   }
 
   APP.register('crm-order-week', (el, f, params) => {
