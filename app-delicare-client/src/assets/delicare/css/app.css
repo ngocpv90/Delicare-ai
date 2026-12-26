@@ -3002,13 +3002,15 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .otw-t th{font-size:12px;font-weight:600;background:#F6F8F4}
 .otw-t th a{color:inherit;text-decoration:underline dotted}
 .otw-ds{font-size:11px;font-weight:400;color:#4F6B1F}.otw-ds.x{color:#6b756e}
+.table.otw-t td{white-space:normal;overflow-wrap:anywhere}
 .table.otw-t .l{text-align:left;white-space:normal;overflow-wrap:anywhere}.table.otw-t .num{text-align:right}
 .otw-t tfoot td{font-weight:700;background:#F6F8F4}
 .otw-cl{border:0;background:none;padding:2px 4px;cursor:pointer;color:#263238;border-radius:6px}
 .otw-cl:hover{background:#EFF5E5}
 .otw-cl .q{font-size:16px;font-weight:700}
 .otw-more{font-size:12px;color:#6F9131;margin-top:4px}
-.otw-mn{text-align:left;font-size:12px;line-height:1.35;border-left:3px solid #91AF42;padding:2px 0 2px 6px;margin:4px 0 0}
+.otw-mn{text-align:left;font-size:12px;line-height:1.35;border-left:3px solid #91AF42;padding:2px 0 2px 6px;margin:4px 0 0;min-width:0;overflow-wrap:anywhere}
+.otw-mn .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .otw-mn.x{border-left-color:#F07825}
 .otw-mn .d{color:#6b756e;font-size:11px;white-space:normal}
 .otw-mn .d em{font-style:normal;font-weight:600;color:#263238}
