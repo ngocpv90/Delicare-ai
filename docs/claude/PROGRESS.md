@@ -1,6 +1,56 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ MKT – ĐỔI MENU CHO CẢ KHÁCH MỘT LẦN + ĐƠN HÀNG THEO NGÀY CHẾ ĐỘ TUẦN (D-227) – TỰ CHẠY D-126
+
+Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare\wt-mkt`. Không push, không gộp `product` / `main`, không triển khai.
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| MKT-0 Rà và tái hiện | DONE | (MKT-0) |
+| MKT-1 Quy tắc tăng / giảm suất | TODO | |
+| MKT-2 Máy chủ đổi menu cả khách | TODO | |
+| MKT-3 Màn Đăng ký suất tuần | TODO | |
+| MKT-4 Đơn hàng theo ngày chế độ Tuần | TODO | |
+| MKT-5 Thử trọn luồng + tài liệu | TODO | |
+
+**Kế hoạch:** (1) chép D-227 / mục MKT / mockup, kiểm số D-227 · (2) test đỏ lỗi tăng suất · (3) một hàm chia số cho mọi đường sửa số · (4) API Xem trước / Áp dụng / Hoàn tác (dùng chung bộ kiểm, đọc theo lô) · (5) màn Đăng ký suất tuần · (6) API + màn tuần của Đơn hàng theo ngày (món dùng chung hàm sản xuất) · (7) thử trọn luồng DB dev, tài liệu.
+
+### MKT-0 – Rà và tái hiện (code `origin/product` 0472de11)
+
+- **Số D-227:** quét `DECISIONS.md` của mọi nhánh cục bộ + `origin/*` – chưa nhánh nào có D-227 → giữ số.
+- Đã chép vào nhánh: D-227 (`DECISIONS.md` cuối file), mục ★ MKT (`ROADMAP.md` đầu), mockup `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`.
+
+**Bảng Giữ / Thêm / Bỏ / Xung đột (mockup bản 3 ↔ code thật):**
+
+| Chỗ | Giữ | Thêm | Bỏ | Xung đột → xử lý |
+|---|---|---|---|---|
+| Đăng ký suất tuần – bảng khách × điểm (`orderweek.js` drawOv) | Ô bữa sửa tại chỗ, Gửi khách, xác nhận, nhãn trạng thái | Nút **Đổi menu cả khách** ở dòng khách; tên menu khác (cam) dưới số suất; dải **Hoàn tác**; nút **Đơn hàng cả tuần** | Không | Mockup có ô tìm riêng – bảng thật đã có thanh lọc → dùng thanh lọc có sẵn |
+| Trang điểm giao (`drawPoint`) | + Thêm menu, Lấy menu tuần trước, lưới hàng mặc định + menu thêm | **Áp cho điểm khác** (mở cùng hộp, điền sẵn menu của điểm) | Không | – |
+| Đơn hàng theo ngày (`sales.js` crm-order) | Toàn bộ màn ngày | Nút **Ngày / Tuần**; bảng tuần 3 tab, 4 ô chỉ số, lọc, Hiển thị, Excel, in A3 | Không | Mockup không có bữa Đêm → làm đủ 4 bữa theo AC |
+| `MealTotalToCells` (`OrderService.WeekSend.cs`) | Giảm theo tỉ lệ | – | Dồn phần tăng vào mặc định khi đã đổi toàn bộ | **Lỗi** → MKT-1 |
+| `CopyPreviousWeek` | Chép số tuần trước | – | Dồn vào mặc định, xóa menu thêm tuần này | **Lỗi** → MKT-1 |
+| `SaveWeekSet` sửa ô menu thêm | Chuyển suất từ mặc định | – | Báo "mặc định không đủ" khi đã đổi toàn bộ mà tăng | **Lỗi** → MKT-1 |
+| Bot / agent (`AgentCommands.Customer/Ops`) | Duyệt 2 bước, sau giờ chốt → yêu cầu sửa | – | Ghi số cả bữa vào **dòng đầu tiên** của bữa | **Lỗi có sẵn**: bữa có mặc định + menu thêm thì cộng trùng → MKT-1 |
+
+**Mọi đường sửa số suất (đối chiếu D-227 c):**
+
+| # | Đường | API / hàm | Kiểu số | Trước MKT-1 | Sau MKT-1 |
+|---|---|---|---|---|---|
+| 1 | Màn tuần – ô bữa × ngày | `SaveWeek.ListMealTotal` → `MealTotalToCells` | cả bữa | tăng → mặc định | hàm chung |
+| 2 | Màn tuần – ô tổng ngày; Việc của tôi (điểm chưa có đơn) | `SaveWeekTotals` → `DayTotalsOneMeal` → `MealTotalToCells` | cả ngày (1 bữa) | tăng → mặc định | hàm chung |
+| 3 | Trang điểm – hàng mặc định | `SaveWeek.ListCell` | từng hàng (người dùng chọn hàng) | đúng | giữ |
+| 4 | Trang điểm – ô menu thêm | `SaveWeekSet` (MenuOptionNo) | từng menu | đã đổi toàn bộ mà tăng → bị chặn | mặc định = 0 → tổng tăng theo |
+| 5 | Màn ngày / chi tiết đơn / Việc của tôi (có đơn) | `UpdateLines` | từng dòng (hiện "Lựa chọn n") | đúng | giữ |
+| 6 | Khách sửa số qua Zalo | `ReplyWeek` → `DayTotalsOneMeal` | cả ngày | tăng → mặc định | hàm chung |
+| 7 | Bot / agent (khách Zalo, SALES) | `AgentCommands` → `UpdateLines` | cả bữa | **dòng đầu tiên = cả bữa (cộng trùng)** | hàm chung chia dòng |
+| 8 | Phiếu Excel | `ImportWeekSlip(s)` | từng hàng (mã ẩn lựa chọn) | đúng | giữ |
+| 9 | Chép tuần trước | `CopyPreviousWeek` | cả bữa | dồn mặc định | hàm chung |
+| 10 | Điền gợi ý | `FillWeekFromForecast` / `FillEmptyDaysAsync` | ngày chưa có đơn (chưa có menu thêm) | đúng | giữ |
+| 11 | Lấy menu tuần trước | `CopyPreviousSets` | chuyển từ mặc định | đúng | giữ |
+
+**Test đỏ trước** (`Tests/Menu/MktMealSplitTests.cs`, dữ liệu `MktTestSeed.cs`): đổi toàn bộ 100 → tăng 120 qua ô tổng ngày → **đỏ** (menu B 100, mặc định 20); chép tuần trước khi tuần này đã đổi toàn bộ → **đỏ** (mặc định 120). Bảng `Distribute_follows_D227c` (10 trường hợp) xanh – hàm `MealSplitRules` viết trước, chưa nối.
+
 ## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
 
 Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/product` f6516522). Không push, không gộp, không triển khai. Ảnh ngoài repo: `D:\Duan\Delicare\TDM-anh\`.

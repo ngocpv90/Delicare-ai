@@ -3403,3 +3403,25 @@ Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xu
 | (h) Giữ nguyên | Cỡ chữ, cỡ nút, bố cục (D-219 c). `#91AF42` cho logo, gạch chân tab, biểu đồ. **Không đổi:** cổng bán lẻ (bảng màu riêng), bản in, email, tệp Excel. |
 
 ROADMAP: NET-FIX-2.
+
+## D-227 – **Đổi menu cho cả khách một lần + Đơn hàng theo ngày có thêm chế độ Tuần (số suất kèm món)** (anh chốt – 2026-12-26 13:03 và 13:24)
+
+✅ **Anh duyệt 2026-12-26** phương án A và mockup **bản 3** `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`. Lý do: "+ Thêm menu" chỉ làm 1 điểm × 1 bữa × 1 ngày mỗi lần (khách 5 điểm, 7 ngày = 35 lần); chưa có chỗ nào xem số suất kèm món cho cả tuần.
+
+| # | Đã chốt |
+|---|---|
+| (a) Nút Đổi menu cả khách | Ở dòng tên khách của Đăng ký suất tuần; trang từng điểm giao có **Áp cho điểm khác** (mở cùng hộp, điền sẵn menu của điểm đang xem). Chọn bữa → menu từng ngày (một menu cho mọi ngày, hoặc từng ngày) → số suất → điểm giao → **Xem trước** → Áp dụng. Điểm giao tích sẵn tất cả, bỏ tích được. |
+| (b) Số suất | **Toàn bộ suất của bữa** (mặc định) hoặc **Một phần** (nhập số mỗi ngày cho từng điểm). Tổng suất của bữa không đổi. Có **Về menu mặc định** và **Lấy menu tuần trước** (điền sẵn, sửa được rồi mới áp dụng). |
+| (c) Tăng / giảm suất sau khi đổi | Đã đổi **toàn bộ** → suất thêm **đi theo menu đã đổi**, không rơi về mặc định. Đổi **một phần** → suất thêm vào mặc định. Một quy tắc cho mọi đường sửa số (màn tuần, màn ngày, khách sửa số, bot, Excel). |
+| (d) Điểm đã có menu riêng | **Giữ nguyên**, trừ khi tích Ghi đè. |
+| (e) Điểm chưa có số | Có số gợi ý → lấy số gợi ý, lưu nháp, ghi rõ ở Xem trước. Khách mới chưa có số → bỏ qua, nêu lý do. |
+| (f) Không đổi được | Ngày đã chốt hoặc quá 20:00 hôm trước (dùng Đổi món) · bữa Không phục vụ · bữa chưa có món · quá 3 menu mỗi bữa của điểm · quá 9 lựa chọn mỗi bữa mỗi ngày toàn công ty. Báo rõ lý do từng ô, các ô khác vẫn áp dụng. |
+| (g) Khách đã xác nhận | Giữ Đã xác nhận; tạo việc nhắc Kinh doanh báo lại khách. |
+| (h) Cảnh báo | FC trên 65 % theo giá khách, đã có phiếu mua: báo ở Xem trước, **không chặn**. |
+| (i) Hoàn tác | Trả đúng menu trước khi đổi, kể cả menu riêng bị ghi đè. Hết hiệu lực khi ngày đã chốt hoặc có người sửa tiếp. |
+| (k) Chế độ Tuần | Nút **Ngày / Tuần** ở Đơn hàng theo ngày. Ba tab: **Bữa và món · Theo món · Theo khách hàng**. **Chỉ để xem**; bấm số suất xem khách, bấm tên ngày mở chi tiết ngày. Món lấy **sau khi đổi món đã duyệt**. **Không hiện thành tiền.** Xuất Excel, in A3 ngang. |
+| (l) Lọc | Tìm khách, tuần, bữa, khách hàng, và ô chọn nhiều mục **Hiển thị**: Chỉ menu khác mặc định · Gồm suất chưa xác nhận (mặc định bật) · Hiện đủ món (mặc định bật). Lọc menu khác thì mọi con số chỉ còn suất ăn menu khác. Nhớ lựa chọn cho lần sau. |
+| (m) Nối hai màn | Đăng ký suất tuần có nút **Đơn hàng cả tuần** mở thẳng chế độ Tuần, đúng tuần đang xem; bảng tuần có nút quay lại đúng tuần đó. |
+| (n) Giữ nguyên | Màn ngày, + Thêm menu từng điểm, giá bán, hợp đồng, đối soát, công thức tính mua hàng. Không dùng lại thực đơn riêng theo khách (`MenuAssignment` vẫn tắt). |
+
+Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
