@@ -16,6 +16,8 @@
   const range = w => `${dm(w)} – ${dm(U.addDays(w, 6))}`;
   const dt = d => d ? U.dt(d) : '';
   const money = v => v === null || v === undefined ? '–' : U.num(Math.round(v));
+  // Thẻ chỉ số trên điện thoại: số tiền rút gọn (43,1 tr) cho vừa thẻ; máy tính để đủ số.
+  const kmoney = v => v === null || v === undefined ? '–' : window.innerWidth < 700 ? UI.chartShort(Math.round(v)) : money(v);
   const pct = v => v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toLocaleString('vi-VN') + ' %';
   const iso = d => String(d || '').slice(0, 10);
   const go = q => { location.hash = baseHref(SID + (q ? '?' + q : '')); };
@@ -187,9 +189,9 @@
     if (d.locks && d.locks.submitPlan && !d.canDecide) h += `<div class="small muted mb">🔒 ${esc(d.locks.submitPlan)}</div>`;
     h += UI.kpis([
       UI.kpi('Suất cả tuần', U.num(it.portions || 0), `${it.confirmedPoints}/${it.points} điểm đã chốt`, 'users', 'green'),
-      can && pub ? UI.kpi('Doanh thu', money(it.revenue), null, 'chart', 'blue') : null,
-      can && pub ? UI.kpi('Tiền nguyên liệu', money(it.cost), it.fcPct != null ? 'FC ' + pct(it.fcPct) : '', 'package', 'orange') : null,
-      can && pub ? UI.kpi('Lãi sau nguyên liệu', money(it.profit), null, 'chart', 'green') : null,
+      can && pub ? UI.kpi('Doanh thu', kmoney(it.revenue), null, 'chart', 'blue') : null,
+      can && pub ? UI.kpi('Tiền nguyên liệu' + (it.fcPct != null ? ' · FC ' + pct(it.fcPct) : ''), kmoney(it.cost), '', 'package', 'orange') : null,
+      can && pub ? UI.kpi('Lãi sau nguyên liệu', kmoney(it.profit), null, 'chart', 'green') : null,
     ], 'compact');
     if (!pub) h += `<div class="notice warn mt">${I('alert')}<div>Thực đơn tuần chưa được Tổng giám đốc duyệt công bố – bước này chỉ hiện số suất, chưa tính tiền.</div></div>`;
     if (can && pub) h += `<div class="wp-whatif mt small"><label>Chi phí khác mỗi suất (thử tính, không lưu) <input class="input sm" type="number" min="0" step="500" id="wpOther" value="${st.other || ''}" style="width:120px"></label> → lãi còn lại <b id="wpAfter">${money((it.profit || 0) - (st.other || 0) * (it.portions || 0))}</b></div>`;

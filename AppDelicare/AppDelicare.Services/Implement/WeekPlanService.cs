@@ -593,7 +593,7 @@ namespace AppDelicare.Services.Implement
             }
             if (it.FcPct is { } fc && fc > 0 && mi?.AvgFcPct is { } && fc > 100)
             {
-                list.Add($"FC bình quân {fc:0.#} %");
+                list.Add($"FC bình quân {fc.ToString("0.#", CultureInfo.GetCultureInfo("vi-VN"))} % – giá nguyên liệu cao hơn giá bán");
             }
             return list;
         }

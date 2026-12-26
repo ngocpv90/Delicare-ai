@@ -3329,4 +3329,4 @@ body:has(.tl-fl) .as-fab{display:none}
 .wp-warn li{margin:2px 0}
 .wp-list td{vertical-align:top}
 .red-text{color:var(--red)}
-@media (max-width:640px){.wp-head{flex-direction:column;align-items:flex-start}.wp-stepper .step{min-width:96px}}
+@media (max-width:640px){.wp-head{flex-direction:column;align-items:flex-start}.wp-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.wp-stepper .step{display:block;min-width:0;padding:0 2px}.wp-stepper .step a{display:flex!important;flex-direction:column;align-items:center}.wp-stepper .step .dot{margin:0 auto 4px}.wp-stepper .step small{display:none}.wp-stepper .step .lbl{display:block;font-size:11px;line-height:1.25}}
