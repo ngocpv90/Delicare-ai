@@ -3424,4 +3424,12 @@ ROADMAP: NET-FIX-2.
 | (m) Nối hai màn | Đăng ký suất tuần có nút **Đơn hàng cả tuần** mở thẳng chế độ Tuần, đúng tuần đang xem; bảng tuần có nút quay lại đúng tuần đó. |
 | (n) Giữ nguyên | Màn ngày, + Thêm menu từng điểm, giá bán, hợp đồng, đối soát, công thức tính mua hàng. Không dùng lại thực đơn riêng theo khách (`MenuAssignment` vẫn tắt). |
 
+**Bổ sung – anh duyệt 2026-12-26 17:21 (mockup bản 4, ROADMAP MKT-FIX-1):**
+
+| # | Đã chốt |
+|---|---|
+| (o) Chọn tuần | Chế độ Tuần: bấm **tên tuần** mở hộp chọn (năm, tháng hoặc cả năm, nút **Tuần này**), dùng chung `UI.weekPick`. **Mở được tuần đã qua** để xem lại. Giữ nút ‹ ›. |
+| (p) Nút Ngày / Tuần | Đứng **ngay sau tên màn**, cùng một vị trí ở hai chế độ. Nút đang chọn nền `#468524`, chữ trắng đậm (D-226 c). Nhãn "Tự chốt 20:00 · còn …" đứng **sau** nút này. |
+| (q) Tab Theo khách hàng | Số ở dòng tên khách thẳng cột với số ở dòng điểm giao. Ô lọc khách hàng giới hạn bề rộng, tên dài rút gọn. |
+
 Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
