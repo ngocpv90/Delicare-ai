@@ -3433,3 +3433,26 @@ ROADMAP: NET-FIX-2.
 | (q) Tab Theo khách hàng | Số ở dòng tên khách thẳng cột với số ở dòng điểm giao. Ô lọc khách hàng giới hạn bề rộng, tên dài rút gọn. |
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
+
+## D-228 – **Kế hoạch tuần: một màn 4 bước, Tổng giám đốc duyệt hai lần, dùng lại Thực đơn tuần và Đăng ký suất tuần** (anh chốt – 2026-12-26 22:38)
+
+✅ **Anh duyệt 2026-12-26** hướng này và cho triển khai. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan/index.html`. Lý do: chưa có chỗ nào nhìn đủ cả tuần suất ăn – menu của khách – nguyên liệu – giá thành, lãi lỗ dự kiến để lãnh đạo duyệt; hai màn cũ đã làm lại nhiều lần nên **chỉ gộp phần khung, không viết lại**. Thay D-224 (h) phần người duyệt và D-224 (i).
+
+| # | Đã chốt |
+|---|---|
+| (a) Danh sách tuần | Mục menu **Kế hoạch tuần**. Mỗi tuần một dòng: Tuần (nhãn Tuần này, Tuần sau) · **một nhãn Tình trạng** · **Việc tiếp theo** (ai làm gì, hạn) · Suất · Doanh thu · FC · Lãi · nút theo vai (Làm tiếp / Duyệt / Xem). Tuần gần nhất lên đầu. Tab: Tất cả, Đang lập, Chờ duyệt, Đã duyệt, Đang chạy, và Đã qua để tra soát. **Không vẽ tiến độ 4 bước.** |
+| (b) 4 bước | 1 Thực đơn tuần · 2 Đăng ký suất · 3 Khách hàng và món ăn · 4 Trình duyệt. Bước nào cũng bấm vào xem được; nút bị khóa thì mờ và **ghi lý do ngay bên cạnh**. |
+| (c) Bước 1 | **Nguyên màn Thực đơn tuần**: đủ 4 cách bắt đầu, 2 kiểu lập (Theo menu, Từng món), gợi ý, Không phục vụ, Excel, in, lịch sử, Đổi món / Đổi cả menu / Bổ sung món. Duyệt **COO → Tổng giám đốc**; Tổng giám đốc duyệt xong mới công bố. |
+| (d) Bước 2 | **Nguyên màn Đăng ký suất tuần**. Nhập, sửa, chép số suất **lúc nào cũng được**, không chờ bước 1. **Gửi khách** (Zalo, tải phiếu) chỉ mở khi thực đơn đã công bố. Xác nhận thay khách vẫn làm được khi thực đơn duyệt trễ. |
+| (e) Bước 3 | Cùng dữ liệu với bước 2, xem theo menu của khách: + Thêm menu (tối đa 3 menu mỗi bữa), Đổi menu cả khách, hoàn tác như D-227. Mở khi thực đơn đã công bố. Thêm nút **Lấy menu riêng tuần trước cho tất cả khách** (có xem trước). |
+| (f) Bước 4 | Tổng hợp · Theo khách hàng · Theo menu · Nguyên liệu · Lịch sử duyệt; mục Cần chú ý; bảng thay đổi so với bản đã duyệt; Trình COO → Tổng giám đốc; trả lại phải có lý do; người duyệt tích đã xem cảnh báo. Thực đơn chưa công bố thì chỉ hiện số suất, chưa hiện tiền. Chỉ nói **lãi sau nguyên liệu** (D-108); ô chi phí khác mỗi suất là nhập thử, không lưu. |
+| (g) Sửa sau khi duyệt | **Trước 20:00 Thứ Sáu** (mốc chốt tuần): có thay đổi so với bản đã duyệt thì tình trạng thành Đang điều chỉnh và **trình lại toàn bộ kế hoạch**. **Sau mốc đó**: đổi món, tăng giảm suất theo đường đang chạy, không trình lại. |
+| (h) Số liệu khi điều chỉnh | Sửa ghi thẳng vào thực đơn và đơn như hiện nay, **không có bản nháp riêng**. Bản đã duyệt lưu kèm yêu cầu duyệt chỉ để so sánh. |
+| (i) Tới hạn chưa duyệt | Bước 4 chưa duyệt lúc 20:00 Thứ Sáu: **vẫn mua, nấu, giao theo số hiện có**, báo đỏ COO và Tổng giám đốc. Bước 1 chưa duyệt: nhắc từ 09:00 Thứ Tư, hệ thống **không tự công bố**. |
+| (k) Khách im lặng | Tính là đồng ý lúc 20:00 Thứ Sáu như D-169 (f). Số suất mặc định = tuần gần nhất như D-169 (a), không gồm đơn phát sinh một lần. |
+| (l) Quyền | Theo **từng bước**, giữ quyền của hai màn cũ. **Doanh thu, lãi lỗ** ở Kế hoạch tuần và tab Giá vốn & biên: chỉ Tổng giám đốc, COO, Trưởng phòng Kinh doanh, Kế toán; kiểm ở máy chủ. |
+| (m) Hiện trùng | Bỏ tab Menu thêm theo khách (chuyển bước 3); chuyển Giá vốn & biên và Nguyên liệu + Lập phiếu mua vào bước 4. **Giữ riêng**: Đơn hàng theo ngày (cả chế độ Tuần), Món ăn, Menu món ăn, duyệt phiếu mua. |
+| (n) Hai màn cũ | Để lại trên menu, chạy song song **đủ 2 tuần thật**. Anh xem bảng đối chiếu rồi mới ẩn khỏi menu. **Không xóa mã màn**: thông báo, việc cần làm và quyền đang tìm người nhận theo hai mã này; địa chỉ cũ tự chuyển đúng tuần, đúng bước. |
+| (o) Tổng giám đốc vắng (anh chọn sẵn khi giao KHT, 2026-12-26) | Cấu hình `BusinessRules:WeekPlan:CeoDelegateGroupIds` (nhóm duyệt thay cấp Tổng giám đốc), **mặc định trống** = chỉ Tổng giám đốc duyệt. Có khai thì nhóm đó duyệt thay **từ 15:00 Thứ Sáu** của tuần trước tuần ăn; Lịch sử ghi rõ “duyệt thay”; vẫn **không** cho một người duyệt cả hai cấp. Hệ thống **không tự công bố**. (Đã cân 3 cách: không ai duyệt thay · nhóm duyệt thay cấu hình được · tự công bố khi quá hạn → chọn cách 2.) |
+
+Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
