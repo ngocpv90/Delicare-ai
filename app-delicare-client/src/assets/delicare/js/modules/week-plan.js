@@ -65,7 +65,7 @@
 
   function nextCell(r) {
     if (!r.nextWhat) return '<span class="muted">–</span>';
-    return `<div><b>${esc(r.nextWho || '')}</b>${r.nextWho ? ' · ' : ''}${esc(r.nextWhat)}</div>${r.nextDue ? `<div class="small ${r.overdue ? 'red-text' : 'muted'}">Hạn ${esc(dt(r.nextDue))}${r.overdue ? ' – quá hạn' : ''}</div>` : ''}`;
+    return `<div><b>${esc(r.nextWho || '')}</b>${r.nextWho ? ' · ' : ''}${esc(r.nextWhat)}</div>${r.nextDue ? `<div class="small ${r.overdue ? 'red-text wp-late' : 'muted'}">Hạn ${esc(dt(r.nextDue))}${r.overdue ? ' – quá hạn' : ''}</div>` : ''}`;
   }
 
   function listView(el, f) {
@@ -180,8 +180,10 @@
 
   // Bước 4 khi tab là màn cũ (Theo khách hàng / Theo menu = Giá vốn & biên, Nguyên liệu): thanh tab của bước 4 gắn cùng thanh bước.
   function step4Tabs() {
-    return `<div class="card panel wp-t4" data-wpt4><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${l}</button>`).join('')}</div></div>`;
+    return `<div class="card panel wp-t4" data-wpt4><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${l}</button>`).join('')}</div>${st.t === 'nl' ? NL_NOTE : ''}</div>`;
   }
+  // AC6 (KHT): giải thích vì sao tiền ở tab Nguyên liệu khác «Tiền nguyên liệu» của Tổng hợp.
+  const NL_NOTE = '<div class="small muted wp-nl-note">Tab này là tiền nguyên liệu <b>còn phải mua</b>: nhu cầu từ ngày mai, đã trừ tồn kho dùng được, hàng đang về và tồn an toàn, tính theo đơn giá nhà cung cấp. «Tiền nguyên liệu» ở Tổng hợp là giá vốn món theo công thức × số suất cả tuần (gồm cả ngày đã qua). Hai số chênh nhau do tồn kho / hàng đang về, ngày đã qua, hao hụt trong định mức và đơn giá mua khác giá vốn món.</div>';
   const t4Link = k => `week=${st.week}&step=4&t=${k}${k === 'kh' || k === 'menu' ? '&tab=margin' : k === 'nl' ? '&tab=NL' : ''}`;
 
   function step4Buttons(d) {

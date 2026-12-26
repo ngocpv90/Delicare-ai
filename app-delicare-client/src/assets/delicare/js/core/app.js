@@ -53,7 +53,7 @@
   //  A hiện trường (mẫu Việc kho hôm nay) · B kế hoạch (mẫu Đăng ký suất tuần) · K kế toán = bảng riêng NET-1.6, đầu trang theo B · C điều hành (mẫu Trang chủ).
   APP.NET_KIND = Object.assign(Object.create(null),
     ...['scm-today', 'prod-kitchen-today', 'log-packing-order', 'qc-record', 'log-my-trip'].map(id => ({ [id]: 'A' })),
-    ...['menu-menu', 'crm-order-week', 'crm-order', 'scm-purchase', 'prod-plan', 'log-plan', 'hr-shift-assign', 'hr-attendance'].map(id => ({ [id]: 'B' })),
+    ...['menu-menu', 'crm-order-week', 'week-plan', 'crm-order', 'scm-purchase', 'prod-plan', 'log-plan', 'hr-shift-assign', 'hr-attendance'].map(id => ({ [id]: 'B' })),
     ...['crm-reconciliation', 'crm-billing', 'acc-voucher', 'acc-period', 'acc-amis-code'].map(id => ({ [id]: 'K' })),
     ...['wf-inbox', 'dash-exec', 'dash-waste', 'dash-pl', 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd', 'ai-bao-cao-ngay', 'ai-bot-tro-ly', 'home', 'wf-task'].map(id => ({ [id]: 'C' })));
   APP.keepId = id => KEEP_ID.add(id);
