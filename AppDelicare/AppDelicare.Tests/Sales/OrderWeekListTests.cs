@@ -101,6 +101,9 @@ namespace AppDelicare.Tests.Sales
             nextB.GetProperty("weekStateName").GetString().Should().Be("Chưa bắt đầu");
             nextB.GetProperty("pointCount").GetInt32().Should().Be(1);
             nextB.GetProperty("totalWeek").GetDecimal().Should().Be(0);
+            nextB.GetProperty("updatedAt").ValueKind.Should().Be(JsonValueKind.Null, "DKT-4: không lấy ngày cập nhật của khách người khác phụ trách");
+            nextB.GetProperty("createdAt").ValueKind.Should().Be(JsonValueKind.Null);
+            nextB.GetProperty("editorCount").GetInt32().Should().Be(0);
             Row(mine, Past).GetProperty("totalWeek").GetDecimal().Should().Be(60);
             (await c.GetResultAsync($"/api/Order/GetWeeks?OwnerId={otherOwner}&Tab=making")).Ok().GetProperty("listData").GetArrayLength().Should().Be(1, "tab Đang lập gồm cả Chưa bắt đầu");
 
@@ -176,6 +179,40 @@ namespace AppDelicare.Tests.Sales
             var after = Row((await c.GetResultAsync("/api/Order/GetWeeks")).Ok(), Next);
             after.GetProperty("updatedAt").GetDateTime().Should().BeOnOrAfter(after.GetProperty("createdAt").GetDateTime());
             after.GetProperty("totalWeek").GetDecimal().Should().Be(125);
+        }
+
+        /// <summary>DKT-4 (D-211 p): cập nhật gần nhất trước → cùng giờ thì lập gần nhất trước; tuần sau chưa lưu số đứng đầu; phân trang theo đúng thứ tự đó.</summary>
+        [Fact]
+        public async Task Week_list_is_ordered_by_last_update_then_created()
+        {
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(9);
+            Guid customer = Guid.NewGuid();
+            DateTime w1 = new(2026, 11, 16), w2 = new(2026, 11, 23), w3 = new(2026, 11, 30), same = new(2026, 12, 10, 8, 0, 0);
+            Order Row1(string no, DateTime meal, DateTime created) => new() { Id = Guid.NewGuid(), OrderNumber = no, CustomerId = customer, MealDate = meal, Status = "Confirmed", CreatedDate = created };
+            Order o1 = Row1("DKT4-1", w1.AddDays(1), new DateTime(2026, 11, 10)), o1b = Row1("DKT4-1B", w1.AddDays(2), new DateTime(2026, 11, 9)),
+                o2 = Row1("DKT4-2", w2, new DateTime(2026, 11, 17)), o3 = Row1("DKT4-3", w3, new DateTime(2026, 11, 24)), o4 = Row1("DKT4-4", Past, new DateTime(2026, 12, 1));
+            await f.SeedAsync(async db =>
+            {
+                db.Customer.Add(new Customer { Id = customer, Code = "DKT4", Name = "Công ty Thứ Tự", CIF = "DKT4", CustomerType = "BUSINESS", DisplayName = "Công ty Thứ Tự", Status = "Active" });
+                db.Order.AddRange(o1, o1b, o2, o3, o4);
+                await Task.CompletedTask;
+            });
+            // Tuần cũ nhất vừa sửa hôm nay; hai tuần giữa sửa cùng giờ; tuần 07/12 chưa sửa lần nào (lấy ngày lập 01/12).
+            await f.SeedAsync(async db =>
+            {
+                foreach (var o in await db.Order.Where(o => o.CustomerId == customer).ToListAsync())
+                {
+                    o.CreatedDate = new[] { o1, o1b, o2, o3, o4 }.Single(x => x.Id == o.Id).CreatedDate;
+                    o.ModifiedDate = o.Id == o1.Id ? Today.AddHours(8) : o.Id == o2.Id || o.Id == o3.Id ? same : null;
+                }
+            });
+            using var c = f.CreateAuthorizedClient();
+            async Task<List<DateTime>> Weeks(string query) => (await c.GetResultAsync("/api/Order/GetWeeks" + query)).Ok().GetProperty("listData").EnumerateArray().Select(r => r.GetProperty("weekStart").GetDateTime()).ToList();
+            (await Weeks("")).Should().Equal(Next, w1, w3, w2, Past);
+            (await Weeks("?PageSize=2")).Should().Equal(Next, w1);
+            (await Weeks("?PageSize=2&Page=2")).Should().Equal(w3, w2);
+            (await Weeks("?Tab=past")).Should().Equal(w1, w3, w2, Past);
         }
     }
 }

@@ -39,7 +39,7 @@ try {
     for (const [w, h, tag] of [[1366, 900, '1366'], [390, 844, '390']]) {
       if (user !== USERS[0][0] && tag === '390') continue; // 390 kiểm với vai lập; vai khác kiểm 1366
       await b.size(w, h);
-      await b.go('crm-order-week'); await sleep(2500); await b.settle(1000);
+      await b.go('crm-order-week'); await b.waitFor(`document.querySelectorAll('#owlBody tbody tr[data-row]').length > 0 && !(document.querySelector('#owlMore')||{}).innerText`, 30000); await sleep(800); await b.settle(1000);
       const L = await b.js(`(()=>({detail:!!document.querySelector('#owTop'),tabs:[...document.querySelectorAll('[data-dltabs] [data-dltab]')].map(t=>t.innerText.replace(/\\s+/g,' ').trim()),rows:document.querySelectorAll('#owlBody tbody tr[data-row]').length,
         next:!!document.querySelector('#owlNext'),other:!!document.querySelector('#owlOther'),nextTxt:(document.querySelector('#owlNext')||{}).innerText||'',own:(document.querySelector('#owlOwner')||{}).value}))()`);
       ok(!L.detail && L.tabs.length === 4 && L.rows > 0 && /Tất cả/.test(L.tabs[0]) && /Đang lập/.test(L.tabs[1]) && /Đã chốt/.test(L.tabs[2]) && /Đã qua/.test(L.tabs[3]) && L.next,
@@ -109,7 +109,7 @@ try {
       ok(wk && /crm-order-week\?week=\d{4}-\d\d-\d\d&loc=/.test(HW), `NV kinh doanh: Đơn hàng theo ngày → "Xem cả tuần" → ${decodeURIComponent(HW).replace(/^#\/[^/]+\//, '')}`);
       // "Lập tuần khác": mở tuần xa hơn, không ghi gì.
       const before = (await get(tokS, '/Order/GetWeeks?PageSize=500')).totalRecords;
-      await b.go('crm-order-week'); await sleep(2500); await b.settle(1000);
+      await b.go('crm-order-week'); await b.waitFor(`document.querySelectorAll('#owlBody tbody tr[data-row]').length > 0 && !(document.querySelector('#owlMore')||{}).innerText`, 30000); await sleep(800); await b.settle(1000);
       await b.js(`document.querySelector('#owlOther').click()`); await sleep(600);
       const M = await b.js(`(()=>{const m=document.querySelector('.modal.show, .modal-content');const s=m&&m.querySelector('#owlW');return s?{n:s.options.length,v:s.value}:null})()`);
       if (OUT) await shot(b, 'lap-tuan-khac-1366.png');

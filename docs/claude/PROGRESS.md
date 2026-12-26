@@ -854,6 +854,16 @@ Trong 40 chỗ chữ thấp «sau»: 6 là nút đoạn Trợ lý (lỗi thật 
 - Nút trợ lý nổi (`#asFab`, góc phải dưới) che một phần nút cuối danh sách khi chưa cuộn (Phê duyệt 1440) – có sẵn, không thuộc phối màu; đề xuất task riêng (chừa lề dưới cho danh sách).
 - Chưa push / gộp `main` / `product` / triển khai.
 
+### DKT-4 – Đăng ký suất tuần: danh sách xếp theo ngày cập nhật, ngày lập gần nhất (D-211 p; 26/12/2026; nhánh `feat/DKT-4-danh-sach-tuan-moi-cap-nhat`, worktree `wt-net`, tách từ `main` 0a186ac4) · **PARTIAL – chưa push / gộp / triển khai**
+- **Làm:** `OrderService.WeekList.cs` (GetWeeks xếp theo MAX(sửa, không có thì lập) → MIN(lập) → tuần), `orderweek.js` (cột mặc định `upd` giảm dần; chữ "Đang tải thêm n tuần nữa…"), HDSD Kinh doanh. Không đổi bảng / cột / đường dẫn API.
+- **Lỗi có sẵn, sửa kèm:** `AttachWeekMetaAsync` thoát sớm khi người phụ trách không có đơn trong tuần → giữ người / ngày cập nhật của khách người khác (hiện sai cột và làm sai thứ tự).
+- **Quyết định tự chọn – tuần sau chưa lưu số (không có ngày):** ① đứng đầu ✔ (việc phải làm, như trước nay) · ② đứng cuối (rơi sang trang 6 / 6) · ③ xếp theo ngày Thứ Hai của tuần (lẫn hai loại ngày).
+- **Kiểm (API 5199, giao diện 4299, DB dev, 3 vai uat.sal-sales / sal-head / coo):** `tools/uat/order-week-sort.mjs` (mới) 12 / 12 · `order-week-list.mjs` 27 đạt, 1 lỗi do dữ liệu (tuần sau của uat.sal-sales chưa có số nào nên không có ô để thử sửa), 1 bỏ qua · `responsive-audit` 8 lượt, 0 lỗi · `full-flow` (`--day 2027-04-01`) 260 / 260 · tốc độ GetWeeks như cũ (10 tuần ≈ 1,4 s; 51 tuần ≈ 4,7 s).
+- **`dotnet test`:** lượt đủ 1.548 ca: 1.397 đạt, 3 bỏ qua, 148 trượt (146 do HttpClient hết 100 giây khi máy tải nặng); chạy lại các lớp có ca trượt với 4 luồng: 630 / 631. Còn 1 ca trượt thật, không thuộc phần sửa: `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` (phiếu mua lọc theo nguyên liệu thiếu 1 phiếu trên DB dev) – xem "Chưa làm".
+- **Ảnh:** `docs/uat-e2e/2026-12-26/DKT-4/`.
+- **Ảnh hưởng chéo:** ‹ n / N › trong chi tiết tuần đi theo thứ tự danh sách mới. Thực đơn tuần, Kế hoạch giao vận không đổi.
+- **Chưa làm / còn rủi ro:** "cập nhật" tính cả lần sửa của hệ thống trên đơn (vd. tự xác nhận khi chốt tuần) – đúng với cột đang hiện; ca `Menu4SqlServerTests` còn trượt: `uspPurchaseRequest_GetAll` chặn tối đa 1.000 dòng, trong khi bộ lọc theo nguyên liệu (`IngredientDocumentFilter`) cần lấy hết phiếu – DB dev đã vượt 1.000 phiếu nên phiếu cũ bị sót (lỗi có sẵn, chờ anh cho sửa); bước "sửa 1 ô tuần sau" của kịch bản UAT chưa chạy được vì thiếu dữ liệu.
+
 ### NET-FIX-1 – Ô chỉ số bị dính vào nhau: tách từng ô ở 26 màn (D-219 k; 25/12/2026; nhánh `feat/NET-1`, worktree `wt-net`) · **PARTIAL – đủ 5 AC, chưa chạy `full-flow.http`; chưa push / gộp / triển khai**
 
 **Đã làm:** `net.css` thay khối "một dải liền" (một chỗ, không sửa từng màn, không đổi `font-size`, không sửa `app.css`, không đụng `.d360-top`) · ghi chú `scopeNote` và 29 chỗ thông báo khác có chữ đậm giữa câu nằm liền câu · công cụ mới `tools/ui-check/kpi-tiles.mjs` · luật 9 ô trong `responsive-audit.mjs`.
