@@ -130,7 +130,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T13: Nháp → Đã duyệt. Quyền duyệt = mục "Phê duyệt › Thực đơn &amp; phiên bản" (#/wf-inbox?type=menu-menu, D-31).</summary>
-        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [Security.Permission("menu-menu", PermissionAction.Approve, OrScreens = ["week-plan-menu-l1", "week-plan-menu-l2"])] // KHT-2 (D-228 c): hai cấp COO → Tổng giám đốc
         [HttpPost("Approve")]
         public async Task<IActionResult> Approve([FromForm] MenuActionRequest request)
         {
@@ -401,7 +401,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>MENU-SET-2 (D-207 d): COO trả lại thực đơn đã gửi – Note = lý do (bắt buộc). Form. Quyền Duyệt thực đơn tuần.</summary>
-        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [Security.Permission("menu-menu", PermissionAction.Approve, OrScreens = ["week-plan-menu-l1", "week-plan-menu-l2"])] // KHT-2 (D-228 c): hai cấp COO → Tổng giám đốc
         [HttpPost("ReturnWeek")]
         public async Task<IActionResult> ReturnWeek([FromForm] MenuActionRequest request)
         {
@@ -421,7 +421,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>MENU-SET-2 (D-207 d): COO Duyệt &amp; công bố một lần bấm (một transaction: Nháp đã gửi → Đã công bố, giữ mọi kiểm của Duyệt + Công bố). Form. Quyền Duyệt thực đơn tuần.</summary>
-        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [Security.Permission("menu-menu", PermissionAction.Approve, OrScreens = ["week-plan-menu-l1", "week-plan-menu-l2"])] // KHT-2 (D-228 c): hai cấp COO → Tổng giám đốc
         [HttpPost("ApprovePublish")]
         public async Task<IActionResult> ApprovePublish([FromForm] MenuActionRequest request)
         {

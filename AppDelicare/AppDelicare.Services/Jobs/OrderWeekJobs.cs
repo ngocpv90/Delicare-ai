@@ -66,6 +66,10 @@ namespace AppDelicare.Services.Jobs
             var ov = (await orderService.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
             string summary = (ov == null ? "Không đọc được lịch tuần"
                 : $"Chốt lịch tuần {monday:dd/MM}: {ov.RegisteredPoints}/{ov.PointCount} điểm giao có số, {ov.UnregisteredPoints} điểm chưa có số, tổng {ov.TotalWeek:#,0.##} suất") + autoText;
+            if (WeekPlanRules.On(rules.Value))
+            {
+                summary += await WeekPlanCutoffAlertAsync(db, monday, ov, cancellationToken);
+            }
             db.IntegrationLog.Add(new IntegrationLog
             {
                 Id = Guid.NewGuid(), DirectionCode = "INTERNAL", OperationCode = OrderService.WeekClosedOperation, RequestAt = now, ResponseAt = now, LogStatus = "CLOSED",
@@ -73,6 +77,46 @@ namespace AppDelicare.Services.Jobs
             });
             await db.SaveChangesAsync(cancellationToken);
             return new JobOutcome(JobRunStatus.Succeeded, ov?.PointCount ?? 0, monday, summary);
+        }
+
+        /// <summary>
+        /// KHT (D-228 i – AC9, AC10): bật Kế hoạch tuần, tới mốc chốt tuần mà kế hoạch (bước 4) chưa duyệt → vẫn mua / nấu / giao như cũ (không chặn gì),
+        /// gửi MỘT cảnh báo đỏ cho người duyệt COO + Tổng giám đốc. Thực đơn chưa công bố → ghi rõ điểm còn Nháp, ai được nhắc, việc phải làm để không mất suất nấu.
+        /// Trả đoạn ghi thêm vào nhật ký job.
+        /// </summary>
+        private async Task<string> WeekPlanCutoffAlertAsync(AppDelicare.Data.Connection.DatabaseContext db, DateTime monday, OrderWeekOverviewModel? ov, CancellationToken ct)
+        {
+            var opt = rules.Value.WeekPlan;
+            var menu = await WeekPlanRules.CommonMenuAsync(db, monday);
+            bool published = WeekPlanRules.Published(menu);
+            bool approved = menu != null && await WeekPlanRules.LastApprovedAsync(db, WeekPlanRules.PlanBusinessType, menu.Id) != null
+                && await WeekPlanRules.OpenRequestAsync(db, WeekPlanRules.PlanBusinessType, menu.Id) == null;
+            if (published && approved)
+            {
+                return "; kế hoạch tuần đã duyệt";
+            }
+            var draft = (ov?.ListCustomer ?? []).SelectMany(c => c.ListPoint.Where(p => p.TotalWeek > 0 && p.ConfirmState != "CONFIRMED").Select(p => $"{c.CustomerName} › {p.LocationName}")).ToList();
+            var users = new HashSet<Guid>(await RecipientResolver.UsersWithApproveAsync(db, opt.PlanLevel1Screen, ct));
+            users.UnionWith(await RecipientResolver.UsersWithApproveAsync(db, opt.PlanLevel2Screen, ct));
+            if (!published)
+            {
+                users.UnionWith(await RecipientResolver.UsersWithApproveAsync(db, opt.MenuLevel2Screen, ct));
+                users.UnionWith(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true, ct));
+            }
+            string text = published
+                ? $"🔴 Chốt tuần {monday:dd/MM}: kế hoạch tuần CHƯA được duyệt. Đơn vẫn tự xác nhận, vẫn chuyển mua hàng / nấu / giao như thường. Việc cần làm: COO / Tổng giám đốc mở Kế hoạch tuần › bước 4 để duyệt (số liệu sau chốt không phải trình lại)."
+                : $"🔴 Chốt tuần {monday:dd/MM}: thực đơn tuần CHƯA được Tổng giám đốc duyệt công bố – {draft.Count} điểm giao còn Nháp (chưa gửi khách được):\n"
+                  + string.Join("\n", draft.Take(20).Select(x => "• " + x))
+                  + "\nViệc cần làm để không mất suất nấu: (1) Tổng giám đốc duyệt công bố thực đơn ngay (dòng đơn tự gắn món); (2) Kinh doanh xác nhận thay khách các điểm trên ở Đăng ký suất tuần; số suất đã nhập giữ nguyên.";
+            await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+            {
+                Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotDieuHanh,
+                Data = new { text, link = $"#/week-plan?week={monday:yyyy-MM-dd}&step={(published ? 4 : 1)}" },
+                IdempotencyKey = $"WEEK_PLAN_CUTOFF:{monday:yyyyMMdd}",
+            });
+            return published
+                ? $"; KẾ HOẠCH TUẦN CHƯA DUYỆT – đã báo đỏ {users.Count} người duyệt (COO / Tổng giám đốc)"
+                : $"; THỰC ĐƠN CHƯA CÔNG BỐ – {draft.Count} điểm còn Nháp ({string.Join(", ", draft.Take(10))}); đã nhắc {users.Count} người (COO, Tổng giám đốc, người lập thực đơn); việc cần làm: duyệt công bố + xác nhận thay khách";
         }
     }
 }

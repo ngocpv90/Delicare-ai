@@ -612,11 +612,18 @@ namespace AppDelicare.Services.Implement
                     entity!.Note = AppendNote(entity.Note, await MarkLineAsync(SubmitMark, note));
                     _unitOfWork.MenuRepository.Update(entity);
                     await _unitOfWork.MenuRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    // KHT-2 (D-228 c): bật công tắc → thêm yêu cầu duyệt 2 cấp COO → Tổng giám đốc trong cùng giao dịch (engine báo người duyệt cấp 1).
+                    if (await CreateMenuApprovalAsync(entity.Id) is { } approvalError)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MenuWeekModel>.Fail(approvalError, w);
+                    }
                     _unitOfWork.CommitTransaction();
                 }
                 w = await BuildWeekAsync(monday);
                 var approvers = await Messaging.RecipientResolver.UsersInGroupsAsync(_unitOfWork.DbContext, ["COO"]);
-                if (approvers.Count > 0)
+                // KHT-2: bật công tắc → engine đã báo người duyệt cấp 1 (APPROVAL_PENDING) – không nhắn COO lần hai.
+                if (approvers.Count > 0 && !WeekPlanRules.On(_rules))
                 {
                     await Messaging.BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                     {

@@ -56,6 +56,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 (D-228 d): bật Kế hoạch tuần → gửi khách chỉ khi thực đơn tuần đã công bố (chặn ở máy chủ).
+                if (await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, WeekOf(request.WeekStart), "gửi khách") is { } planBlock)
+                {
+                    return Result<OrderWeekSendResultModel>.Fail(planBlock);
+                }
                 var db = _unitOfWork.DbContext;
                 DateTime monday = WeekOf(request.WeekStart), end = monday.AddDays(7), now = _clock.Now;
                 if (IsPastOrderWeek(monday))
@@ -382,6 +387,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-5 (D-228): kế hoạch tuần đang chờ duyệt → khóa lệnh sửa của Kinh doanh (khách trả lời vẫn ghi).
+                if (await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart)) is { } planLock)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(planLock);
+                }
                 DateTime monday = MondayOf(request.WeekStart);
                 if (IsPastOrderWeek(monday))
                 {

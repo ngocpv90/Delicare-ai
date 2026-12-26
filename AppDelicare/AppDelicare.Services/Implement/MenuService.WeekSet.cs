@@ -657,6 +657,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → hủy yêu cầu (handler ghi dấu Rút lại).
+                if (await RecallByEngineAsync(request) is { } byEngine)
+                {
+                    return byEngine;
+                }
                 return await AddWeekMarkAsync(request, StateSubmitted, RecallMark, request.Note, ConstantHelper.Message.MenuWeekRecalled);
             }
             catch (Exception ex)
@@ -676,6 +681,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuWeekReturnNeedReason);
                 }
+                // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → từ chối qua engine (ở cấp đang chờ).
+                if (await ReturnByEngineAsync(request) is { } byEngine)
+                {
+                    return byEngine;
+                }
                 return await AddWeekMarkAsync(request, StateSubmitted, ReturnMark, request.Note.Trim(), ConstantHelper.Message.MenuWeekReturned);
             }
             catch (Exception ex)
@@ -694,6 +704,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → cấp 1 COO chỉ chuyển cấp, cấp cuối Tổng giám đốc mới công bố (PublishFromApprovalAsync).
+                if (await ApproveByEngineAsync(request) is { } byEngine)
+                {
+                    return byEngine;
+                }
                 var note = request.Note;
                 bool seen = request.Seen;
                 request.Note = null;

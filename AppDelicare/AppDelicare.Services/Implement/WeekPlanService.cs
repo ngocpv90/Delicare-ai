@@ -1,0 +1,807 @@
+using System.Globalization;
+using AppDelicare.Data.Interface;
+using AppDelicare.Data.Repositories;
+using AppDelicare.Data.Share;
+using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
+using AppDelicare.Model.Option;
+using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Interface;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
+using Serilog;
+
+namespace AppDelicare.Services.Implement
+{
+    /// <summary>
+    /// KHT-1 / KHT-4 / KHT-5 (D-228 – anh chốt 2026-12-26): Kế hoạch tuần. Ghép khung trên hai màn cũ (Thực đơn tuần, Đăng ký suất tuần) – chỉ gọi hàm cũ:
+    /// <list type="bullet">
+    /// <item>Tình trạng tuần: một hàm <see cref="BuildItem"/> dùng chung danh sách, chi tiết, Việc của tôi (D-228 a).</item>
+    /// <item>Kế hoạch (bước 4) duyệt hai cấp COO → Tổng giám đốc qua engine nhiều cấp (loại <see cref="WeekPlanRules.PlanBusinessType"/>, BusinessId = Menu.Id
+    /// thực đơn chung tuần). Nội dung được duyệt = món từng bữa + số suất / menu từng điểm × ngày × bữa (không có tiền – tiền ở phần đề xuất, không băm).
+    /// Sửa ghi thẳng vào thực đơn / đơn (D-228 h); bản đã trình / đã duyệt giữ trong yêu cầu duyệt chỉ để so sánh.</item>
+    /// <item>Doanh thu / lãi lỗ chỉ trả cho người có quyền <see cref="WeekPlanRules.MoneyScreenId"/> (D-228 l) – không chỉ ẩn trên màn.</item>
+    /// </list>
+    /// </summary>
+    public class WeekPlanService(
+        IUnitOfWork unitOfWork,
+        IMenuService menuService,
+        IOrderService orderService,
+        IPermissionService permissionService,
+        ICurrentActor currentActor,
+        IClock clock,
+        IOptions<BusinessRulesOptions> rules,
+        IServiceProvider services) : IWeekPlanService
+    {
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IMenuService _menus = menuService;
+        private readonly IOrderService _orders = orderService;
+        private readonly IPermissionService _permissionService = permissionService;
+        private readonly ICurrentActor _currentActor = currentActor;
+        private readonly IClock _clock = clock;
+        private readonly BusinessRulesOptions _rules = rules.Value;
+        private readonly IServiceProvider _services = services;
+
+        // Engine duyệt dùng handler WEEK_PLAN → handler gọi lại service này: lấy engine lúc cần để không vòng phụ thuộc.
+        private IApprovalRequestService Approvals => _services.GetRequiredService<IApprovalRequestService>();
+
+        private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
+
+        // ------------------------------------------------------------------ nội dung được duyệt
+
+        public sealed class PlanSnap
+        {
+            public List<SnapMenu> Menu { get; set; } = [];
+            public List<SnapCell> Cells { get; set; } = [];
+        }
+
+        public sealed class SnapMenu
+        {
+            public int D { get; set; }
+            public string M { get; set; } = "";
+            public string Dishes { get; set; } = "";
+        }
+
+        public sealed class SnapCell
+        {
+            public Guid L { get; set; }
+            public string N { get; set; } = "";
+            public string D { get; set; } = "";
+            public string M { get; set; } = "";
+            public string MN { get; set; } = "";
+            public decimal Q { get; set; }
+            public string S { get; set; } = "";
+        }
+
+        private sealed class PlanProposal
+        {
+            public decimal Portions { get; set; }
+            public decimal Revenue { get; set; }
+            public decimal Cost { get; set; }
+            public int Points { get; set; }
+            public int ConfirmedPoints { get; set; }
+            public string? Note { get; set; }
+            public List<string> Warnings { get; set; } = [];
+        }
+
+        private async Task<PlanSnap?> SnapAsync(Menu menu, OrderWeekOverviewModel? overview = null)
+        {
+            if (menu.EffectiveFrom is not { } from)
+            {
+                return null;
+            }
+            DateTime monday = OrderService.MondayOf(from);
+            var db = _unitOfWork.DbContext;
+            var lines = await (from l in db.MenuLine.AsNoTracking()
+                               join d in db.Dish.AsNoTracking() on l.DishId equals d.Id into dj
+                               from d in dj.DefaultIfEmpty()
+                               where l.MenuId == menu.Id && !l.IsDeleted
+                               select new { l.DayOfWeek, l.MealType, l.SortOrder, l.DishId, Name = d != null ? d.Name : null }).ToListAsync();
+            var snap = new PlanSnap
+            {
+                Menu = lines.GroupBy(l => new { l.DayOfWeek, M = l.MealType ?? "" })
+                    .Select(g => new SnapMenu
+                    {
+                        D = g.Key.DayOfWeek ?? 0, M = g.Key.M,
+                        Dishes = string.Join(" · ", g.OrderBy(x => x.SortOrder).ThenBy(x => x.DishId).Select(x => x.Name ?? "?")),
+                    })
+                    .OrderBy(x => x.D).ThenBy(x => x.M, StringComparer.Ordinal).ToList(),
+            };
+            overview ??= (await _orders.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
+            foreach (var c in overview?.ListCustomer ?? [])
+            {
+                foreach (var p in c.ListPoint)
+                {
+                    foreach (var row in p.ListMealRow)
+                    {
+                        foreach (var cell in row.ListCell)
+                        {
+                            decimal q = cell.Quantity ?? 0;
+                            string sets = string.Join("; ", cell.ListSet.Where(s => s.Quantity != 0).OrderBy(s => s.Name, StringComparer.Ordinal)
+                                .Select(s => $"{s.Name}={s.Quantity.ToString("0.##", CultureInfo.InvariantCulture)}"));
+                            if (q == 0 && sets.Length == 0)
+                            {
+                                continue;
+                            }
+                            snap.Cells.Add(new SnapCell
+                            {
+                                L = p.DeliveryLocationId, N = $"{c.CustomerName} › {p.LocationName}", D = cell.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                                M = row.MealType ?? "", MN = row.MealName ?? row.MealType ?? "", Q = q, S = sets,
+                            });
+                        }
+                    }
+                }
+            }
+            snap.Cells = snap.Cells.OrderBy(x => x.L).ThenBy(x => x.D, StringComparer.Ordinal).ThenBy(x => x.M, StringComparer.Ordinal).ToList();
+            return snap;
+        }
+
+        public async Task<string?> BuildPlanStateAsync(Guid menuId)
+        {
+            var menu = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId && !m.IsDeleted);
+            return menu == null ? null : JsonConvert.SerializeObject(await SnapAsync(menu));
+        }
+
+        public async Task<string?> DescribePlanAsync(Guid menuId)
+        {
+            var menu = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId);
+            if (menu?.EffectiveFrom is not { } from)
+            {
+                return menu?.Code;
+            }
+            DateTime monday = OrderService.MondayOf(from);
+            return $"Kế hoạch tuần {monday:dd/MM} – {monday.AddDays(6):dd/MM}";
+        }
+
+        private static PlanSnap? ParseSnap(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return null;
+            }
+            try
+            {
+                return JsonConvert.DeserializeObject<PlanSnap>(json);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private static readonly string[] DayNames = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
+
+        private static string DayName(int d) => d >= 1 && d <= 7 ? DayNames[d - 1] : d == 0 ? "Chủ nhật" : d.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>D-228 (f): bảng khác biệt giữa bản đã trình / đã duyệt và hiện tại – Thực đơn, Số suất, Menu của khách.</summary>
+        public static List<WeekPlanDiffModel> Diff(PlanSnap? before, PlanSnap? after)
+        {
+            var list = new List<WeekPlanDiffModel>();
+            if (before == null || after == null)
+            {
+                return list;
+            }
+            var bm = before.Menu.ToDictionary(x => (x.D, x.M));
+            var am = after.Menu.ToDictionary(x => (x.D, x.M));
+            foreach (var k in bm.Keys.Union(am.Keys).OrderBy(k => k.D).ThenBy(k => k.M, StringComparer.Ordinal))
+            {
+                string? b = bm.GetValueOrDefault(k)?.Dishes, a = am.GetValueOrDefault(k)?.Dishes;
+                if (!string.Equals(b, a, StringComparison.Ordinal))
+                {
+                    list.Add(new WeekPlanDiffModel { Kind = "Thực đơn", Where = $"{DayName(k.D)} · {MenuService.MealLabel(k.M)}", Before = b ?? "—", After = a ?? "—" });
+                }
+            }
+            var bc = before.Cells.GroupBy(x => (x.L, x.D, x.M)).ToDictionary(g => g.Key, g => g.First());
+            var ac = after.Cells.GroupBy(x => (x.L, x.D, x.M)).ToDictionary(g => g.Key, g => g.First());
+            foreach (var k in bc.Keys.Union(ac.Keys).OrderBy(k => k.D, StringComparer.Ordinal).ThenBy(k => k.M, StringComparer.Ordinal))
+            {
+                var b = bc.GetValueOrDefault(k);
+                var a = ac.GetValueOrDefault(k);
+                var any = a ?? b!;
+                string where = $"{any.N} · {DateTime.ParseExact(k.D, "yyyy-MM-dd", CultureInfo.InvariantCulture):dd/MM} · {any.MN}";
+                decimal bq = b?.Q ?? 0, aq = a?.Q ?? 0;
+                if (bq != aq)
+                {
+                    list.Add(new WeekPlanDiffModel { Kind = "Số suất", Where = where, Before = bq.ToString("#,0.##", Vi), After = aq.ToString("#,0.##", Vi) });
+                }
+                if (!string.Equals(b?.S ?? "", a?.S ?? "", StringComparison.Ordinal))
+                {
+                    list.Add(new WeekPlanDiffModel { Kind = "Menu của khách", Where = where, Before = string.IsNullOrEmpty(b?.S) ? "—" : b!.S, After = string.IsNullOrEmpty(a?.S) ? "—" : a!.S });
+                }
+            }
+            return list;
+        }
+
+        // ------------------------------------------------------------------ tình trạng tuần (một hàm dùng chung)
+
+        /// <summary>Dữ liệu thô của một tuần đọc từ hai màn cũ + engine duyệt.</summary>
+        public sealed class WeekFacts
+        {
+            public DateTime Monday { get; init; }
+            public DateTime Today { get; init; }
+            public DateTime Now { get; init; }
+            public DateTime? LockAt { get; init; }
+            public MenuWeekListItemModel? Menu { get; init; }
+            public int? MenuStep { get; init; }
+            public bool MenuPublished { get; init; }
+            public OrderWeekListItemModel? Order { get; init; }
+            public ApprovalRequest? PlanOpen { get; init; }
+            public ApprovalRequest? PlanApproved { get; init; }
+            public ApprovalRequest? PlanLastClosed { get; init; }
+            public int ChangedSinceApproved { get; init; }
+            public bool CanMenuEdit { get; init; }
+            public bool CanSalesEdit { get; init; }
+            public bool CanMenuDecide { get; init; }
+            public bool CanPlanDecide { get; init; }
+        }
+
+        /// <summary>
+        /// KHT-1 (D-228 a): tình trạng, bước, việc tiếp theo (ai / làm gì / hạn), nút theo vai trò. Hàm thuần (không đọc DB) – test được.
+        /// </summary>
+        public static WeekPlanItemModel BuildItem(WeekFacts f)
+        {
+            DateTime current = OrderService.MondayOf(f.Today);
+            DateTime lockAt = f.LockAt ?? f.Monday.AddDays(-3).AddHours(20);
+            var it = new WeekPlanItemModel
+            {
+                WeekStart = f.Monday, WeekNo = ISOWeek.GetWeekOfYear(f.Monday),
+                WeekTag = f.Monday == current ? "Tuần này" : f.Monday == current.AddDays(7) ? "Tuần sau" : null,
+                IsPast = f.Monday.AddDays(6) < f.Today,
+                MenuId = f.Menu?.MenuId is { } mid && mid != Guid.Empty ? mid : null, MenuCode = f.Menu?.MenuCode,
+                MenuState = f.Menu?.WeekState ?? "NONE", MenuStateName = f.Menu?.WeekStateName ?? "Chưa lập", MenuApprovalStep = f.MenuStep,
+                EmptyCells = f.Menu == null ? 0 : Math.Max(0, f.Menu.TotalCells - f.Menu.FilledCells),
+                Points = f.Order?.PointCount ?? 0, ConfirmedPoints = f.Order?.ConfirmedPoints ?? 0, UnsentPoints = f.Order?.UnsentPoints ?? 0,
+                Portions = f.Order?.TotalWeek ?? 0,
+                PlanRequestId = f.PlanOpen?.Id, PlanRequestNo = f.PlanOpen?.RequestNo, PlanApprovalStep = f.PlanOpen?.CurrentStepNo,
+                WeekLockAt = lockAt, AfterCutoff = f.Now >= lockAt,
+            };
+            int openPoints = Math.Max(0, it.Points - it.ConfirmedPoints);
+            string menuMaker = "Kinh doanh / Bếp trưởng";
+            if (it.IsPast)
+            {
+                Set(it, "PAST", "Đã qua", "past", 4, null, null, null);
+            }
+            else if (!f.MenuPublished)
+            {
+                string ms = it.MenuState;
+                if (ms == "SUBMITTED" || ms == "APPROVED")
+                {
+                    bool ceo = (f.MenuStep ?? 1) >= 2;
+                    Set(it, "MENU_WAIT", ceo ? "Chờ Tổng giám đốc duyệt thực đơn" : "Chờ COO duyệt thực đơn", "cho", 1,
+                        ceo ? "Tổng giám đốc" : "COO", ceo ? "Tổng giám đốc duyệt công bố thực đơn" : "COO duyệt thực đơn", f.Monday.AddDays(-4));
+                }
+                else
+                {
+                    Set(it, ms == "RETURNED" ? "MENU_BACK" : "MENU_DRAFT", ms == "RETURNED" ? "Thực đơn bị trả lại" : "Đang lập thực đơn", "lap", 1, menuMaker,
+                        it.EmptyCells > 0 ? $"Chọn món cho {it.EmptyCells} bữa còn trống, rồi trình duyệt" : ms == "RETURNED" ? "Sửa theo góp ý rồi trình duyệt lại" : "Trình duyệt thực đơn",
+                        f.Monday.AddDays(-5));
+                }
+            }
+            else if (f.Monday <= f.Today)
+            {
+                Set(it, "RUN", "Đang chạy", "run", 4, null, null, null);
+            }
+            else if (f.PlanOpen != null)
+            {
+                bool ceo = (f.PlanOpen.CurrentStepNo ?? 1) >= 2;
+                Set(it, "PLAN_WAIT", ceo ? "Chờ Tổng giám đốc duyệt kế hoạch" : "Chờ COO duyệt kế hoạch", "cho", 4,
+                    ceo ? "Tổng giám đốc" : "COO", ceo ? "Tổng giám đốc duyệt kế hoạch" : "COO duyệt kế hoạch", lockAt);
+            }
+            else if (f.PlanApproved != null && (f.PlanLastClosed == null || f.PlanLastClosed.Id == f.PlanApproved.Id || f.PlanLastClosed.CompletedAt <= f.PlanApproved.CompletedAt))
+            {
+                if (f.ChangedSinceApproved > 0 && !it.AfterCutoff)
+                {
+                    Set(it, "PLAN_ADJ", "Đang điều chỉnh", "lap", 4, "Kinh doanh", $"Trình duyệt lại kế hoạch ({f.ChangedSinceApproved} thay đổi)", lockAt);
+                }
+                else
+                {
+                    Set(it, "PLAN_OK", "Đã duyệt", "ok", 4, null, null, null);
+                }
+            }
+            else if (f.PlanLastClosed?.RequestStatus == ApprovalRequestService.Rejected)
+            {
+                Set(it, "PLAN_BACK", "Kế hoạch bị trả lại", "lap", 4, "Kinh doanh", "Sửa theo góp ý rồi trình duyệt lại", lockAt);
+            }
+            else if (openPoints > 0 && !it.AfterCutoff)
+            {
+                Set(it, "PORTION", "Đang nhập suất", "lap", 2, "Kinh doanh", $"Chốt suất với {openPoints} điểm giao còn lại", lockAt);
+            }
+            else
+            {
+                Set(it, "PLAN_DRAFT", it.AfterCutoff ? "Chưa duyệt kế hoạch – đã qua mốc chốt" : "Chờ trình kế hoạch", "lap", 4, "Kinh doanh", "Kinh doanh trình duyệt kế hoạch", lockAt);
+            }
+            it.Overdue = it.NextDue != null && f.Now > it.NextDue;
+
+            // Nút theo vai trò: Duyệt (người đang giữ cấp duyệt) > Làm tiếp (người làm bước) > Xem.
+            if (it.State == "MENU_WAIT" && f.CanMenuDecide)
+            {
+                (it.Action, it.ActionStep) = ("APPROVE", 1);
+            }
+            else if (it.State == "PLAN_WAIT" && f.CanPlanDecide)
+            {
+                (it.Action, it.ActionStep) = ("APPROVE", 4);
+            }
+            else if (it.Step == 1 && it.State != "MENU_WAIT" && f.CanMenuEdit)
+            {
+                (it.Action, it.ActionStep) = ("DO", 1);
+            }
+            else if (it.Step >= 2 && it.Tab == "lap" && f.CanSalesEdit)
+            {
+                (it.Action, it.ActionStep) = ("DO", it.Step);
+            }
+            else
+            {
+                (it.Action, it.ActionStep) = ("VIEW", f.CanSalesEdit && it.Step >= 2 ? it.Step : f.CanMenuEdit || f.CanMenuDecide ? 1 : it.Step);
+            }
+            return it;
+        }
+
+        private static void Set(WeekPlanItemModel it, string state, string name, string tab, int step, string? who, string? what, DateTime? due)
+        {
+            (it.State, it.StateName, it.Tab, it.Step, it.NextWho, it.NextWhat, it.NextDue) = (state, name, tab, step, who, what, due);
+        }
+
+        private sealed class Ctx
+        {
+            public UserPermissions? Perms { get; init; }
+            public Guid? Me { get; init; }
+            public bool Money { get; init; }
+            public bool MenuEdit { get; init; }
+            public bool SalesEdit { get; init; }
+        }
+
+        private async Task<Ctx> CtxAsync()
+        {
+            var me = _currentActor.Actor;
+            var perms = me == null ? null : await _permissionService.GetAsync(me.UserId);
+            bool Allowed(string screen, PermissionAction a) => perms != null && _permissionService.IsAllowed(perms, screen, a);
+            return new Ctx
+            {
+                Perms = perms, Me = me?.UserId,
+                Money = me?.Type == ActorType.System || Allowed(WeekPlanRules.MoneyScreenId, PermissionAction.View),
+                MenuEdit = Allowed("menu-menu", PermissionAction.Edit),
+                SalesEdit = Allowed("crm-order-week", PermissionAction.Edit),
+            };
+        }
+
+        private async Task<WeekFacts> FactsAsync(DateTime monday, MenuWeekListItemModel? menuItem, OrderWeekListItemModel? orderItem, Ctx ctx, Menu? menu, bool withDiff)
+        {
+            var db = _unitOfWork.DbContext;
+            ApprovalRequest? menuOpen = null, planOpen = null, planApproved = null, planLast = null;
+            int changed = 0;
+            bool canMenuDecide = false, canPlanDecide = false;
+            if (menu != null)
+            {
+                var reqs = await db.ApprovalRequest.AsNoTracking()
+                    .Where(a => !a.IsDeleted && a.BusinessId == menu.Id && (a.BusinessType == WeekPlanRules.MenuBusinessType || a.BusinessType == WeekPlanRules.PlanBusinessType))
+                    .OrderByDescending(a => a.RequestedAt).ToListAsync();
+                menuOpen = reqs.FirstOrDefault(a => a.BusinessType == WeekPlanRules.MenuBusinessType && ApprovalRequestService.OpenStatuses.Contains(a.RequestStatus));
+                var plans = reqs.Where(a => a.BusinessType == WeekPlanRules.PlanBusinessType).ToList();
+                planOpen = plans.FirstOrDefault(a => ApprovalRequestService.OpenStatuses.Contains(a.RequestStatus));
+                planApproved = plans.Where(a => a.RequestStatus == ApprovalRequestService.Approved).OrderByDescending(a => a.CompletedAt).FirstOrDefault();
+                planLast = plans.Where(a => !ApprovalRequestService.OpenStatuses.Contains(a.RequestStatus) && a.RequestStatus != ApprovalRequestService.Cancelled)
+                    .OrderByDescending(a => a.CompletedAt ?? a.RequestedAt).FirstOrDefault();
+                if (ctx.Me != null && menuOpen != null)
+                {
+                    canMenuDecide = (await Approvals.CanDecideAsync(WeekPlanRules.MenuBusinessType, menu.Id)).Can;
+                }
+                if (ctx.Me != null && planOpen != null)
+                {
+                    canPlanDecide = (await Approvals.CanDecideAsync(WeekPlanRules.PlanBusinessType, menu.Id)).Can;
+                }
+                if (withDiff && planOpen == null && planApproved != null && monday.AddDays(6) >= _clock.Today)
+                {
+                    changed = Diff(ParseSnap(ApprovalRequestService.UnwrapPayload(planApproved.PayloadJson).State), await SnapAsync(menu)).Count;
+                }
+            }
+            return new WeekFacts
+            {
+                Monday = monday, Today = _clock.Today, Now = _clock.Now, LockAt = _orders.WeekLockOf(monday),
+                Menu = menuItem, MenuStep = menuOpen?.CurrentStepNo, MenuPublished = WeekPlanRules.Published(menu),
+                Order = orderItem, PlanOpen = planOpen, PlanApproved = planApproved, PlanLastClosed = planLast, ChangedSinceApproved = changed,
+                CanMenuEdit = ctx.MenuEdit, CanSalesEdit = ctx.SalesEdit, CanMenuDecide = canMenuDecide, CanPlanDecide = canPlanDecide,
+            };
+        }
+
+        private async Task FillMoneyAsync(WeekPlanItemModel it, OrderWeekListItemModel? order, bool money, bool published)
+        {
+            if (!money)
+            {
+                return; // D-228 (l): không trả tiền cho vai trò ngoài CEO, COO, TP Kinh doanh, Kế toán.
+            }
+            it.Revenue = order?.WeekAmount ?? 0;
+            if (!published || it.IsPast && it.State == "PAST" && it.WeekStart < OrderService.MondayOf(_clock.Today).AddDays(-28))
+            {
+                return; // Thực đơn chưa công bố → chỉ số suất, chưa có tiền (D-228 f); tuần đã qua lâu không tính lại giá vốn.
+            }
+            var margin = (await _menus.GetWeekMargin(new MenuWeekRequest { WeekStart = it.WeekStart })).Data;
+            if (margin != null)
+            {
+                it.Cost = margin.Cost;
+                it.Revenue = margin.Revenue > 0 ? margin.Revenue : it.Revenue;
+                it.FcPct = margin.FcPct;
+                it.Profit = it.Revenue - it.Cost;
+            }
+        }
+
+        // ------------------------------------------------------------------ danh sách / chi tiết
+
+        public async Task<IResult<WeekPlanListModel>> GetList(WeekPlanListRequest request)
+        {
+            try
+            {
+                var ctx = await CtxAsync();
+                DateTime today = _clock.Today, current = OrderService.MondayOf(today);
+                var menuWeeks = (await _menus.GetWeeks(new MenuWeekListRequest { Year = request.Year, Tab = "all", PageSize = 500 })).Data?.ListData ?? [];
+                var orderWeeks = (await _orders.GetWeeks(new OrderWeekListRequest { Year = request.Year, Tab = "all", PageSize = 500 })).Data?.ListData ?? [];
+                var mondays = menuWeeks.Select(m => m.WeekStart.Date).Concat(orderWeeks.Select(o => o.WeekStart.Date)).Append(current.AddDays(7)).Append(current)
+                    .Where(m => request.Year == null || m.Year == request.Year || m.AddDays(6).Year == request.Year)
+                    .Distinct().OrderByDescending(m => m).ToList();
+                var menuIds = menuWeeks.Where(m => m.MenuId != Guid.Empty).Select(m => m.MenuId).ToList();
+                var menus = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => menuIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
+                var result = new WeekPlanListModel { CanSeeMoney = ctx.Money, Enabled = WeekPlanRules.On(_rules), NextWeek = current.AddDays(7) };
+                foreach (var monday in mondays)
+                {
+                    var mi = menuWeeks.FirstOrDefault(m => m.WeekStart.Date == monday);
+                    var oi = orderWeeks.FirstOrDefault(o => o.WeekStart.Date == monday);
+                    Menu? menu = mi != null ? menus.GetValueOrDefault(mi.MenuId) : null;
+                    bool recent = monday.AddDays(6) >= today;
+                    var it = BuildItem(await FactsAsync(monday, mi, oi, ctx, menu, recent));
+                    if (recent || monday >= current.AddDays(-28))
+                    {
+                        await FillMoneyAsync(it, oi, ctx.Money, WeekPlanRules.Published(menu));
+                    }
+                    result.ListData.Add(it);
+                }
+                result.TabCounts["all"] = result.ListData.Count;
+                foreach (var t in new[] { "lap", "cho", "ok", "run", "past" })
+                {
+                    result.TabCounts[t] = result.ListData.Count(x => x.Tab == t);
+                }
+                string tab = (request.Tab ?? "all").Trim().ToLowerInvariant();
+                if (tab != "all")
+                {
+                    result.ListData = result.ListData.Where(x => x.Tab == tab).ToList();
+                }
+                return Result<WeekPlanListModel>.Success(result, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetList: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        public async Task<WeekPlanItemModel?> GetItemAsync(DateTime monday)
+        {
+            if (!WeekPlanRules.On(_rules))
+            {
+                return null;
+            }
+            var detail = await DetailCoreAsync(OrderService.MondayOf(monday), false);
+            return detail.Item;
+        }
+
+        public async Task<IResult<WeekPlanDetailModel>> GetDetail(WeekPlanWeekRequest request)
+        {
+            try
+            {
+                return Result<WeekPlanDetailModel>.Success(await DetailCoreAsync(OrderService.MondayOf(request.WeekStart ?? _clock.Today.AddDays(7)), true), ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetDetail: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        private async Task<WeekPlanDetailModel> DetailCoreAsync(DateTime monday, bool full)
+        {
+            var ctx = await CtxAsync();
+            var db = _unitOfWork.DbContext;
+            var menu = await WeekPlanRules.CommonMenuAsync(db, monday);
+            var mi = (await _menus.GetWeeks(new MenuWeekListRequest { Year = monday.Year, Tab = "all", PageSize = 500 })).Data?.ListData.FirstOrDefault(m => m.WeekStart.Date == monday)
+                ?? (monday.AddDays(6).Year != monday.Year ? (await _menus.GetWeeks(new MenuWeekListRequest { Year = monday.AddDays(6).Year, Tab = "all", PageSize = 500 })).Data?.ListData.FirstOrDefault(m => m.WeekStart.Date == monday) : null);
+            var oi = (await _orders.GetWeeks(new OrderWeekListRequest { Year = monday.Year, Tab = "all", PageSize = 500 })).Data?.ListData.FirstOrDefault(o => o.WeekStart.Date == monday);
+            var facts = await FactsAsync(monday, mi, oi, ctx, menu, true);
+            var it = BuildItem(facts);
+            var model = new WeekPlanDetailModel { Item = it, CanSeeMoney = ctx.Money, Enabled = WeekPlanRules.On(_rules) };
+            if (!full)
+            {
+                return model;
+            }
+            await FillMoneyAsync(it, oi, ctx.Money, facts.MenuPublished);
+
+            // Khóa theo thao tác (nút xám + lý do – D-228 b).
+            string range = $"{monday:dd/MM} – {monday.AddDays(6):dd/MM}";
+            if (model.Enabled && !facts.MenuPublished)
+            {
+                string why = $"Thực đơn tuần {range} chưa được Tổng giám đốc duyệt công bố";
+                model.Locks["sendCustomer"] = why;
+                model.Locks["customerMenu"] = why;
+                model.Locks["submitPlan"] = why;
+            }
+            if (facts.PlanOpen != null)
+            {
+                model.Locks["salesEdit"] = string.Format(ConstantHelper.Message.WeekPlanPendingLocked, monday.ToString("dd/MM"), facts.PlanOpen.RequestNo);
+                model.Locks["submitPlan"] = "Kế hoạch đang chờ duyệt";
+            }
+            if (it.IsPast)
+            {
+                model.Locks["submitPlan"] = ConstantHelper.Message.WeekPlanPast;
+            }
+            else if (facts.PlanApproved != null && it.AfterCutoff && facts.PlanOpen == null)
+            {
+                model.Locks["submitPlan"] = string.Format(ConstantHelper.Message.WeekPlanAfterCutoff, it.WeekLockAt?.ToString("HH:mm dd/MM", CultureInfo.InvariantCulture));
+            }
+            if (!model.Enabled)
+            {
+                model.Locks["submitPlan"] = ConstantHelper.Message.WeekPlanNotOn;
+            }
+
+            // Khác biệt: đang chờ → so bản đã trình; đã duyệt → so bản đã duyệt.
+            if (menu != null && (facts.PlanOpen ?? facts.PlanApproved) is { } basis)
+            {
+                var now = await SnapAsync(menu);
+                model.ListDiff = Diff(ParseSnap(ApprovalRequestService.UnwrapPayload(basis.PayloadJson).State), now);
+                model.DiffBase = facts.PlanOpen != null ? "SUBMITTED" : "APPROVED";
+            }
+            model.ListWarn = Warnings(it, mi);
+            model.ListHistory = await HistoryAsync(menu);
+            model.ListStep = Steps(it, facts, model);
+            model.CanSubmit = model.Enabled && !model.Locks.ContainsKey("submitPlan") && ctx.SalesEdit
+                && (facts.PlanApproved == null || facts.ChangedSinceApproved > 0 || it.State == "PLAN_BACK");
+            model.CanRecall = facts.PlanOpen != null && ctx.SalesEdit;
+            model.CanDecide = facts.CanPlanDecide;
+            return model;
+        }
+
+        private static List<string> Warnings(WeekPlanItemModel it, MenuWeekListItemModel? mi)
+        {
+            var list = new List<string>();
+            int open = Math.Max(0, it.Points - it.ConfirmedPoints);
+            if (open > 0)
+            {
+                list.Add($"{open} điểm giao chưa xác nhận số suất (khách im lặng = đồng ý lúc chốt tuần)");
+            }
+            if (it.UnsentPoints > 0)
+            {
+                list.Add($"{it.UnsentPoints} điểm giao chưa gửi phiếu cho khách");
+            }
+            if (mi?.WarnCount > 0)
+            {
+                list.Add($"Thực đơn còn {mi.WarnCount} cảnh báo (FC vượt mục tiêu / trùng món)");
+            }
+            if (it.FcPct is { } fc && fc > 0 && mi?.AvgFcPct is { } && fc > 100)
+            {
+                list.Add($"FC bình quân {fc:0.#} %");
+            }
+            return list;
+        }
+
+        private static List<WeekPlanStepModel> Steps(WeekPlanItemModel it, WeekFacts f, WeekPlanDetailModel model)
+        {
+            bool pub = f.MenuPublished;
+            int open = Math.Max(0, it.Points - it.ConfirmedPoints);
+            return
+            [
+                new() { No = 1, Name = "Thực đơn tuần", State = pub ? "done" : "doing",
+                    Summary = pub ? "Đã công bố" : it.MenuStateName + (it.EmptyCells > 0 ? $" · còn {it.EmptyCells} bữa trống" : "") },
+                new() { No = 2, Name = "Đăng ký suất", State = open == 0 && it.Points > 0 ? "done" : "doing",
+                    Summary = $"{it.ConfirmedPoints}/{it.Points} điểm giao đã chốt · {it.Portions.ToString("#,0", Vi)} suất" },
+                new() { No = 3, Name = "Menu riêng của khách", State = pub ? "doing" : "lock",
+                    LockReason = pub ? null : model.Locks.GetValueOrDefault("customerMenu"), Summary = pub ? "Thêm / đổi menu cho từng khách" : null },
+                new() { No = 4, Name = "Duyệt kế hoạch", State = it.State is "PLAN_OK" or "RUN" or "PAST" ? "done" : pub ? "doing" : "lock",
+                    LockReason = pub ? null : model.Locks.GetValueOrDefault("submitPlan"), Summary = it.State is "PLAN_WAIT" or "PLAN_OK" or "PLAN_ADJ" or "PLAN_BACK" ? it.StateName : null },
+            ];
+        }
+
+        private async Task<List<WeekPlanHistoryModel>> HistoryAsync(Menu? menu)
+        {
+            if (menu == null)
+            {
+                return [];
+            }
+            var db = _unitOfWork.DbContext;
+            var rows = await (from a in db.ApprovalRequest.AsNoTracking()
+                              join d in db.ApprovalDecision.AsNoTracking() on a.Id equals d.ApprovalRequestId
+                              where !a.IsDeleted && a.BusinessId == menu.Id && (a.BusinessType == WeekPlanRules.MenuBusinessType || a.BusinessType == WeekPlanRules.PlanBusinessType)
+                              select new { a.RequestNo, a.BusinessType, d.DecisionCode, d.DecidedAt, d.DecidedBy, d.Comment }).ToListAsync();
+            var subs = await db.ApprovalRequest.AsNoTracking()
+                .Where(a => !a.IsDeleted && a.BusinessId == menu.Id && (a.BusinessType == WeekPlanRules.MenuBusinessType || a.BusinessType == WeekPlanRules.PlanBusinessType))
+                .Select(a => new { a.RequestNo, a.BusinessType, a.RequestedAt, a.RequestedBy }).ToListAsync();
+            var names = await CommonAccess.UserNamesAsync(db, rows.Select(r => (Guid?)r.DecidedBy).Concat(subs.Select(s => s.RequestedBy)).Distinct());
+            string Kind(string? t) => t == WeekPlanRules.MenuBusinessType ? "Thực đơn" : "Kế hoạch";
+            return subs.Select(s => new WeekPlanHistoryModel { RequestNo = s.RequestNo, Type = Kind(s.BusinessType), At = s.RequestedAt, Who = s.RequestedBy is { } u ? names.GetValueOrDefault(u) : null, What = "Trình duyệt" })
+                .Concat(rows.Select(r => new WeekPlanHistoryModel
+                {
+                    RequestNo = r.RequestNo, Type = Kind(r.BusinessType), At = r.DecidedAt, Who = names.GetValueOrDefault(r.DecidedBy), Note = r.Comment,
+                    What = r.DecisionCode switch { "APPROVE" => r.Comment?.Contains(ConstantHelper.Message.WeekPlanDelegateNote) == true ? "Duyệt thay" : "Duyệt", "REJECT" => "Trả lại", "CANCEL" => "Rút lại", "EXPIRE" => "Hết hạn", _ => r.DecisionCode },
+                }))
+                .OrderByDescending(h => h.At).ToList();
+        }
+
+        // ------------------------------------------------------------------ trình / rút lại / duyệt kế hoạch
+
+        public async Task<IResult<bool>> Submit(WeekPlanSubmitRequest request)
+        {
+            try
+            {
+                if (!WeekPlanRules.On(_rules))
+                {
+                    return Result<bool>.Fail(ConstantHelper.Message.WeekPlanNotOn);
+                }
+                DateTime monday = OrderService.MondayOf(request.WeekStart ?? _clock.Today.AddDays(7));
+                var detail = await DetailCoreAsync(monday, true);
+                var menu = await WeekPlanRules.CommonMenuAsync(_unitOfWork.DbContext, monday);
+                if (menu == null)
+                {
+                    return Result<bool>.Fail(ConstantHelper.Message.WeekPlanNoMenu);
+                }
+                if (!WeekPlanRules.Published(menu))
+                {
+                    return Result<bool>.Fail(ConstantHelper.Message.WeekPlanMenuNotPublishedSubmit);
+                }
+                if (detail.Locks.TryGetValue("submitPlan", out var lockWhy))
+                {
+                    return Result<bool>.Fail(lockWhy);
+                }
+                if (!detail.CanSubmit)
+                {
+                    return Result<bool>.Fail(ConstantHelper.Message.WeekPlanNothingToSubmit);
+                }
+                if (detail.ListWarn.Count > 0 && !request.WarningsSeen)
+                {
+                    return Result<bool>.Fail(string.Format(ConstantHelper.Message.MenuWeekNeedSeen, detail.ListWarn.Count));
+                }
+                var proposal = new PlanProposal
+                {
+                    Portions = detail.Item.Portions, Revenue = detail.Item.Revenue ?? 0, Cost = detail.Item.Cost ?? 0,
+                    Points = detail.Item.Points, ConfirmedPoints = detail.Item.ConfirmedPoints, Note = request.Note?.Trim(), Warnings = detail.ListWarn,
+                };
+                using var tran = await _unitOfWork.OpenTransaction();
+                try
+                {
+                    var (_, error) = await Approvals.CreateAsync(WeekPlanRules.PlanBusinessType, menu.Id, JsonConvert.SerializeObject(proposal));
+                    if (error != null)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        return Result<bool>.Fail(error);
+                    }
+                    _unitOfWork.CommitTransaction();
+                }
+                catch
+                {
+                    _unitOfWork.RollbackTransaction();
+                    throw;
+                }
+                return Result<bool>.Success(true, string.Format(ConstantHelper.Message.WeekPlanSubmitted, monday.ToString("dd/MM")));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Submit: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        public async Task<IResult<bool>> Recall(WeekPlanRecallRequest request)
+        {
+            try
+            {
+                DateTime monday = OrderService.MondayOf(request.WeekStart ?? _clock.Today.AddDays(7));
+                var menu = await WeekPlanRules.CommonMenuAsync(_unitOfWork.DbContext, monday);
+                if (menu == null || await WeekPlanRules.OpenRequestAsync(_unitOfWork.DbContext, WeekPlanRules.PlanBusinessType, menu.Id) is not { } open)
+                {
+                    return Result<bool>.Fail(string.Format(ConstantHelper.Message.CommonRecordNotFound, "kế hoạch tuần đang chờ duyệt"));
+                }
+                return await Approvals.CancelForBusinessAsync(open.Id, string.IsNullOrWhiteSpace(request.Reason) ? "Rút lại để sửa" : request.Reason.Trim());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Recall: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        public async Task<IResult<bool>> Decide(WeekPlanDecideRequest request)
+        {
+            try
+            {
+                DateTime monday = OrderService.MondayOf(request.WeekStart ?? _clock.Today.AddDays(7));
+                var db = _unitOfWork.DbContext;
+                var menu = await WeekPlanRules.CommonMenuAsync(db, monday);
+                if (menu == null || await WeekPlanRules.OpenRequestAsync(db, WeekPlanRules.PlanBusinessType, menu.Id) is not { } open)
+                {
+                    return Result<bool>.Fail(string.Format(ConstantHelper.Message.CommonRecordNotFound, "kế hoạch tuần đang chờ duyệt"));
+                }
+                if (request.Approve)
+                {
+                    // AC8: khách trả lời trong lúc chờ duyệt → số vẫn lưu; người duyệt phải xem bảng thay đổi rồi mới duyệt được.
+                    var diff = Diff(ParseSnap(ApprovalRequestService.UnwrapPayload(open.PayloadJson).State), await SnapAsync(menu));
+                    if (diff.Count > 0)
+                    {
+                        if (!request.ChangesSeen)
+                        {
+                            return Result<bool>.Fail(string.Format(ConstantHelper.Message.WeekPlanChanged, diff.Count));
+                        }
+                        var (canDecide, reason) = await Approvals.CanDecideAsync(WeekPlanRules.PlanBusinessType, menu.Id);
+                        if (!canDecide)
+                        {
+                            return Result<bool>.Fail(reason ?? ConstantHelper.Message.ApprovalNoRight);
+                        }
+                        if (await Approvals.RefreshStateAsync(open.Id) is { } refreshError)
+                        {
+                            return Result<bool>.Fail(refreshError);
+                        }
+                    }
+                    var proposal = JsonConvert.DeserializeObject<PlanProposal>(ApprovalRequestService.UnwrapPayload(open.PayloadJson).Proposal ?? "{}");
+                    if (proposal?.Warnings.Count > 0 && !request.WarningsSeen)
+                    {
+                        return Result<bool>.Fail(string.Format(ConstantHelper.Message.MenuWeekNeedSeen, proposal.Warnings.Count));
+                    }
+                }
+                return await Approvals.Decide(new ApprovalDecideRequest { Id = open.Id, Approve = request.Approve, Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim() });
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Decide: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        // ------------------------------------------------------------------ bước 3: lấy menu riêng tuần trước cho tất cả khách
+
+        public async Task<IResult<WeekPlanCopyAllModel>> CopyAllSets(WeekPlanWeekRequest request, bool apply)
+        {
+            try
+            {
+                DateTime monday = OrderService.MondayOf(request.WeekStart ?? _clock.Today.AddDays(7));
+                var overview = (await _orders.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
+                var model = new WeekPlanCopyAllModel { Applied = apply };
+                foreach (var c in overview?.ListCustomer ?? [])
+                {
+                    foreach (var p in c.ListPoint)
+                    {
+                        var row = new WeekPlanCopyPointModel { DeliveryLocationId = p.DeliveryLocationId, CustomerName = c.CustomerName, LocationName = p.LocationName };
+                        try
+                        {
+                            // Dùng đúng CopyPreviousSets cũ (mọi kiểm giữ nguyên) – từng điểm riêng: một điểm lỗi không làm hỏng điểm khác; chạy lại không cộng trùng
+                            // (menu đã có tuần này thì bỏ qua).
+                            var r = await _orders.CopyPreviousSets(new OrderWeekRequest { WeekStart = monday, CustomerId = c.CustomerId, DeliveryLocationId = p.DeliveryLocationId }, apply);
+                            if (r.ResponseCode != 200 || r.Data == null)
+                            {
+                                (row.Result, row.Message) = ("ERROR", r.ResponseMessage);
+                            }
+                            else
+                            {
+                                row.SetCount = apply ? r.Data.CopiedCount : r.Data.CanCopyCount;
+                                row.Result = row.SetCount > 0 ? "OK" : "SKIP";
+                                row.Message = row.SetCount > 0 ? null
+                                    : r.Data.ListItem.Where(i => !i.CanCopy).Select(i => i.Reason).FirstOrDefault() ?? "Tuần trước không có menu riêng để lấy";
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Error(string.Concat("[", GetType().Name, "]", " CopyAllSets point ", p.DeliveryLocationId, ": ", ex.ToString()));
+                            (row.Result, row.Message) = ("ERROR", ConstantHelper.Message.InternalServer);
+                        }
+                        model.ListPoint.Add(row);
+                    }
+                }
+                model.PointCount = model.ListPoint.Count;
+                model.OkCount = model.ListPoint.Count(x => x.Result == "OK");
+                model.ErrorCount = model.ListPoint.Count(x => x.Result == "ERROR");
+                model.SkipCount = model.ListPoint.Count(x => x.Result == "SKIP");
+                return Result<WeekPlanCopyAllModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopyAllSets: ", ex.ToString()));
+                throw;
+            }
+        }
+    }
+}

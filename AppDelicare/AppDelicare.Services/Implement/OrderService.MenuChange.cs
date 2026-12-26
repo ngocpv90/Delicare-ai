@@ -442,6 +442,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>Áp dụng đổi menu cả khách: kiểm lại từ đầu (cùng bộ kiểm Xem trước), ghi từng điểm giao, lưu lần đổi để Hoàn tác + việc nhắc báo khách.</summary>
         public async Task<IResult<OrderMenuChangeModel>> ApplyChangeMenu(OrderMenuChangeRequest request)
         {
+            // KHT-4 / KHT-5 (D-228 e): đổi menu cả khách chỉ khi thực đơn tuần đã công bố; kế hoạch chờ duyệt → khóa.
+            if ((await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart), "đổi menu của khách") ?? await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart))) is { } planBlock)
+            {
+                return Result<OrderMenuChangeModel>.Fail(planBlock);
+            }
             await MenuChangeLock.WaitAsync();
             try
             {

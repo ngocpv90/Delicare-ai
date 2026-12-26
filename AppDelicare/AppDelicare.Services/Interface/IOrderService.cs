@@ -47,6 +47,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>ORD-OPT-1.4 / 1.5 (D-74 g, h): đăng ký suất tuần theo lựa chọn + phiếu đăng ký Excel.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> GetWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeek(AppDelicare.Model.Request.Custom.OrderWeekSaveRequest request);
+        /// <summary>KHT-5 (D-228): Kinh doanh nhập trên màn – khóa khi kế hoạch tuần chờ duyệt.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekManual(AppDelicare.Model.Request.Custom.OrderWeekSaveRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> CopyPreviousWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportWeekSlip(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipModel>> ImportWeekSlip(Guid customerId, Guid locationId, DateTime weekStart, System.IO.Stream file);

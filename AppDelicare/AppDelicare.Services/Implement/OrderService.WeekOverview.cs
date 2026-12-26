@@ -472,6 +472,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-5 (D-228): kế hoạch tuần chờ duyệt → khóa nhập phiếu của Kinh doanh.
+                if (weekStart != null && await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(weekStart.Value)) is { } planLock)
+                {
+                    return Result<OrderWeekSlipBatchResultModel>.Fail(planLock);
+                }
                 DateTime? monday = weekStart == null ? null : MondayOf(weekStart.Value);
                 if (monday is { } pastCheck && IsPastOrderWeek(pastCheck))
                 {

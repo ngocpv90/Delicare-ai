@@ -62,6 +62,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 / KHT-5 (D-228 e): thêm / đổi menu của khách chỉ khi thực đơn tuần đã công bố; kế hoạch chờ duyệt → khóa.
+                if ((await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.MealDate), "thêm / đổi menu của khách") ?? await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.MealDate))) is { } planBlock)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(planBlock);
+                }
                 DateTime date = request.MealDate.Date;
                 if (IsPastOrderWeek(date))
                 {
@@ -197,6 +202,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 / KHT-5 (D-228 e): lấy menu riêng tuần trước chỉ khi thực đơn tuần đã công bố; áp dụng khi kế hoạch chờ duyệt → khóa.
+                if ((await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart), "lấy menu riêng tuần trước") ?? (apply ? await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart)) : null)) is { } planBlock)
+                {
+                    return Result<OrderWeekCopySetModel>.Fail(planBlock);
+                }
                 DateTime monday = MondayOf(request.WeekStart);
                 if (IsPastOrderWeek(monday))
                 {
