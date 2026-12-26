@@ -99,14 +99,30 @@ namespace AppDelicare.Services.Implement
                                join d in db.Dish.AsNoTracking() on l.DishId equals d.Id into dj
                                from d in dj.DefaultIfEmpty()
                                where l.MenuId == menu.Id && !l.IsDeleted
-                               select new { l.DayOfWeek, l.MealType, l.SortOrder, l.DishId, Name = d != null ? d.Name : null }).ToListAsync();
+                               select new { l.DayOfWeek, l.MealType, l.SequenceNo, l.SortOrder, l.DishId, Name = d != null ? d.Name : null }).ToListAsync();
+            // KHT-7: đổi món đã duyệt (MenuChangeRequest) chỉ phủ lên dòng thực đơn, không sửa MenuLine → áp vào ảnh chụp như màn Thực đơn tuần
+            // (bổ sung món / đổi cả menu đã ghi thẳng vào MenuLine nên tự có).
+            DateTime end = monday.AddDays(7);
+            var changes = await db.MenuChangeRequest.AsNoTracking()
+                .Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
+                    && r.RequestStatus == MenuChangeStatus.Approved && r.OriginalDishId != null && r.RequestedDishId != null)
+                .Select(r => new { r.OriginalDishId, r.RequestedDishId, r.MealDate, r.Reason, r.CreatedDate }).ToListAsync();
+            var newIds = changes.Select(c => c.RequestedDishId!.Value).Distinct().ToList();
+            var newNames = newIds.Count == 0 ? [] : await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            string NameOf(Guid dishId, string? name, int day, string? meal, int option)
+            {
+                var ch = changes.Where(c => c.OriginalDishId == dishId && MenuService.MenuDayOf(c.MealDate) == day && MenuChangeScope.ParseSwap(c.Reason) == null
+                        && MenuChangeScope.Matches(c.Reason, meal, option))
+                    .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
+                return ch != null ? newNames.GetValueOrDefault(ch.RequestedDishId!.Value) ?? name ?? "?" : name ?? "?";
+            }
             var snap = new PlanSnap
             {
                 Menu = lines.GroupBy(l => new { l.DayOfWeek, M = l.MealType ?? "" })
                     .Select(g => new SnapMenu
                     {
                         D = g.Key.DayOfWeek ?? 0, M = g.Key.M,
-                        Dishes = string.Join(" · ", g.OrderBy(x => x.SortOrder).ThenBy(x => x.DishId).Select(x => x.Name ?? "?")),
+                        Dishes = string.Join(" · ", g.OrderBy(x => x.SortOrder).ThenBy(x => x.DishId).Select(x => NameOf(x.DishId, x.Name, g.Key.DayOfWeek ?? 0, g.Key.M, x.SequenceNo ?? 1))),
                     })
                     .OrderBy(x => x.D).ThenBy(x => x.M, StringComparer.Ordinal).ToList(),
             };
@@ -191,7 +207,7 @@ namespace AppDelicare.Services.Implement
                 string? b = bm.GetValueOrDefault(k)?.Dishes, a = am.GetValueOrDefault(k)?.Dishes;
                 if (!string.Equals(b, a, StringComparison.Ordinal))
                 {
-                    list.Add(new WeekPlanDiffModel { Kind = "Thực đơn", Where = $"{DayName(k.D)} · {MenuService.MealLabel(k.M)}", Before = b ?? "—", After = a ?? "—" });
+                    list.Add(new WeekPlanDiffModel { Kind = "Thực đơn", Where = $"{DayName(k.D)} · Bữa {MenuService.MealLabel(k.M).ToLowerInvariant()}", Before = b ?? "—", After = a ?? "—" });
                 }
             }
             var bc = before.Cells.GroupBy(x => (x.L, x.D, x.M)).ToDictionary(g => g.Key, g => g.First());
