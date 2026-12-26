@@ -10,7 +10,7 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 | MKT-0 Rà và tái hiện | DONE | (MKT-0) |
 | MKT-1 Quy tắc tăng / giảm suất | DONE | (MKT-1) |
 | MKT-2 Máy chủ đổi menu cả khách | DONE | (MKT-2) |
-| MKT-3 Màn Đăng ký suất tuần | TODO | |
+| MKT-3 Màn Đăng ký suất tuần | DONE | (MKT-3) |
 | MKT-4 Đơn hàng theo ngày chế độ Tuần | TODO | |
 | MKT-5 Thử trọn luồng + tài liệu | TODO | |
 
@@ -74,6 +74,19 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 - MKT-QĐ3 – "Một phần": ① số phần trăm ② số chuyển thêm (cộng dồn) ③ **số tuyệt đối suất của menu mới trên ô** (chọn – đúng mockup "30 / 100", bấm lại không cộng dồn).
 - MKT-QĐ4 – Ghi số: ① ghi thẳng OrderLine (trùng luật với SaveWeek) ② gọi SaveWeekSet từng menu (nhiều lần lưu, số trung gian sai) ③ **một lần `SaveWeek` mỗi điểm với đủ ô mặc định + menu thêm** (chọn – dùng lại giờ chốt, duyệt lệch, Lịch sử, tính tiền có sẵn).
 - MKT-QĐ5 – Phiếu mua đã có: chỉ cảnh báo ở Xem trước "Mua hàng cần lập lại phần nguyên liệu thay đổi" (D-227 h), không tự hủy phiếu.
+
+### MKT-3 – Màn Đăng ký suất tuần (D-227 a, b, d, e, f)
+
+- `orderweek.js`: nút **Đổi menu cả khách** ở dòng tên khách (máy tính + điện thoại; chỉ người có quyền Sửa, tuần chưa qua) → hộp 2 bước: (1) Bữa · menu từng ngày (ô chọn nhanh + Điền mọi ngày + Lấy menu tuần trước; mỗi ngày: Giữ nguyên / menu / Về menu mặc định; ngày không đổi được hiện lý do) · Toàn bộ / Một phần (số từng điểm) · chọn điểm (nhãn đã xác nhận / có menu riêng / khách mới) · Ghi đè → (2) **Xem trước** bảng điểm × ngày (số đổi / tổng, ô bỏ qua có lý do, cảnh báo FC / phiếu mua / đã xác nhận) → **Áp dụng n ô**. Dải **Hoàn tác** đầu màn (`Order/GetChangeMenuLast` – lần đổi gần nhất còn hoàn tác được, tối đa 3).
+- Ô số: tên menu khác dưới số suất (bỏ chữ "Menu "; kèm số khi chỉ một phần) – máy chủ thêm `ListSet` vào ô (`OrderWeekCellSetModel`, `AttachMenuSetStatsAsync` – cùng lần đọc đang có, không thêm truy vấn).
+- Trang điểm giao: nút **Áp cho điểm khác** (trong ⋯ theo D-172) → hộp Đổi menu cả khách điền sẵn menu của điểm đang xem cho bữa nhiều ô nhất, bỏ chọn điểm này.
+- Đầu màn: nút **Đơn hàng cả tuần** → `crm-order?mode=week&week=…` (MKT-4).
+- CSS `app.css` khối MKT-3 (+ hàng nút trang điểm giao xuống dòng ở 320px – lỗi tràn 18px có sẵn trên `main`, AC 14).
+- Kiểm (DB dev, API 5133 + FE 4270, `uat.sal-sales`): `tools/uat/mkt-shots.mjs` – hộp bước 1, Xem trước, trang điểm, Áp cho điểm khác ở 1366 / 820 / 390: 0 lỗi JS / HTTP, tràn ngang 0; `tools/uat/mkt-overflow.mjs` 320 → 1920 (10 cỡ × 5 trang) 0 lỗi; responsive-audit `crm-order-week` (màn, chi tiết dòng đầu, `?week=`) 4 cỡ đạt. Áp dụng / Hoàn tác thật chạy qua API ở MKT-5 (`mkt-5-flow.mjs`). Ảnh: `D:\Duan\Delicare\MKT-anh\01–04b-*`, mockup cạnh bên `MKT-anh\mockup\`.
+
+**Quyết định tự chọn (MKT-3):**
+- MKT-QĐ6 – Chỗ đặt "Áp cho điểm khác": ① nút riêng ngoài đầu trang (vượt 3 nút D-172) ② trong hộp + Thêm menu ③ **nút thứ tư → tự vào ⋯ theo `respHead`** (chọn – đúng D-172, không dựng menu riêng).
+- MKT-QĐ7 – Lấy menu điền sẵn khi Áp cho điểm khác: ① mọi bữa (hộp chỉ một bữa) ② bữa đầu tiên ③ **bữa có nhiều ô menu khác nhất** (chọn – đúng ý "menu của điểm này").
 
 ## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
 

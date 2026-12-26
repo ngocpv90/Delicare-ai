@@ -348,7 +348,7 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>Danh sách Đăng ký suất tuần (D-207 e): mỗi điểm giao – số ô có menu thêm, số ô vượt FC theo giá khách, chữ "T2 Trưa: Menu 10".</summary>
+        /// <summary>Danh sách Đăng ký suất tuần (D-207 e): mỗi điểm giao – số ô có menu thêm, số ô vượt FC theo giá khách, chữ "T2 Trưa: Menu 10"; MKT-3: tên menu khác từng ô bữa.</summary>
         private async Task AttachMenuSetStatsAsync(OrderWeekOverviewModel model)
         {
             var db = _unitOfWork.DbContext;
@@ -390,6 +390,13 @@ namespace AppDelicare.Services.Implement
                         {
                             point.ExtraSets++;
                             point.ListExtraText.Add($"{DayCodes[i]} {MenuService.MealName(l.MealType)}: {opt.SetName ?? opt.DishText} {DeliveryRules.Num(l.Quantity)}");
+                            var mc = point.ListMealRow.FirstOrDefault(r => string.Equals(r.MealType?.Trim(), l.MealType?.Trim(), StringComparison.OrdinalIgnoreCase))?.ListCell.ElementAtOrDefault(i);
+                            if (mc != null)
+                            {
+                                var name = opt.SetName ?? opt.DishText;
+                                var have = mc.ListSet.FirstOrDefault(x => x.Name == name);
+                                if (have != null) have.Quantity += l.Quantity; else mc.ListSet.Add(new OrderWeekCellSetModel { Name = name, DishText = opt.DishText, Quantity = l.Quantity });
+                            }
                         }
                         if (l.UnitPrice is > 0 && opt.Cost > 0 && opt.Cost / l.UnitPrice.Value * 100m > target)
                         {

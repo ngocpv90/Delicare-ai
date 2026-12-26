@@ -126,6 +126,15 @@ namespace AppDelicare.Model.Model
         /// <summary>Khóa trên màn tuần: quá giờ chốt ngày, ngoài hợp đồng, đơn đã chốt / sản xuất, đang chờ duyệt sửa – sửa ở Đơn hàng theo ngày.</summary>
         public bool Locked { get; set; }
         public string? LockReason { get; set; }
+        /// <summary>MKT-3 (D-227): menu khác mặc định của bữa trong ô (tên + số suất) – hiện chữ cam dưới số suất.</summary>
+        public List<OrderWeekCellSetModel> ListSet { get; set; } = [];
+    }
+
+    public class OrderWeekCellSetModel
+    {
+        public string? Name { get; set; }
+        public string? DishText { get; set; }
+        public decimal Quantity { get; set; }
     }
 
     /// <summary>Ô ngày: NONE / DRAFT / SUBMITTED (khách gửi – chờ xác nhận) / CONFIRMED / LOCKED (đã chốt trở đi) / NOCONTRACT.</summary>
