@@ -1,6 +1,24 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228) – TỰ CHẠY D-126
+
+Nhánh `feat/KHT` (worktree `D:\Duan\Delicare\wt-kht`, tách từ `feat/MKT` 0c70b8e5 – feat/MKT chưa vào `product`). Công tắc `BusinessRules:WeekPlan:Enabled` **mặc định tắt**.
+
+**Kế hoạch (rà code 26/12):**
+1. KHT-0: chép D-228 (+ điểm o Tổng giám đốc vắng) / mục ★ KHT / mockup; D-228 chưa dùng ở nhánh nào (đã quét mọi nhánh local + origin). Bảng `docs/claude/KHT_DOI_CHIEU.md`.
+2. KHT-1: `WeekPlanOptions` (Enabled, 4 mục quyền duyệt, nhóm duyệt thay TGĐ, mốc nhắc). `WeekPlanService.StateAsync` – một hàm tính tình trạng + Việc tiếp theo + hạn + lý do khóa, dùng cho danh sách / chi tiết / Việc của tôi; danh sách đọc theo lô (Menu/GetWeeks + Order/GetWeeks + yêu cầu duyệt một truy vấn).
+3. KHT-2: thực đơn chung tuần **khi bật**: `SubmitWeek` tạo thêm yêu cầu duyệt `MENU_WEEK` (2 cấp `week-plan-menu-l1` COO → `week-plan-menu-l2` TGĐ) trong cùng giao dịch; `ApprovePublish` / `ReturnWeek` / `RecallWeek` đi qua engine (`Decide` / `Cancel`); cấp cuối gọi phần kiểm + công bố cũ (`ApproveWeekCheckAsync`, `PublishCheckAsync`, dấu Lịch sử). Thực đơn đã gửi theo luật cũ (không có yêu cầu) → đường cũ. Tắt `MenuBackupApproveJob` + nhắc thứ Sáu cũ khi bật; job mới nhắc bước 1 thứ Tư / Năm / Sáu 09:00 đúng người giữ.
+4. KHT-3: màn `#/week-plan` (FE `modules/week-plan.js`): danh sách tab + khung 4 bước; bước 1 / 2 gọi đúng `APP.SCREENS['menu-menu']` / `['crm-order-week']`.
+5. KHT-4: chặn ở máy chủ (khi bật, thực đơn tuần chưa công bố): gửi khách, tải phiếu gửi khách, đổi menu khách, thêm menu / chép menu riêng; bước 3 + "Lấy menu riêng tuần trước cho tất cả khách" (gọi `CopyPreviousSets` từng điểm, có xem trước).
+6. KHT-5: bước 4 (GetWeekMargin + bảng tuần D-227 + tab Nguyên liệu), loại duyệt `WEEK_PLAN` (BusinessId = thực đơn chung của tuần) lưu bản tóm tắt; số khác lúc trình → hiện phần khác, bắt xem rồi duyệt; sau duyệt trước mốc 20:00 thứ Sáu số khác → Đang điều chỉnh.
+7. KHT-6: mục quyền mới (Seeds.Menu5 → sinh lại D-134), quyền xem tiền (D-228 l) kiểm ở máy chủ; thông báo / Việc của tôi / Phê duyệt mở đúng tuần, bước khi bật.
+8. KHT-7: chạy trọn luồng DB dev, bật rồi tắt; tài liệu.
+
+**Quyết định tự chọn:** (ghi dần)
+
+**Chưa làm / còn rủi ro:** (ghi dần)
+
 ## ▶ MKT-FIX-1 – ĐƠN HÀNG THEO NGÀY: CHỌN TUẦN BẤT KỲ, TÔ ĐẬM NÚT NGÀY / TUẦN, NHÃN TỰ CHỐT ĐỨNG SAU (D-227 o, p, q) – DONE
 
 > Lưu ý tên: commit `c5af1374` (sửa chồng chữ tên menu trong bảng tuần, đã gộp main theo lệnh anh) lỡ đặt tiền tố "MKT-FIX-1" trước khi có task này – trong tài liệu gọi là **MKT-FIX-0**.
