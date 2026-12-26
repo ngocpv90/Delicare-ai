@@ -63,3 +63,4 @@ DB/scripts/DEMO_purge_customers.sql          # chạy tay – anh Phạm yêu c�
 DB/scripts/KHTEST1_cleanup_deleted_customer_contracts.sql # chạy tay – KH-TEST-1 (D-199 d): xóa mềm hợp đồng thử của khách đã xóa chưa có đơn / bảng kê – CHỈ SAU KHI ANH DUYỆT; DryRun=1 xem trước
 DB/scripts/GOLIVE1_demo_inactive.sql         # chạy tay – GOLIVE-1.4 (D-194 gói 8): ngừng (Status Inactive, không xóa) danh mục [DEMO] trên DB UAT trước go-live; DryRun=1 xem trước, chạy lại 0
 DB/scripts/CUST1_rollback.sql                 # chạy tay – CUST-1.A (D-205 b): lùi dữ liệu CUST1_migrate_contacts (xóa mềm liên hệ script tạo, xóa vai trò / mặc định / thứ tự; không DROP cột) – chỉ khi anh quyết định lùi CUST-1; DryRun=1 xem trước
+DB/scripts/TDM5_drink_groups_rollback.sql     # chạy tay – TDM-5 (D-224 e): lùi TDM5_drink_groups (món nhóm Đồ uống về nhóm cũ ghi trong Note, nhóm Đồ uống TDM-5 tạo → ngừng + xóa mềm) – chỉ khi anh quyết định bỏ nhóm Đồ uống; DryRun=1 xem trước

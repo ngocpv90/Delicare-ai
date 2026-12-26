@@ -182,6 +182,150 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>
+        /// TDM-7 (D-224 o, TDM-QĐ18): lấy menu riêng (menu thêm, lựa chọn ≥ 2) của điểm giao từ tuần trước. <paramref name="apply"/> = false → chỉ liệt kê
+        /// (dòng chép được / không + lý do); true → chép các dòng chép được bằng chính <see cref="SaveWeekSet"/> (chuyển suất từ Mặc định, giờ chốt, duyệt lệch như cũ).
+        /// Không chép: ngày đã chốt, bữa Không phục vụ, bữa không còn trong hợp đồng / chưa có thực đơn, menu ngừng dùng hoặc có món chưa khóa công thức,
+        /// menu đã có / là mặc định tuần này, Mặc định không đủ suất. Ngày tuần này chưa nhập suất nào → lấy luôn số suất tuần trước của bữa đó vào Mặc định rồi chuyển.
+        /// </summary>
+        public async Task<IResult<OrderWeekCopySetModel>> CopyPreviousSets(OrderWeekRequest request, bool apply)
+        {
+            try
+            {
+                DateTime monday = MondayOf(request.WeekStart);
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekCopySetModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
+                var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
+                if (error != null)
+                {
+                    return Result<OrderWeekCopySetModel>.Fail(error);
+                }
+                var (prev, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday.AddDays(-7));
+                var model = new OrderWeekCopySetModel { WeekStart = monday, PreviousWeekStart = monday.AddDays(-7) };
+                var sources = (prev?.ListRow ?? []).Where(r => !r.IsDefault)
+                    .SelectMany(r => r.ListCell.Select((c, i) => (Row: r, Cell: c, Day: i))).Where(x => x.Cell.SetId != null && x.Cell.Quantity > 0).ToList();
+                if (sources.Count == 0)
+                {
+                    return Result<OrderWeekCopySetModel>.Success(model, ConstantHelper.Message.OrderCopySetNone);
+                }
+                var check = await MenuSvc.SetCopyCheckAsync(sources.Select(x => x.Cell.SetId!.Value));
+                // Suất Mặc định còn chuyển được theo (ngày, suất hợp đồng, ca) – trừ dần khi nhiều menu cùng bữa.
+                var avail = new Dictionary<(int, Guid, Guid?), decimal>();
+                var fill = new Dictionary<(int, Guid, Guid?), decimal>();
+                var planned = new HashSet<(int, Guid, Guid?, Guid)>();
+                foreach (var (row, cell, i) in sources.OrderBy(x => x.Day).ThenBy(x => MenuService.MealRank(x.Row.MealType)))
+                {
+                    DateTime date = monday.AddDays(i);
+                    var item = new OrderWeekCopySetItemModel
+                    {
+                        MealDate = date, DayName = MenuService.DayLabel(week!.ListDay[i].DayOfWeek), MealType = row.MealType, MealName = row.MealName ?? MenuService.MealName(row.MealType), ShiftName = row.ShiftName,
+                        SetId = cell.SetId!.Value, SetName = cell.SetName ?? check.GetValueOrDefault(cell.SetId!.Value).Name, Quantity = cell.Quantity,
+                    };
+                    model.ListItem.Add(item);
+                    var group = week.ListRow.Where(r => r.ContractMealId == row.ContractMealId && r.ShiftId == row.ShiftId).ToList();
+                    if (group.Count == 0)
+                    {
+                        group = week.ListRow.Where(r => string.Equals(r.MealType, row.MealType, StringComparison.OrdinalIgnoreCase) && r.ShiftId == row.ShiftId).ToList();
+                    }
+                    var def = group.FirstOrDefault(r => r.IsDefault && r.ListCell[i].Available);
+                    var (name, meals, setReason) = check.GetValueOrDefault(item.SetId);
+                    string meal = (row.MealType ?? string.Empty).ToUpperInvariant();
+                    string? reason = week.ListDay[i].Locked ? string.Format(ConstantHelper.Message.OrderCopySetDayLocked, week.ListDay[i].LockReason)
+                        : group.Any(r => r.ListCell[i].NoServe) ? ConstantHelper.Message.OrderCopySetNoServe
+                        : group.Count == 0 || group.All(r => !r.ListCell[i].Available) ? ConstantHelper.Message.OrderCopySetNoMeal
+                        : def == null || def.MenuOptionNo == null || def.ListCell[i].Locked || def.ListCell[i].NoDish ? ConstantHelper.Message.OrderCopySetNoMenu
+                        : setReason
+                        ?? (meals.Count > 0 && !meals.Contains(meal) ? string.Format(ConstantHelper.Message.MenuWeekSetWrongMeal, name, MenuService.MealName(meal)) : null)
+                        ?? (def.ListCell[i].SetId == item.SetId ? ConstantHelper.Message.OrderCopySetIsDefault : null)
+                        ?? (group.Any(r => !r.IsDefault && r.ListCell[i].SetId == item.SetId && r.ListCell[i].Quantity > 0) || planned.Contains((i, def.ContractMealId, def.ShiftId, item.SetId)) ? ConstantHelper.Message.OrderCopySetExists : null);
+                    if (reason == null)
+                    {
+                        var key = (i, def!.ContractMealId, def.ShiftId);
+                        if (!avail.TryGetValue(key, out decimal left))
+                        {
+                            decimal total = group.Sum(r => r.ListCell[i].Quantity);
+                            left = def.ListCell[i].Quantity;
+                            if (total == 0)
+                            {
+                                var prevGroup = prev!.ListRow.Where(r => r.ContractMealId == row.ContractMealId && r.ShiftId == row.ShiftId).ToList();
+                                left = prevGroup.Sum(r => r.ListCell[i].Quantity);
+                                fill[key] = left;
+                            }
+                        }
+                        if (left < item.Quantity)
+                        {
+                            reason = string.Format(ConstantHelper.Message.OrderCopySetShort, DeliveryRules.Num(left), DeliveryRules.Num(item.Quantity));
+                            avail[key] = left;
+                        }
+                        else
+                        {
+                            avail[key] = left - item.Quantity;
+                            planned.Add((i, def.ContractMealId, def.ShiftId, item.SetId));
+                            item.ContractMealId = def.ContractMealId;
+                            item.ShiftId = def.ShiftId;
+                            if (fill.TryGetValue(key, out var f))
+                            {
+                                item.Reason = string.Format(ConstantHelper.Message.OrderCopySetFill, DeliveryRules.Num(f));
+                            }
+                        }
+                    }
+                    item.CanCopy = reason == null;
+                    if (reason != null)
+                    {
+                        item.Reason = reason;
+                    }
+                }
+                model.CanCopyCount = model.ListItem.Count(x => x.CanCopy);
+                if (!apply)
+                {
+                    return Result<OrderWeekCopySetModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+                }
+                if (model.CanCopyCount == 0)
+                {
+                    return Result<OrderWeekCopySetModel>.Fail(ConstantHelper.Message.OrderCopySetNothing);
+                }
+                // Ngày tuần này chưa nhập suất → Mặc định = số suất tuần trước của bữa (một lần lưu cả tuần), rồi chuyển từng menu.
+                var fillKeys = fill.Where(kv => model.ListItem.Any(x => x.CanCopy && (int)(x.MealDate - monday).TotalDays == kv.Key.Item1 && x.ContractMealId == kv.Key.Item2 && x.ShiftId == kv.Key.Item3)).ToList();
+                if (fillKeys.Count > 0)
+                {
+                    var cells = fillKeys.Select(kv =>
+                    {
+                        var def = week!.ListRow.First(r => r.IsDefault && r.ContractMealId == kv.Key.Item2 && r.ShiftId == kv.Key.Item3 && r.ListCell[kv.Key.Item1].Available);
+                        return new OrderWeekCellRequest { MealDate = monday.AddDays(kv.Key.Item1), ContractMealId = def.ContractMealId, ShiftId = def.ShiftId, MenuOptionNo = def.MenuOptionNo, Quantity = kv.Value };
+                    }).ToList();
+                    var filled = await SaveWeek(new OrderWeekSaveRequest { CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, WeekStart = monday, ListCell = cells });
+                    if (filled.ResponseCode != (int)HttpStatusCode.OK)
+                    {
+                        return Result<OrderWeekCopySetModel>.Fail(filled.ResponseMessage ?? ConstantHelper.Message.InternalServer);
+                    }
+                }
+                foreach (var item in model.ListItem.Where(x => x.CanCopy))
+                {
+                    var saved = await SaveWeekSet(new OrderWeekSetRequest
+                    {
+                        CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, MealDate = item.MealDate,
+                        ContractMealId = item.ContractMealId, ShiftId = item.ShiftId, SetId = item.SetId, Quantity = item.Quantity,
+                    });
+                    item.Copied = saved.ResponseCode == (int)HttpStatusCode.OK;
+                    if (!item.Copied)
+                    {
+                        item.CanCopy = false;
+                        item.Reason = saved.ResponseMessage;
+                    }
+                }
+                model.CopiedCount = model.ListItem.Count(x => x.Copied);
+                model.CanCopyCount = model.CopiedCount;
+                return Result<OrderWeekCopySetModel>.Success(model, string.Format(ConstantHelper.Message.OrderCopySetDone, model.CopiedCount, model.ListItem.Count));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopyPreviousSets: ", ex.ToString()));
+                throw;
+            }
+        }
+
         /// <summary>Sau khi lưu tuần: ngày có ô menu thêm về 0 → bỏ lựa chọn không còn dòng đơn nào dùng (mọi thực đơn của các dòng đơn ngày đó).</summary>
         private async Task CleanupWeekSetOptionsAsync(Guid locationId, IEnumerable<DateTime> days)
         {
@@ -211,7 +355,7 @@ namespace AppDelicare.Services.Implement
             var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0 && l.MenuId != null && l.MealType != null)
                 .Select(l => new { l.OrderId, MenuId = l.MenuId!.Value, l.MealType, l.MenuOptionNo, l.Quantity, l.UnitPrice }).ToListAsync();
             var byOrder = lines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.ToList());
-            decimal target = _rules.KpiIngredientToRevenueMaxPct;
+            decimal target = _rules.Menu.FcWarnPct;
             for (int i = 0; i < 7; i++)
             {
                 DateTime day = model.WeekStart.AddDays(i);

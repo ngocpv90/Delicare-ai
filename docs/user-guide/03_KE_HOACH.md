@@ -129,7 +129,17 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 - Trên dòng / trong chi tiết: **Sửa**, **Sao chép thành menu mới**, **Ngừng dùng / Dùng lại**. Sửa menu **không đổi** các ô đã chọn ở Thực đơn tuần (ô giữ món tại lúc chọn) – muốn cập nhật: chọn lại menu cho ô (tuần chưa gửi duyệt) hoặc Đổi món (tuần đã công bố).
 - Quyền: NV kinh doanh, TP kinh doanh sửa; Bếp trưởng, COO, QA chỉ xem.
 
-### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1; danh sách tuần MENU-SET-6, D-209)
+### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1; danh sách tuần MENU-SET-6, D-209; **lập tuần bất kỳ + hai kiểu lập TDM, D-224**)
+> **Từ D-224 (TDM, 26/12/2026) – đọc trước, thay các chỗ khác bên dưới nếu lệch:**
+> - **+ Lập thực đơn** mở hộp chọn: năm ‹ › + tháng (hoặc cả năm) → ô tuần (tuần đã qua khóa, tuần đã có → mở tuần đó) → **cách lập**: Gợi ý từ menu · Khung trống theo menu · Nhân bản tuần · **Tự chọn từng món**. Lập tuần nào trước cũng được. Tuần đang chạy: hôm nay và ngày đã qua khóa.
+> - **Mỗi tuần một kiểu.** Danh sách tuần có cột **Kiểu lập**. Đổi kiểu chỉ khi còn Nháp (⋯ › Đổi kiểu lập) – hệ thống hỏi trước khi xóa món đã chọn.
+> - **Kiểu Chọn từng món:** lưới **nhóm món × 7 ngày** cho từng bữa. Bấm ô → hộp chọn món (món chưa dùng trong tuần lên trước, nhãn "đã dùng T3 Trưa", FC cả bữa sau khi chọn). Nút **+** thêm dòng cùng nhóm (Sáng tối đa 5; chính, phụ, rau tối đa 3; Đêm 4; canh, cơm, tráng miệng không thêm), dòng thêm có nút **−** đỏ, để trống không báo thiếu. **Mọi dòng là một suất** – khách ăn đủ các món của bữa; khách muốn món khác dùng **+ Thêm menu** ở Đăng ký suất tuần. Đồ uống (nhóm món "Đồ uống") nằm chung dòng Món ăn sáng / Món ăn đêm và **không tính trùng**.
+> - **Hệ thống gợi ý:** chỉ ô trống hoặc cả tuần – không trùng món trong ngày, trong tuần (cơm, đồ uống được lặp); thiếu món thì xoay đều và cảnh báo.
+> - **Không phục vụ:** bấm "Không phục vụ" dưới ô của bữa → bữa đó khóa nhập suất ở mọi nơi. Bữa **chưa có món** vẫn gửi duyệt và nhận suất được (cảnh báo đỏ).
+> - **Thanh cảnh báo** (Ô trống · Không phục vụ · Trùng món · Thiếu công thức · FC > 65 % · …) bấm để lọc ô. **Gửi duyệt** chỉ bị chặn khi còn **món chưa có công thức khóa** (hộp "Chưa gửi được" nêu tên món); còn cảnh báo thì phải tích **Tôi đã xem các cảnh báo** – COO cũng tích khi Duyệt & công bố; Lịch sử ghi lại.
+> - Người lập **không tự duyệt**. Thứ Sáu tuần trước 09:00 hệ thống nhắc COO; từ 15:00 **CEO duyệt thay** được.
+> - Sau công bố: **Đổi món**, **+ Bổ sung món**, **Đổi cả menu** – mục 4.6.
+
 **Mở màn = danh sách các tuần** (mỗi dòng một tuần; mặc định xếp theo **ngày tạo sớm nhất lên trước**, cùng ngày tạo thì ngày cập nhật sớm nhất – cột **Tạo / cập nhật**, bấm tiêu đề cột để đảo). Tab **Tất cả · Đang lập · Đang áp dụng · Đã qua** (kèm số tuần); ô **Tìm** theo tên / mã menu hoặc **tên món** (gõ không dấu được) – khi tìm có thêm cột **Khớp tìm** cho biết ô nào dùng (vd "T3 Trưa: Cá kho tộ"); lọc **Năm**, **Trạng thái**. Cột: Tuần · Trạng thái · Ô đã chọn (n/28) · FC TB · Menu thêm theo khách (số điểm giao) · Đổi món · Suất đã đặt · Duyệt (người · ngày). Dải chip đầu bảng nhắc tuần sau / tuần đang lập cần làm. Nút **+ Lập tuần dd/MM** (quyền Thêm) tạo tuần trống kế tiếp. Trên dòng: **Xem** · **Tải Excel** · **In cho khách** (tuần đã duyệt) · **Đối soát** (tuần đã qua / tuần này, mở Đối soát suất ăn đến Chủ nhật tuần đó).
 - Bấm dòng → **chi tiết tuần** (bên dưới) có **‹ Danh sách** (quay lại đúng tab / ô tìm / trang) và **‹ n/N ›** sang tuần kế trong danh sách. Link cũ `#/menu-menu?week=yyyy-mm-dd` vẫn mở thẳng chi tiết.
 - **Tuần đã qua – chỉ xem để tra soát:** mở được cả thực đơn đã **Hết hiệu lực** (đủ 28 ô như lúc áp dụng); không sửa ô, không đổi món, không gửi / duyệt. Ô có nhãn **đã đổi món** là món thực tế đã thay so với bản công bố. Gợi ý cả tuần của tuần mới vẫn **tránh menu tuần trước**.
@@ -158,7 +168,7 @@ Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa 
 
 **Excel (theo mã menu):** **Xuất thực đơn tuần (Excel)** = mẫu sheet "1. Menu" (Bữa · Mã bữa · T2…CN, mỗi ô "MS-xxxxx · Tên menu") + sheet "2. Menu món ăn" (menu dùng được). **Nhập từ Excel** → hộp xem trước: ô khớp mã (hoặc đúng tên duy nhất) màu xanh; lỗi đỏ có lý do (không tìm thấy / không dùng được / không gắn bữa / vượt giới hạn / trùng menu trong ngày) → **Ghi n ô** chỉ ghi ô hợp lệ. Mẫu cũ theo từng món bị từ chối ("mẫu cũ – tải mẫu mới").
 
-**Quyền:** Sửa màn Thực đơn tuần (NV kinh doanh, kế hoạch) lập / sửa / gửi / rút lại; **Duyệt** (COO) duyệt & công bố / trả lại; bếp và các vai trò khác xem.
+**Quyền:** Sửa màn Thực đơn tuần (NV kinh doanh, Bếp trưởng, COO, CEO) lập / sửa / gửi / rút lại; **Duyệt** (COO; CEO từ 15:00 Thứ 6 tuần trước) duyệt & công bố / trả lại; người lập không tự duyệt; các vai trò khác chỉ xem (máy chủ chặn).
 
 ### 4.5 Thực đơn riêng cho khách – đã bỏ (UI-6.12, D-90)
 - **Không còn thực đơn riêng theo khách**: mọi khách dùng **thực đơn chung Đã công bố** của tuần. Mục menu "Thực đơn riêng cho khách" đã ẩn; dữ liệu phân công cũ giữ lại nhưng không dùng.
@@ -191,9 +201,15 @@ Hệ thống tự xác định ngày, buổi, lựa chọn và **mọi đơn c�
 
 **Khách xin đổi riêng (KD, trên trang chi tiết đơn):** nút **Đổi món** → chọn **món cần đổi** (món của đơn theo buổi / lựa chọn) → chọn **món thay** (5 gợi ý) → **số suất** (mặc định cả lựa chọn; sửa nếu đổi một phần) → **nguồn** (Điện thoại / Email / Zalo / Trực tiếp) + ghi chú → tùy chọn **Áp cho các đơn của khách từ … đến …** (hệ thống tìm mọi đơn còn mở của khách có món đó, mỗi đơn sửa được món thay) → **Gửi**. Mỗi đơn một yêu cầu; tự duyệt từng ô theo 4 điều kiện trên, còn lại COO duyệt. Quyền: Sửa màn Đơn đặt suất.
 
+**Từ D-224 (TDM):**
+- Đổi món áp **đúng bữa và đúng lựa chọn** của ô (món có ở cả Trưa và Tối: đổi ở Tối không đổi Trưa), cho **mọi suất kể cả suất tăng sau khi đổi**. FC mục tiêu **65 %** (vượt → COO duyệt). Nguyên liệu món cũ đã có **phiếu mua** cho ngày đó → hộp đổi hiện số phiếu để báo Mua hàng điều chỉnh. Báo suất cho khách lấy món **sau khi đổi**.
+- **+ Bổ sung món** (ô đã công bố, kể cả bữa chưa có món): chọn món → xem ảnh hưởng → **Gửi duyệt** – luôn **COO duyệt**; duyệt xong món thêm cho mọi suất của bữa, nhu cầu mua / sản xuất tính lại. Sau 20:00 hôm trước hộp báo **"Không kịp mua"** (chỉ dùng hàng tồn – COO quyết).
+- **Đổi cả menu** (chỉ tuần **Theo menu**): bấm ô → **Đổi cả menu** → chọn menu mới (giá vốn, FC, nhãn vượt trần) → bảng *Menu đang có ↔ Menu mới* + ảnh hưởng + tự duyệt / "Cần COO duyệt: …" + phiếu mua đã gom → Lý do → **Gửi**. Một yêu cầu cho cả bữa, chỉ ngày đó; cùng luật tự duyệt như đổi món (đủ công thức khóa, FC, trần, trước giờ chốt). Ô hiện "chờ duyệt đổi menu" / "đã đổi menu".
+- Hôm nay và ngày đã qua: không đổi / bổ sung được.
+
 **Tab Đổi món:** mọi yêu cầu có ngày ăn trong tuần (kể cả yêu cầu cũ theo đơn): số, ngày ăn, món cũ → món mới, phạm vi (Mọi khách / Khách X), số suất, lý do, trạng thái, người duyệt ("Hệ thống tự duyệt").
 
-**Quyền:** người có quyền Thêm ở màn Thực đơn tuần (Kế hoạch – OPS-PLAN); duyệt: COO.
+**Quyền:** người có quyền Thêm ở màn Thực đơn tuần (NV kinh doanh, Bếp trưởng, COO, CEO); duyệt: COO.
 
 ### 4.7 Kế hoạch sản xuất – `prod-plan`
 **SX-1 (D-191, 13/12/2026) – luôn ra lệnh phần làm được (thay phần "Bị giữ lại / Xem lý do / Vẫn duyệt" bên dưới):**

@@ -216,6 +216,8 @@ namespace AppDelicare.Services.Implement
                     TotalCells = week.MenuId == w.Menu.Id ? week.ListSetCell.Count : MenuSetRules.Meals.Length * 7,
                     FilledCells = week.MenuId == w.Menu.Id ? week.ListSetCell.Count(c => c.ListDish.Count > 0) : 0,
                     RepeatCells = week.MenuId == w.Menu.Id ? week.RepeatCells : 0,
+                    // TDM-3 (D-224 b): cột Kiểu lập + số cảnh báo (không tính bữa Không phục vụ).
+                    BuildMode = ModeOf(w.Menu), BuildModeName = ModeName(ModeOf(w.Menu)), WarnCount = week.MenuId == w.Menu.Id ? week.ListWarn.Count(x => x.Kind != WarnNoServe) : 0,
                     AvgFcPct = week.MenuId == w.Menu.Id ? week.AvgFcPct : null,
                     ExtraLocationCount = week.MenuId == w.Menu.Id ? week.ListExtra.Select(x => (x.CustomerName, x.LocationName)).Distinct().Count() : 0,
                     ChangeCount = changes.Count(c => c.MenuId == w.Menu.Id && c.MealDate >= w.Monday && c.MealDate < end),

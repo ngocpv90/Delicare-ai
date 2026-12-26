@@ -719,6 +719,18 @@ namespace AppDelicare.Model.Option
         public int NoRepeatWeeks { get; set; } = 1;
         /// <summary>MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm).</summary>
         public int MaxSetsPerMeal { get; set; } = 3;
+        /// <summary>TDM-2 (D-224 f): ngưỡng cảnh báo FC % dùng chung cho thực đơn tuần / menu / đổi món – chỉ cảnh báo, tính trên giá hợp đồng bình quân.</summary>
+        public decimal FcWarnPct { get; set; } = 65m;
+        /// <summary>TDM-2 (D-224 i): nhóm duyệt thay (mã nhóm) – chỉ được duyệt từ <see cref="BackupApproveTime"/> của thứ Sáu tuần trước. Chỉ THU HẸP (quyền duyệt vẫn theo ma trận quyền).</summary>
+        public List<string> BackupApproverGroups { get; set; } = ["CEO"];
+        /// <summary>TDM-2 (D-224 i): "&lt;thứ&gt; HH:mm" tuần trước – từ mốc này nhóm duyệt thay được duyệt (mặc định Thứ 6 15:00).</summary>
+        public string BackupApproveTime { get; set; } = "Friday 15:00";
+        /// <summary>TDM-4 (D-224 i): "&lt;thứ&gt; HH:mm" tuần trước – nhắc nhóm duyệt chính (COO) khi thực đơn tuần sau còn chờ duyệt.</summary>
+        public string ApproverRemindTime { get; set; } = "Friday 09:00";
+        /// <summary>TDM-4: nhóm duyệt chính (mã nhóm) – nhận nhắc duyệt.</summary>
+        public List<string> ApproverGroups { get; set; } = ["COO"];
+        /// <summary>TDM-2 (D-224 h): nhóm Bếp trưởng (mã nhóm) – nhận tin góp ý khi thực đơn gửi duyệt (không chặn).</summary>
+        public List<string> KitchenNotifyGroups { get; set; } = ["OPS-KIT-HEAD", "OPS-KIT"];
 
         /// <summary>Giá suất chuẩn của bữa (SANG / TRUA / TOI / DEM); null = chưa đặt.</summary>
         public decimal? StandardPrice(string? meal) => meal?.ToUpperInvariant() switch { "SANG" => StandardPriceSang, "TRUA" => StandardPriceTrua, "TOI" => StandardPriceToi, "DEM" => StandardPriceDem, _ => null };

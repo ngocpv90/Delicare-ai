@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup – Đổi cả menu của một bữa (TDM-8)</title>
+<style>
+:root{--bg:#F6F8F4;--line:#E4E9DC;--line2:#EEF1E9;--ink:#1C2414;--mut:#5F6955;--pri:#4F6B1F;--pri2:#EEF3E4;--warn:#A34A07;--warnbg:#FFF4E5;--red:#B42318;--redbg:#FDECEA;--ok:#2E6B1F;--okbg:#E8F3E2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+.demo{background:#1C2414;color:#fff;display:flex;gap:8px;align-items:center;padding:8px 16px;flex-wrap:wrap;font-size:13px}
+.demo button{background:#2c3822;color:#fff;border:1px solid #46553a;border-radius:8px;padding:5px 11px;cursor:pointer}.demo button.on{background:#fff;color:#1C2414;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}.pad{padding:14px 16px}
+h1{font-size:20px;margin:0 0 4px}h3{font-size:14px;margin:0 0 6px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font-weight:500;min-height:38px;cursor:pointer;font:inherit}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}.btn:disabled{opacity:.5}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:10px;background:#F1F3EE;color:#59634F}
+.t-o{background:var(--warnbg);color:var(--warn)}.t-r{background:var(--redbg);color:var(--red)}.t-g{background:var(--okbg);color:var(--ok)}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line2);text-align:left;font-size:13px}th{font-size:12px;color:var(--mut);font-weight:600}
+.sm{font-size:12px;color:var(--mut)}.num{text-align:right}
+.modal{max-width:760px;margin:0 auto;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+.mh{padding:14px 18px;border-bottom:1px solid var(--line)}.mb{padding:14px 18px}.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.box.new{border-color:var(--pri);background:var(--pri2)}
+.pick{display:grid;gap:6px;max-height:210px;overflow:auto;margin-top:6px}.pick button{display:flex;justify-content:space-between;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit}
+.pick button.on{border-color:var(--pri);background:var(--pri2)}
+.note{border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px}.note.warn{background:var(--warnbg);color:var(--warn)}.note.ok{background:var(--okbg);color:var(--ok)}.note.info{background:#EEF4FB;color:#1D5F99}
+.field{margin-top:10px}.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}select,input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit}
+.g{width:100%}.g td{vertical-align:top}.cell{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.35;background:#fff}.cell b{display:block}
+.cell.sel{outline:2px solid var(--pri)}
+@media(max-width:760px){.two{grid-template-columns:1fr}.mf .btn{flex:1}}
+</style></head><body>
+<div class="demo">Mockup TDM-8 · Tình huống:
+<button data-s="auto" class="on">Trước giờ chốt – tự duyệt</button><button data-s="coo">FC vượt + có phiếu mua – COO duyệt</button><button data-s="late">Sau giờ chốt</button></div>
+<main>
+<div class="card pad"><h1>Thực đơn tuần 15/11 – 21/11/2027 · Đã công bố · Theo menu</h1>
+<div class="sm">Bấm ô bữa → hộp “Xem ô” có nút mới <b>Đổi cả menu</b> (cạnh “Đổi món” từng món). Chỉ tuần kiểu Theo menu, sau công bố, ngày chưa qua.</div>
+<table class="g" style="margin-top:10px"><tr><th></th><th>T2 15/11</th><th>T3 16/11</th><th>T4 17/11</th></tr>
+<tr><td class="sm">Trưa</td><td><div class="cell"><b>Menu Gà nấu nấm</b>Gà nấu nấm · Cải xào · Canh bí · Cơm</div></td><td><div class="cell sel"><b>Menu Bò sốt vang</b>Bò sốt vang · Đậu sốt · Canh rau · Cơm</div></td><td><div class="cell"><b>Menu Cá kho</b>Cá kho · Rau muống · Canh chua · Cơm</div></td></tr></table></div>
+
+<div class="modal">
+ <div class="mh"><h3 style="margin:0">Đổi cả menu – Trưa Thứ 3 16/11</h3><div class="sm">Một yêu cầu cho cả bữa · áp cho mọi suất (kể cả suất tăng sau) · chỉ ngày này</div></div>
+ <div class="mb">
+  <div class="two">
+   <div class="box"><div class="sm">Đang là</div><b>Menu Bò sốt vang</b><div class="sm">Bò sốt vang · Đậu sốt · Canh rau · Cơm</div></div>
+   <div class="box new"><div class="sm">Đổi sang</div><b id="newName">Menu Gà rang gừng</b><div class="sm" id="newDish">Gà rang gừng · Su su xào · Canh rau · Cơm</div></div>
+  </div>
+  <div class="field"><label>Chọn menu mới (menu Đang dùng gắn bữa Trưa, đủ công thức khóa)</label><input placeholder="Tìm menu…">
+   <div class="pick">
+    <button class="on" data-m="0"><span><b>Menu Gà rang gừng</b><br><span class="sm">Gà rang gừng · Su su xào · Canh rau · Cơm</span></span><span class="tag t-g">FC 52%</span></button>
+    <button data-m="1"><span><b>Menu Tôm rim</b><br><span class="sm">Tôm rim · Bắp cải xào · Canh cua · Cơm</span></span><span class="tag t-o">FC 71% vượt</span></button>
+    <button data-m="2"><span><b>Menu Đậu nhồi thịt</b><br><span class="sm">Đậu nhồi thịt · Rau cải · Canh trứng · Cơm</span></span><span class="tag t-g">FC 44%</span></button>
+   </div></div>
+  <div id="impact"></div>
+  <div class="field"><label>Lý do *</label><select><option>Thiếu nguyên liệu</option><option>Giá tăng</option><option>NCC giao lỗi</option><option>Chất lượng nguyên liệu</option><option>Khác</option></select></div>
+  <div class="field"><label>Ghi chú</label><input placeholder="Không bắt buộc"></div>
+ </div>
+ <div class="mf"><button class="btn">Hủy</button><button class="btn pri" id="go">Đổi menu</button></div>
+</div>
+<div class="card pad" style="margin-top:16px"><h3>Sau khi gửi / duyệt</h3><div class="sm">
+• Tự duyệt khi đủ: món mới đủ công thức khóa · FC suất ≤ 65 % · trong trần giá bữa · trước giờ chốt 20:00 hôm trước – giống đổi một món (TDM-1). Thiếu điều kiện → COO duyệt (hộp duyệt ghi “Đổi menu Bò sốt vang → Gà rang gừng”).<br>
+• Duyệt xong: ô bữa thay toàn bộ món theo menu mới; kế hoạch SX Nháp tự đổi dòng món; đã phát hành → báo bếp / kho xử lý tay; tin báo khách lấy món mới; nhu cầu mua tính lại ở lần chạy kế tiếp.<br>
+• Tab Đổi món của tuần có dòng “Đổi menu” (món cũ → món mới), lịch sử giữ tên menu cũ.</div></div>
+</main>
+<script>
+const S={auto:{fc:52,slip:[],late:false},coo:{fc:71,slip:['PR-271112-0003','PR-271113-0001'],late:false},late:{fc:52,slip:['PR-271112-0003'],late:true}};
+let s='auto';
+function draw(){const x=S[s],b=[];if(x.fc>65)b.push('FC suất '+x.fc+'% vượt mục tiêu 65%');if(x.late)b.push('Đã qua giờ chốt 20:00 15/11');
+document.getElementById('impact').innerHTML=`<div class="note info"><b>Ảnh hưởng:</b> 12 khách · 18 đơn · 1.240 suất</div>`+
+(x.slip.length?`<div class="note warn">Nguyên liệu của món cũ (Bò sốt vang, Đậu sốt) đã có phiếu mua: <b>${x.slip.join(', ')}</b> – Mua hàng điều chỉnh / hủy phần thừa.</div>`:'')+
+(b.length?`<div class="note warn"><b>Cần COO duyệt:</b> ${b.join(' · ')}</div>`:`<div class="note ok"><b>Hệ thống tự duyệt</b> – đủ điều kiện, đổi ngay khi gửi.</div>`);
+document.getElementById('go').textContent=b.length?'Gửi COO duyệt':'Đổi menu';}
+document.querySelectorAll('.demo [data-s]').forEach(x=>x.onclick=()=>{s=x.dataset.s;document.querySelectorAll('.demo [data-s]').forEach(y=>y.classList.toggle('on',y===x));draw();});
+document.querySelectorAll('.pick button').forEach(x=>x.onclick=()=>{document.querySelectorAll('.pick button').forEach(y=>y.classList.toggle('on',y===x));document.getElementById('newName').textContent=x.querySelector('b').textContent;document.getElementById('newDish').textContent=x.querySelector('.sm').textContent;});
+draw();
+</script></body></html>

@@ -377,7 +377,7 @@ namespace AppDelicare.Services.Implement
                 var model = new MenuCalendarModel
                 {
                     MenuId = menu.Id, Code = menu.Code, Name = menu.Name, Status = menu.Status, EffectiveFrom = menu.EffectiveFrom, EffectiveTo = menu.EffectiveTo,
-                    MealType = mealType, FoodCostTargetPct = _rules.KpiIngredientToRevenueMaxPct,
+                    MealType = mealType, FoodCostTargetPct = _rules.Menu.FcWarnPct,
                 };
                 if (sellingPrice is > 0)
                 {
@@ -430,7 +430,7 @@ namespace AppDelicare.Services.Implement
                         {
                             MealType = g.Key.MealType, OptionNo = g.Key.Option, DayOfWeek = g.Key.Day, DishCount = g.Count(),
                             CostPerMeal = cost, CostComplete = g.All(x => x.Dish.CostComplete), FoodCostPercent = fc,
-                            FoodCostOverTarget = fc != null && fc > _rules.KpiIngredientToRevenueMaxPct,
+                            FoodCostOverTarget = fc != null && fc > _rules.Menu.FcWarnPct,
                         };
                     })
                     .OrderBy(t => MealRank(t.MealType)).ThenBy(t => t.OptionNo).ThenBy(t => t.DayOfWeek).ToList();
@@ -491,6 +491,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return ConstantHelper.Message.MenuNeedsLine;
                 }
+                // TDM-2 (D-224 i): thực đơn chung tuần – người lập không tự duyệt; nhóm duyệt thay chỉ từ mốc thứ Sáu (cả Menu/Approve cũ và Duyệt & công bố).
+                if (MenuScope.IsCommon(menu.MenuType) && menu.EffectiveFrom is { } wf && await ApproveBlockAsync(menu, OrderService.MondayOf(wf)) is { } block)
+                {
+                    return block;
+                }
                 var (error, fcNote) = await ApproveWeekCheckAsync(menu);
                 if (error != null)
                 {
@@ -544,7 +549,9 @@ namespace AppDelicare.Services.Implement
                 {
                     days = Enumerable.Range(0, (int)(t.Date - f.Date).TotalDays + 1).Select(i => MenuDayOf(f.Date.AddDays(i))).Distinct().OrderBy(d => d).ToList();
                 }
-                var missing = mealTypes.OrderBy(MealRank)
+                // TDM-2 (D-224 g): thực đơn chung tuần – bữa chưa có món chỉ cảnh báo (người duyệt đã xem), không chặn công bố.
+                bool weekMenu = MenuScope.IsCommon(menu.MenuType) && menu.EffectiveFrom is { } wf2 && menu.EffectiveTo is { } wt2 && (wt2.Date - wf2.Date).TotalDays >= 6;
+                var missing = mealTypes.OrderBy(MealRank).Where(_ => !weekMenu)
                     .Select(m => (Meal: m, Days: days.Where(d => !lines.Any(l => l.MealType == m && l.DayOfWeek == d)).ToList()))
                     .Where(x => x.Days.Count > 0)
                     .Select(x => $"{MealLabel(x.Meal)}: {string.Join(", ", x.Days.Select(DayLabel))}").ToList();

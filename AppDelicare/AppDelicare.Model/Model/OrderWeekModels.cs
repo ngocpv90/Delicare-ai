@@ -25,6 +25,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Giá theo loại suất (giá ngày đầu tiên có hợp đồng).</summary>
         public List<OrderWeekPriceModel> ListPrice { get; set; } = [];
         public List<string> ListWarning { get; set; } = [];
+        /// <summary>TDM-4 (D-224 g): "Tối T5 25/12" – bữa chưa có món (cảnh báo đỏ, vẫn nhập được).</summary>
+        public List<string> ListNoDish { get; set; } = [];
         /// <summary>MENU-SET-3 (D-207 f): tối đa số menu / bữa của 1 điểm giao (<c>BusinessRules:Menu:MaxSetsPerMeal</c>) và FC mục tiêu (%) để báo theo giá khách.</summary>
         public int MaxSetsPerMeal { get; set; }
         public decimal FcTargetPct { get; set; }
@@ -90,6 +92,9 @@ namespace AppDelicare.Model.Model
         public decimal? SetCost { get; set; }
         public decimal? FcPct { get; set; }
         public bool FcOver { get; set; }
+        /// <summary>TDM-4 (D-224 g): bữa Không phục vụ của thực đơn tuần → khóa nhập; bữa chưa có món → cảnh báo đỏ (vẫn nhập được).</summary>
+        public bool NoServe { get; set; }
+        public bool NoDish { get; set; }
     }
 
     public class OrderWeekPriceModel
@@ -140,5 +145,33 @@ namespace AppDelicare.Model.Model
         public Guid? ShiftId { get; set; }
         public int? MenuOptionNo { get; set; }
         public decimal Quantity { get; set; }
+    }
+
+    /// <summary>TDM-7 (D-224 o): một menu riêng (menu thêm) của điểm giao ở tuần trước – chép được hay không + lý do.</summary>
+    public class OrderWeekCopySetItemModel
+    {
+        public DateTime MealDate { get; set; }
+        public string? DayName { get; set; }
+        public string? MealType { get; set; }
+        public string? MealName { get; set; }
+        public string? ShiftName { get; set; }
+        public Guid SetId { get; set; }
+        public string? SetName { get; set; }
+        public decimal Quantity { get; set; }
+        public bool CanCopy { get; set; }
+        /// <summary>Chép được: ghi chú (vd lấy luôn số suất tuần trước); không chép được: lý do.</summary>
+        public string? Reason { get; set; }
+        public bool Copied { get; set; }
+        public Guid ContractMealId { get; set; }
+        public Guid? ShiftId { get; set; }
+    }
+
+    public class OrderWeekCopySetModel
+    {
+        public DateTime WeekStart { get; set; }
+        public DateTime PreviousWeekStart { get; set; }
+        public int CanCopyCount { get; set; }
+        public int CopiedCount { get; set; }
+        public List<OrderWeekCopySetItemModel> ListItem { get; set; } = [];
     }
 }

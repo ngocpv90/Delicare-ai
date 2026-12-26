@@ -42,6 +42,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/wf-inbox?type=wf-inbox', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=crm-contract', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=crm-price-policy', 1, 0, 1, 0, 0, 0, 0),
+    (N'CEO', N'#/wf-inbox?type=menu-menu', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=scm-pm', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=qc-hold', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=dash-waste-std', 1, 0, 1, 0, 0, 0, 0),
@@ -68,7 +69,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
-    (N'CEO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/menu-menu', 1, 1, 1, 0, 0, 0, 0),
     (N'CEO', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-purchase', 1, 0, 0, 0, 0, 0, 0),
@@ -362,7 +363,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/menu-menu', 1, 1, 1, 0, 0, 0, 0),
     (N'COO', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-purchase', 1, 0, 0, 0, 0, 0, 0),
@@ -532,9 +533,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-PLAN', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0);
+    (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
@@ -776,6 +777,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-dish', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-KIT-HEAD', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/menu-menu', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-dish-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-KIT-HEAD', N'#/prod-book', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KIT-HEAD', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -1032,10 +1034,10 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
-    (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1);
+    (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1);
 INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
+    (N'SAL-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
