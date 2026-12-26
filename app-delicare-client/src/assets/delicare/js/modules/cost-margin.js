@@ -25,7 +25,7 @@
     if (s.uncostedClosedOrders) parts.push(`<b>${U.num(s.uncostedClosedOrders)}</b> đơn đã chốt chưa tính giá vốn (hệ thống tự tính khi đóng lệnh sản xuất hằng ngày)`);
     if (s.unclosedOrders) parts.push(`<b>${U.num(s.unclosedOrders)}</b> đơn chưa chốt đối soát – doanh thu tạm tính theo suất khách nhận`);
     if (s.pendingReconOrders) parts.push(`<b>${U.num(s.pendingReconOrders)}</b> đơn còn chờ đối soát`);
-    return `<div class="notice info mb">${I('help')}<div>${parts.join(' · ')}.</div></div>`;
+    return `<div class="notice info mb">${I('help')}<div><div>${parts.join(' · ')}.</div></div></div>`;
   }
 
   function head(m) {

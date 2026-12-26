@@ -52,6 +52,8 @@ export class ThemeService {
     if (!NET_UI) {
       return;
     }
+    // NET-FIX-2 (D-226): màu thanh trình duyệt điện thoại theo nút chính mới (index.html giữ #6F9131 cho giao diện cũ)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#579730');
     let net = document.getElementById(NET_CSS_ID) as HTMLLinkElement | null;
     if (!net) {
       net = document.createElement('link');

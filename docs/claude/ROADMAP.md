@@ -656,6 +656,77 @@ Mỗi bước: build FE + BE xanh, test xanh, cập nhật PROGRESS và `docs/us
 - `PARTIAL` (phần máy chủ đạt hết; đo token / chi phí thật chưa làm – không có khóa model) **AI-29.9 Nghiệm thu:** sinh ≥ 12 tệp bịa cài sẵn lỗi biết trước (đủ loại 29.4, lệch 29.5, tệp sạch không lỗi, tệp chứa câu lệnh giả, tệp có cột lương, tệp lớn, tệp hỏng). Ngưỡng: lỗi mức "Chắc chắn" báo sai = 0; tìm ra ≥ 90 % lỗi cài sẵn; tệp sạch không bị báo lỗi chắc chắn; số trong câu trả lời khớp số máy tính 100 %; người khác không mở được tệp (kể cả đoán đường dẫn); số hệ thống ngoài quyền không lộ. Đo token và chi phí thật từng kịch bản, so với ước tính ≤ 5.000 đ.
 - `DONE` **AI-29.10 Tài liệu + báo cáo:** build, `dotnet test`, full-flow, build FE xanh; `responsive-audit` 7 cỡ; ảnh so mockup; `docs/uat-e2e/<ngày>/AI-29.md`; HDSD 15 / 16 (cách chuẩn bị tệp, ý nghĩa 3 mức, giới hạn lãi theo ngày); `CONFIG_KEYS.md`. Bảng tổng đầu PROGRESS như AI-28.12, kèm **việc anh cần làm**.
 
+## ★ NET-FIX-2 – PHỐI MÀU SÁNG TOÀN ỨNG DỤNG, NÚT CHÍNH XANH SÁNG CÓ ĐỘ BÓNG (D-226, anh giao 2026-12-26 03:58) · `PARTIAL` (AC 10: full-flow chưa chạy được – không có ngày ăn trống; xem PROGRESS)
+
+Đọc D-226 · D-219 (b đã thay; c, d, e, f, k còn hiệu lực) · D-210 c. Mockup `docs/frontend-handoff/assets/phoi-mau-sang/index.html`: ba màn Trang chủ, Danh sách, Hồ sơ; nút **Sau (đã chọn)** là bản duyệt. CSS đề xuất nằm trong thẻ `<style id="moi">`; lớp `sang`, `nutsang` chỉ để bật / tắt trong mockup, không đưa vào ứng dụng. Mockup lệch D-226 thì theo D-226.
+
+**Đánh giá ảnh hưởng (chat đọc code `wt-net` ngày 26/12, chưa chạy ứng dụng):**
+
+| Chỗ | Hiện trạng | Phải làm |
+|---|---|---|
+| Biến màu `net.css` ≈ 11 – 21 | `--net-btn` dùng cho cả nền nút, **chữ** (tên thương hiệu, tiêu đề và liên kết đăng nhập) và nền xanh nhỏ (số trang, số bước, nút chuyển); 12 chỗ | **Tách ba biến**: nền nút, chữ xanh, nền xanh nhỏ. Đổi thẳng giá trị `--net-btn` sẽ làm chữ xanh nhạt, khó đọc |
+| Màu ghi cứng trong JS | Khoảng 80 chỗ ở 25 tệp dùng sắc xanh đậm / gần đen cũ (`#4F6B1F`, `#3F5A17`, `#3A5115`, `#1C2414`…), nhiều nhất `acc-ui`, `purchase-plan`, `kho-work`, `rpt`, `ai`, `log-plan`, `my-tasks`, `master-import` | Đổi sang biến; chỗ là biểu đồ, logo, bản in thì giữ và ghi lý do |
+| Nút `sm` / `xs` chính | Khoảng 55 chỗ trong JS | Trong dòng bảng, trong thẻ → nền nhạt (D-226 b). Nút xác nhận ở chân hộp thoại, ngăn kéo, đầu màn → vẫn nút đặc |
+| Màn Angular cũ | `.btn-primary`, `--bs-primary`, `clinic.css` | Đi chung quy tắc nút; thử hộp thoại, bảng, form |
+| Đăng nhập, chấm công QR | Đăng nhập trong `net.css`; `attendance-qr.component.ts` ≈ 93 ghi cứng `--pri`, `--ink` | Đổi theo; mã QR giữ đen trên trắng để máy quét đọc được |
+| Điện thoại | Nút gọn, thanh dưới, thẻ đầu Trang chủ, `theme-color` ở `index.html` = `#6F9131` | Đổi cùng sắc |
+| Kiểm tự động | `net-audit.mjs` báo lỗi mọi chữ dưới 4,5 : 1 | Thêm **đúng một** ngoại lệ: chữ trên nút chính ≥ 3,0 : 1 |
+| Nhánh khác | TDM, MUA-01, KHO, ACC-XLSX có thể ghi cứng màu cũ | Thêm quy tắc vào CLAUDE.md §4.4: chỉ dùng biến màu |
+| Ảnh hướng dẫn sử dụng | Ảnh còn màu cũ | Liệt kê ảnh cần chụp lại, không chặn việc |
+| Không ảnh hưởng | Số liệu, quyền, API, cỡ chữ, cỡ nút, cổng bán lẻ, bản in, email, Excel | Không sửa |
+
+- `DONE` **NET-FIX-2.0 Ảnh trước + danh sách:** chụp mọi màn mà `net-audit` quét ở 390 / 820 / 1366 / 1920 và 2560 (tỷ lệ điểm ảnh 1 và 1,5). Quét lại màu ghi cứng ở **mọi** tệp JS, TS, CSS; bảng: tệp · dòng · dùng cho gì · đổi / giữ.
+- `DONE` **NET-FIX-2.1 Biến màu và nút:** thay khối biến trong `net.css` theo D-226, tách ba biến xanh; nút chính, nút trong dòng, nút phụ, nút cam, nút xóa, nút bị khóa, nút đang chạy, khung chọn bằng phím. Không sửa `app.css`, `clinic.css`.
+- `DONE` **NET-FIX-2.2 Màu ghi cứng:** đổi theo danh sách 2.0. Tìm `#4F6B1F`, `#3F5718`, `#3F5A17` trong JS / TS còn lại phải có lý do giữ.
+- `DONE` **NET-FIX-2.3 Chữ, nhãn, thẻ, bảng, menu, thanh trên:** theo D-226 d, e, f. Độ mờ kính của thanh trên chỉ bật từ 992 px và khi trình duyệt hỗ trợ; đo cuộn bảng 100 dòng, chậm hơn thì bỏ, dùng nền trắng.
+- `PARTIAL` **NET-FIX-2.4 Kiểm:** đủ AC; cập nhật `net-audit.mjs`, CLAUDE.md §4.4, PROGRESS, danh sách ảnh HDSD cần chụp lại.
+
+**AC:**
+1. Trang chủ, Khách hàng, Hồ sơ khách hàng giống mockup **Sau (đã chọn)** ở 1366 và 1920.
+2. Mỗi màn tối đa một nút xanh đặc ở vùng đầu màn; nút lặp trong dòng đều nền nhạt. Hộp thoại, ngăn kéo có một nút xác nhận đặc.
+3. `net-audit`: chữ thường, nhãn, tab, số trang, số bước, chữ xanh ≥ 4,5 : 1; chỉ chữ trên nút chính được 3,0 – 4,5. Nhãn đỏ, cam, xanh phân biệt được, luôn kèm chữ.
+4. **Lệch cỡ = 0:** cỡ chữ, chiều cao nút, ô nhập, dòng bảng như trước ở mọi cỡ.
+5. Đủ trạng thái nút: thường, rê chuột, nhấn, khung chọn bằng phím, bị khóa, đang chạy. Nút bị khóa không nhầm với nút nền nhạt.
+6. Đăng nhập, chấm công QR (quét được bằng điện thoại), hộp thoại, ngăn kéo, thông báo nổi, lịch, biểu đồ, màn Angular cũ, Trang chủ điện thoại: không còn mảng xanh rêu đậm cũ.
+7. Ba vai Kinh doanh, Kho, COO: nút Duyệt, Từ chối, Xóa vẫn phân biệt rõ; việc quá hạn vẫn nổi hơn việc thường.
+8. 320 → 2560 px không tràn ngang; 2560 ở 1,5 lần: viền mảnh, không mất đường kẻ bảng.
+9. Bản in, email, Excel, cổng bán lẻ không đổi. Bỏ lớp `net` thì về giao diện cũ.
+10. `ng build`, `responsive-audit`, `net-audit`, full-flow xanh (gồm phần full-flow còn nợ của NET-FIX-1); 0 lỗi JS.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án, chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn"; không chọn phương án trái D-226, D-219 c.
+
+**Giới hạn:** không push, không gộp `main` / `product`, không triển khai · chỉ DB dev · không đọc, in, commit khóa · không đụng phiên khác.
+
+## ★ NET-FIX-1 – Ô CHỈ SỐ BỊ DÍNH VÀO NHAU: TÁCH TỪNG Ô Ở 26 MÀN (D-219 k, anh giao 2026-12-25 22:41) · `PARTIAL` (25/12/2026 – 1.0 → 1.3 xong, đủ 5 AC; còn `full-flow.http` chưa chạy – xem PROGRESS)
+
+Đọc D-219 (c, e, f, k) · D-88 · D-210 c. Mockup `docs/frontend-handoff/assets/chi-so-tach-o/index.html`: nút **Trước / Sau**, dựng bằng `app.css` + `net.css` của `wt-net`; đoạn CSS đề xuất nằm sau dòng chú thích "ĐỀ XUẤT" trong tệp (lớp `.sau` chỉ để bật / tắt trong mockup, không đưa vào ứng dụng).
+
+**Nguyên nhân (chat đọc code `wt-net` ngày 25/12, chưa chạy ứng dụng):**
+- `net.css` ≈ 465 – 470, khối "B · K · C: thẻ chỉ số thành MỘT DẢI liền": `gap:0`, bỏ viền và bo góc từng thẻ, ẩn biểu tượng. Áp theo `APP.NET_KIND` (`core/app.js` ≈ 54 – 58): B 8 màn, K 5 màn, C 13 màn. Bảng điều hành có 9 thẻ trên 4 cột nên thẻ thứ 9 lẻ, để trống cả mảng.
+- Chữ phụ bị cắt ở máy tính bảng: `.kpis.compact .kpi-line` nowrap và `.kpi-sub` ellipsis trong `app.css`.
+- Ghi chú ở tab Giá vốn & lãi gộp: `cost-margin.js` `scopeNote` có hai thẻ `<b>` giữa câu; `app.css` ≈ 203 `.notice b{display:block}`, `net.css` chỉ sửa `b:first-child` → số tiền rơi xuống dòng riêng.
+
+- `DONE` (25/12) **NET-FIX-1.0 Ảnh trước:** chụp đủ 26 màn ở 390 / 820 / 1366 / 1920; màn không có ô chỉ số ghi rõ "không có".
+- `DONE` (25/12) **NET-FIX-1.1 Sửa chung một chỗ:** thay khối "một dải" trong `net.css` theo D-219 k. Không sửa riêng từng màn, không đổi `font-size`, không sửa `app.css`. Rà các quy tắc phụ thuộc dải cũ (`.hm-kpis`, `#owBand .kpis`, thẻ lẻ cuối trên điện thoại cho 3 / 5 / 7 thẻ, thêm 9 thẻ). Không đụng `.d360-top .kpis`.
+- `DONE` (25/12) **NET-FIX-1.2 Ghi chú bị ngắt dòng:** sửa `scopeNote` để `<b>` nằm liền câu. Quét các `.notice` khác có `<b>` giữa câu, sửa cùng cách. Tiêu đề đậm đầu ghi chú giữ như cũ.
+- `DONE` (25/12) **NET-FIX-1.3 Kiểm:** đủ AC, ảnh sau cạnh ảnh trước, cập nhật `net-1/NET2-PHU-MAN.md`, CLAUDE.md §4.4, PROGRESS.
+
+**AC:**
+1. Bảng điều hành: cả tab Tổng quan và Giá vốn & lãi gộp, các ô tách rời, có biểu tượng, giống bản **Sau** của mockup.
+2. Tổng quan 9 ô: 1920 px xếp 5 + 4; 1366 px xếp 3 × 3; 390 px xếp 2 cột, ô cuối đủ hàng. Người không có quyền xem ô Lệch gợi ý (còn 8 ô): xếp 4 + 4.
+3. 320 → 1920 px: không số nào, chữ phụ nào bị cắt, kể cả số âm dài "-244,76 tr ₫" ở 320 px; không tràn ngang.
+4. Ghi chú Giá vốn & lãi gộp liền một câu ở máy tính.
+5. Cả 26 màn đã xem: không màn nào còn dải dính, không màn nào vỡ. Màn kế hoạch (nhóm B) nêu số dòng bảng thấy được trước / sau ở 1366 × 768; giảm quá 1 dòng thì thu khoảng cách, không gom dải lại.
+6. Hồ sơ 360 khách hàng, NCC, nhân viên không đổi. Bỏ lớp `net` thì về giao diện cũ.
+7. Bấm vào ô vẫn mở đúng màn như trước; phím Tab thấy khung chọn.
+8. `ng build`, `responsive-audit`, `net-audit` xanh; chữ ≥ 4,5:1; 0 lỗi JS.
+
+**Không làm:** đổi số liệu, cách tính, quyền, API. Ngưỡng 55 % → 65 % thuộc TDM (D-224 f).
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án, chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn"; không chọn phương án trái D-219.
+
+**Giới hạn:** không push, không gộp `main` / `product`, không triển khai · chỉ DB dev · không đọc, in, commit khóa.
+
 ## ★ NET-1 – GIAO DIỆN NÉT HƠN TRÊN KHUNG HIỆN TẠI: MÀU ĐỦ TƯƠNG PHẢN · DÒNG NÉN · XẾP LẠI TRANG CHI TIẾT · **GIỮ CỠ CHỮ VÀ CỠ NÚT CŨ** (D-219, anh giao 2026-12-23 20:12, sửa 20:55) · `TODO` · **SAU KHI XNK-1 GỘP `main`**
 
 Đọc **D-219** + D-36, D-69, D-80, D-88, D-156, D-168, D-174, D-189 + CLAUDE.md §4.4, §4.5 + mockup **`docs/frontend-handoff/assets/net-chu-bang/index.html`** (mở qua máy chủ tĩnh, bấm Trước / Sau ở đủ cỡ màn trước khi code). Mockup và D-219 khác nhau thì D-219 thắng.

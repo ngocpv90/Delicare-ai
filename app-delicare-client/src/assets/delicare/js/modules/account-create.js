@@ -41,7 +41,7 @@
         const sod = SOD.filter(([a, b]) => codes.includes(a) && codes.includes(b));
         host.innerHTML = `<div class="gp-chips">${[...st.sel].map(v => { const g = by(v); return `<span class="gp-chip">${esc(g ? g.name : v)}${(opts.suggested || []).includes(g ? g.code : v) ? ' <span class="gp-pos">· theo chức vụ</span>' : ''}<button type="button" data-rm="${esc(v)}" aria-label="Bỏ nhóm ${esc(g ? g.name : v)}">×</button></span>`; }).join('') || '<span class="muted small">Chưa chọn nhóm</span>'}
             <button type="button" class="btn sm" data-more>${st.more ? 'Thu gọn' : '+ Thêm / đổi nhóm'}</button></div>
-          ${sod.map(([a, b, w]) => `<div class="notice warn small mt">⚠ <div><b>${esc((by(a) || {}).name || a)}</b> + <b>${esc((by(b) || {}).name || b)}</b>: một người ${w} – nên tách cho hai người.</div></div>`).join('')}
+          ${sod.map(([a, b, w]) => `<div class="notice warn small mt">⚠ <div><div><b>${esc((by(a) || {}).name || a)}</b> + <b>${esc((by(b) || {}).name || b)}</b>: một người ${w} – nên tách cho hai người.</div></div></div>`).join('')}
           ${st.sel.size > 3 ? '<div class="notice warn small mt">⚠ <div>Hơn 3 nhóm quyền cho một người – kiểm lại có thật cần không.</div></div>' : ''}
           ${st.more ? `<div class="gp-blocks">${blocks.map(b => { const n = b.items.filter(g => st.sel.has(String(g[val]))).length, open = st.open[b.name] !== undefined ? st.open[b.name] : false;
             return `<div class="gp-blk"><button type="button" class="gp-bh" data-blk="${esc(b.name)}" aria-expanded="${open}"><span>${open ? '▾' : '▸'} ${esc(b.name)} <span class="muted">(${b.items.length})</span></span>${n ? `<span class="tag green">đã chọn ${n}</span>` : ''}</button>
@@ -70,18 +70,18 @@
     if (document.getElementById('acStyle')) return;
     const s = document.createElement('style'); s.id = 'acStyle';
     s.textContent = `.gp-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:32px}
-.gp-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #B9CB9A;background:#F4F8EC;color:#2E4410;border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600}
+.gp-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #B9CB9A;background:#F4F8EC;color:var(--net-green-t,#2E4410);border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600}
 .gp-chip button{border:0;background:none;color:#5E6853;font-size:15px;line-height:1;padding:0 4px;cursor:pointer}.gp-pos{font-weight:400;color:#8A5A00}
 .gp-blocks{display:flex;flex-direction:column;gap:8px;margin-top:10px}.gp-blk{border:1px solid #E4E9DC;border-radius:12px;overflow:hidden}
 .gp-bh{display:flex;width:100%;justify-content:space-between;align-items:center;padding:8px 12px;background:#FAFBF7;border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer;text-align:left}
 .gp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:10px}
-.gp-g{display:flex;gap:10px;align-items:flex-start;border:1px solid #E4E9DC;border-radius:10px;padding:9px 10px;cursor:pointer;background:#fff;margin:0}.gp-g:hover{border-color:#B9CB9A}.gp-g.on{border-color:#4F6B1F;background:#F4F8EC}
-.gp-g input{margin-top:3px;accent-color:#4F6B1F}
+.gp-g{display:flex;gap:10px;align-items:flex-start;border:1px solid #E4E9DC;border-radius:10px;padding:9px 10px;cursor:pointer;background:#fff;margin:0}.gp-g:hover{border-color:#B9CB9A}.gp-g.on{border-color:var(--net-fill,#4F6B1F);background:#F4F8EC}
+.gp-g input{margin-top:3px;accent-color:var(--net-fill,#4F6B1F)}
 .ac-sec h4{margin:0 0 8px;font-size:14px}.ac-pick{display:flex;gap:10px;align-items:center;border:1px solid #B9CB9A;background:#F7FAF1;border-radius:10px;padding:8px 12px}
-.ac-av{width:34px;height:34px;border-radius:50%;background:#EEF4E4;color:#3A5115;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.ac-av{width:34px;height:34px;border-radius:50%;background:#EEF4E4;color:var(--net-green-t,#3A5115);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
 .ac-cb{position:relative}.ac-dd{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #DCE2D3;border-radius:10px;box-shadow:0 10px 30px rgba(28,36,20,.12);z-index:40;overflow:hidden}
 .ac-dd div{padding:8px 12px;cursor:pointer}.ac-dd div.hi,.ac-dd div:hover{background:#F4F8EC}.ac-dd .ft{cursor:default;background:#FAFBF7;font-size:12px;color:#5E6853}
-.ac-un{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ac-un input{max-width:240px}.ac-ok{color:#2E6B12}.ac-bad{color:#A12B1F}
+.ac-un{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ac-un input{max-width:240px}.ac-ok{color:var(--net-green-t,#2E6B12)}.ac-bad{color:var(--net-red-t,#A12B1F)}
 .ac-bulk td{vertical-align:top}.ac-bulk input.input{height:34px;max-width:170px}.ac-bulk select{max-width:240px}`;
     document.head.appendChild(s);
   }
@@ -169,7 +169,7 @@
           ready();
         };
         const drawSys = () => {
-          body.innerHTML = `<div class="notice info small mb"><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div>
+          body.innerHTML = `<div class="notice info small mb"><div><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div></div>
             <div class="field"><label for="sysU">Tên đăng nhập *</label><input class="input mono" id="sysU" placeholder="vd. svc-chamcong" autocomplete="off"><span class="small" id="sysUm"></span></div>
             <div class="field mt"><label for="sysP">Mục đích *</label><input class="input" id="sysP" placeholder="vd. tích hợp máy chấm công"></div>
             <div class="ac-sec mt"><h4>Nhóm quyền hệ thống</h4><div id="sysGp"></div></div>`;

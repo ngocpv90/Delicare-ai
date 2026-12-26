@@ -64,7 +64,7 @@
     UI.modal({
       title: 'Xuất phần còn thiếu – mẻ ' + esc(b.batchNumber || ''),
       sub: 'Hệ thống tạo phiếu xuất nháp theo kho, lô chọn theo hạn dùng sớm nhất (FEFO). Nhân viên kho quét tem khi lấy hàng rồi ghi sổ.',
-      body: (drafts.length ? `<div class="notice info mb">${drafts.map(o => esc(o.ingredientName)).join(', ')} đã có trong phiếu nháp <b>${esc(drafts[0].draftIssueNumber)}</b> – không tạo trùng.</div>` : '')
+      body: (drafts.length ? `<div class="notice info mb"><div><div>${drafts.map(o => esc(o.ingredientName)).join(', ')} đã có trong phiếu nháp <b>${esc(drafts[0].draftIssueNumber)}</b> – không tạo trùng.</div></div></div>` : '')
         + `<div class="table-wrap"><table class="bm-dlg"><thead><tr><th>Nguyên liệu</th><th class="n">Số xuất</th><th>Kho</th><th>Lô gợi ý (FEFO)</th></tr></thead><tbody>${need.map((o, i) => `<tr><td><b>${esc(o.ingredientName || '')}</b><div class="muted small">cần ${f(o.required)} · đã xuất ${f(o.issued)} ${esc(o.unitName || '')}</div></td>
           <td class="n"><input class="input" type="number" min="0" step="${o.isCountUnit ? 1 : 'any'}" value="${o.shortage}" data-q="${i}" aria-label="Số xuất ${esc(o.ingredientName || '')}"> ${esc(o.unitName || '')}</td><td>${esc(o.warehouseName || 'chưa xác định')}</td><td class="muted small">${esc(o.suggestedLot || 'Tự chọn theo hạn dùng')}</td></tr>`).join('')}</tbody></table></div>`,
       foot: `<span class="muted small" style="margin-right:auto">Sẽ tạo ${whs.length} phiếu nháp (${esc(whs.join(', '))}) · ${need.length} dòng</span><button class="btn" data-close>Hủy</button><button class="btn primary" id="bmOk">Tạo phiếu nháp</button>`,

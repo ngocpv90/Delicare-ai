@@ -41,8 +41,10 @@ const MAX = +arg('--max', '0') || Infinity;
 const NET_MODE = arg('--net', '');
 // --part i/n: chia danh sách màn cho n tiến trình chạy song song (màn thứ k thuộc phần k mod n); trang ngoài khung chỉ ở phần 0
 const [PART, PARTS] = arg('--part', '0/1').split('/').map(Number); // '' = như ứng dụng, 'on' / 'off' = ép
-const SIZES_ALL = { 320: { w: 320, h: 640, touch: true }, 390: { w: 390, h: 844, touch: true }, 768: { w: 768, h: 1024, touch: true }, 820: { w: 820, h: 1180, touch: true }, 1024: { w: 1024, h: 768, touch: true }, 1200: { w: 1200, h: 800, touch: false }, 1366: { w: 1366, h: 768, touch: false }, 1440: { w: 1440, h: 900, touch: false }, 1920: { w: 1920, h: 1080, touch: false } };
-const SIZES = arg('--sizes', '390,820,1366').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
+const SIZES_ALL = { 320: { w: 320, h: 640, touch: true }, 390: { w: 390, h: 844, touch: true }, 768: { w: 768, h: 1024, touch: true }, 820: { w: 820, h: 1180, touch: true }, 1024: { w: 1024, h: 768, touch: true }, 1200: { w: 1200, h: 800, touch: false }, 1366: { w: 1366, h: 768, touch: false }, 1440: { w: 1440, h: 900, touch: false }, 1920: { w: 1920, h: 1080, touch: false }, 2560: { w: 2560, h: 1440, touch: false } };
+// NET-FIX-2.0 (D-226 f): --dpr 1,1.5 → mỗi cỡ chạy ở từng tỷ lệ điểm ảnh (màn 2K / 4K có phóng to); nhãn cỡ "2560@1.5"
+const DPRS = arg('--dpr', '1').split(',').map(Number).filter(x => x > 0);
+const SIZES = arg('--sizes', '390,820,1366').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean).flatMap(s => DPRS.map(d => ({ ...s, dpr: d, tag: s.w + (d !== 1 ? '@' + d : '') })));
 const ONLY = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
 const EXTRA = arg('--routes', '') ? arg('--routes').split(',').map(s => s.trim()).filter(Boolean) : [];
 const AS_ADMIN = flag('--admin');
@@ -81,7 +83,7 @@ async function usePage(touch) {
 }
 async function setSize(s) {
   await usePage(s.touch);
-  await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.touch, screenWidth: s.w, screenHeight: s.h });
+  await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: s.dpr || 1, mobile: s.touch, screenWidth: s.w, screenHeight: s.h });
   await send('Emulation.setTouchEmulationEnabled', { enabled: s.touch, maxTouchPoints: s.touch ? 5 : 0 });
 }
 async function settle(max = 9000) {
@@ -115,7 +117,9 @@ const LIB = `(()=>{ if (window.__netLib) return true; window.__netLib = 1;
   const topLayer = () => [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop();
   window.__netContrast = () => { const tl = topLayer(); const res = [], seen = new Set(); let small = 0, n = 0;
     const check = (el, fgCss, text, kind) => { const fg0 = parse(fgCss); if (!fg0 || fg0.a === 0) return; const bg = bgOf(el); if (!bg) return; const o = opa(el); const fg = over({ ...fg0, a: fg0.a * o }, bg); const r = ratio(fg, bg); n++;
-      if (r < 4.5) { const k = sel(el) + '|' + hex(fg) + '|' + hex(bg); if (seen.has(k)) return; seen.add(k); res.push({ sel: sel(el), text: el.closest('td, .ip-r, .ip-row, .dc-it, [data-raw]') ? '(dữ liệu)' : text.slice(0, 40), fg: hex(fg), bg: hex(bg), ratio: Math.round(r * 100) / 100, size: getComputedStyle(el).fontSize, kind }); } };
+      // D-226 g – ngoại lệ DUY NHẤT: chữ trắng trên nút chính đặc (nền chuyển) được từ 3,0:1
+      const pb = el.closest('.btn.primary, .btn-primary'); const priOk = pb && /gradient/.test(getComputedStyle(pb).backgroundImage) && fg.r > 245 && fg.g > 245 && fg.b > 245 && r >= 3;
+      if (r < 4.5 && !priOk) { const k = sel(el) + '|' + hex(fg) + '|' + hex(bg); if (seen.has(k)) return; seen.add(k); res.push({ sel: sel(el), text: el.closest('td, .ip-r, .ip-row, .dc-it, [data-raw]') ? '(dữ liệu)' : text.slice(0, 40), fg: hex(fg), bg: hex(bg), ratio: Math.round(r * 100) / 100, size: getComputedStyle(el).fontSize, kind }); } };
     for (const root of roots()) { if (tl && !tl.contains(root) && root !== tl && !root.matches('.toasts, #toasts')) continue;
       const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const done = new Set();
       for (let t = tw.nextNode(); t; t = tw.nextNode()) { const txt = t.textContent.trim(); if (!txt) continue; const el = t.parentElement; if (!el || done.has(el)) continue; done.add(el); if (off(el) || !vis(el) || opa(el) < 0.05) continue;
@@ -128,6 +132,14 @@ const LIB = `(()=>{ if (window.__netLib) return true; window.__netLib = 1;
     all.forEach((e, i) => { if (!vis(e)) return; const s = getComputedStyle(e); const hasText = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); const ctl = e.matches(CTL);
       if (!hasText && !ctl) return; const r = e.getBoundingClientRect();
       out[i] = { sel: sel(e), fs: s.fontSize, ...(ctl ? { h: Math.round(r.height), pad: s.paddingTop + ' ' + s.paddingRight + ' ' + s.paddingBottom + ' ' + s.paddingLeft, rad: s.borderTopLeftRadius } : {}) }; });
+    return out; };
+  // NET-FIX-2 AC2: nút xanh đặc (nền chuyển của nút chính) ở vùng đầu màn / chân hộp thoại, ngăn kéo – mỗi vùng tối đa 1
+  window.__netSolid = () => { const solid = b => vis(b) && /gradient/.test(getComputedStyle(b).backgroundImage) && !off(b);
+    const out = []; const zones = [...document.querySelectorAll('#content .page-heading, #content .dc-head, .modal.overlay .modal-footer, .drawer-wrap .drawer-foot')].filter(vis);
+    for (const z of zones) { const n = [...z.querySelectorAll('.btn.primary, .btn-primary')].filter(solid); if (n.length > 1) out.push(sel(z) + ': ' + n.length + ' nút đặc (' + n.map(b => (b.innerText || '').trim().slice(0, 18)).join(' · ') + ')'); }
+    // D-226 a/b: nút lặp trong thân trang (dòng danh sách, thẻ) phải nền nhạt – > 1 nút xanh đặc ngoài các vùng trên = lặp
+    const body = [...document.querySelectorAll('#content .btn.primary, #content .btn-primary')].filter(b => solid(b) && !b.closest('.page-heading, .dc-head, .modal, .drawer-wrap'));
+    if (body.length > 1) out.push('thân trang: ' + body.length + ' nút đặc (' + body.slice(0, 4).map(b => sel(b).split(' > ').slice(-2).join(' > ') + ' «' + (b.innerText || '').trim().slice(0, 14) + '»').join(' · ') + ')');
     return out; };
   window.__netRows = () => { const tl = topLayer(); const res = [], seen = new Set();
     const ctl = [...document.querySelectorAll('#content .btn, #content button, #content select, #content input.input, #content .input, .modal.overlay .btn, .modal.overlay button, .drawer-wrap .btn')].filter(e => vis(e) && (!tl || tl.contains(e)) && !e.closest('table, .tabs, [class*="-tabs"], .pages, .dp-nav'));
@@ -162,8 +174,19 @@ async function measure() {
   await js(`__netSet(${want})`); await sleep(120);
   const c = await js(`__netContrast()`, 30000) || { low: [], small: 0, checked: 0 };
   const rows = await js(`__netRows()`, 20000) || [];
-  return { net: want, appNet, low: c.low, small: c.small, checked: c.checked, sizeDiff: [...new Set(diff)], rows };
+  const solid = await js(`__netSolid()`, 10000) || [];
+  // NET-FIX-2 AC8: tràn ngang trang (320 → 2560)
+  const ovf = await js(`Math.max(0, Math.round(document.scrollingElement.scrollWidth - innerWidth))`) || 0;
+  // NET-2: số dòng dữ liệu thấy trọn khi chưa cuộn (dòng bảng, việc trên trang chủ, thẻ dòng điện thoại) – trừ thanh dưới điện thoại
+  const vis = await js(VIS_JS) ?? 0;
+  await js(`__netSet(${want})`);
+  return { net: want, appNet, low: c.low, small: c.small, checked: c.checked, sizeDiff: [...new Set(diff)], rows, vis, solid, ovf };
 }
+const VIS_JS = `(()=>{window.scrollTo(0,0);document.querySelectorAll('#content *').forEach(e=>{if(e.scrollTop)e.scrollTop=0});
+  const bar=document.querySelector('.dc-tabbar');const bh=bar&&getComputedStyle(bar).display!=='none'?bar.getBoundingClientRect().height:0;const H=innerHeight-bh;
+  const els=new Set(document.querySelectorAll('#content tbody>tr, #content .hm-task, #content .hm-ar, #content .hm-asg, #content .fw-card-r, #content [data-vis-row]'));
+  let n=0;for(const e of els){const r=e.getBoundingClientRect();if(r.height<8||r.width<8)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none')continue;
+    if(e.matches('tr')&&!e.textContent.trim())continue;if(r.top>=0&&r.bottom<=H+1)n++;}return n})()`;
 
 // ---------------- Chạy ----------------
 const ROUTE = id => FE + '/#/quan-tri/' + id;
@@ -197,7 +220,7 @@ const results = []; const done = new Set(); const t0 = Date.now();
 async function shot(slug, s) {
   if (!SHOTS) return '';
   fs.mkdirSync(SHOTS, { recursive: true });
-  const f = `${slug}-${s.w}.png`; const p = await send('Page.captureScreenshot', { format: 'png' });
+  const f = `${slug}-${s.tag || s.w}.png`; const p = await send('Page.captureScreenshot', { format: 'png' });
   if (p.result?.data) fs.writeFileSync(path.join(SHOTS, f), Buffer.from(p.result.data, 'base64'));
   return f;
 }
@@ -209,9 +232,9 @@ async function runVariant(v, s, user) {
   await sleep(250);
   const r = await measure();
   const f = await shot(v.slug, s);
-  const row = { user, id: v.id, name: v.name, group: v.group || '', variant: v.label, kind: v.kind || 'màn', size: s.w, js: [...new Set(jsErr)], shot: f, url: await js('location.hash'), ...r };
+  const row = { user, id: v.id, name: v.name, group: v.group || '', variant: v.label, kind: v.kind || 'màn', size: s.tag || s.w, js: [...new Set(jsErr)], shot: f, url: await js('location.hash'), ...r };
   results.push(row);
-  process.stdout.write(`  ${v.name} · ${v.label} · ${s.w}: tương phản ${r.low.length} · đổi cỡ ${r.sizeDiff.length} · lệch ${r.rows.length}\n`);
+  process.stdout.write(`  ${v.name} · ${v.label} · ${s.tag || s.w}: tương phản ${r.low.length} · đổi cỡ ${r.sizeDiff.length} · lệch ${r.rows.length} · nút đặc thừa ${r.solid.length} · tràn ${r.ovf} · dòng ${r.vis}\n`);
   return row;
 }
 // Trang ngoài khung (D-219, bảng phủ màn): đăng nhập, không có quyền, chấm công QR (mã thử không hợp lệ – chỉ xem màu trang báo lỗi)
@@ -279,13 +302,15 @@ const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const tot = k => results.reduce((a, r) => a + r[k].length, 0);
 let md = `# NET_AUDIT – tương phản, so cỡ bật / tắt lớp \`net\`, nút lệch (D-219, NET-1)\n\n> Sinh tự động bởi \`node tools/ui-check/net-audit.mjs\` – không sửa tay.\n\n`;
 md += `- Lúc chạy: ${now} (giờ VN) · commit \`${commit}\` · FE ${FE} · ${Math.round((Date.now() - t0) / 60000)} phút\n`;
-md += `- Tài khoản: ${USERS.map(u => u.user).join(', ')} · cỡ: ${SIZES.map(s => s.w + (s.touch ? ' (cảm ứng)' : '')).join(', ')} · lớp \`net\` khi đo tương phản: ${NET_MODE || 'như ứng dụng'}\n`;
+md += `- Tài khoản: ${USERS.map(u => u.user).join(', ')} · cỡ: ${SIZES.map(s => (s.tag || s.w) + (s.touch ? ' (cảm ứng)' : '')).join(', ')} · lớp \`net\` khi đo tương phản: ${NET_MODE || 'như ứng dụng'}\n`;
 md += `- Số màn: ${new Set(results.map(r => r.id)).size} · lượt đo: ${results.length} · chữ đã đo: ${results.reduce((a, r) => a + r.checked, 0)}\n\n`;
 md += `| Chỉ tiêu | Tổng | Lượt có lỗi |\n|---|---:|---:|\n`;
 md += `| Chữ < 4,5:1 (chỗ khác nhau) | ${tot('low')} | ${results.filter(r => r.low.length).length} |\n`;
 md += `| Phần tử đổi cỡ khi bật \`net\` | ${tot('sizeDiff')} | ${results.filter(r => r.sizeDiff.length).length} |\n`;
 md += `| Cặp nút cùng hàng lệch chiều cao | ${tot('rows')} | ${results.filter(r => r.rows.length).length} |\n`;
 md += `| Phần tử chữ < 12 px (theo dõi) | ${results.reduce((a, r) => a + r.small, 0)} | ${results.filter(r => r.small).length} |\n`;
+md += `| Vùng đầu màn / chân hộp thoại có > 1 nút xanh đặc (D-226 a) | ${tot('solid')} | ${results.filter(r => r.solid.length).length} |\n`;
+md += `| Tràn ngang trang (px > 0) | ${results.filter(r => r.ovf > 0).length} lượt | ${results.filter(r => r.ovf > 0).map(r => r.id + '@' + r.size + ' ' + r.ovf + 'px').slice(0, 8).join(', ')} |\n`;
 md += `| Lỗi JS | ${tot('js')} | ${results.filter(r => r.js.length).length} |\n\n`;
 // cặp màu hay gặp nhất (để sửa theo nhóm)
 const pairs = {}; for (const r of results) for (const x of r.low) { const k = x.fg + ' trên ' + x.bg; (pairs[k] ||= { n: 0, ratio: x.ratio, ex: x.sel }).n++; }
@@ -298,6 +323,6 @@ for (const r of results) {
 }
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, md);
 if (JSON_OUT) fs.writeFileSync(path.resolve(JSON_OUT), JSON.stringify(results, null, 1));
-const bad = tot('low') + tot('sizeDiff') + tot('rows');
-console.log(`\nXong: ${results.length} lượt · tương phản ${tot('low')} · đổi cỡ ${tot('sizeDiff')} · lệch ${tot('rows')} → ${path.relative(REPO, OUT)}`);
+const bad = tot('low') + tot('sizeDiff') + tot('rows') + tot('solid') + results.filter(r => r.ovf > 0).length;
+console.log(`\nXong: ${results.length} lượt · tương phản ${tot('low')} · đổi cỡ ${tot('sizeDiff')} · lệch ${tot('rows')} · nút đặc thừa ${tot('solid')} → ${path.relative(REPO, OUT)}`);
 process.exit(bad ? 1 : 0);

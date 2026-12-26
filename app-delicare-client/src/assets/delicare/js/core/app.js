@@ -49,6 +49,13 @@
   // UI-6 (D-80): trang chi tiết toàn màn (#/<screen>-detail?id=) thêm vào KEEP_ID qua APP.keepId (modules/detail-page.js).
   const APP = { FN, SCREENS, current: null, params: {} };
   APP.MENU6 = { tabs: MENU6_TABS, catalog: new Set(CATALOG_CARDS), old: MENU6_OLD };
+  // NET-2 (ROADMAP NET-2, bảng "Phủ hết menu"): nhóm bố cục theo màn THẬT (mã cũ tự chuyển hướng về các màn này).
+  //  A hiện trường (mẫu Việc kho hôm nay) · B kế hoạch (mẫu Đăng ký suất tuần) · K kế toán = bảng riêng NET-1.6, đầu trang theo B · C điều hành (mẫu Trang chủ).
+  APP.NET_KIND = Object.assign(Object.create(null),
+    ...['scm-today', 'prod-kitchen-today', 'log-packing-order', 'qc-record', 'log-my-trip'].map(id => ({ [id]: 'A' })),
+    ...['menu-menu', 'crm-order-week', 'crm-order', 'scm-purchase', 'prod-plan', 'log-plan', 'hr-shift-assign', 'hr-attendance'].map(id => ({ [id]: 'B' })),
+    ...['crm-reconciliation', 'crm-billing', 'acc-voucher', 'acc-period', 'acc-amis-code'].map(id => ({ [id]: 'K' })),
+    ...['wf-inbox', 'dash-exec', 'dash-waste', 'dash-pl', 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd', 'ai-bao-cao-ngay', 'ai-bot-tro-ly', 'home', 'wf-task'].map(id => ({ [id]: 'C' })));
   APP.keepId = id => KEEP_ID.add(id);
   APP.register = (id, fn) => SCREENS[id] = fn;
   APP.screen = id => SCREENS[id]; // HOME-1: Trang chủ ?tab= dựng lại màn hr-my
@@ -358,10 +365,12 @@
   APP.liveText = html => (Store.hasHost && Store.mode === 'api') ? html.replace(/\s*\(DỮ LIỆU DEMO\)/g, '').replace(/;?\s*số liệu trên mockup là DEMO\.?/g, '.') : html;
   // Chế độ dữ liệu thật: bỏ các phần chỉ để trình diễn của mockup (tên bảng / cột, ghi chú GAP, truy vết DB) – CLAUDE.md 4.4.
   const LIVE = () => Store.isLive;
+  // NET-2 (anh: không dòng mô tả dưới tiêu đề): dòng phụ chỉ lặp lại tên màn (vd Chấm công / Chấm công) → bỏ khi bật lớp net; bỏ net là như cũ.
+  const NET_DUP_SUB = (f, opt) => document.documentElement.classList.contains('net') && String(f.fn || '').trim().toLowerCase() === String(opt.title || f.name || '').trim().toLowerCase();
   APP.header = (f, actions, opt = {}) => APP.liveText(APP._header(f, actions, opt));
   // MENU-7 (D-212 a): đầu đường dẫn là biểu tượng ⌂ (về Trang chủ – aria-label / title "Trang chủ"); màn Trang chủ: ⌂ + chữ, không link.
   APP._header = (f, actions, opt = {}) => `<div class="breadcrumb">${f.id === 'home' ? `<span class="bc-home" aria-hidden="true">${I('home')}</span><strong>Trang chủ</strong>` : `<a class="bc-home" href="${APP.href(APP.home())}" aria-label="Trang chủ" title="Trang chủ">${I('home')}</a><span>›</span>${APP.MENU6.catalog.has(f.id) && LIVE() ? `<a href="${APP.href('sys-catalog')}">‹ Danh mục</a><span>›</span>` : (g => g && g !== 'Trang chủ' && g !== f.name ? `<span>${esc(g)}</span><span>›</span>` : '')(f.id === 'wf-inbox' ? '' : APP.grpOf(f))}<strong>${esc(f.name)}</strong>`}</div>
-    <div class="page-heading"><div><h1>${esc(opt.title || f.name)}<button class="help-q" type="button" data-help-open="${esc(f.id || '')}" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></h1>${opt.noSub ? '' : `<div class="subtitle">${opt.sub || esc(f.fn) + (!LIVE() && f.rel && f.rel.length ? ' · Liên quan: ' + f.rel.join(', ') : '')}</div>`}</div><div class="heading-actions">${actions || ''}${f.table && !LIVE() ? `<button class="btn" data-trace="${f.table}">${I('database')} Truy vết DB</button>` : ''}</div></div>${opt.noNote || LIVE() ? '' : UI.gapNote(f)}`;
+    <div class="page-heading"><div><h1>${esc(opt.title || f.name)}<button class="help-q" type="button" data-help-open="${esc(f.id || '')}" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></h1>${opt.noSub || (!opt.sub && NET_DUP_SUB(f, opt)) ? '' : `<div class="subtitle">${opt.sub || esc(f.fn) + (!LIVE() && f.rel && f.rel.length ? ' · Liên quan: ' + f.rel.join(', ') : '')}</div>`}</div><div class="heading-actions">${actions || ''}${f.table && !LIVE() ? `<button class="btn" data-trace="${f.table}">${I('database')} Truy vết DB</button>` : ''}</div></div>${opt.noNote || LIVE() ? '' : UI.gapNote(f)}`;
   // ---------- Màn hình chung theo schema (dùng cho chức năng chưa có màn hình chuyên biệt) ----------
   const PREF_NO = ['OrderNumber', 'ContractNumber', 'RequestNumber', 'PurchaseOrderNumber', 'ReceiptNumber', 'LotNumber', 'IssueNumber', 'CountNumber', 'PlanNumber', 'ProductionOrderNumber', 'BatchNumber', 'PackingOrderNumber', 'DeliveryNumber', 'RouteNo', 'InspectionNumber', 'CleaningBatchNumber', 'TransactionNumber', 'RequirementNo', 'RequestNo', 'ComplaintNo', 'Code', 'MetricCode', 'ChannelCode', 'BotCode', 'ItemCode', 'LicensePlate', 'VersionCode', 'UserName'];
   APP.pickCols = (t, max = 8) => {
@@ -619,6 +628,8 @@
     APP.current = f.id; APP.params = params;
     markNav(f.detailOf || (APP.MENU6.catalog.has(f.id) ? 'sys-catalog' : f.id));   // UI-6: trang chi tiết tô mục menu của màn gốc; MENU-6: màn danh mục tô "Danh mục"
     const el = document.getElementById('content');
+    // NET-2 (D-219 h): gắn mã màn + nhóm bố cục lên vùng nội dung – net.css áp khuôn nhóm dưới html.net #content[data-net=…]; không lớp net thì không có tác dụng.
+    el.dataset.screen = f.id; el.dataset.net = APP.NET_KIND[f.id] || '';
     document.title = f.name + ' | DELI-CARE';
     let p = Store.perm(f.id);
     Store.touched.clear();
@@ -687,6 +698,7 @@
   APP.cleanDemoText = cleanDemoText;
   function finish(el) {
     cleanDemoText(el);
+    if (UI.netWatch) { UI.netWatch(el); setTimeout(UI.netFitAll, 0); } // NET-2: tiêu đề cột đứng yên cho bảng vừa khung ở màn có nhóm bố cục
     if (APP.afterRender) { try { APP.afterRender(el, APP.current); } catch (e) { console.error(e); } }   // FE-E.2: nút In QR theo màn (modules/ghep.js)
     el.insertAdjacentHTML('beforeend', API_MODE()
       ? '<div class="footer-note">DELI-CARE · ENTERPRISE MANAGEMENT</div>'

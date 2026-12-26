@@ -328,7 +328,7 @@
       const a = x.data || {}, warn = a.warningPct, r = (a.listCustomer || []).find(c => c.customerId === id);
       if (!r) { fd.innerHTML = '<div class="small muted">Chưa có ngày nào để so trong 4 tuần qua (cần số gợi ý đã công bố và đơn đã chốt).</div>'; return; }
       const pct = v => (v === null || v === undefined ? '–' : U.num(v) + '%');
-      const err = v => (v !== null && v !== undefined && v > warn ? `<b style="color:var(--red,#D64545)">${pct(v)}</b>` : pct(v));
+      const err = v => (v !== null && v !== undefined && v > warn ? `<b style="color:var(--net-red-t,var(--red,#D64545))">${pct(v)}</b>` : pct(v));
       const lean = v => (v === null || v === undefined || v === 0 ? '' : v > 0 ? 'gợi ý cao hơn ' + pct(v) : 'gợi ý thấp hơn ' + pct(-v));
       const weeks = (a.listWeek || []).filter(w => w.customerId === id).map(w => Object.assign({ label: 'Tuần ' + U.date(U.day(w.weekStart)).slice(0, 5) }, w));
       fd.innerHTML = `<div class="small muted mb">${U.date(U.day(a.from))} – ${U.date(U.day(a.to))} · sai số = tổng chênh lệch từng ngày / tổng suất thực nhận · ngưỡng cảnh báo ${U.num(warn)}%</div>`

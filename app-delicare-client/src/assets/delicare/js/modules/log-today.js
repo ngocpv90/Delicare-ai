@@ -38,9 +38,9 @@
 .ltd-stop .bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ltd-stop .bt .btn,.ltd-big{min-height:44px;flex:1 1 auto}
 .ltd-n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:13px;background:#EFF5E5;font-weight:700;font-size:12px;margin-right:8px}
 .ltd-cas{display:inline-flex;gap:6px;flex-wrap:wrap}.ltd-cas button{min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
-.ltd-cas button.on{background:#EFF5E5;border-color:#91AF42;color:#4E6B1F}
+.ltd-cas button.on{background:#EFF5E5;border-color:#91AF42;color:var(--net-green-t,#4E6B1F)}
 .ltd-ca{display:inline-flex;gap:4px;flex-wrap:wrap}.ltd-ca button{min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.ltd-ca button small{font-weight:400;color:var(--muted)}.ltd-ca button.on{background:#EFF5E5;border-color:#91AF42;color:#4E6B1F}
+.ltd-ca button small{font-weight:400;color:var(--muted)}.ltd-ca button.on{background:#EFF5E5;border-color:#91AF42;color:var(--net-green-t,#4E6B1F)}
 .ltd-ca button i{font-style:normal;font-size:11px;background:#FFF4E5;color:#B45309;border-radius:9px;padding:0 6px}
 .ltd-gh .hdr-over{display:inline-flex;gap:4px;align-items:center}
 .ltd-kit{padding:12px 16px;border-bottom:1px solid var(--line);background:#FBFCFA}.ltd-kith{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.ltd-kith .grow{flex:1}

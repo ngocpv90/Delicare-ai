@@ -26,7 +26,7 @@
     const s = document.createElement('style'); s.id = 'gpCss';
     s.textContent = `
 .gp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.gp-tabs button,.gp-chip{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
-.gp-tabs button.on,.gp-chip.on{background:#EFF5E5;border-color:#91AF42;color:#4E6B1F}.gp-tabs i{font-style:normal;font-weight:400;margin-left:4px;background:#FFF4E5;color:#B45309;border-radius:9px;padding:0 6px}
+.gp-tabs button.on,.gp-chip.on{background:#EFF5E5;border-color:#91AF42;color:var(--net-green-t,#4E6B1F)}.gp-tabs i{font-style:normal;font-weight:400;margin-left:4px;background:#FFF4E5;color:#B45309;border-radius:9px;padding:0 6px}
 .gp-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 @media(max-width:1199px){.gp-week{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.gp-week{grid-template-columns:1fr}}
 .gp-day{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px}.gp-day h4{margin:0 0 6px;font-size:14px}.gp-day h4 small{color:var(--muted);font-weight:400}

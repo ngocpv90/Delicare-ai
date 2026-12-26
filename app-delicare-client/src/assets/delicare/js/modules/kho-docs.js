@@ -393,7 +393,7 @@
           { k: 'expiryDate', label: 'Hạn dùng', sortv: r => r.expiryDate || '9999', text: r => (r.expiryDate ? U.date(r.expiryDate) : ''),
             render: r => (r.expiryDate ? U.date(r.expiryDate) : '<span class="muted">–</span>') + (r.isExpired ? ' ' + UI.tag('Quá hạn', 'red') : hot(r) ? ' ' + UI.tag('< 48 giờ', 'orange') : '') },
           { k: 'supplierName', label: 'Nhà cung cấp', render: r => esc(r.supplierName || '–') },
-          { k: 'labelPending', label: 'Tem', text: r => (r.labelPending ? 'Chưa in' : 'Đã in'), render: r => (r.materialLotId ? (r.labelPending ? '<span class="warn-t" style="color:#c2620f">Chưa in</span>' : 'Đã in') : '<span class="muted">–</span>') }],
+          { k: 'labelPending', label: 'Tem', text: r => (r.labelPending ? 'Chưa in' : 'Đã in'), render: r => (r.materialLotId ? (r.labelPending ? '<span class="warn-t" style="color:var(--net-orange-t,#c2620f)">Chưa in</span>' : 'Đã in') : '<span class="muted">–</span>') }],
         onRow: id => { const r = rows.find(z => String(z.Id) === String(id)); if (r && r.materialLotId) APP.go('scm-lot-detail?id=' + r.materialLotId); },
         select: any ? { set: lotSel, can: r => !r.isIntake,
           bar: ids => { const s = pick(ids), n = U.num(s.length), sup = oneSup(s);
