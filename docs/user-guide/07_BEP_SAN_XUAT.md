@@ -168,6 +168,13 @@ Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 Bếp trưởng lập / sửa thực đơn tuần sau theo HDSD Kế hoạch **03 §4.4**. Tóm tắt: mở màn → nút **Gửi duyệt (còn n việc)** mờ → bấm **Cần xử lý · n** chọn *Ô trống* (hoặc loại khác) → bấm ô cam / nét đứt → chọn món gợi ý → số việc giảm; nút **↓** nhảy ô cần xử lý tiếp; gõ tên món ở ô tìm để tô vàng các ô khớp. Hết việc → **Gửi duyệt** bật. Khóa sửa Thứ 6 17:00 (nhãn cạnh tên màn); sau đó chỉ đổi món có duyệt.
 
 
+### 4.7b Đơn hàng cả tuần – xem số suất kèm món (MKT, D-227)
+Bếp trưởng có quyền **Xem** Đơn hàng theo ngày (Kế hoạch kinh doanh › Đơn hàng theo ngày) → nút **Tuần** cạnh tên màn.
+- Tab **Theo món**: số suất từng món mỗi ngày của cả tuần, nhóm theo loại món – **cùng cách tính với Kế hoạch sản xuất** (đã gồm đổi món / đổi cả menu đã duyệt, menu khách chọn). Dùng để chuẩn bị trước nhân lực, nguyên liệu.
+- Tab **Bữa và món**: từng bữa / ngày có những menu nào, bao nhiêu suất. Ô **đỏ «Chưa có món»** = bữa có suất mà thực đơn chưa có món → báo Kinh doanh / bổ sung thực đơn trước 20:00 hôm trước. Thẻ *Bữa có suất nhưng chưa có món* đếm các ô này.
+- Dưới tên ngày: *Đã chốt* (số đã khóa cho bếp) / *Còn sửa được* (Kinh doanh còn đổi số / menu được).
+- **In bảng tuần** (A3 ngang). Xuất Excel cần quyền Xuất (mặc định Bếp trưởng chỉ Xem).
+
 ### 4.8 Bếp hôm nay – `prod-kitchen-today` (SCB-2.3, SCB-2.4b)
 Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, nút đổi theo bước**.
 1. Chọn ngày (‹ ›) và **ca** (Sáng / Trưa / Tối / Đêm – mặc định ca đầu tiên chưa xong). Đầu màn báo: mẻ đến giờ nấu nhưng chưa nhận đủ hàng, dòng bếp cân lệch so với Kho xuất, mẻ đã giao dư đang chờ kho bảo quản cân.

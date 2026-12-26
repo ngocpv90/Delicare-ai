@@ -190,7 +190,8 @@
     const canLock = perm.edit !== false && Store.canApprove && Store.canApprove('crm-order');
     el.innerHTML = APP.header(f, `<button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Thêm đơn phát sinh</button><button class="btn" id="odWeek">Mở Đăng ký suất tuần</button><button class="btn" id="odXls">${I('export')} Xuất Excel</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + `
       <div id="odGap"></div><div class="card panel dl-card dl-in od2-card"><div class="tabs dl-tabs" id="odTabs" role="tablist"></div><div id="odTool"></div><div id="odBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
-    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="odCut" class="ow4-cut"></span>');
+    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="odCut" class="ow4-cut"></span>' + (APP.orderWeekTable ? '<span class="od-mode" role="group" aria-label="Chế độ xem"><button type="button" class="btn sm on" aria-pressed="true">Ngày</button><button type="button" class="btn sm" id="odModeWeek" aria-pressed="false">Tuần</button></span>' : ''));
+    if (el.querySelector('#odModeWeek')) el.querySelector('#odModeWeek').onclick = () => { location.hash = APP.href('crm-order?mode=week&week=' + mondayOf(od.day)); };
     const g = s => el.querySelector(s);
     g('#odNew').onclick = () => odExtra(el, f);
     g('#odWeek').onclick = () => APP.go('crm-order-week?week=' + mondayOf(od.day));
@@ -499,6 +500,8 @@
   // ---------- Đơn hàng (chế độ DEMO – bảng Kanban cũ; chế độ API dùng orderDay ở trên) ----------
   const os = { view: 'board', date: null };   // date: null = chưa chọn, '' = Tất cả
   APP.register('crm-order', (el, f, params) => {
+    // MKT-4 (D-227 k, m): ?mode=week → bảng tuần (modules/order-week-table.js); màn ngày giữ nguyên.
+    if (Store.isLive && APP.orderWeekTable && /(^|&)mode=week(&|$)/.test(location.hash.split('?')[1] || '')) return APP.orderWeekTable(el, f);
     if (Store.isLive) { if (params && params.id) setTimeout(() => APP.openDetail('Order', params.id), 50); return orderDay(el, f, params); }
     const perm = Store.perm(f.id);
     const dates = [...new Set(Store.rows('Order').map(o => U.day(o.MealDate)))].sort();

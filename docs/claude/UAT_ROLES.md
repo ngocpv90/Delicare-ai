@@ -42,6 +42,19 @@ Chỉ tài khoản (không gắn nhân viên, không quản trị). Quyền = h�
 Trưởng đơn vị gán khi đơn vị chưa có trưởng (cây ROLE-2): DLC / CEO = uat.ceo · SAL = uat.sal-head · OPS-SCM = uat.ops-scm-head · OPS-KIT = uat.ops-kit-head · FIN-ACC = uat.fin-acc-head · FIN-HR = uat.fin-hr-head · SEC = uat.sec-head · QA = uat.qa.
 Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17:00, thứ 2–7), OPS-KIT / OPS-WH / OPS-LOG / QA ca bếp SANG_6H mọi ngày.
 
+## Đổi menu cả khách + Đơn hàng cả tuần – ai làm bước nào (MKT-5, D-227 – kịch bản `tools/uat/mkt-5-flow.mjs`, ảnh `tools/uat/mkt-shots.mjs`)
+
+| Bước | Tài khoản | Kết quả kỳ vọng |
+|---|---|---|
+| Đổi menu cả khách: Xem trước → Áp dụng (5 điểm, Trưa T2–T5) | `uat.sal-sales` | Số ô xem trước = số ô áp (15); điểm chưa có số + ô có menu riêng bỏ qua kèm lý do; tổng suất / trạng thái không đổi; bấm lần 2 không đổi thêm; một việc «Báo lại khách» |
+| Hoàn tác ngay | `uat.sal-sales` | Trả đúng menu cũ |
+| Áp lại → tăng 100 → 120 → Hoàn tác | `uat.sal-sales` | 120 theo menu đã đổi; Hoàn tác bị từ chối, nêu điểm + ngày |
+| Một phần 30 / 100 → tăng 120 | `uat.sal-sales` | 90 mặc định / 30 menu đổi |
+| Đơn hàng cả tuần – xem 3 tab | `uat.ops-kit-head`, `uat.ops-scm-head`, `uat.coo` | 200; tổng = Đăng ký suất tuần; Theo món = món × suất tính tay |
+| Xuất Excel tuần | `uat.sal-sales`, `uat.fin-acc` · `uat.ops-kit-head` | 200 (3 trang) · 403 (chỉ Xem) |
+| Xem tuần khi không có quyền `crm-order` | `uat.ops-kit` | 403 |
+| Số mua T2–T6 | `uat.ops-scm-head` (Mua hàng › Kế hoạch mua tuần) | Khớp tính tay từng nguyên liệu |
+
 ## Thực đơn tuần – ai làm bước nào (TDM-6, D-224 – kịch bản `tools/uat/tdm-6-week.mjs`)
 
 | Bước | Tài khoản | Kết quả kỳ vọng |

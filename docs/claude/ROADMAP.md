@@ -4,6 +4,47 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ MKT – ĐỔI MENU CHO CẢ KHÁCH MỘT LẦN + ĐƠN HÀNG THEO NGÀY CHẾ ĐỘ TUẦN (D-227, anh giao 2026-12-26 13:24) · `TODO`
+
+Đọc D-227 · D-224 · D-207 (e, f, g, h, j) · D-211 (l, m, n) · D-178 · D-165 · D-212 · D-226 · D-219 c. Mockup **bản 3** `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`: hai màn bấm được + trang **Ghi chú duyệt** (danh sách nghiệm thu). Số liệu, tên khách là minh họa; thanh đen trên cùng chỉ của mockup.
+
+**Bối cảnh (chat đọc code `wt-product` sáng 26/12, chưa chạy; dòng có thể đã lệch):**
+- `OrderService.MenuSet.cs`: `SaveWeekSet` nhận 1 điểm + 1 ngày + 1 bữa + 1 menu, chuyển suất từ Mặc định; Mặc định không đủ suất thì từ chối. `GetWeekSetOptions` (danh sách menu + FC theo giá khách), `CopyPreviousSets` (1 điểm, có xem trước và lý do) dùng lại được.
+- **Lỗi có sẵn:** `OrderService.WeekSend.cs` ≈ 318 `MealTotalToCells`: giữ số menu thêm, phần tăng luôn vào Mặc định → khách đã đổi toàn bộ 100 suất, tăng lên 120 thì 20 suất ăn menu mặc định, sai số mua và số nấu.
+- `MenuService.CustomerSet.cs` ≈ 72 `EnsureSetOptionAsync`: menu thêm là một lựa chọn trong thực đơn tuần của ngày, hai khách cùng menu dùng chung; tối đa 9 lựa chọn (gồm mặc định). `CleanupSetOptionsAsync` tự bỏ lựa chọn về 0 suất.
+- `OrderService.Week.cs` ≈ 575 `CopyPreviousWeek`: chép số tuần trước dồn vào Mặc định.
+- `orderweek.js` ≈ 878 `addSetDialog`, ≈ 855 `copySetsDialog`, ≈ 595 – 625 bảng khách × điểm. Màn ngày: `sales.js` ≈ 150 – 345 (`od`, `odTool`, ô chọn nhiều mục `.dl-dd` / `.dl-pop`), `OrderService.Day.cs` `GetDay` đọc từng ngày.
+- `plan-days.js` tab 7 ngày tới chỉ có số suất theo ca và trạng thái lệnh, không có món: giữ, không gộp.
+
+- `DONE` **MKT-0 Rà và tái hiện:** worktree + nhánh; chép D-227, mục này, mockup vào nhánh. Kiểm số D-227 ở mọi nhánh, trùng thì đổi số và sửa mọi chỗ nhắc. Bảng Giữ / Thêm / Bỏ / Xung đột với code thật. Test **đỏ trước** cho lỗi tăng suất. Liệt kê **mọi đường sửa số suất** (màn tuần, trang điểm, màn ngày, khách sửa số, bot, Excel, chép tuần trước, điền gợi ý).
+- `DONE` **MKT-1 Quy tắc tăng / giảm suất (D-227 c):** một hàm chung cho mọi đường ở MKT-0. Suy từ dữ liệu, không thêm cột: Mặc định = 0 và bữa có menu thêm → đã đổi toàn bộ; một menu thêm thì suất tăng vào menu đó, nhiều menu thêm thì chia theo tỷ lệ, phần dư vào menu nhiều suất nhất. Giảm: giữ cách giảm theo tỷ lệ đang chạy. Bữa về 0 suất rồi nhập lại → hỏi / báo rõ đang tính vào menu nào.
+- `DONE` **MKT-2 Máy chủ đổi menu cả khách:** một API xem trước (không ghi) và một API áp dụng, dùng chung một bộ kiểm tra; trả kết quả từng ô (điểm × ngày) kèm lý do. Áp dụng kiểm lại từ đầu, mỗi điểm một giao dịch, lỗi một điểm không làm hỏng điểm khác. Bấm hai lần, hai người cùng làm: không cộng trùng, không tạo hai lựa chọn cùng menu. Hoàn tác: so trạng thái hiện tại với lúc vừa đổi, khác thì từ chối và nói rõ. Ghi Lịch sử từng điểm. Việc nhắc Kinh doanh báo khách: gộp **một việc cho một khách**, không mỗi ô một việc. Quyền như SaveWeekSet.
+- `DONE` **MKT-3 Màn Đăng ký suất tuần:** nút, hộp đổi menu, Xem trước dạng bảng điểm × ngày, Hoàn tác, tên menu khác dưới số suất, Áp cho điểm khác, nút Đơn hàng cả tuần.
+- `DONE` **MKT-4 Đơn hàng theo ngày chế độ Tuần:** một API đọc cả tuần theo lô (không gọi `GetDay` 7 lần, không truy vấn từng điểm). Món dùng **chung hàm** với sản xuất và tin gửi khách (món sau khi đổi). Ba tab, bốn ô chỉ số, bộ lọc, ô Hiển thị, xem khách của một ô, Excel 3 trang, in A3 ngang. Tuần kiểu Từng món (không có tên menu) hiện danh sách món. Có đủ 4 bữa, gồm Đêm. Đơn phát sinh tính vào tổng, có nhãn riêng; đơn đã hủy không tính. Địa chỉ giữ chế độ, tuần, tab để mở lại và gửi liên kết.
+- `DONE` **MKT-5 Thử trọn luồng trên DB dev (SQL 2022) + tài liệu:** đổi menu cả khách → tăng suất → chốt → nhu cầu mua → kế hoạch sản xuất → giao; bảng số mua, số nấu so với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, HDSD Kinh doanh + Bếp trưởng, UAT_ROLES, PROGRESS.
+
+**AC:**
+1. Khách 5 điểm, đổi menu Trưa 5 ngày: làm trong **một lần mở hộp**; số ô đổi, số ô bỏ qua và lý do ở Xem trước khớp kết quả áp dụng.
+2. Đổi toàn bộ 100 suất, tăng lên 120 bằng **từng đường** ở MKT-0: cả 120 suất ăn menu đã đổi; nhu cầu mua và kế hoạch sản xuất đúng theo.
+3. Đổi một phần 30 / 100, tăng lên 120: menu thêm 30, mặc định 90.
+4. Trước và sau khi đổi: tổng suất, thành tiền, trạng thái Đã xác nhận không đổi.
+5. Điểm có menu riêng giữ nguyên khi không Ghi đè; Ghi đè rồi Hoàn tác thì về đúng menu và số cũ. Có người sửa tiếp thì Hoàn tác bị từ chối, câu báo rõ.
+6. Ngày đã chốt, quá 20:00, Không phục vụ, chưa có món, quá 3 menu, quá 9 lựa chọn: máy chủ chặn đúng ô, kể cả gọi thẳng API.
+7. Tổng suất bảng tuần = tổng 7 lần mở màn ngày = số của Đăng ký suất tuần cho cùng bộ lọc. Tab Theo món: mỗi món = tổng suất của các menu có món đó, khớp kế hoạch sản xuất.
+8. Đổi món đã duyệt ở một ngày: cả ba tab hiện món mới, đúng bữa.
+9. Lọc Chỉ menu khác mặc định: mọi con số chỉ còn suất menu khác. Bỏ Gồm suất chưa xác nhận: chỉ còn đơn đã xác nhận trở đi.
+10. Bữa có suất mà chưa có món hiện đỏ, số bữa ở ô chỉ số khớp bảng.
+11. Nút giữa hai màn mở đúng tuần; nút quay lại của trình duyệt đúng chỗ. Màn ngày chạy như cũ.
+12. **Tốc độ** với ít nhất 136 điểm × 7 ngày trên DB dev: mở bảng tuần ≤ 2 giây, Xem trước khách nhiều điểm nhất ≤ 2 giây; ghi số câu truy vấn, số câu không tăng theo số điểm.
+13. Quyền kiểm ở máy chủ: Kinh doanh đổi được; Bếp trưởng, Mua hàng, COO xem được bảng tuần theo quyền Đơn hàng theo ngày; vai không có quyền bị chặn.
+14. `dotnet test`, full-flow, `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án (ưu / nhược ngắn), chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn". Không chọn phương án trái D-227 hoặc trái Giới hạn: gặp thì ghi đề xuất, để lại phần đó, làm tiếp mục khác.
+
+**Giới hạn:** không tự thêm bảng / cột (thiếu → GAP PROPOSED) · chỉ DB dev, không chạm máy chủ product, không sửa dữ liệu thật · không đọc, in, commit khóa, mật khẩu, tệp .env · mỗi mục một commit · **không push, không gộp `product` / `main`, không triển khai** khi chưa có lệnh anh · không đụng phiên khác.
+
+**Báo anh khi xong:** bảng task · tiêu chí đạt / chưa đạt · số đo tốc độ · commit · ảnh · quyết định tự chọn · GAP.
+
 ## ★ TDM – LẬP THỰC ĐƠN TUẦN: CHỌN TUẦN BẤT KỲ, TỰ CHỌN TỪNG MÓN, SỬA CÁC PHẦN LIÊN QUAN (D-224, anh giao 2026-12-25 22:29) · `TODO` · **bắt đầu từ 29/12/2026**
 
 Đọc D-224 · D-207 · D-209 · D-196 · D-179 · D-181 · D-191 · D-212 · D-217 · D-223. Mockup **bản 5** `docs/frontend-handoff/assets/lap-thuc-don-tuan/index.html`: trang **Ghi chú duyệt** = danh sách nghiệm thu màn hình. Số liệu trong mockup là minh họa. Lý do và bảng 18 vấn đề: `docs/claude/DE_XUAT_THUC_DON_TUAN.md` (mục 7).

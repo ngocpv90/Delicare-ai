@@ -55,7 +55,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kế hoạch kinh doanh › Menu món ăn | `menu-set` | X | X | X | — | — | — | — | — | — | X | — | — | — | — | S (Xuất) | — | S (Xuất) | — | — | — | — | — | X | X | — | — |
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | S | X | S | Q | X | — | — | X | X | S | X | — | X | — | Q | X | Q | X | — | — | — | — | X | X | — | — |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | — | — | — | — | — | X | — | — | — |
-| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | X | — | X | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
 | Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | X | X | X | X | S (IX) | — | — | X (IX) | — | — | — | — | — | — | S (IX) | — | S (IX) | — | — | — | — | — | X | — | — | — |
 | Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X | X | X | — | X (IX) | X | — | X (IX) | — | — | — | — | — | — | X (IX) | — | X (IX) | — | X (IX) | — | — | — | X | — | — | — |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | X | — | X | — | — | — | — | — | X | X | — | — |
@@ -172,9 +172,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-SCM       vào  42 mục · ô quyền   84
   OPS-WH        vào  49 mục · ô quyền  128
   OPS-KSTORE    vào  26 mục · ô quyền   51
-  OPS-SCM-HEAD  vào  66 mục · ô quyền  174
+  OPS-SCM-HEAD  vào  67 mục · ô quyền  175
   OPS-KIT       vào  55 mục · ô quyền   99
-  OPS-KIT-HEAD  vào  24 mục · ô quyền   55
+  OPS-KIT-HEAD  vào  25 mục · ô quyền   56
   OPS-LOG       vào  48 mục · ô quyền   95
   OPS-DRV       vào  10 mục · ô quyền   12
   OPS-POS       vào  24 mục · ô quyền   40

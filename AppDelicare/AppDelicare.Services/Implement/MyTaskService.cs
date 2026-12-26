@@ -68,6 +68,7 @@ namespace AppDelicare.Services.Implement
             {
                 board.ListSource.Add(SourceSales);
                 await Timed("Sales", () => SalesAsync(board, userId, perms));
+                await Timed("MenuChangeNotify", () => MenuChangeNotifyAsync(board, userId));
             }
             if (permissionService.IsAllowed(perms, "crm-order", PermissionAction.Approve))
             {

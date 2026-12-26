@@ -21,6 +21,7 @@ const SCRIPTS = [
   'modules/dashboard.js',
   'modules/sales.js',
   'modules/orderweek.js',
+  'modules/order-week-table.js', // MKT-4 (D-227 k): Đơn hàng theo ngày – chế độ Tuần (APP.orderWeekTable)
   'modules/material-gap.js', // MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần + Đơn hàng theo ngày (APP.materialGap)
   'modules/detail360.js',
   'modules/detail-page.js', // UI-6 (D-80): khung trang chi tiết toàn màn – trước các module đăng ký trang
