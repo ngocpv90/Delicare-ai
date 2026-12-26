@@ -128,7 +128,7 @@
     onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && (!v || v.length < (opt.minLength || 1))) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
   });
   // ---------- Drawer ----------
-  // DKT-5: chọn tuần dùng chung – Thực đơn tuần (Lập thực đơn, D-224 a) và Đăng ký suất tuần (Lập tuần khác).
+  // DKT-5: chọn tuần dùng chung – Thực đơn tuần (Lập thực đơn, D-224 a) và Đăng ký suất tuần (Lập tuần).
   // Năm ‹ › (không lùi quá năm nay) + tháng / Cả năm + ô tuần ISO (cả tuần 53); tuần đã qua khóa; tuần đã có dữ liệu nền xanh + nhãn, bấm → o.onHas(w).
   // o: { start, pick, info(w) → nhãn (đã có) | null / undefined (chưa có), legend, onChange(pick | null), onHas(w) }. Trả { pick, paint }.
   UI.weekPick = (box, o) => {

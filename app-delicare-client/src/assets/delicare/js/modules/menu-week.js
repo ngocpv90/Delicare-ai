@@ -685,7 +685,7 @@
     UI.modal({ title: 'Lập thực đơn', size: 'md', body: '<h4 class="mwc-h">1. Chọn tuần</h4><div id="mwcPick"></div><div id="mwcBody"></div>', foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="mwcOk" disabled>Chọn tuần trước</button>',
       onMount: (m, close) => {
         const ok = m.querySelector('#mwcOk');
-        // DKT-5: phần chọn tuần là UI.weekPick (dùng chung với Đăng ký suất tuần › Lập tuần khác).
+        // DKT-5: phần chọn tuần là UI.weekPick (dùng chung với Đăng ký suất tuần › Lập tuần).
         const pk = UI.weekPick(m.querySelector('#mwcPick'), { start: pre, pick: pre, legend: 'Tuần đã qua bị khóa · nền xanh: đã có thực đơn',
           info: w => { const h = rowsOf().find(r => r.Id === w); return h ? (WK_ST[h.weekState] || [h.weekStateName || ''])[0] : null; },
           onChange: () => paint(),
