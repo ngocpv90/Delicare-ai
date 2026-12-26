@@ -312,8 +312,9 @@ namespace AppDelicare.Services.Implement
     public partial class OrderService
     {
         /// <summary>
-        /// DKT-3.1b (D-211 l, m): số cả bữa của (ngày, suất hợp đồng) → dòng của chính bữa đó – trong bữa giữ số menu thêm (tổng bữa nhỏ hơn → giảm menu thêm theo tỉ lệ),
-        /// phần còn lại vào Mặc định (D-207 f). KHÔNG chia sang bữa khác (bỏ cách chia tổng ngày theo tỉ lệ bữa). null = bữa không có dòng sửa được ngày đó.
+        /// DKT-3.1b (D-211 l, m): số cả bữa của (ngày, suất hợp đồng) → dòng của chính bữa đó; KHÔNG chia sang bữa khác. null = bữa không có dòng sửa được ngày đó.
+        /// MKT-1 (D-227 c): chia trong bữa bằng <see cref="MealSplitRules.Distribute"/> – đã đổi toàn bộ (mặc định 0) → suất thêm đi theo menu đã đổi;
+        /// đổi một phần → suất thêm vào mặc định; giảm theo tỉ lệ như cũ.
         /// </summary>
         private static List<OrderWeekCellRequest>? MealTotalToCells(OrderWeekModel week, int index, Guid contractMealId, decimal qty)
         {
@@ -325,14 +326,10 @@ namespace AppDelicare.Services.Implement
             var g = rows.GroupBy(r => r.ShiftId).OrderByDescending(x => x.Any(r => r.IsDefault)).First().OrderByDescending(r => r.IsDefault).ToList();
             DateTime day = week.WeekStart.AddDays(index);
             var extras = g.Where(r => !r.IsDefault).ToList();
-            decimal extraSum = extras.Sum(r => r.ListCell[index].Quantity);
-            var eq = extras.Select(r => extraSum > qty && extraSum > 0 ? Math.Floor(qty * r.ListCell[index].Quantity / extraSum) : r.ListCell[index].Quantity).ToList();
             var def = g.FirstOrDefault(r => r.IsDefault);
-            decimal defQty = qty - eq.Sum();
-            if (def == null)
-            {
-                eq[0] += defQty;
-            }
+            var split = MealSplitRules.Distribute(def?.ListCell[index].Quantity ?? 0m, extras.Select(r => r.ListCell[index].Quantity).ToList(), qty, def != null);
+            var eq = split.Extras;
+            decimal defQty = split.Default;
             var cells = new List<OrderWeekCellRequest>();
             if (def != null)
             {

@@ -79,10 +79,18 @@ namespace AppDelicare.Services.Implement.Agent
                         foreach (var r in d.EnumerateArray())
                         {
                             string meal = (AgentToolRegistry.Str(r, "loai_suat") ?? string.Empty).Trim().ToUpperInvariant();
-                            var l = lines.FirstOrDefault(x => string.Equals((x.MealType ?? string.Empty).Trim(), meal, StringComparison.OrdinalIgnoreCase)) ?? throw new AgentToolException($"Đơn {o.OrderNumber} không có suất «{meal}»");
+                            // MKT-1 (D-227 c): số khách báo = cả bữa → chia vào các dòng của bữa (mặc định + menu thêm) bằng hàm chung, không ghi cả bữa vào dòng đầu.
+                            var ml = lines.Where(x => string.Equals((x.MealType ?? string.Empty).Trim(), meal, StringComparison.OrdinalIgnoreCase)).ToList();
+                            if (ml.Count == 0)
+                            {
+                                throw new AgentToolException($"Đơn {o.OrderNumber} không có suất «{meal}»");
+                            }
                             decimal qty = Dec(r, "so_suat") is >= 0 and var q ? q : throw new AgentToolException($"Số suất {meal} không hợp lệ");
-                            pv.Lines.Add([meal, $"{l.Quantity:0.##}", $"{qty:0.##}"]);
-                            outLines.Add(new JsonObject { ["lineId"] = l.Id.ToString(), ["qty"] = qty });
+                            pv.Lines.Add([meal, $"{ml.Sum(x => x.Quantity):0.##}", $"{qty:0.##}"]);
+                            foreach (var (lineId, lineQty) in MealSplitRules.SplitLines(ml.Select(x => (x.Id, x.MenuOptionNo, x.Quantity)).ToList(), qty))
+                            {
+                                outLines.Add(new JsonObject { ["lineId"] = lineId.ToString(), ["qty"] = lineQty });
+                            }
                         }
                     }
                     else

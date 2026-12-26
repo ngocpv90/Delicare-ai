@@ -142,6 +142,11 @@ namespace AppDelicare.Services.Implement
                 }
                 decimal newQty = request.SetId != null ? current + request.Quantity : request.Quantity;
                 decimal defQty = def.ListCell[idx].Quantity - (newQty - current);
+                // MKT-1 (D-227 c): khách đã đổi toàn bộ (mặc định 0) mà tăng ô menu thêm → suất thêm đi theo menu đó (tổng bữa tăng), không báo "mặc định không đủ".
+                if (defQty < 0 && request.MenuOptionNo != null && def.ListCell[idx].Quantity == 0)
+                {
+                    defQty = 0;
+                }
                 if (defQty < 0)
                 {
                     if (created)

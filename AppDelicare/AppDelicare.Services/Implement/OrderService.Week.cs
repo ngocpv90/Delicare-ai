@@ -288,6 +288,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekPast);
                 }
+                var mealNotes = new List<string>();
                 // DKT-3.1b (D-211 l, m): ô bữa × ngày của màn tuần → dòng của chính bữa đó (menu thêm giữ, Mặc định bù); ngày quá giờ chốt / khóa → sửa ở Đơn hàng theo ngày.
                 if ((request.ListMealTotal ?? []).Count > 0)
                 {
@@ -317,6 +318,14 @@ namespace AppDelicare.Services.Implement
                         }
                         expanded.RemoveAll(x => x.MealDate.Date == m.MealDate.Date && x.ContractMealId == m.ContractMealId);
                         expanded.AddRange(mc);
+                        // MKT-1 (D-227 c): bữa đã về 0 (menu thêm đã bỏ) rồi nhập lại mà khách có ăn menu khác ngày khác → báo rõ số đang tính vào menu mặc định.
+                        var mealRows = mw.ListRow.Where(r => r.ContractMealId == m.ContractMealId).ToList();
+                        if (m.Quantity > 0 && mealRows.Sum(r => r.ListCell[idx].Quantity) == 0 && mealRows.Any(r => !r.IsDefault && r.ListCell.Any(c => c.Quantity > 0)))
+                        {
+                            var defRow = mealRows.FirstOrDefault(r => r.IsDefault);
+                            mealNotes.Add(string.Format(ConstantHelper.Message.OrderMealZeroToDefault, DayCodes[idx], MenuService.MealName(defRow?.MealType ?? mealRows[0].MealType),
+                                DeliveryRules.Num(m.Quantity), defRow?.ListCell[idx].SetName ?? defRow?.ListCell[idx].DishText ?? "–"));
+                        }
                     }
                     if (mealLocked.Count > 0)
                     {
@@ -458,6 +467,7 @@ namespace AppDelicare.Services.Implement
                 {
                     await CleanupWeekSetOptionsAsync(request.DeliveryLocationId, zeroDays);
                 }
+                result.ListWarning.AddRange(mealNotes);
                 (result.Week, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
                 if (zeroReason != null)
                 {
@@ -588,22 +598,34 @@ namespace AppDelicare.Services.Implement
                 }
                 var (previous, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday.AddDays(-7));
                 int copied = 0;
-                foreach (var row in week!.ListRow)
+                // MKT-1 (D-227 c): số cả bữa tuần trước chia vào các hàng của bữa tuần này bằng hàm chung – tuần này đã đổi toàn bộ sang menu khác thì số đi theo menu đó.
+                foreach (var group in week!.ListRow.GroupBy(r => (r.ContractMealId, r.ShiftId)))
                 {
-                    var sources = previous?.ListRow.Where(r => r.ContractMealId == row.ContractMealId && r.ShiftId == row.ShiftId).ToList() ?? [];
+                    var rows = group.OrderByDescending(r => r.IsDefault).ToList();
+                    var sources = previous?.ListRow.Where(r => r.ContractMealId == group.Key.ContractMealId && r.ShiftId == group.Key.ShiftId).ToList() ?? [];
                     if (sources.Count == 0)
                     {
-                        sources = previous?.ListRow.Where(r => string.Equals(r.MealType, row.MealType, StringComparison.OrdinalIgnoreCase) && r.ShiftId == row.ShiftId).ToList() ?? [];
+                        sources = previous?.ListRow.Where(r => string.Equals(r.MealType, rows[0].MealType, StringComparison.OrdinalIgnoreCase) && r.ShiftId == group.Key.ShiftId).ToList() ?? [];
                     }
                     for (int i = 0; i < 7; i++)
                     {
-                        var cell = row.ListCell[i];
-                        if (cell.Locked || !cell.Available)
+                        var open = rows.Where(r => !r.ListCell[i].Locked && r.ListCell[i].Available).ToList();
+                        if (open.Count == 0)
                         {
                             continue;
                         }
-                        cell.Quantity = row.IsDefault ? sources.Sum(s => s.ListCell[i].Quantity) : 0m;
-                        copied += cell.Quantity > 0 ? 1 : 0;
+                        var def = open.FirstOrDefault(r => r.IsDefault);
+                        var extras = open.Where(r => !r.IsDefault).ToList();
+                        var split = MealSplitRules.Distribute(def?.ListCell[i].Quantity ?? 0m, extras.Select(r => r.ListCell[i].Quantity).ToList(), sources.Sum(s => s.ListCell[i].Quantity), def != null);
+                        if (def != null)
+                        {
+                            def.ListCell[i].Quantity = split.Default;
+                        }
+                        for (int e = 0; e < extras.Count; e++)
+                        {
+                            extras[e].ListCell[i].Quantity = split.Extras[e];
+                        }
+                        copied += open.Count(r => r.ListCell[i].Quantity > 0);
                     }
                 }
                 if (previous == null || copied == 0)

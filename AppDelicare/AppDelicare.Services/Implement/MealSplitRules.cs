@@ -45,6 +45,38 @@ namespace AppDelicare.Services.Implement
             return new Split(total - shares.Sum(), shares, false);
         }
 
+        /// <summary>
+        /// Số cả bữa → từng dòng đơn của bữa đó (bot / agent báo theo loại suất): dòng mặc định = lựa chọn trống / 1, còn lại là menu thêm. Trả (Id dòng, số mới) theo thứ tự vào.
+        /// </summary>
+        public static List<(Guid Id, decimal Quantity)> SplitLines(IReadOnlyList<(Guid Id, int? OptionNo, decimal Quantity)> lines, decimal total)
+        {
+            if (lines.Count == 0)
+            {
+                return [];
+            }
+            int defIndex = -1;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].OptionNo is null or <= 1)
+                {
+                    defIndex = i;
+                    break;
+                }
+            }
+            var extraIdx = Enumerable.Range(0, lines.Count).Where(i => i != defIndex).ToList();
+            var split = Distribute(defIndex >= 0 ? lines[defIndex].Quantity : 0m, extraIdx.Select(i => lines[i].Quantity).ToList(), total, defIndex >= 0);
+            var result = lines.Select(l => (l.Id, l.Quantity)).ToList();
+            if (defIndex >= 0)
+            {
+                result[defIndex] = (lines[defIndex].Id, split.Default);
+            }
+            for (int e = 0; e < extraIdx.Count; e++)
+            {
+                result[extraIdx[e]] = (lines[extraIdx[e]].Id, split.Extras[e]);
+            }
+            return result;
+        }
+
         /// <summary>Chia <paramref name="total"/> theo tỉ lệ <paramref name="weights"/> (làm tròn xuống), phần dư vào phần tử nhiều nhất (đầu tiên nếu bằng nhau).</summary>
         public static decimal[] Proportional(decimal total, IReadOnlyList<decimal> weights)
         {

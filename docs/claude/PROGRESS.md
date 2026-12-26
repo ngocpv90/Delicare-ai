@@ -8,7 +8,7 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 | Task | Trạng thái | Commit |
 |---|---|---|
 | MKT-0 Rà và tái hiện | DONE | (MKT-0) |
-| MKT-1 Quy tắc tăng / giảm suất | TODO | |
+| MKT-1 Quy tắc tăng / giảm suất | DONE | (MKT-1) |
 | MKT-2 Máy chủ đổi menu cả khách | TODO | |
 | MKT-3 Màn Đăng ký suất tuần | TODO | |
 | MKT-4 Đơn hàng theo ngày chế độ Tuần | TODO | |
@@ -50,6 +50,13 @@ Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare
 | 11 | Lấy menu tuần trước | `CopyPreviousSets` | chuyển từ mặc định | đúng | giữ |
 
 **Test đỏ trước** (`Tests/Menu/MktMealSplitTests.cs`, dữ liệu `MktTestSeed.cs`): đổi toàn bộ 100 → tăng 120 qua ô tổng ngày → **đỏ** (menu B 100, mặc định 20); chép tuần trước khi tuần này đã đổi toàn bộ → **đỏ** (mặc định 120). Bảng `Distribute_follows_D227c` (10 trường hợp) xanh – hàm `MealSplitRules` viết trước, chưa nối.
+
+### MKT-1 – Một quy tắc tăng / giảm suất cho mọi đường sửa số (D-227 c)
+
+- `Services/Implement/MealSplitRules.cs`: `Distribute` (mặc định, menu thêm, số mới) + `SplitLines` (dòng đơn của 1 bữa). Mặc định = 0 và có menu thêm → đã đổi toàn bộ: số mới chia theo tỉ lệ menu thêm, phần dư vào menu nhiều suất nhất. Đổi một phần: tăng → mặc định; giảm giữ cách cũ.
+- Nối vào: `MealTotalToCells` (đường 1, 2, 6), `CopyPreviousWeek` (đường 9), `SaveWeekSet` sửa ô menu thêm khi mặc định = 0 (đường 4), bot `AgentCommands.Customer` + `.Ops` (đường 7 – sửa luôn lỗi cộng trùng dòng đầu).
+- Bữa về 0 rồi nhập lại (ô bữa) mà khách có ăn menu khác ngày khác → cảnh báo `OrderMealZeroToDefault` nói rõ số đang tính vào menu mặc định nào.
+- Kiểm: `MktMealSplitTests` (10 trường hợp chia + đường 1, 2, 4 + đổi một phần 30/100 → 90/30 + hai menu 60/40 → 75/50 + chép tuần trước) xanh (2 test đỏ ở MKT-0 nay xanh); `AgentWriteAi10Tests.Order_change_splits_meal_total…` xanh; 262 test Order / MenuSet / Tdm / Agent liên quan xanh.
 
 ## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
 

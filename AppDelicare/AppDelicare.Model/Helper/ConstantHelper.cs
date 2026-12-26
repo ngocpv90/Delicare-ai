@@ -752,6 +752,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderSetIsDefault = "Menu \"{0}\" đang là menu mặc định của bữa – chọn menu khác";
             public static readonly string OrderSetTooManyOptions = "Bữa này đã có 9 lựa chọn trong ngày – không thêm được menu";
             public static readonly string OrderSetMaxPerMeal = "Điểm giao đã có {0} menu cho bữa này (tối đa {0}) – bỏ bớt menu thêm trước";
+            /// <summary>MKT-1 (D-227 c): bữa đã về 0 rồi nhập lại – số tính vào menu mặc định (menu thêm cũ đã bỏ).</summary>
+            public static readonly string OrderMealZeroToDefault = "{0} {1}: {2} suất tính vào menu mặc định «{3}» (bữa này đã về 0 trước đó). Khách ăn menu khác thì dùng Đổi menu cả khách hoặc + Thêm menu.";
             public static readonly string OrderSetDefaultShort = "Suất mặc định chỉ còn {0} – không chuyển được {1} suất sang menu thêm";
             public static readonly string OrderSetNotFound = "Không tìm thấy menu thêm này của điểm giao trong ngày";
             public static readonly string OrderSetNeedSet = "Chọn menu cần thêm";

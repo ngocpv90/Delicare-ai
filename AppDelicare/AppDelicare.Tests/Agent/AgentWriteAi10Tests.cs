@@ -245,6 +245,27 @@ namespace AppDelicare.Tests.Agent
             (await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == s.Order))).Should().Be(0, "trước giờ chốt sửa thẳng như web");
         }
 
+        /// <summary>MKT-1 (D-227 c): bữa có mặc định + menu thêm – số bot báo là cả bữa, chia bằng hàm chung (đã đổi toàn bộ → theo menu thêm; không cộng trùng vào dòng đầu).</summary>
+        [Fact]
+        public async Task Order_change_splits_meal_total_over_default_and_extra_menu_lines()
+        {
+            using var f = await NewAsync();
+            var s = await SeedOrderAsync(f, Today.AddDays(3), OrderStatus.Confirmed);
+            Guid extra = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                var l = db.OrderLine.Single(x => x.Id == s.Line);
+                l.Quantity = 0; l.MenuOptionNo = 1; l.LineAmount = 0; l.Amount = 0;
+                db.OrderLine.Add(new OrderLine { Id = extra, OrderId = s.Order, MealType = "TRUA", MenuOptionNo = 2, Quantity = 100, UnitPrice = 40_000, LineAmount = 4_000_000, Amount = 4_000_000 });
+                return Task.CompletedTask;
+            });
+            await ProposeThenApproveAsync(f, "SALES", "propose_order_change", new { so_don = "DH-A10", ly_do = "Khách báo tăng ca", dong = new[] { new { loai_suat = "TRUA", so_suat = 120m } } },
+                () => Task.CompletedTask);
+            var lines = await f.QueryAsync(db => db.OrderLine.AsNoTracking().Where(l => l.OrderId == s.Order && !l.IsDeleted).ToListAsync());
+            lines.Sum(l => l.Quantity).Should().Be(120, "cả bữa 120 – không cộng trùng");
+            lines.Single(l => l.Id == extra).Quantity.Should().Be(120, "khách đã đổi toàn bộ → suất thêm đi theo menu đã đổi");
+        }
+
         [Fact]
         public async Task Order_change_on_locked_order_creates_change_after_cutoff_request_instead_of_changing_lines()
         {
