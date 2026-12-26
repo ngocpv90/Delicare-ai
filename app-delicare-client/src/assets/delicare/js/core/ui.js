@@ -128,6 +128,37 @@
     onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && (!v || v.length < (opt.minLength || 1))) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
   });
   // ---------- Drawer ----------
+  // DKT-5: chọn tuần dùng chung – Thực đơn tuần (Lập thực đơn, D-224 a) và Đăng ký suất tuần (Lập tuần khác).
+  // Năm ‹ › (không lùi quá năm nay) + tháng / Cả năm + ô tuần ISO (cả tuần 53); tuần đã qua khóa; tuần đã có dữ liệu nền xanh + nhãn, bấm → o.onHas(w).
+  // o: { start, pick, info(w) → nhãn (đã có) | null / undefined (chưa có), legend, onChange(pick | null), onHas(w) }. Trả { pick, paint }.
+  UI.weekPick = (box, o) => {
+    const mon = d => U.addDays(d, -((new Date(d + 'T00:00').getDay() + 6) % 7));
+    const isoNo = m => { const y = new Date(U.addDays(m, 3) + 'T00:00').getFullYear(); return [y, Math.round((new Date(m + 'T00:00') - new Date(mon(y + '-01-04') + 'T00:00')) / 6048e5) + 1]; };
+    const dm = d => U.date(U.day(d)).slice(0, 5), monthOf = d => new Date(d + 'T00:00').getMonth();
+    const today = Store.ctx.date, thisMon = mon(today), curYear = +today.slice(0, 4);
+    const start = o.start && o.start >= thisMon ? o.start : U.addDays(thisMon, 7);
+    const s = { year: +start.slice(0, 4), month: monthOf(start), pick: o.pick && o.pick >= thisMon ? o.pick : null };
+    const info = w => { const h = o.info ? o.info(w) : null; return h == null ? null : String(h); };
+    const weeksIn = () => {
+      const r = [];
+      if (s.month < 0) { for (let m = mon(s.year + '-01-04'); isoNo(m)[0] === s.year; m = U.addDays(m, 7)) r.push(m); return r; }
+      const first = `${s.year}-${String(s.month + 1).padStart(2, '0')}-01`, last = U.addDays(`${s.month === 11 ? s.year + 1 : s.year}-${String(s.month === 11 ? 1 : s.month + 2).padStart(2, '0')}-01`, -1);
+      for (let m = mon(first); m <= last; m = U.addDays(m, 7)) r.push(m);
+      return r;
+    };
+    const set = p => { s.pick = p; paint(); if (o.onChange) o.onChange(p); };
+    function paint() {
+      box.innerHTML = `<div class="mwc-yr"><button type="button" class="btn sm icon" data-yr="-1" ${s.year <= curYear ? 'disabled' : ''} aria-label="Năm trước">‹</button><b>Năm ${s.year}</b><button type="button" class="btn sm icon" data-yr="1" aria-label="Năm sau">›</button>
+        <select class="select mwc-mo" data-mo aria-label="Tháng">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${s.month === i ? 'selected' : ''} ${s.year === curYear && i < monthOf(thisMon) ? 'disabled' : ''}>Tháng ${i + 1}</option>`).join('')}<option value="-1" ${s.month < 0 ? 'selected' : ''}>Cả năm</option></select>
+        <span class="small muted">${esc(o.legend || 'Tuần đã qua bị khóa · nền xanh: đã có dữ liệu')}</span></div>
+        <div class="mwc-wks">${weeksIn().map(w => { const past = w < thisMon, h = past ? null : info(w); return `<button type="button" data-w="${w}" ${past ? 'disabled' : ''} class="${h != null ? 'has' : ''} ${s.pick === w ? 'sel' : ''}"><b>Tuần ${isoNo(w)[1]}</b>${dm(w)} – ${dm(U.addDays(w, 6))}${h ? `<span class="small">${esc(h)}</span>` : ''}</button>`; }).join('')}</div>`;
+      box.querySelectorAll('[data-yr]').forEach(b => b.onclick = () => { s.year += +b.dataset.yr; if (s.month >= 0) s.month = s.year === curYear ? monthOf(thisMon) : 0; set(null); });
+      box.querySelector('[data-mo]').onchange = e => { s.month = +e.target.value; set(null); };
+      box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const w = b.dataset.w; if (info(w) != null && o.onHas) return o.onHas(w); set(w); });
+    }
+    paint();
+    return { get pick() { return s.pick; }, paint, thisMon };
+  };
   UI.drawer = ({ title, sub, badge, tabs, foot, onMount, width }) => {
     const w = document.createElement('div'); w.className = 'drawer-wrap show';
     w.innerHTML = `<aside class="drawer" ${width ? `style="width:min(${width}px,100%)"` : ''}><div class="drawer-head"><div class="t"><h2 style="margin-top:3px">${title} ${badge || ''}</h2></div><button type="button" class="btn-close" data-close aria-label="Đóng"></button></div><div class="drawer-body"><div class="tabs">${tabs.map((t, i) => `<button class="tab ${i ? '' : 'active'}" data-tab="${i}">${t.label}</button>`).join('')}</div>${tabs.map((t, i) => `<div class="tabpane ${i ? 'hide' : ''}" data-pane="${i}">${typeof t.html === 'function' ? '' : t.html}</div>`).join('')}</div>${foot ? `<div class="drawer-foot">${foot}</div>` : ''}</aside>`;

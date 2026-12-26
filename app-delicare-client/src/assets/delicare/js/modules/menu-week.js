@@ -680,49 +680,37 @@
 
   // Hộp “Lập thực đơn” (D-224 a, b): năm ‹ › + tháng (hoặc cả năm) + ô tuần ISO (cả tuần 53; tuần đã qua khóa; tuần đã có → mở) + 4 cách lập.
   function createWeek(el, f, pre) {
-    const today = Store.ctx.date, thisMon = mondayOf(today), curYear = +today.slice(0, 4);
-    const start = pre && pre >= thisMon ? pre : U.addDays(thisMon, 7);
-    const cw = { year: +start.slice(0, 4), month: new Date(start + 'T00:00').getMonth(), pick: pre && pre >= thisMon ? pre : null, way: 'SUGGEST' };
+    const cw = { way: 'SUGGEST' };
     const rowsOf = () => ((lw.data && lw.data.listData) || []);
-    const weeksIn = () => {
-      const r = [];
-      if (cw.month < 0) { for (let mo = mondayOf(cw.year + '-01-04'); isoWeek(mo)[0] === cw.year; mo = U.addDays(mo, 7)) r.push(mo); return r; }
-      const first = `${cw.year}-${String(cw.month + 1).padStart(2, '0')}-01`, last = U.addDays(`${cw.month === 11 ? cw.year + 1 : cw.year}-${String(cw.month === 11 ? 1 : cw.month + 2).padStart(2, '0')}-01`, -1);
-      for (let mo = mondayOf(first); mo <= last; mo = U.addDays(mo, 7)) r.push(mo);
-      return r;
-    };
-    UI.modal({ title: 'Lập thực đơn', size: 'md', body: '<div id="mwcBody"></div>', foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="mwcOk" disabled>Chọn tuần trước</button>',
+    UI.modal({ title: 'Lập thực đơn', size: 'md', body: '<h4 class="mwc-h">1. Chọn tuần</h4><div id="mwcPick"></div><div id="mwcBody"></div>', foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="mwcOk" disabled>Chọn tuần trước</button>',
       onMount: (m, close) => {
         const ok = m.querySelector('#mwcOk');
+        // DKT-5: phần chọn tuần là UI.weekPick (dùng chung với Đăng ký suất tuần › Lập tuần khác).
+        const pk = UI.weekPick(m.querySelector('#mwcPick'), { start: pre, pick: pre, legend: 'Tuần đã qua bị khóa · nền xanh: đã có thực đơn',
+          info: w => { const h = rowsOf().find(r => r.Id === w); return h ? (WK_ST[h.weekState] || [h.weekStateName || ''])[0] : null; },
+          onChange: () => paint(),
+          onHas: w => { close(); UI.toast('Tuần này đã có thực đơn – mở để xem', 'ok'); openWeek(w); } });
         const paint = () => {
-          const has = Object.fromEntries(rowsOf().map(r => [r.Id, r]));
           const src = rowsOf().filter(r => r.weekState !== 'DRAFT').sort((a, b) => b.Id.localeCompare(a.Id)).slice(0, 40);
           if (!src.some(r => r.menuId === cw.src)) cw.src = (src[0] || {}).menuId;
-          m.querySelector('#mwcBody').innerHTML = `<h4 class="mwc-h">1. Chọn tuần</h4><div class="mwc-yr"><button type="button" class="btn sm icon" data-yr="-1" ${cw.year <= curYear ? 'disabled' : ''} aria-label="Năm trước">‹</button><b>Năm ${cw.year}</b><button type="button" class="btn sm icon" data-yr="1" aria-label="Năm sau">›</button>
-            <select class="select mwc-mo" id="mwcMo" aria-label="Tháng">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${cw.month === i ? 'selected' : ''} ${cw.year === curYear && i < new Date(thisMon + 'T00:00').getMonth() ? 'disabled' : ''}>Tháng ${i + 1}</option>`).join('')}<option value="-1" ${cw.month < 0 ? 'selected' : ''}>Cả năm</option></select>
-            <span class="small muted">Tuần đã qua bị khóa · nền xanh: đã có thực đơn</span></div>
-            <div class="mwc-wks">${weeksIn().map(w => { const past = w < thisMon, h = has[w]; return `<button type="button" data-w="${w}" ${past ? 'disabled' : ''} class="${h && !past ? 'has' : ''} ${cw.pick === w ? 'sel' : ''}"><b>Tuần ${isoWeek(w)[1]}</b>${dm(w)} – ${dm(U.addDays(w, 6))}${h && !past ? `<span class="small">${esc((WK_ST[h.weekState] || [h.weekStateName || ''])[0])}</span>` : ''}</button>`; }).join('')}</div>
-            ${cw.pick === thisMon ? '<div class="notice warn mt"><div>Tuần đang chạy: hôm nay và các ngày đã qua bị khóa, chỉ lập cho các ngày còn lại.</div></div>' : ''}
+          m.querySelector('#mwcBody').innerHTML = `${pk.pick && pk.pick === pk.thisMon ? '<div class="notice warn mt"><div>Tuần đang chạy: hôm nay và các ngày đã qua bị khóa, chỉ lập cho các ngày còn lại.</div></div>' : ''}
             <h4 class="mwc-h mt">2. Chọn cách lập</h4><div class="mwc-ways">${[['SUGGEST', 'Gợi ý cả tuần từ Menu món ăn', 'Kiểu theo menu – hệ thống chọn menu cho mọi bữa.'], ['BLANK', 'Khung trống theo menu', 'Kiểu theo menu – tự chọn menu hoặc nhập Excel.'], ['COPY', 'Nhân bản tuần khác', 'Giữ kiểu lập của tuần được chép.'], ['DISH', 'Tự chọn từng món', 'Kiểu từng món – chọn theo ngày, bữa, nhóm món; có nút hệ thống gợi ý.']]
               .map(([v, t, s]) => `<label class="mwc-way ${cw.way === v ? 'on' : ''}"><input type="radio" name="mwcWay" value="${v}" ${cw.way === v ? 'checked' : ''} ${v === 'COPY' && !src.length ? 'disabled' : ''}><span><b>${t}</b><br><span class="small muted">${s}</span>${v === 'COPY' ? (src.length ? `<select class="select mt" id="mwcSrc" aria-label="Tuần nguồn">${src.map(r => `<option value="${r.menuId}" ${cw.src === r.menuId ? 'selected' : ''}>${esc(wkName(r))}</option>`).join('')}</select>` : '<br><span class="small muted">Chưa có tuần để chép.</span>') : ''}</span></label>`).join('')}</div>`;
-          ok.disabled = !cw.pick; ok.textContent = cw.pick ? 'Tạo tuần ' + dm(cw.pick) : 'Chọn tuần trước';
-          m.querySelectorAll('[data-yr]').forEach(b => b.onclick = () => { cw.year += +b.dataset.yr; if (cw.month >= 0) cw.month = cw.year === curYear ? new Date(thisMon + 'T00:00').getMonth() : 0; cw.pick = null; paint(); });
-          m.querySelector('#mwcMo').onchange = e => { cw.month = +e.target.value; cw.pick = null; paint(); };
-          m.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const w = b.dataset.w; if (has[w]) { close(); UI.toast('Tuần này đã có thực đơn – mở để xem', 'ok'); return openWeek(w); } cw.pick = w; paint(); });
+          ok.disabled = !pk.pick; ok.textContent = pk.pick ? 'Tạo tuần ' + dm(pk.pick) : 'Chọn tuần trước';
           m.querySelectorAll('[name=mwcWay]').forEach(r => r.onchange = () => { cw.way = r.value; paint(); });
           const sel = m.querySelector('#mwcSrc'); if (sel) sel.onchange = () => { cw.src = sel.value; };
         };
         ok.onclick = () => {
-          if (ok.disabled || !cw.pick) return; ok.disabled = true;
-          const form = { WeekStart: cw.pick, Mode: cw.way }; if (cw.way === 'COPY') form.SourceId = cw.src;
+          if (ok.disabled || !pk.pick) return; const pick = pk.pick; ok.disabled = true;
+          const form = { WeekStart: pick, Mode: cw.way }; if (cw.way === 'COPY') form.SourceId = cw.src;
           Store.act('Menu/CreateWeek', { form, tables: ['Menu', 'MenuLine'] }).then(x => {
             ok.disabled = false; if (!x.ok) return; close();
             UI.toast(esc((x.data && x.data.message) || 'Đã tạo bản nháp'), 'ok'); lw.data = null; st.want = {}; st.flag = '';
-            if (st.inDetail && st.week === cw.pick) return reload(el, f); openWeek(cw.pick);
+            if (st.inDetail && st.week === pick) return reload(el, f); openWeek(pick);
           });
         };
         paint();
-        if (!lw.data) loadWeeks().then(() => { if (m.isConnected) paint(); });
+        if (!lw.data) loadWeeks().then(() => { if (m.isConnected) { pk.paint(); paint(); } });
       } });
   }
 
