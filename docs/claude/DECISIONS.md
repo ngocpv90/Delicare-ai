@@ -3493,3 +3493,50 @@ Bối cảnh: anh gửi tệp thực đơn đang chạy thật: bữa sáng mỗ
 | (o) Tuần cũ | Tuần đã có thực đơn giữ nguyên cách lập và cách hiện cũ. Chỉ tuần lập mới dùng bảng mới, trong công tắc Kế hoạch tuần (D-228). **Riêng (k), (l), (m) áp ngay cả khi tắt công tắc.** |
 
 **Chưa xác nhận với Kinh doanh:** khách đăng ký theo khách, theo điểm giao hay chia số theo từng lựa chọn; cách ở (g), (h) dùng được cho cả ba. Mockup lệch bảng trên thì theo bảng. ROADMAP: NLC.
+
+## D-230 – **Định lượng thành phẩm 1 suất, và yêu cầu đặc biệt theo tuần (tăng định lượng, đổi menu) do Tổng giám đốc duyệt** (anh chốt – 2026-12-27 12:17)
+
+✅ **Anh duyệt 2026-12-27** mockup **bản 7** `docs/frontend-handoff/assets/dinh-luong-mon/index.html`. Lý do: công thức đang ghi theo 100 suất, "Định lượng 1 suất" của món không nối với nguyên liệu nên sửa số gam không đổi lượng mua, giá thành, FC; khách đặc biệt xin 350 g thay vì 300 g chưa có chỗ khai nên bếp làm theo miệng. Mục tiêu của anh: **luôn ưu tiên khách ăn thực đơn chính**; ngoại lệ chỉ khi không thương lượng được, khai lại từng tuần, Tổng giám đốc duyệt.
+
+**Phần A – Định lượng món (ROADMAP DLM)**
+
+| # | Đã chốt |
+|---|---|
+| (a) Một con số | Mỗi món có **định lượng thành phẩm 1 suất, đã nấu chín**. Nguyên liệu, hao hụt, lượng sống, chi phí đều hiện **theo 1 suất**. Bỏ chữ "100 suất" khỏi giao diện; cách lưu cũ giữ được, không bắt đổi dữ liệu. |
+| (b) Công thức tính | Lượng sống = chín ÷ (1 − hao hụt nấu) ÷ (1 − hao hụt sơ chế), **giữ `WasteRules`**. VD cá 300 g, hao 25 % và 20 % → 500 g sống; 350 g → 583 g. |
+| (c) Đổi định lượng | Mọi nguyên liệu tăng giảm **cùng tỷ lệ**. Nguyên liệu **đếm được** (quả, cái…) giữ nguyên số; biết khối lượng mỗi cái thì phần tăng dồn vào nguyên liệu còn lại, không biết thì nhân tỷ lệ mới ÷ cũ. |
+| (d) Đồ khô | Gạo, bún khô, đồ khô khai **tỷ lệ nở khi nấu** (VD 2,3 lần: 250 g cơm ← 109 g gạo) thay cho hao hụt nấu. |
+| (e) Món theo cái | Nem, chả, trứng… khai và tăng theo **cái**. Menu đã khai số phần mỗi suất (`MenuLine.PortionQty`) thì **không nhân hai lần**. |
+| (f) Sửa | Sửa thẳng trên tab Công thức. Hệ thống tự tạo bản mới, **người dùng không phải hiểu về phiên bản**. Chọn ngày áp dụng, duyệt như D-181; ngày đã phát hành kế hoạch nấu giữ số cũ. Hiện số cũ cạnh số mới, FC suất của ngày có món đó. |
+| (g) Ai sửa | **Chỉ bếp** (người có quyền sửa công thức) sửa, COO duyệt như D-181. Ô "Định lượng 1 suất" ở form Món ăn thành **chỉ xem**; nhập Excel, API cũng không được ghi thẳng. Thay D-98 phần ô này. |
+| (h) Bật dần | Có công tắc riêng, **mặc định tắt**. Chỉ bật sau khi bếp xác nhận công thức đang ghi **cân chín hay cân sống** và rà xong danh sách món lệch. |
+
+**Phần B – Yêu cầu đặc biệt theo tuần (ROADMAP YCD)**
+
+| # | Đã chốt |
+|---|---|
+| (i) Mặc định | Mọi điểm giao ăn thực đơn chính, định lượng chuẩn. Không khai định lượng riêng cố định cho khách. |
+| (k) Hai loại yêu cầu | **Tăng (giảm) định lượng**: món chính 1, món chính 2, món phụ; áp cho toàn bộ suất của điểm giao trong bữa đó. **Đổi menu**: toàn bộ hoặc một phần suất. Cả hai **bắt buộc có lý do**. |
+| (l) Theo tuần | Chỉ có hiệu lực trong tuần khai, **hết tuần tự hết**. Chép số tuần gần nhất **không** chép yêu cầu. Có nút **Điền như tuần trước** (chỉ điền số, vẫn phải gửi duyệt). Lấy menu riêng tuần trước cũng thành yêu cầu chờ duyệt. |
+| (m) Cái gì phải duyệt | **Trưa, Tối**: đổi sang menu phụ, menu ngoài thực đơn → phải duyệt. **Sáng, Đêm**: đổi giữa các lựa chọn 1 – 5 đã có trong thực đơn tuần → **dùng ngay**; menu ngoài thực đơn → phải duyệt. **Mọi** thay đổi định lượng → phải duyệt. Về lại mặc định → không cần duyệt. |
+| (n) Ai duyệt, khi nào | **Tổng giám đốc**, quyết **từng khách, ngay khi Kinh doanh gửi**, không chờ bước 4. Tổng giám đốc vắng: dùng nhóm duyệt thay của D-228 (o), mặc định trống. Khách xin giống nhau cho nhiều điểm giao = **một thẻ**. Không duyệt phải chọn hoặc ghi câu trả lời. |
+| (o) Chưa duyệt, không duyệt | Mua, nấu, chia **theo thực đơn chính, định lượng chuẩn**. Chỉ áp cho yêu cầu đặc biệt; số suất vẫn theo D-228 (i). |
+| (p) Hạn | Gửi và duyệt tới **20:00 hôm trước ngày giao**. Quá hạn thì tự hết hạn, tính theo chuẩn, báo người gửi. Ngày đã có phiếu mua thì cảnh báo, không chặn. |
+| (q) Với kế hoạch tuần | Yêu cầu chờ duyệt **không chặn** duyệt kế hoạch. Yêu cầu Tổng giám đốc **đã duyệt riêng** thì **không** làm kế hoạch phải trình lại (bổ sung D-228 g). |
+| (r) Số suất và số gam | **Tách riêng.** 200 suất × 350 g vẫn là **200 suất** ở bếp, đóng gói, giao, đối soát, hóa đơn; chỉ khối lượng và chi phí tăng. Cấm nhân hệ số vào số suất. |
+| (s) Mọi đường nhập | Quy tắc (m) kiểm ở **máy chủ** cho mọi đường: bước 2, bước 3, Đơn hàng theo ngày, tải phiếu Excel của khách, bot, API. |
+| (t) Giá | Giá bán, hợp đồng, đối soát **không đổi**, tính theo số suất. Phần nguyên liệu tăng tính vào đúng khách đó. FC trên 65 % chỉ cảnh báo. |
+
+**Phần C – Màn hình**
+
+| # | Đã chốt |
+|---|---|
+| (u) Bước 3 | Tên **Khách hàng và món ăn**. Bảng khách × ngày như thiết kế D-228: ô chọn menu ngay trong bảng, **số gam cạnh tên món bấm được**, FC từng ô, tab 4 bữa, đủ 7 ngày. **Không dùng ô tích chọn.** Dòng khách có **hai icon** (có tên khi rê chuột, có nhãn cho trình đọc màn hình): Đổi menu cả khách, Tăng định lượng cả khách. Giữ + Thêm menu, Lấy menu riêng tuần trước, hoàn tác. |
+| (v) Hai nhãn khác nhau | **Khách đã chốt suất** (khách làm) và **Chờ TGĐ duyệt / TGĐ đã duyệt / TGĐ không duyệt** (chỉ ở điểm có yêu cầu). Không dùng chữ "Đã duyệt" trống. |
+| (w) Bước 4 | **Giữ nguyên thiết kế D-228 (f)**, chỉ thêm: tab **Yêu cầu đặc biệt**; dòng "gồm … yêu cầu đặc biệt" ở ô Nguyên liệu; dòng riêng cho định lượng khác chuẩn trong bảng tuần; số gam và nhắc yêu cầu chưa quyết ở Cần chú ý. |
+| (x) Phiếu chia suất | Tách dòng cho điểm giao đặc biệt, đứng trên dòng chuẩn của món đó; ghi gam và số cái. |
+| (y) Dữ liệu | Anh duyệt thêm **một bảng** (yêu cầu đặc biệt theo tuần) và **một cột** (định lượng 1 suất theo từng bản công thức). Cần hơn nữa → GAP PROPOSED. |
+
+**Thay:** D-207 (f) và D-227 phần Kinh doanh đổi menu không cần duyệt; D-229 (h) phần áp dụng ngay cho Trưa, Tối. **Bổ sung:** D-181, D-228 (e, f, g). Dữ liệu đổi menu đã có trước khi bật giữ nguyên, không bắt duyệt lại. Tắt công tắc Kế hoạch tuần: đổi menu chạy như cũ.
+
+**Chưa xác nhận:** công thức hiện có ghi cân chín hay cân sống (hỏi bếp). Mockup lệch bảng trên thì theo bảng.
