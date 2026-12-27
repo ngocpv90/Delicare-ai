@@ -2926,6 +2926,14 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .mws-cell.off{align-items:flex-start;justify-content:center;min-height:60px;background:transparent;border-style:dashed}
 .mwd-chk{display:flex;gap:9px;align-items:flex-start;padding:10px 0;font-weight:600;cursor:pointer}.mwd-chk input{width:18px;height:18px;margin-top:2px;accent-color:#6F9131}
 .mwd-sec{margin:8px 0}
+/* NLC-3 (D-229, mockup thuc-don-nhieu-lua-chon): bảng lập nhiều lựa chọn */
+.lcw-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.lcw-tabs .tab{min-height:36px}.lcw-tabs .grow{flex:1}
+.lcw-grid tr.lcw-dr td{background:#F6F9F0}.lcw-grid tr.lcw-dr td.ml{background:#F6F9F0;font-weight:600;color:#4F6B1F}
+.lcw-grid tr.lcw-o.sub td,.lcw-grid tr.lcw-o.sub td.ml{background:#F4F6F1;color:#4E5C51}
+.lcw-grid tr.lcw-hid td{padding:6px 10px;background:#fff;text-align:left}.lcw-grid tr.lcw-hid .btn{margin:2px 4px 2px 0}
+.mwd-c.inh{border-style:dashed;color:#6E7765;background:#FAFBF8}.mwd-c.inh small{color:#6E7765;font-weight:500}
+.lcw-add{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px}
 .mwc-h{font-size:14px;margin:0 0 8px}.mwc-yr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mwc-yr .select.mwc-mo{width:auto;min-width:130px;flex:none}
 .mwc-wks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;max-height:260px;overflow:auto;padding:2px}
 .mwc-wks button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;text-align:left;font-size:12px;line-height:1.35;cursor:pointer;min-height:44px}

@@ -273,10 +273,16 @@ namespace AppDelicare.Services.Implement
                 var newNames = _weekPre?.DishNames ?? await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
                 foreach (var meal in model.ListMeal)
                 {
-                    foreach (var (option, cell) in meal.ListOption.SelectMany(o => o.ListRow.SelectMany(r => r.ListCell).Where(c => c.DishId != null).Select(c => (o, c))))
+                    // NLC-3 (D-229 c): ô theo menu chính / đồ uống cả ngày đổi theo yêu cầu của lựa chọn 1.
+                    var all = meal.ListOption.SelectMany(o => o.ListRow.SelectMany(r => r.ListCell).Where(c => c.DishId != null).Select(c => (No: c.Inherited ? 1 : o.OptionNo, Cell: c)));
+                    if (meal.DrinkRow != null)
+                    {
+                        all = all.Concat(meal.DrinkRow.ListCell.Where(c => c.DishId != null).Select(c => (No: 1, Cell: c)));
+                    }
+                    foreach (var (optionNo, cell) in all)
                     {
                         // TDM-1: chỉ yêu cầu đúng bữa / lựa chọn của ô (nhãn MenuChangeScope; yêu cầu cũ không nhãn – như trước).
-                        var ch = changes.Where(c => c.OriginalDishId == cell.DishId && MenuDayOf(c.MealDate) == cell.Day && MenuChangeScope.Matches(c.Reason, meal.MealType, option.OptionNo))
+                        var ch = changes.Where(c => c.OriginalDishId == cell.DishId && MenuDayOf(c.MealDate) == cell.Day && MenuChangeScope.Matches(c.Reason, meal.MealType, optionNo))
                             .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
                         if (ch == null)
                         {
@@ -515,10 +521,20 @@ namespace AppDelicare.Services.Implement
                 // TDM-5: dòng Món ăn sáng / Món ăn đêm gợi ý cả nhóm Đồ uống.
                 var alias = await RowAliasAsync();
                 var rowKids = alias.Kids(mealType, request.CategoryId);
+                // NLC-3 (D-229): tuần nhiều lựa chọn – nhóm món theo vị trí dòng (Món chính 1 → Món chính, Món kèm → món sáng / đêm / phụ, đồ uống cả ngày → Đồ uống).
+                bool lcSlot = IsLc(menu) && request.Slot > 0;
+                List<Guid>? lcCats = null;
+                if (lcSlot && (request.Slot == DrinkSlot ? DrinkRowSlot : LcSlots.GetValueOrDefault(mealType)?.FirstOrDefault(s => s.No == request.Slot)) is { } def)
+                {
+                    var names = def.Categories;
+                    lcCats = await db.DishCategory.AsNoTracking().Where(c => !c.IsDeleted && names.Contains(c.Name!)).Select(c => c.Id).ToListAsync();
+                }
                 var candidates = await db.Dish.AsNoTracking()
-                    .Where(d => !d.IsDeleted && (d.Status == null || d.Status == "Active") && (d.Code == null || !d.Code.StartsWith(PackagingNormService.DishPrefix)) && (q == null ? (request.CategoryId == null || (d.DishCategoryId ?? d.CategoryId) == request.CategoryId || rowKids.Contains((d.DishCategoryId ?? d.CategoryId) ?? Guid.Empty)) : d.Name!.Contains(q)))
+                    .Where(d => !d.IsDeleted && (d.Status == null || d.Status == "Active") && (d.Code == null || !d.Code.StartsWith(PackagingNormService.DishPrefix))
+                        && (q != null ? d.Name!.Contains(q) : lcSlot ? (lcCats == null || lcCats.Contains((d.DishCategoryId ?? d.CategoryId) ?? Guid.Empty))
+                            : (request.CategoryId == null || (d.DishCategoryId ?? d.CategoryId) == request.CategoryId || rowKids.Contains((d.DishCategoryId ?? d.CategoryId) ?? Guid.Empty))))
                     .Select(d => d.Id).Take(400).ToListAsync();
-                if (candidates.Count < 5 && q == null)
+                if (candidates.Count < 5 && q == null && !lcSlot)
                 {
                     candidates.AddRange(await db.Dish.AsNoTracking().Where(d => !d.IsDeleted && (d.Status == null || d.Status == "Active") && (d.Code == null || !d.Code.StartsWith(PackagingNormService.DishPrefix)) && !candidates.Contains(d.Id)).Select(d => d.Id).Take(200).ToListAsync());
                 }
@@ -549,7 +565,8 @@ namespace AppDelicare.Services.Implement
                 decimal? price = prices.TryGetValue(mealType, out var p) ? p : null;
                 var optLines = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.MealType == mealType && (l.SequenceNo ?? 1) == request.OptionNo && l.DayOfWeek == request.Day).ToListAsync();
                 var optInfo = await DishInfoAsync(optLines.Select(l => l.DishId));
-                decimal others = optLines.Where(l => alias.Row(mealType, optInfo.GetValueOrDefault(l.DishId)?.CategoryId) != request.CategoryId).Sum(l => (optInfo.GetValueOrDefault(l.DishId)?.Cost ?? 0m) * (l.PortionQty ?? 1m));
+                // LC: FC của lựa chọn sau khi chọn = mọi dòng khác vị trí (kể cả dòng theo menu chính, đồ uống cả ngày) + món mới.
+                decimal others = optLines.Where(l => lcSlot ? SlotOf(l) != request.Slot : alias.Row(mealType, optInfo.GetValueOrDefault(l.DishId)?.CategoryId) != request.CategoryId).Sum(l => (optInfo.GetValueOrDefault(l.DishId)?.Cost ?? 0m) * (l.PortionQty ?? 1m));
                 var catNames = await db.DishCategory.AsNoTracking().Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name);
                 // TDM-3: món đang có ở bữa khác của tuần (trừ chính ô này) – hộp chọn món gắn nhãn "đã dùng T3 Trưa", món chưa dùng lên trước.
                 var weekLines = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && candidates.Contains(l.DishId)).Select(l => new { l.DishId, l.DayOfWeek, l.MealType }).ToListAsync();
@@ -568,7 +585,7 @@ namespace AppDelicare.Services.Implement
                             DaysSinceUsed = lastUsed.TryGetValue(d.Id, out var u) ? u : null,
                             ListUsedIn = RepeatExempt(d.CategoryId is { } c2 ? catNames.GetValueOrDefault(c2) : null, d.Name) ? [] : usedIn.GetValueOrDefault(d.Id) ?? [],
                         },
-                        Same = request.CategoryId != null && alias.Row(mealType, d.CategoryId) == request.CategoryId,
+                        Same = lcSlot ? lcCats == null || lcCats.Contains(d.CategoryId ?? Guid.Empty) : request.CategoryId != null && alias.Row(mealType, d.CategoryId) == request.CategoryId,
                         FcOk = fc == null || fc <= _rules.Menu.FcWarnPct,
                     };
                 })

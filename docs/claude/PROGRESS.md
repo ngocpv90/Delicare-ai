@@ -10,8 +10,8 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 | NLC-0 Rà + bảng đối chiếu + test đỏ | DONE | f4015708 (chép D-229, mục ROADMAP, mockup) · NLC-0 |
 | NLC-1 Máy chủ lưu nhiều lựa chọn | DONE | NLC-1 |
 | NLC-2 Gợi ý + cảnh báo | DONE | NLC-2 |
-| NLC-3 Màn lập (bước 1) | ĐANG LÀM | |
-| NLC-4 Đăng ký suất + Đổi menu | TODO | |
+| NLC-3 Màn lập (bước 1) | DONE | NLC-3 |
+| NLC-4 Đăng ký suất + Đổi menu | ĐANG LÀM | |
 | NLC-5 Chép số tuần gần nhất | TODO | |
 | NLC-6 Duyệt, thử trọn luồng, tài liệu | TODO | |
 
@@ -37,12 +37,25 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 - Test mới `NlcPlanTests.Suggest_fills_every_option_without_same_day_main_repeats_and_only_touches_the_open_meal` (AC 3: gợi ý bữa Trưa không đổi một dòng nào của 3 bữa kia; chỉ điền ô trống không đổi ô đã có món; cảnh báo ghi tên lựa chọn).
 - 2 test `KhtWeekPlanTests` đỏ ở NLC-1 → xanh lại (không phải sửa kỳ vọng). Menu + Sales + Approval + Forecast + Production: 399/400 xanh, đỏ còn test chép số (NLC-5).
 
+### NLC-3 (DONE)
+- Giao diện `menu-week.js` – `lcGrid` (tuần kiểu LC, cả màn Thực đơn tuần và bước 1 Kế hoạch tuần): tab bữa có số lựa chọn; sáng / đêm dòng Đồ uống cả ngày + Lựa chọn 1 … 5 (Món chính, Món kèm – để trống không báo); trưa / tối Menu chính 7 dòng + Menu phụ (ô chưa khai "Như menu chính" chữ mờ, dòng ẩn → "Giống menu chính: … Đổi thêm: + Món chính 2 / + Cơm / + Tráng miệng"); dòng đầu mỗi lựa chọn giá thành · FC từng ngày; nút − bỏ lựa chọn (có món → hỏi; máy chủ báo có suất → hỏi lần hai, suất về menu chính); + Thêm lựa chọn / menu phụ; Gợi ý bữa đang mở + Gợi ý cả tuần (chỉ ô trống / gợi ý lại toàn bộ); hộp chọn món `lcPick` (máy chủ lọc theo vị trí dòng – `SuggestDish.Slot`), menu phụ có "Như menu chính", nút "Điền bằng menu có sẵn…" (SetCell theo lựa chọn). Tuần cũ (Theo menu / Từng món) không đổi đường vẽ.
+- Sau công bố: Đổi món / Đổi cả menu / Bổ sung món gửi đúng `optionNo` của ô. Máy chủ: đổi món của menu chính → suất menu phụ đang chép món đó cũng tính vào (`ScopeAsync alsoOptions`), `ProductionRules` áp đổi món lựa chọn 1 cho dòng chép, ô menu phụ hiện "đã đổi"; Đổi cả menu cho tuần LC (trước chỉ tuần Theo menu) xếp món vào đúng dòng, chỉ chạm lựa chọn đó (`LcApplyLines`); Bổ sung món vào dòng món thêm 110+, menu phụ chép theo (đồng bộ chép nay gồm món thêm ≥ 10).
+- Excel: `GetWeekTemplate` / `ImportWeek` tuần LC theo dạng tệp thực đơn (mỗi bữa một sheet, cột Thứ · Món · Lựa chọn 1 … 5) – xem GAP-NLC-02; bản in gửi khách tuần LC ghi tên lựa chọn, đồ uống một lần, menu phụ chỉ món khác.
+- Hộp Lập thực đơn: công tắc bật (`lcNewWeeks`) → 3 cách: Gợi ý cả tuần · Khung trống · Nhân bản tuần khác (bỏ cách Từng món – cùng bảng mới).
+- Test `NlcScreenTests` (3): hộp chọn món theo dòng; **AC 1** (nhập sáng T2, T3 5 lựa chọn, LC 1 và 4 T3 chỉ món chính + sữa → không báo thiếu; 20 ô khớp + 1 ô lỗi), xuất rồi nhập lại tuần khác ra cùng món; sau công bố đổi canh menu chính → 120 suất (100 + 20 menu phụ chép canh), nấu canh mới 120 / cũ 0; đổi cả menu menu phụ 1 đúng dòng; bổ sung món SortOrder 110 + bản chép menu phụ.
+- DB dev (API KHT 5135, công tắc bật ở tiến trình này): `uat.sal-sales` tạo tuần LC **26/07/2027 NU-270726-002** – gợi ý 266 ô (buộc lặp 80 – ít món), tạo 1,9 s, GetWeek 78 ms; chọn món trong hộp → lưu đúng ô. Ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\nlc\` (sáng / trưa 1440, sáng 390, hộp chọn món, Kế hoạch tuần bước 1). `responsive-audit --screen menu-menu --routes menu-menu?week=2027-07-26 --user uat.sal-sales`: **12 lượt, 0 lỗi**. js-syntax 0 lỗi, `ng build` xanh.
+- Menu + Sales + Approval + Forecast + Production + Purchas: 608/609 (đỏ: test chép số – NLC-5).
+- Thấy khi chạy thật, sửa ở NLC-4: thông báo "Bữa có nhiều hơn 3 menu" và tab "Menu thêm theo khách 63" đang đếm lựa chọn 2 – 5 của tuần là menu thêm của khách.
+
 ### Quyết định tự chọn (NLC)
 1. **Lưu nhiều lựa chọn không thêm cột** – quy ước ở đầu `NLC_DOI_CHIEU.md`: dấu `[Kiểu lập] LC` + `[Lựa chọn] …` trong `Menu.Note`; vị trí dòng trong `SortOrder`; dòng theo menu chính / đồ uống cả ngày là dòng chép có dấu ở `MenuLine.Note`.
    - Phương án khác: (2) chỉ lưu món tự khai của menu phụ, khi mua / nấu ghép với menu chính – phải sửa mọi chỗ tính số mua, nấu, giao (≈ 15 chỗ "Kiểm"), dễ sai; (3) thêm cột `MenuLine.RowCode` – trái giới hạn.
    - Đổi lại: thay hàm ghi dòng chép bằng ghép lúc đọc trong `MenuOptionRules`.
 2. **Bỏ một lựa chọn không đánh số lại** các lựa chọn sau (Lựa chọn 4 vẫn là 4) – dòng đơn đã chốt giữ đúng số; tên hiện theo số. Phương án khác: đánh số lại cả dòng đơn (sửa dòng đơn đã chốt – rủi ro sai số); khóa không cho bỏ (trái D-229 d/mockup).
 3. **Món kèm sáng**: cách 1 ở trên.
+4. **Ô món = nút mở hộp chọn món có ô tìm** (không phải ô chọn thả xuống như mockup). Lý do: D-98 e "ô chọn có tìm"; danh mục món thật hàng trăm món – 140 ô thả xuống làm màn nặng; hộp chọn có nhãn "đã dùng T3 Trưa", FC sau khi chọn, thiếu công thức. Phương án khác: ô thả xuống (đúng mockup, nặng, không tìm được); ô gõ tìm tại chỗ (nhiều code mới). Đổi lại: thay `lcPick` bằng `<select>` trong `btnCell`.
+5. **Dạng Excel** theo GAP-NLC-02 (mỗi bữa một sheet, cột Lựa chọn). Phương án khác: một sheet, cột Bữa · Lựa chọn · Món · 7 thứ (dễ máy đọc, khác mô tả "cột Lựa chọn 1 … 5"); sheet theo thứ (giống tệp W3 cũ, mỗi tuần 7 sheet – khó sửa hàng loạt). Đổi lại: `LcExportAsync` / `LcImportAsync`.
+6. **Sau công bố, đổi món của menu chính áp cho menu phụ đang chép món đó** (D-229 c "sửa menu chính thì menu phụ đổi theo"); bổ sung món cho menu chính menu phụ cũng nhận. Phương án khác: chỉ đổi suất của menu chính (menu phụ ăn món cũ – bếp nấu 2 món, trái D-229 c); bắt gửi 2 yêu cầu (thêm thao tác). Đổi lại: bỏ `alsoOptions` ở `PreviewAsync` và nhánh dòng chép ở `ProductionRules.LinePortions`.
 
 ## ▶ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u) – TỰ CHẠY – XONG
 

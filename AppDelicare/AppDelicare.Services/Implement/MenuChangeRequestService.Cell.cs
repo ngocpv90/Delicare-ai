@@ -30,14 +30,16 @@ namespace AppDelicare.Services.Implement
         private sealed record CellScope(DateTime MealDate, List<(Guid OrderId, Guid CustomerId, decimal Qty)> Lines);
 
         /// <param name="unattached">TDM-4: tính cả dòng đơn chưa gắn thực đơn (đặt khi bữa chưa có món) – bổ sung món gắn thực đơn cho các dòng đó.</param>
-        private async Task<CellScope> ScopeAsync(Guid menuId, string mealType, int option, DateTime mealDate, bool unattached = false)
+        /// <param name="alsoOptions">NLC-3 (D-229 c): lựa chọn khác cùng ăn món này (dòng chép theo menu chính / đồ uống cả ngày) – tính cả suất của các lựa chọn đó.</param>
+        private async Task<CellScope> ScopeAsync(Guid menuId, string mealType, int option, DateTime mealDate, bool unattached = false, IReadOnlyCollection<int>? alsoOptions = null)
         {
             var db = _unitOfWork.DbContext;
             DateTime next = mealDate.AddDays(1);
+            var opts = (alsoOptions ?? []).Append(option).Distinct().ToList();
             var rows = await (from o in db.Order.AsNoTracking()
                               join l in db.OrderLine.AsNoTracking() on o.Id equals l.OrderId
                               where !o.IsDeleted && !l.IsDeleted && o.MealDate >= mealDate && o.MealDate < next && !ClosedOrderStatuses.Contains(o.Status!)
-                                    && (l.MenuId == menuId || (unattached && l.MenuId == null)) && l.MealType == mealType && (l.MenuOptionNo ?? 1) == option && l.Quantity > 0
+                                    && (l.MenuId == menuId || (unattached && l.MenuId == null)) && l.MealType == mealType && opts.Contains(l.MenuOptionNo ?? 1) && l.Quantity > 0
                               select new { o.Id, o.CustomerId, l.Quantity }).ToListAsync();
             return new CellScope(mealDate, rows.Select(r => (r.Id, r.CustomerId, r.Quantity)).ToList());
         }
@@ -66,7 +68,14 @@ namespace AppDelicare.Services.Implement
             }
             string mealType = request.MealType.Trim().ToUpperInvariant();
             DateTime monday = OrderService.MondayOf(request.WeekStart ?? menu.EffectiveFrom ?? _clock.Today), mealDate = monday.AddDays(request.Day - 1);
-            var scope = await ScopeAsync(menu.Id, mealType, request.OptionNo, mealDate, request.AddDish && menu.MenuType == MenuScope.Common);
+            // NLC-3: đổi món của menu chính → suất của menu phụ đang chép món đó (và đồ uống cả ngày) cũng đổi.
+            List<int>? copyOpts = null;
+            if (MenuService.IsLc(menu) && request.OptionNo == 1 && !request.AddDish && request.RequestedSetId == null)
+            {
+                copyOpts = await db.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.MealType == mealType && l.DayOfWeek == request.Day && l.DishId == request.OriginalDishId
+                    && (l.Note == MenuService.InheritNote || l.Note == MenuService.DrinkNote)).Select(l => l.SequenceNo ?? 1).Distinct().ToListAsync();
+            }
+            var scope = await ScopeAsync(menu.Id, mealType, request.OptionNo, mealDate, request.AddDish && menu.MenuType == MenuScope.Common, copyOpts);
             if (request.RequestedSetId is { } swapSetId)
             {
                 return await PreviewSwapAsync(request, menu, mealType, monday, mealDate, scope, swapSetId);
@@ -138,7 +147,7 @@ namespace AppDelicare.Services.Implement
         private async Task<(MenuChangeCellPreviewModel? Model, string? Error)> PreviewSwapAsync(MenuChangeCellRequest request, Menu menu, string mealType, DateTime monday, DateTime mealDate, CellScope scope, Guid setId)
         {
             var db = _unitOfWork.DbContext;
-            if (menu.MenuType != MenuScope.Common || MenuService.ModeOf(menu) != MenuService.ModeMenu)
+            if (menu.MenuType != MenuScope.Common || MenuService.ModeOf(menu) is not (MenuService.ModeMenu or MenuService.ModeLc)) // NLC-3: tuần nhiều lựa chọn đổi cả menu của một lựa chọn
             {
                 return (null, ConstantHelper.Message.MenuSwapNotMenuMode);
             }

@@ -197,6 +197,17 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         private async Task LcApplySetAsync(Guid menuId, string meal, int option, int day, SetCandidate? set)
         {
+            await LcApplyLines(_unitOfWork, menuId, meal, option, day, set?.Id, set?.Lines, null);
+            await EnsureOptionListedAsync(menuId, meal, option);
+            await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+            await LcSyncDayAsync(menuId, meal, day);
+        }
+
+        /// <summary>Thay món tự khai của (lựa chọn, ngày) bằng món của menu (xếp vào dòng theo nhóm món) – chưa lưu; dùng chung với duyệt đổi cả menu sau công bố.</summary>
+        internal static async Task LcApplyLines(IUnitOfWork uow, Guid menuId, string meal, int option, int day, Guid? setId,
+            IReadOnlyList<(Guid DishId, decimal? Portion, decimal? StandardQuantity)>? setLines, string? note)
+        {
+            var _unitOfWork = uow;
             var db = _unitOfWork.DbContext;
             var own = await db.MenuLine.Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.SequenceNo == option && l.DayOfWeek == day && l.Note != InheritNote && l.Note != DrinkNote).ToListAsync();
             // Giữ đồ uống cả ngày (dòng của lựa chọn 1) – xóa / đổi menu của lựa chọn 1 không làm mất đồ uống của các lựa chọn khác.
@@ -205,14 +216,14 @@ namespace AppDelicare.Services.Implement
                 l.IsDeleted = true;
                 _unitOfWork.MenuLineRepository.Update(l);
             }
-            if (set != null)
+            if (setLines != null)
             {
-                var cats = await CategoryNamesAsync(set.Lines.Select(x => x.DishId));
+                var cats = await CategoryNamesOf(uow, setLines.Select(x => x.DishId));
                 bool hasDrink = option == 1
                     ? own.Any(l => SlotOf(l) == DrinkSlot)
                     : await db.MenuLine.AsNoTracking().AnyAsync(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.SequenceNo == 1 && l.DayOfWeek == day && l.SortOrder == MealSort(meal) + DrinkSlot && l.Note == null);
                 var taken = new HashSet<int>();
-                foreach (var (dishId, portion, std) in set.Lines)
+                foreach (var (dishId, portion, std) in setLines)
                 {
                     int slot = SlotForCategory(meal, cats.GetValueOrDefault(dishId), taken);
                     if (slot == DrinkSlot)
@@ -227,16 +238,15 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.MenuLineRepository.Add(new MenuLine
                     {
                         Id = Guid.NewGuid(), MenuId = menuId, DishId = dishId, MealType = meal, SequenceNo = slot == DrinkSlot ? 1 : option, DayOfWeek = day, SortOrder = MealSort(meal) + slot,
-                        PortionQty = portion is > 0 ? portion : 1m, StandardQuantity = std, IsRequired = true, SourceMenuId = set.Id,
+                        PortionQty = portion is > 0 ? portion : 1m, StandardQuantity = std, IsRequired = true, SourceMenuId = setId, Note = note,
                     });
                 }
             }
-            await EnsureOptionListedAsync(menuId, meal, option);
-            await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-            await LcSyncDayAsync(menuId, meal, day);
         }
 
-        private async Task<Dictionary<Guid, string?>> CategoryNamesAsync(IEnumerable<Guid> dishIds)
+        private Task<Dictionary<Guid, string?>> CategoryNamesAsync(IEnumerable<Guid> dishIds) => CategoryNamesOf(_unitOfWork, dishIds);
+
+        private static async Task<Dictionary<Guid, string?>> CategoryNamesOf(IUnitOfWork _unitOfWork, IEnumerable<Guid> dishIds)
         {
             var ids = dishIds.Distinct().ToList();
             return await (from d in _unitOfWork.DbContext.Dish.AsNoTracking()
@@ -251,8 +261,12 @@ namespace AppDelicare.Services.Implement
         /// trưa / tối – menu phụ đã khai ít nhất một món trong ngày nhận bản chép <see cref="InheritNote"/> của mọi dòng menu chính mà menu phụ không tự khai (D-229 c);
         /// sáng / đêm – lựa chọn ≥ 2 có món trong ngày nhận bản chép đồ uống của lựa chọn 1 (D-229 a). Menu riêng của khách (6 – 9) không đụng. Commit.
         /// </summary>
-        private async Task LcSyncDayAsync(Guid menuId, string meal, int day)
+        private Task LcSyncDayAsync(Guid menuId, string meal, int day) => LcSyncDay(_unitOfWork, menuId, meal, day);
+
+        /// <summary>Đồng bộ dòng chép của (bữa, ngày) – dùng chung với duyệt đổi món sau công bố (MenuChangeRequestService). Gọi sau khi đã lưu dòng tự khai.</summary>
+        internal static async Task LcSyncDay(IUnitOfWork uow, Guid menuId, string meal, int day)
         {
+            var _unitOfWork = uow;
             var lines = await _unitOfWork.DbContext.MenuLine.Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.DayOfWeek == day && l.SequenceNo >= 1 && l.SequenceNo <= WeekOptionMax).ToListAsync();
             var want = new List<MenuLine>();
             var main = lines.Where(l => l.SequenceNo == 1 && !IsCopy(l)).ToList();
@@ -267,7 +281,8 @@ namespace AppDelicare.Services.Implement
                     continue;
                 }
                 var ownSlots = g.Select(SlotOf).ToHashSet();
-                want.AddRange(main.Where(l => SlotOf(l) is >= 1 and <= 7 && !ownSlots.Contains(SlotOf(l))).Select(l => CopyOf(l, g.Key, InheritNote)));
+                // Dòng 1 – 7 và món thêm (≥ 10, vd bổ sung món sau công bố) của menu chính mà menu phụ không tự khai.
+                want.AddRange(main.Where(l => SlotOf(l) >= 1 && SlotOf(l) != DrinkSlot && !ownSlots.Contains(SlotOf(l))).Select(l => CopyOf(l, g.Key, InheritNote)));
             }
             var have = lines.Where(IsCopy).ToList();
             static string Key(MenuLine l) => $"{l.SequenceNo}|{l.SortOrder}|{l.DishId}|{l.Note}|{l.PortionQty}";

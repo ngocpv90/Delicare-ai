@@ -108,7 +108,8 @@ namespace AppDelicare.Services.Implement
             foreach (var m in menuLines)
             {
                 Guid dish = m.DishId;
-                int option = m.SequenceNo is > 0 ? m.SequenceNo.Value : 1;
+                // NLC-3 (D-229 c): dòng chép theo menu chính / đồ uống cả ngày (tuần nhiều lựa chọn) đổi theo yêu cầu của lựa chọn 1.
+                int option = m.Note is MenuService.InheritNote or MenuService.DrinkNote ? 1 : m.SequenceNo is > 0 ? m.SequenceNo.Value : 1;
                 if (m.MenuId == line.MenuId && string.Equals((m.MealType ?? string.Empty).Trim(), meal, StringComparison.OrdinalIgnoreCase))
                 {
                     // Áp lần lượt theo thứ tự duyệt (đổi X → Y rồi Y → Z ra Z).

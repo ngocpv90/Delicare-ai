@@ -694,6 +694,12 @@ namespace AppDelicare.Services.Implement
                     return Result<byte[]>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
                 }
                 var lines = await _unitOfWork.MenuLineRepository.GetAll().AsNoTracking().Where(l => l.MenuId == id && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7).ToListAsync();
+                // NLC-3 (D-229): tuần nhiều lựa chọn – in lựa chọn của tuần (1 – 5), bỏ dòng chép (menu phụ ghi món khác, đồ uống ghi một lần), tên lựa chọn thay "LC n".
+                bool lcPrint = IsLc(menu);
+                if (lcPrint)
+                {
+                    lines = lines.Where(l => l.SequenceNo is >= 1 and <= WeekOptionMax && !IsCopy(l)).ToList();
+                }
                 if (lines.Count == 0)
                 {
                     return Result<byte[]>.Fail(ConstantHelper.Message.MenuNeedsLine);
@@ -738,7 +744,7 @@ namespace AppDelicare.Services.Implement
                 for (int day = 1; day <= 7; day++)
                 {
                     var perMeal = meals.Select(m => lines.Where(l => (l.MealType ?? string.Empty) == m && l.DayOfWeek == day)
-                        .OrderBy(l => l.SequenceNo ?? 1).ThenBy(l => l.SortOrder).ToList()).ToList();
+                        .OrderBy(l => lcPrint && SlotOf(l) == DrinkSlot ? 0 : 1).ThenBy(l => l.SequenceNo ?? 1).ThenBy(l => l.SortOrder).ToList()).ToList();
                     int height = Math.Max(1, perMeal.Max(p => p.Count));
                     ws.Range(row, 1, row + height - 1, 1).Merge().Value = DayLabel(day);
                     ws.Range(row, 1, row + height - 1, 1).Style.Font.SetBold().Alignment.SetVertical(XLAlignmentVerticalValues.Center);
@@ -748,7 +754,9 @@ namespace AppDelicare.Services.Implement
                         {
                             var l = perMeal[i][k];
                             dishes.TryGetValue(l.DishId, out var dish);
-                            ws.Cell(row + k, 2 + i * 2).Value = (multiOption ? $"LC {l.SequenceNo ?? 1}: " : string.Empty) + (dish?.Name ?? string.Empty);
+                            string prefix = lcPrint ? (SlotOf(l) == DrinkSlot && IsChoiceMeal(l.MealType) ? "Đồ uống: " : $"{OptionName(l.MealType ?? string.Empty, l.SequenceNo ?? 1)}: ")
+                                : multiOption ? $"LC {l.SequenceNo ?? 1}: " : string.Empty;
+                            ws.Cell(row + k, 2 + i * 2).Value = prefix + (dish?.Name ?? string.Empty);
                             decimal? weight = dish?.StandardServingSize ?? dish?.StandardPortion;
                             if (weight is > 0)
                             {

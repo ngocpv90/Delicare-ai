@@ -38,6 +38,8 @@ namespace AppDelicare.Model.Model
 
     public class MenuWeekModel
     {
+        /// <summary>NLC-3 (D-229 o): công tắc Kế hoạch tuần bật – tuần lập mới dùng bảng nhiều lựa chọn.</summary>
+        public bool LcNewWeeks { get; set; }
         /// <summary>KHT-2 (D-228 c): yêu cầu duyệt 2 cấp đang mở (null = không có / công tắc tắt) + cấp đang chờ (1 = COO, 2 = Tổng giám đốc).</summary>
         public Guid? ApprovalRequestId { get; set; }
         public int? ApprovalStepNo { get; set; }
@@ -415,6 +417,8 @@ namespace AppDelicare.Model.Model
         public int Limit { get; set; }
         /// <summary>TDM-3: món đang ở ô (không tính là "đã dùng" cho chính ô này).</summary>
         public Guid? CurrentDishId { get; set; }
+        /// <summary>NLC-3 (D-229): tuần nhiều lựa chọn – vị trí dòng (RowNo: 1 – 7 món, 9 đồ uống cả ngày, ≥ 10 món thêm); lọc món theo nhóm của vị trí, không theo CategoryId.</summary>
+        public int Slot { get; set; }
     }
 
     public class MenuDishSuggestionModel
@@ -565,6 +569,8 @@ namespace AppDelicare.Model.Model
 
     public class MenuWeekListModel
     {
+        /// <summary>NLC-3 (D-229 o): công tắc Kế hoạch tuần bật – tuần lập mới dùng bảng nhiều lựa chọn (hộp Lập thực đơn đổi chữ, bỏ cách “từng món”).</summary>
+        public bool LcNewWeeks { get; set; }
         public List<MenuWeekListItemModel> ListData { get; set; } = [];
         public int TotalRecords { get; set; }
         public int CountAll { get; set; }

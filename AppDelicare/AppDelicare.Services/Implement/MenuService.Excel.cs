@@ -44,6 +44,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var w = await BuildWeekAsync(OrderService.MondayOf(request.WeekStart ?? _clock.Today.AddDays(7)));
+                if (w.BuildMode == ModeLc)
+                {
+                    return Result<byte[]>.Success(await LcExportAsync(w), ConstantHelper.Message.GetAllSuccessfully); // NLC-3: dạng tệp nhiều lựa chọn
+                }
                 using var wb = new XLWorkbook();
                 var ws = wb.Worksheets.Add(MenuSheet);
                 string[] head = ["Bữa", "Mã bữa", "T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -129,6 +133,10 @@ namespace AppDelicare.Services.Implement
                 }
                 using (wb)
                 {
+                    if (IsLc(menu))
+                    {
+                        return await LcImportAsync(menu, wb, apply); // NLC-3 (D-229 d)
+                    }
                     var ws = wb.Worksheets.FirstOrDefault(s => s.Name == MenuSheet) ?? wb.Worksheets.FirstOrDefault();
                     string h1 = ws == null ? string.Empty : NormName(ws.Cell(1, 1).GetString());
                     if (h1 == "buoi")

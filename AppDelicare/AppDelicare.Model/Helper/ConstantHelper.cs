@@ -727,6 +727,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuChangeSentToApprove = "Đã gửi yêu cầu đổi món {0} chờ COO duyệt ({1})";
             public static readonly string MenuSwapAutoApproved = "Đã đổi menu {0} – Hệ thống tự duyệt (đủ công thức khóa, FC đạt, trong trần, trước giờ chốt)";
             public static readonly string MenuSwapSentToApprove = "Đã gửi yêu cầu đổi menu {0} chờ COO duyệt ({1})";
+            public static readonly string MenuImportDishNotFound = "Không thấy món trong danh mục (đang dùng) – kiểm tên hoặc ghi mã món";
+            public static readonly string MenuImportDayLocked = "Ngày đã khóa – không đổi";
+            public static readonly string MenuImportNoServe = "Bữa Không phục vụ – bỏ qua";
+            public static readonly string MenuImportLcInvalid = "Không phải mẫu thực đơn nhiều lựa chọn (mỗi bữa một sheet Sáng / Trưa / Tối / Đêm, cột Thứ · Món · Lựa chọn 1 … 5) – tải mẫu từ nút Xuất thực đơn tuần";
             public static readonly string MenuImportInvalid = "Không phải mẫu thực đơn tuần (tải mẫu từ màn Thực đơn tuần – sheet \"1. Menu\", không đổi tiêu đề cột)";
             public static readonly string MenuImportPreview = "Khớp {0} ô, {1} ô chưa khớp tên món – chọn món gợi ý rồi Ghi";
             public static readonly string MenuImportApplied = "Đã ghi {0} ô vào thực đơn ({1} ô chưa khớp bỏ qua)";
