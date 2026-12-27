@@ -23,8 +23,8 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 | NLC-2 Gợi ý + cảnh báo | DONE | NLC-2 |
 | NLC-3 Màn lập (bước 1) | DONE | NLC-3 |
 | NLC-4 Đăng ký suất + Đổi menu | DONE (kiểm trình duyệt hộp đổi menu dời sang NLC-6 – cần tuần đã công bố) | 192be08c · NLC-4 |
-| NLC-5 Chép số tuần gần nhất | ĐANG LÀM | |
-| NLC-6 Duyệt, thử trọn luồng, tài liệu | TODO | |
+| NLC-5 Chép số tuần gần nhất | DONE | fd21bd26 |
+| NLC-6 Duyệt, thử trọn luồng, tài liệu | PARTIAL (giao / đối soát tuần LC chưa chạy trên DB dev; DB dev 124 điểm) | 9bb9cd9c |
 
 ### NLC-0 (DONE)
 - Bảng Giữ / Sửa / Kiểm mọi chỗ đọc, ghi số lựa chọn: `docs/claude/NLC_DOI_CHIEU.md` (≈ 120 chỗ; 10 chỗ Sửa quan trọng nhất ở cuối báo cáo rà).
