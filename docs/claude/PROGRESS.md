@@ -1,6 +1,17 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ YCD – YÊU CẦU ĐẶC BIỆT THEO ĐIỂM GIAO, TGĐ DUYỆT (D-230 phần B, C) – CHỜ DLM
+
+### YCD-0 (PARTIAL – bảng đối chiếu xong, chưa gộp DLM)
+- 27/12/2026: `git show feat/DLM:docs/claude/BAN_GIAO_DLM.md` → **tệp chưa có** (feat/DLM ở 1ca3f41e). Theo lệnh anh: chỉ làm bảng đối chiếu, không sửa code, dừng và báo.
+- Kết quả: `docs/claude/YCD_DOI_CHIEU.md`.
+  - Mục 1: 120 phần tử bước 2, 3, 4 (mockup ke-hoach-tuan, thuc-don-nhieu-lua-chon, dinh-luong-mon so với code). Kết luận Giữ / Thêm / Đổi / Bỏ; 4 điểm D-230 (w) đánh dấu [w1] … [w4].
+  - Mục 2: 14 đường ghi `OrderLine.MenuOptionNo` (W1 – W14). Đề xuất kiểm chung ở `SaveWeek`, `BuildOrderAsync` và bước áp sau giờ chốt.
+  - Mục 3: 4 điểm chờ anh chốt (#5, #8, #20, #35), mỗi điểm kèm đề xuất.
+- Lưu ý: nhánh mới chép D-230 tới mục (n). Các mục (o) → (y) của D-230 đối chiếu theo bản ở repo chính; khi gộp DLM phải chép nốt.
+- **Chưa làm / còn rủi ro:** gộp `feat/DLM` vào `feat/KHT`, chạy test cả hai phần; YCD-1 → YCD-6.
+
 ## ▶ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229) – TỰ CHẠY – NLC-0 … 5 DONE, NLC-6 PARTIAL
 
 Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiếp mục đang `ĐANG LÀM`.
