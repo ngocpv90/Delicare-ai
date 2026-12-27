@@ -556,6 +556,13 @@ namespace AppDelicare.Services.Implement
         private async Task FillApproverAsync(MenuWeekModel model, Menu menu, DateTime monday)
         {
             model.ApproveBlockReason = await ApproveBlockAsync(menu, monday);
+            // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → nhãn cấp đang chờ + người xem duyệt được không theo engine (quyền cấp, tự duyệt, đã duyệt cấp trước).
+            await FillApprovalLevelAsync(model, menu.Id);
+            if (model.ApprovalRequestId != null && _currentActor.Actor is { Type: not AppDelicare.Data.Share.ActorType.System })
+            {
+                var (can, reason) = await Approvals.CanDecideAsync(WeekPlanRules.MenuBusinessType, menu.Id);
+                model.ApproveBlockReason = can ? null : reason ?? ConstantHelper.Message.ApprovalNoRight;
+            }
             model.ActorCanApprove = model.ApproveBlockReason == null;
         }
 

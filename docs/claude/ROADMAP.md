@@ -4,6 +4,53 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228, anh giao 2026-12-26 22:38) · `PARTIAL` (KHT-0…6 DONE, KHT-7 PARTIAL – AC2, AC13, AC14 chưa đủ; xem PROGRESS)
+
+Đọc D-228 · D-227 · D-224 · D-217 (b) · D-211 · D-209 · D-207 · D-201 · D-169 · D-165 · D-108 · D-226 · D-219 c. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan/index.html` (số liệu, tên khách minh họa; thanh đen chỉ của mockup). Bước 1 – 3 trong mockup vẽ rút gọn: **theo màn đang chạy**, không theo hình.
+
+**Nguyên tắc: gộp khung, không viết lại.** Bước 1 – 3 gọi lại đúng hàm vẽ và API đang có. Không chép mã ra bản thứ hai.
+
+**Đã đọc code (chat, `wt-mkt` tối 26/12, chưa chạy; dòng có thể đã lệch):**
+- `menu6.js` đã có khuôn màn chủ chứa màn cũ làm tab, chạy bằng mã quyền của chính tab. `menu-week.js`, `orderweek.js` so `APP.current` với mã màn của mình và giữ trạng thái chung (`st`, `lw`) → nhúng vào màn khác phải xử lý chỗ này.
+- `ApprovalRequestService` có sẵn duyệt nhiều cấp (`ApprovalSteps`, `StepScreenIdsAsync`), `PayloadJson`, chặn một người duyệt hai cấp, nhắc quá hạn. Thực đơn tuần **chưa** dùng: trạng thái gửi / trả nằm trong `Menu.Note`, `MenuService.WeekSet.cs` ≈ 693 `ApprovePublish` duyệt là công bố ngay. CEO và COO cùng có quyền `#/wf-inbox?type=menu-menu` → hai cấp phải có hai mục quyền khác nhau (mẫu `menu-recipe-l1`).
+- `MenuService.CustomerSet.cs` `GetWeekMargin` đã tính giá vốn theo menu và theo khách, nhưng chỉ đọc dòng đơn có `MenuId`, tức sau khi công bố (`AttachOrderLinesAsync`). Quyền xem đang theo màn Thực đơn tuần, 16 nhóm thấy.
+- `SaveWeek` là hàm lõi, được gọi từ nhập tay, chép tuần, gửi khách, **khách trả lời**, đổi menu → **không đặt khóa trong hàm này**, đặt ở lệnh của Kinh doanh.
+- `AutoConfirmWeek` (20:00 Thứ Sáu) chỉ xác nhận điểm **đã gửi khách**. Khóa gửi khách mà thực đơn duyệt trễ thì đơn ở lại Nháp.
+- Tìm người nhận theo mã màn: `DailyJobs`, `MenuWeekJobs`, `MenuWeekLockJobs`, `MenuWeekTdmJobs`, `WeeklyJobs`, `SupplierMaterialService.Cost`, `MyTaskService` (+ Handoff, MenuSet), `CommonRegistry`. Khoảng 16 tệp JS và 4 `quick.yaml` có liên kết tới `menu-menu`, `crm-order-week`.
+- `#/cost-meal` mở cho cả NV kinh doanh, Kế hoạch, IT → **không** dùng làm quyền xem lãi lỗ.
+
+- `DONE` **KHT-0 Rà và lập bảng đối chiếu:** worktree + nhánh; chép D-228, mục này, mockup vào nhánh; kiểm số D-228 ở mọi nhánh. Lập `docs/claude/KHT_DOI_CHIEU.md`: **mọi** nút, tab, bộ lọc, tham số địa chỉ, API, công việc tự động, thông báo, liên kết của hai màn cũ → nằm ở bước nào / giữ riêng / bỏ vì trùng, kèm cách kiểm. Bảng này là danh sách nghiệm thu. Dòng nào không có chỗ thì ghi rõ, không tự bỏ.
+- `DONE` **KHT-1 Công tắc + trạng thái chung:** `BusinessRules:WeekPlan:Enabled`, **mặc định tắt**: tắt thì mọi thứ chạy y như trước, kể cả luật duyệt, khóa gửi khách, nhắc việc. Một hàm máy chủ tính tình trạng tuần + Việc tiếp theo + hạn + lý do khóa, dùng chung cho danh sách, chi tiết, Việc của tôi. API danh sách đọc theo lô.
+- `DONE` **KHT-2 Duyệt thực đơn hai cấp:** COO → Tổng giám đốc qua cơ chế duyệt nhiều cấp sẵn có; công bố ở cấp cuối, cùng giao dịch, giữ mọi kiểm tra của `ApprovePublish`. Người lập không tự duyệt. Trả lại, rút lại, đã xem cảnh báo, Lịch sử, báo Bếp trưởng góp ý giữ như cũ. Thực đơn đang chờ duyệt theo luật cũ lúc bật công tắc vẫn duyệt tiếp được. Bật công tắc thì tắt job CEO duyệt thay 15:00 Thứ Sáu; thêm nhắc bước 1 từ 09:00 Thứ Tư, Thứ Năm, Thứ Sáu đúng người đang giữ.
+- `DONE` **KHT-3 Màn Kế hoạch tuần: danh sách + khung 4 bước:** theo mockup; bước 1, 2 nhúng màn cũ; một nút Lập kế hoạch tuần với đủ cách lập. Địa chỉ giữ tuần, bước, tab, điểm giao. Mỗi vai mở tuần là vào đúng bước của mình.
+- `DONE` **KHT-4 Khóa theo điều kiện + bước 3:** gửi khách, tải phiếu gửi khách, đổi menu khách bị chặn ở **máy chủ** khi thực đơn chưa công bố, câu báo rõ. Bước 3 theo D-228 e; lấy menu tuần trước cho tất cả khách dùng lại bộ kiểm của `CopyPreviousSets`, có xem trước, lỗi một điểm không hỏng điểm khác, chạy lại không cộng trùng.
+- `DONE` **KHT-5 Bước 4 + trình toàn bộ:** dùng lại `GetWeekMargin`, tab Nguyên liệu, bảng tuần D-227. Trình COO → Tổng giám đốc; lưu bản tóm tắt so sánh được (món từng bữa, suất và menu từng điểm × ngày × bữa, tổng tiền) kèm yêu cầu. Trong lúc chờ duyệt: khóa lệnh sửa của Kinh doanh trên kế hoạch, **không khóa** khách trả lời và Đơn hàng theo ngày. Lúc bấm duyệt, số đã khác lúc trình → hiện phần khác, bắt xem lại rồi mới duyệt. Sau duyệt, trước mốc chốt tuần, số khác bản đã duyệt → tự thành Đang điều chỉnh.
+- `DONE` **KHT-6 Quyền, nhắc việc, liên kết:** mục quyền mới cho màn, cho hai cấp duyệt mỗi loại, cho xem doanh thu và lãi lỗ (D-228 l), sinh lại các tệp quyền theo quy trình D-134. Quyền hai màn cũ giữ nguyên. Khi bật công tắc: thông báo, Việc của tôi, Phê duyệt mở đúng tuần, đúng bước. **Không ẩn hai mục cũ.**
+- `PARTIAL` **KHT-7 Thử trọn luồng trên DB dev (SQL 2022) + tài liệu:** hai tuần liên tiếp, bật rồi tắt công tắc; điền kết quả vào bảng đối chiếu; cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, UAT_ROLES, HDSD Kinh doanh + COO + Tổng giám đốc, PROGRESS.
+
+**AC:**
+1. **Tắt công tắc:** hai màn cũ, luật duyệt, gửi khách, nhắc việc chạy y như trước; test cũ xanh, không sửa kỳ vọng của test cũ.
+2. Bảng đối chiếu không còn dòng trống; mỗi dòng có kết quả thử ở Kế hoạch tuần.
+3. Đủ 4 cách bắt đầu và 2 kiểu lập làm được từ Kế hoạch tuần, gồm + / − dòng món và gợi ý chỉ điền ô trống.
+4. COO duyệt xong thực đơn **chưa** công bố, dòng đơn chưa gắn món; Tổng giám đốc duyệt xong mới công bố. Tổng giám đốc không duyệt được khi COO chưa duyệt; một người không duyệt cả hai cấp; gọi thẳng API cũng bị chặn.
+5. Thực đơn chưa duyệt: nhập, sửa, chép suất được; gửi khách, đổi menu khách, trình kế hoạch bị chặn kể cả gọi thẳng API. Xác nhận thay khách vẫn được.
+6. Bước 4: tiền nguyên liệu cộng theo khách = theo menu; so với tab Nguyên liệu, chênh thì nêu nguyên nhân (hao hụt, đơn giá). Tổng suất = Đăng ký suất tuần = 7 ngày của Đơn hàng theo ngày cùng bộ lọc.
+7. Đã duyệt, đổi 1 suất và 1 món trước 20:00 Thứ Sáu: thành Đang điều chỉnh, bảng thay đổi đúng 2 chỗ, trình lại qua đủ hai cấp. Sau mốc: không đòi trình lại.
+8. Khách trả lời lúc kế hoạch đang chờ duyệt: số vẫn được ghi, người duyệt thấy phần khác trước khi duyệt.
+9. Quá 20:00 Thứ Sáu chưa duyệt bước 4: đơn vẫn tự xác nhận, vẫn vào kế hoạch mua và nấu; COO và Tổng giám đốc nhận báo đỏ một lần.
+10. Thực đơn duyệt trễ: nêu rõ trong biên bản điểm nào còn Nháp, ai được nhắc, làm gì để không mất suất nấu.
+11. Vai ngoài D-228 (l) không nhận được doanh thu, lãi lỗ trong **dữ liệu trả về**, không chỉ ẩn trên màn.
+12. Mọi địa chỉ cũ có `?week=`, `?loc=`, `?tab=`, `?flag=` vẫn mở đúng chỗ. Mỗi loại thông báo và việc cần làm vẫn tới đúng người như trước.
+13. Tốc độ với ít nhất 136 điểm × 7 ngày: danh sách tuần ≤ 1,5 giây, bước 4 ≤ 2 giây; số câu truy vấn không tăng theo số điểm.
+14. `dotnet test`, full-flow, `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án (ưu / nhược ngắn), chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn". Không chọn phương án trái D-228, không viết lại màn cũ, không trái Giới hạn: gặp thì ghi đề xuất, để lại phần đó, làm tiếp mục khác.
+
+**Giới hạn:** không tự thêm bảng / cột (thiếu → GAP PROPOSED) · chỉ DB dev, không chạm máy chủ product, không sửa dữ liệu thật · không đọc, in, commit khóa, mật khẩu, tệp .env · mỗi mục một commit · **không push, không gộp `product` / `main`, không triển khai, không bật công tắc ngoài DB dev** khi chưa có lệnh anh · không đụng phiên khác.
+
+**Báo anh khi xong:** bảng task · tiêu chí đạt / chưa đạt · bảng đối chiếu chức năng cũ · số đo tốc độ · commit · ảnh · quyết định tự chọn · GAP.
+
+
 ## ★ MKT-FIX-1 – ĐƠN HÀNG THEO NGÀY: CHỌN TUẦN BẤT KỲ, TÔ ĐẬM NÚT NGÀY / TUẦN, NHÃN TỰ CHỐT ĐỨNG SAU (D-227 o, p, q, anh giao 2026-12-26 17:21) · `DONE`
 
 Đọc D-227 (k, l, m, o, p, q) · D-226 (a, c) · D-219 c. Mockup **bản 4** `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`, màn **2. Đơn hàng cả tuần**: bấm tên tuần, chuyển Ngày / Tuần.

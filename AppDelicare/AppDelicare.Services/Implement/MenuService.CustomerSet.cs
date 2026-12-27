@@ -215,6 +215,11 @@ namespace AppDelicare.Services.Implement
                             g.Select(x => (x.Qty, x.Revenue, x.Cost))))
                         .OrderBy(r => r.MarginPct ?? 100m)],
                 };
+                // KHT-6 (D-228 l): bật Kế hoạch tuần → doanh thu / lãi chỉ trả cho CEO, COO, TP Kinh doanh, Kế toán (quyền week-plan-money) – chặn ở dữ liệu trả về.
+                if (WeekPlanRules.On(_rules) && !await WeekPlanRules.CanSeeMoneyAsync(_services))
+                {
+                    WeekPlanRules.StripMoney(model);
+                }
                 return Result<MenuWeekMarginModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

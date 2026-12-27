@@ -15,6 +15,8 @@ namespace AppDelicare.Model.Model
         public decimal Cost { get; set; }
         public decimal? MarginPct { get; set; }
         public decimal? FcPct { get; set; }
+        /// <summary>KHT-6 (D-228 l): true = người xem không có quyền doanh thu / lãi lỗ – máy chủ đã bỏ doanh thu, lãi, FC%.</summary>
+        public bool MoneyHidden { get; set; }
         public List<MenuWeekMarginRowModel> ListBySet { get; set; } = [];
         public List<MenuWeekMarginRowModel> ListByCustomer { get; set; } = [];
     }
@@ -36,6 +38,10 @@ namespace AppDelicare.Model.Model
 
     public class MenuWeekModel
     {
+        /// <summary>KHT-2 (D-228 c): yêu cầu duyệt 2 cấp đang mở (null = không có / công tắc tắt) + cấp đang chờ (1 = COO, 2 = Tổng giám đốc).</summary>
+        public Guid? ApprovalRequestId { get; set; }
+        public int? ApprovalStepNo { get; set; }
+        public int? ApprovalStepCount { get; set; }
         public DateTime WeekStart { get; set; }
         public Guid? MenuId { get; set; }
         public string? MenuCode { get; set; }

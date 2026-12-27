@@ -850,6 +850,20 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuDishRowWrongGroup = "Nhóm {0} không thuộc bữa {1}";
             public static readonly string MenuDishRowMax = "{0} đã đủ {1} dòng – không thêm được";
             public static readonly string MenuWeekSelfApprove = "Người lập thực đơn không tự duyệt thực đơn của mình";
+            // KHT (D-228): Kế hoạch tuần – thực đơn + kế hoạch duyệt COO → Tổng giám đốc.
+            public static readonly string WeekPlanMenuNotPublished = "Chưa {0} được: thực đơn tuần {1} – {2} chưa được Tổng giám đốc duyệt công bố. Vẫn nhập, sửa, chép số suất và xác nhận thay khách được";
+            public static readonly string WeekPlanPendingLocked = "Kế hoạch tuần {0} đang chờ duyệt ({1}) – khóa sửa. Muốn sửa: Kế hoạch tuần › bước 4 › Rút lại để sửa";
+            public static readonly string WeekPlanMenuLevel1Approved = "COO đã duyệt thực đơn {0} – chuyển Tổng giám đốc duyệt công bố";
+            public static readonly string WeekPlanNoMenu = "Tuần này chưa có thực đơn chung";
+            public static readonly string WeekPlanMenuNotPublishedSubmit = "Thực đơn tuần chưa được Tổng giám đốc duyệt công bố – chưa trình kế hoạch được";
+            public static readonly string WeekPlanChanged = "Số liệu đã khác lúc trình ({0} chỗ) – xem phần thay đổi rồi bấm Duyệt lại";
+            public static readonly string WeekPlanSubmitted = "Đã trình kế hoạch tuần {0} – chờ COO duyệt";
+            public static readonly string WeekPlanNotOn = "Kế hoạch tuần chưa được bật – đang làm theo cách cũ (Thực đơn tuần và Đăng ký suất tuần). Cần bật, liên hệ quản trị viên";
+            public static readonly string WeekPlanDelegateTooEarly = "Chỉ duyệt thay Tổng giám đốc từ {0}";
+            public static readonly string WeekPlanDelegateNote = "Duyệt thay Tổng giám đốc";
+            public static readonly string WeekPlanNothingToSubmit = "Kế hoạch tuần không thay đổi so với bản đã duyệt – không cần trình lại";
+            public static readonly string WeekPlanAfterCutoff = "Đã qua mốc chốt tuần {0} – đổi món, tăng giảm suất theo đường đang chạy, không trình lại kế hoạch";
+            public static readonly string WeekPlanPast = "Tuần đã qua – chỉ xem";
             public static readonly string MenuWeekBackupTooEarly = "Chỉ duyệt thay từ {0} (thứ Sáu tuần trước) – trước đó COO duyệt";
             public static readonly string MenuWeekNeedSeen = "Tuần còn {0} cảnh báo – đánh dấu “Tôi đã xem các cảnh báo” trước khi tiếp tục";
             public static readonly string MenuWeekMissingRecipeBlock = "Chưa gửi / duyệt được: {0} món thiếu công thức khóa ({1})";
@@ -1339,7 +1353,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string ForecastVarianceWarning = "Lệch dự báo {0}% (đặt {1} / dự báo {2} suất) vượt ngưỡng {3}% – đã ghi nhận";
             public static readonly string MenuChangeNotFound = "Không tìm thấy yêu cầu đổi món";
             public static readonly string MenuChangeReasonRequired = "Yêu cầu đổi món phải ghi lý do";
-            public static readonly string MenuAddDishNoRecipe = "Món chưa có công thức khóa – không tính được nguyên liệu cần mua, khóa công thức trước khi bổ sung";
+            public static readonly string MenuAddDishNoRecipe = "Món chưa có công thức khóa – không tính được nguyên liệu cần mua, khóa công thức trước khi bổ sung";
             public static readonly string MenuAddDishExists = "Món này đã có trong bữa – chọn món khác";
             public static readonly string MenuAddDishTooLate = "Đã qua giờ chốt {0} – không kịp mua nguyên liệu, Mua hàng / bếp xử lý tay";
             public static readonly string MenuNoServeOrder = "{0} ngày {1} là bữa Không phục vụ – không nhập suất được";

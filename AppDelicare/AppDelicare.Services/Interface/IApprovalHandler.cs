@@ -99,6 +99,15 @@ namespace AppDelicare.Services.Interface
         /// APR-UI-2.3 (D-145 d): loại bị cấm duyệt / từ chối hàng loạt vì lý do nghiệp vụ – trả lý do (hiện ở tooltip ô chọn). Mặc định null = mọi loại chọn được.
         /// </summary>
         string? BulkBlockReason => null;
+
+        /// <summary>
+        /// KHT (D-228 o): người được DUYỆT THAY cấp <paramref name="stepNo"/> dù không có quyền mục của cấp đó (vd nhóm duyệt thay Tổng giám đốc từ 15:00 thứ Sáu).
+        /// Trả (Note, null) = được, Note ghi vào Lịch sử; (null, Error) = có trong nhóm nhưng chưa tới giờ; (null, null) = không phải người duyệt thay. Mặc định (null, null).
+        /// </summary>
+        Task<(string? Note, string? Error)> DelegateAsync(Guid businessId, int stepNo, Guid actorUserId) => Task.FromResult<(string?, string?)>((null, null));
+
+        /// <summary>KHT (D-228 c): luôn cấm một người duyệt hai cấp của cùng yêu cầu (cả quản trị viên), không phụ thuộc ApprovalRequireDistinctApprovers. Mặc định false.</summary>
+        bool RequireDistinctApprovers => false;
     }
 
     /// <summary>

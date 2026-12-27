@@ -46,7 +46,8 @@ namespace AppDelicare.Services.Interface
         /// mà API vẫn kiểm theo mã màn cũ. Mục ẩn khác không tính quyền (MENU-4.3).</summary>
         public static readonly string[] HiddenKeepRights = ["#/prod-batch", "#/prod-waste",
             // QA-1.5 (D-190 – mockup qa-hau-kiem mục C): 3 mục duyệt QA + Tạm giữ khẩn cấp không còn trên Phê duyệt (không phải yêu cầu duyệt) – giữ làm quyền hậu kiểm / tạm giữ.
-            "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold"];
+            "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold",
+            "#/week-plan-money"]; // KHT-6 (D-228 l): quyền xem doanh thu / lãi lỗ Kế hoạch tuần – mục ẩn, không phải màn
 
         /// <summary>
         /// UI-6.46 (D-125 c): mục quyền duyệt đã gộp (mục cũ ẩn – IsActive = 0, quyền đã hợp vào mục mới) → mục còn hiện. Áp cho kiểm quyền Duyệt và tìm người duyệt,

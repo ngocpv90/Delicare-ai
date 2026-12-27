@@ -120,6 +120,17 @@
 | 2.5 Khách tự báo qua bot Zalo (D-165 g) | Khách: **tin tuần** → Đồng ý = Đã xác nhận ngay; Sửa số → chờ KD xem (D-169 e); mục 3 xác nhận / đổi số trong ngày → đề xuất chờ **KD duyệt** (thẻ việc) | SAL-SALES | trước 20:00 D-1 nhận; **sau 20:00 bot trả lời "Đã quá thời gian thay đổi"** + báo KD; đề xuất nhận trước 20:00 mà KD duyệt sau 20:00 → thành sửa sau chốt, Trưởng KD / COO duyệt trước 23:59:59 (D-167 c); **bỏ mục 6 Đổi món** (⏳ KD-1.2) | Đơn sửa / xác nhận | 20:00 D-1 |
 | 2.6 Việc của tôi – KD / Trưởng KD (D-165 b, c, k) | Thẻ việc theo thứ tự gấp + ô "Khách vừa gọi" (đổi số / phản ánh / tin báo suất); Trưởng KD: thẻ duyệt + tiến độ đội | – | cùng nguồn việc mọi vai trò (⏳ KD-1.0, KD-1.5) | – | – |
 
+### 2.7 Kế hoạch tuần (KHT, D-228 – công tắc `BusinessRules:WeekPlan:Enabled`, mặc định tắt)
+
+| Bước | Làm | Duyệt | Cổng chặn | Kết quả | Mốc / hạn |
+|---|---|---|---|---|---|
+| ① Thực đơn tuần (cả màn 3.2) | NV kinh doanh / Bếp trưởng | **COO → Tổng giám đốc** (`week-plan-menu-l1` → `-l2`) | ⛔ người lập không tự duyệt; ⛔ một người không duyệt 2 cấp; nhóm duyệt thay TGĐ từ 15:00 T6 (D-228 o, mặc định trống) | TGĐ duyệt = công bố (gắn món dòng đơn) | nhắc 09:00 T4 / T5 / T6 người đang giữ |
+| ② Đăng ký suất (cả màn 2.x) | NV kinh doanh | – | ⛔ thực đơn chưa công bố: gửi khách / tải phiếu gửi khách (vẫn nhập, chép, xác nhận thay) | số suất theo điểm × ngày × bữa | 20:00 T6 chốt tuần (khách im lặng = đồng ý) |
+| ③ Menu riêng của khách | NV kinh doanh | – | ⛔ thực đơn chưa công bố; ⛔ kế hoạch chờ duyệt | thêm / đổi menu khách; lấy menu tuần trước cho tất cả khách (từng điểm) | trước giờ chốt ngày |
+| ④ Duyệt kế hoạch | NV kinh doanh trình | **COO → Tổng giám đốc** (`week-plan-l1` → `-l2`) | ⛔ thực đơn chưa công bố; chờ duyệt → khóa sửa của KD (khách trả lời vẫn ghi); số đổi sau trình → người duyệt phải xem thay đổi | Đã duyệt; đổi trước 20:00 T6 → Đang điều chỉnh → trình lại | 20:00 T6 chưa duyệt → vẫn mua / nấu / giao + 1 cảnh báo đỏ |
+
+**Ảnh hưởng chéo (KHT):** Thực đơn tuần (3.2) – bật thì duyệt 2 cấp, job duyệt thay 15:00 tắt; Đăng ký suất tuần (2.x) – gửi khách chờ công bố, khóa sửa lúc chờ duyệt; Phê duyệt / Việc của tôi – thẻ thực đơn / kế hoạch tuần mở Kế hoạch tuần đúng tuần + bước; Giá vốn & biên – tiền chỉ cho CEO / COO / TP KD / Kế toán. Không đổi: Đơn hàng theo ngày, Món ăn, Menu món ăn, duyệt Phiếu mua.
+
 ## 3. Thực đơn → Công thức → Kế hoạch sản xuất
 
 | Bước | Làm | Duyệt | Cổng chặn | Kết quả | Mốc / hạn |

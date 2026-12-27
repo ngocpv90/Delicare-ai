@@ -338,6 +338,11 @@ namespace AppDelicare.Services.Implement
                 {
                     continue;
                 }
+                // KHT (D-228): bật Kế hoạch tuần, thực đơn gửi qua engine 2 cấp → thẻ duyệt đến từ engine (đúng người đang giữ cấp, mở Kế hoạch tuần) – không lặp thẻ.
+                if (w.ApprovalRequestId != null)
+                {
+                    continue;
+                }
                 bool late = today >= w.PublishDeadline;
                 var t = New(SourceApproval, "APPROVE_MENU_WEEK", $"Duyệt thực đơn chung tuần {monday:dd/MM}", late || w.FcOver > 0 ? MyTaskUrgency.High : MyTaskUrgency.Normal);
                 t.Description = string.Join(" · ", new[]
@@ -393,6 +398,14 @@ namespace AppDelicare.Services.Implement
                 string typeName = first.Summary?.TypeName ?? ApprovalSummaries.TypeOf(first.BusinessType).TypeName ?? "yêu cầu";
                 bool urgent = list.Any(p => p.IsOverdue || p.DueSoon);
                 string link = "#/wf-inbox" + (string.IsNullOrWhiteSpace(first.ScreenId) ? string.Empty : "?type=" + first.ScreenId);
+                // KHT-6 (D-228): thực đơn / kế hoạch tuần → mở Kế hoạch tuần đúng tuần + bước (1 = thực đơn, 4 = duyệt kế hoạch).
+                if (first.BusinessType is WeekPlanRules.MenuBusinessType or WeekPlanRules.PlanBusinessType)
+                {
+                    int step = first.BusinessType == WeekPlanRules.MenuBusinessType ? 1 : 4;
+                    var from = list.Count == 1 && first.BusinessId is { } bid
+                        ? await unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == bid).Select(m => m.EffectiveFrom).FirstOrDefaultAsync() : null;
+                    link = from is { } f ? $"#/week-plan?week={OrderService.MondayOf(f):yyyy-MM-dd}&step={step}" : "#/week-plan?tab=cho";
+                }
                 MyTaskModel t;
                 if (list.Count == 1)
                 {

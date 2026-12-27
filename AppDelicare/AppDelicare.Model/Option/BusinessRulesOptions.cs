@@ -48,6 +48,8 @@ namespace AppDelicare.Model.Option
         public MenuLockOptions Menu { get; set; } = new();
         /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần – <c>BusinessRules:Order</c>.</summary>
         public OrderWeekOptions Order { get; set; } = new();
+        /// <summary>KHT (D-228): Kế hoạch tuần – một màn 4 bước, thực đơn + kế hoạch duyệt COO → Tổng giám đốc. Tắt (mặc định) = chạy y như trước.</summary>
+        public WeekPlanOptions WeekPlan { get; set; } = new();
         /// <summary>GH-1 (D-194): giao hàng theo ca – BusinessRules:Delivery.</summary>
         public DeliveryRulesOptions Delivery { get; set; } = new();
         /// <summary>XK-1 (D-195 d): cấu hình phiếu xuất kho lập tay – <c>BusinessRules:Issue</c>.</summary>
@@ -693,6 +695,30 @@ namespace AppDelicare.Model.Option
         public int CheckMinutes { get; set; } = 60;
         /// <summary>Đơn khách lẻ Mới quá ngày nhận mà chưa xác nhận → Hết hạn (D-163 b, #41).</summary>
         public bool RetailExpire { get; set; } = true;
+    }
+
+    /// <summary>
+    /// KHT (D-228 – anh chốt 2026-12-26): <c>BusinessRules:WeekPlan</c>. <see cref="Enabled"/> = false (mặc định) → luật duyệt thực đơn, gửi khách, nhắc việc
+    /// chạy y như trước (D-224); màn Kế hoạch tuần vẫn mở được nhưng chỉ đọc theo luật cũ.
+    /// </summary>
+    public sealed class WeekPlanOptions
+    {
+        /// <summary>Công tắc chung. Tắt = như trước D-228.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>Mục quyền duyệt cấp 1 (COO) thực đơn tuần – <c>#/wf-inbox?type=&lt;id&gt;</c>.</summary>
+        public string MenuLevel1Screen { get; set; } = "week-plan-menu-l1";
+        /// <summary>Mục quyền duyệt cấp 2 (Tổng giám đốc – công bố) thực đơn tuần.</summary>
+        public string MenuLevel2Screen { get; set; } = "week-plan-menu-l2";
+        /// <summary>Mục quyền duyệt cấp 1 (COO) kế hoạch tuần (bước 4).</summary>
+        public string PlanLevel1Screen { get; set; } = "week-plan-l1";
+        /// <summary>Mục quyền duyệt cấp 2 (Tổng giám đốc) kế hoạch tuần.</summary>
+        public string PlanLevel2Screen { get; set; } = "week-plan-l2";
+        /// <summary>D-228 (o): mã nhóm được duyệt thay cấp Tổng giám đốc. Trống (mặc định) = chỉ người có quyền cấp 2 duyệt.</summary>
+        public List<string> CeoDelegateGroups { get; set; } = [];
+        /// <summary>D-228 (o): "&lt;thứ&gt; HH:mm" tuần trước – từ mốc này nhóm duyệt thay được duyệt cấp Tổng giám đốc.</summary>
+        public string CeoDelegateFrom { get; set; } = "Friday 15:00";
+        /// <summary>D-228 (i): nhắc bước 1 (thực đơn chưa công bố) – các mốc "&lt;thứ&gt; HH:mm" tuần trước, đúng người đang giữ.</summary>
+        public List<string> MenuRemindTimes { get; set; } = ["Wednesday 09:00", "Thursday 09:00", "Friday 09:00"];
     }
 
     public sealed class OrderWeekOptions

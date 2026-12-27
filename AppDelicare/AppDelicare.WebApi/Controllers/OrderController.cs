@@ -364,7 +364,7 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return BadRequest(ConstantHelper.Message.ModelStateMessage);
                 }
-                return Ok(await _service.SaveWeek(request));
+                return Ok(await _service.SaveWeekManual(request)); // KHT-5 (D-228): khóa khi kế hoạch tuần chờ duyệt
             }
             catch (Exception ex)
             {

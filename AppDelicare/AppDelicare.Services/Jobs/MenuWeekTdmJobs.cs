@@ -1,5 +1,6 @@
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Share;
+using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Option;
@@ -59,7 +60,10 @@ namespace AppDelicare.Services.Jobs
         public string DefaultAt => "09:00";
 
         public Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
-            => MenuApproveNotify.RunAsync(unitOfWork, notifications, now, rules.Value.Menu.ApproverRemindTime, rules.Value.Menu.ApproverGroups, backup: false, cancellationToken);
+            => WeekPlanRules.On(rules.Value)
+                // KHT-2 (D-228 i): bật Kế hoạch tuần → nhắc bước 1 từ 09:00 thứ Tư, Năm, Sáu đúng người đang giữ (thay nhắc thứ Sáu của D-224).
+                ? MenuApproveNotify.RunWeekPlanAsync(unitOfWork, notifications, now, rules.Value.WeekPlan, cancellationToken)
+                : MenuApproveNotify.RunAsync(unitOfWork, notifications, now, rules.Value.Menu.ApproverRemindTime, rules.Value.Menu.ApproverGroups, backup: false, cancellationToken);
     }
 
     /// <summary>Thứ Sáu 15:00 (<c>Menu:BackupApproveTime</c>) – thực đơn chung tuần sau vẫn Chờ duyệt → CEO (<c>Menu:BackupApproverGroups</c>) được duyệt thay.</summary>
@@ -71,11 +75,56 @@ namespace AppDelicare.Services.Jobs
         public string DefaultAt => "15:00";
 
         public Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
-            => MenuApproveNotify.RunAsync(unitOfWork, notifications, now, rules.Value.Menu.BackupApproveTime, rules.Value.Menu.BackupApproverGroups, backup: true, cancellationToken);
+            => WeekPlanRules.On(rules.Value)
+                // KHT-2 (D-228 c, o): bật Kế hoạch tuần → không còn CEO duyệt thay 15:00 (Tổng giám đốc là cấp 2; nhóm duyệt thay theo WeekPlan:CeoDelegateGroups).
+                ? Task.FromResult(new JobOutcome(JobRunStatus.Succeeded, 0, now.Date, "Kế hoạch tuần đang bật – Tổng giám đốc duyệt cấp 2, không mở duyệt thay 15:00"))
+                : MenuApproveNotify.RunAsync(unitOfWork, notifications, now, rules.Value.Menu.BackupApproveTime, rules.Value.Menu.BackupApproverGroups, backup: true, cancellationToken);
     }
 
     internal static class MenuApproveNotify
     {
+        /// <summary>
+        /// KHT-2 (D-228 i): mốc nhắc <c>WeekPlan:MenuRemindTimes</c> (mặc định thứ Tư / Năm / Sáu 09:00 tuần trước) – thực đơn chung tuần sau chưa công bố →
+        /// đúng người đang giữ: chưa lập / Nháp / bị trả lại → người lập thực đơn; chờ cấp 1 → người duyệt COO; chờ cấp 2 → người duyệt Tổng giám đốc. Không tự công bố.
+        /// </summary>
+        public static async Task<JobOutcome> RunWeekPlanAsync(IUnitOfWork unitOfWork, INotificationService notifications, DateTime now, WeekPlanOptions opt, CancellationToken ct)
+        {
+            DateTime monday = WeekRules.NextMonday(now.Date);
+            if (!opt.MenuRemindTimes.Select(t => MenuService.WeekMoment(monday, t)).Any(at => at != null && at.Value.Date == now.Date && now >= at.Value))
+            {
+                return new JobOutcome(JobRunStatus.Succeeded, 0, now.Date, "Không phải ngày nhắc thực đơn tuần");
+            }
+            var db = unitOfWork.DbContext;
+            var menu = await WeekPlanRules.CommonMenuAsync(db, monday);
+            if (WeekPlanRules.Published(menu) || menu?.Status == MenuStatus.Approved)
+            {
+                return new JobOutcome(JobRunStatus.Succeeded, 0, monday, "Thực đơn tuần sau đã công bố");
+            }
+            string state = MenuService.WeekStateOf(menu);
+            var open = menu == null ? null : await WeekPlanRules.OpenRequestAsync(db, WeekPlanRules.MenuBusinessType, menu.Id);
+            int step = open?.CurrentStepNo ?? 1;
+            List<Guid> users = state == MenuService.StateSubmitted
+                ? await RecipientResolver.UsersWithApproveAsync(db, open == null || step <= 1 ? opt.MenuLevel1Screen : opt.MenuLevel2Screen)
+                : [.. await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true)];
+            string week = $"{monday:dd/MM} – {monday.AddDays(6):dd/MM}";
+            string title = state == MenuService.StateSubmitted
+                ? $"🔴 Thực đơn tuần {week} đang chờ {(open != null && step >= 2 ? "Tổng giám đốc" : "COO")} duyệt"
+                : $"🔴 Thực đơn tuần {week} {(menu == null ? "chưa lập" : state == MenuService.StateReturned ? "bị trả lại – chưa trình lại" : "còn Nháp – chưa trình duyệt")}";
+            int sent = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+            {
+                Template = NotificationCatalog.MenuMissing, UserIds = [.. users],
+                Data = new
+                {
+                    title,
+                    detail = state == MenuService.StateSubmitted ? "Mở Kế hoạch tuần › tuần sau › bước 1 để duyệt (người lập không tự duyệt)."
+                        : "Mở Kế hoạch tuần › tuần sau › bước 1, lập xong thì trình duyệt. Chưa công bố thì chưa gửi khách được.",
+                    lines = new List<string>(), link = $"#/{WeekPlanRules.ScreenId}?week={monday:yyyy-MM-dd}&step=1",
+                },
+                IdempotencyKey = $"WEEK_PLAN_MENU_REMIND:{monday:yyyyMMdd}:{now:yyyyMMdd}",
+            });
+            return new JobOutcome(JobRunStatus.Succeeded, sent, monday, $"{title} – {sent} tin");
+        }
+
         public static async Task<JobOutcome> RunAsync(IUnitOfWork unitOfWork, INotificationService notifications, DateTime now, string? moment, IEnumerable<string>? groups, bool backup, CancellationToken ct)
         {
             DateTime monday = WeekRules.NextMonday(now.Date);

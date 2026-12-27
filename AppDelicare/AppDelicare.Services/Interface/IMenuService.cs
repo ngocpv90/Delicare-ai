@@ -53,6 +53,14 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> RecallWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ReturnWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<bool>> ApprovePublish(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        // KHT-2 (D-228 c): đường engine của thực đơn tuần duyệt 2 cấp (MenuWeekApprovalHandler) – không mở transaction.
+        public Task<string?> BuildMenuApprovalStateAsync(Guid menuId);
+        public Task<string?> DescribeMenuWeekAsync(Guid menuId);
+        public Task<string?> PublishFromApprovalAsync(Guid menuId, string? note);
+        public Task<string?> ReturnFromApprovalAsync(Guid menuId, string note);
+        public Task<string?> RecallFromApprovalAsync(Guid menuId, string? note);
+        public Task<string?> MenuApprovalNoteRequiredAsync(Guid menuId);
+        public Task<(string? Note, string? Error)> CeoDelegateAsync(Guid menuId, int stepNo, int stepCount, Guid actor);
         public Task<IResults<AppDelicare.Model.Model.MenuDishSuggestionModel>> SuggestDish(AppDelicare.Model.Model.MenuSuggestRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SubmitWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuAutoDraftResultModel>> AutoDraft(DateTime? weekStart, Guid? sourceId = null, bool blank = false);

@@ -33,6 +33,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | X |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | — | X |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | X | X |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | S | — |
 | Kho › Việc kho hôm nay | `scm-today` | X | — |
 | Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | — |

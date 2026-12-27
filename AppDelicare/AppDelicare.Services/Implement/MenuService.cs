@@ -25,8 +25,9 @@ namespace AppDelicare.Services.Implement
     public partial class MenuService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IRecipeService recipeService
         , IPricePolicyService pricePolicyService, IClock clock, IOptions<BusinessRulesOptions> rules
         , IAuditChangeService auditChangeService, INotificationService notifications, IDocumentNumberService documentNumberService
-        , AppDelicare.Data.Share.ICurrentActor currentActor) : IMenuService
+        , AppDelicare.Data.Share.ICurrentActor currentActor, IServiceProvider services) : IMenuService
     {
+        private readonly IServiceProvider _services = services; // KHT-2 (D-228): engine duyệt nhiều cấp (lấy khi cần – tránh vòng phụ thuộc handler)
         private readonly AppDelicare.Data.Share.ICurrentActor _currentActor = currentActor; // MENU-SET-2: tên người gửi / trả lại / duyệt trong Lịch sử tuần
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         /// <summary>MA-1.3 (D-63): mã vừa cấp khi thêm mới – báo kèm trong thông báo thành công.</summary>
@@ -482,17 +483,17 @@ namespace AppDelicare.Services.Implement
         /// còn suất FC vượt (cờ MenuFcBlocksSubmit = false) → vẫn duyệt, lưu vết "Duyệt với n suất FC vượt mục tiêu …" vào Menu.Note (AuditChange tự ghi).
         /// </summary>
         public Task<IResult<bool>> Approve(MenuActionRequest request)
-            => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", ApproveCheckAsync);
+            => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", m => ApproveCheckAsync(m));
 
         /// <summary>Kiểm khi duyệt (dùng chung Approve + MENU-SET-2 ApprovePublish); có FC vượt → ghi dấu vào Menu.Note.</summary>
-        private async Task<string> ApproveCheckAsync(Menu menu)
+        private async Task<string> ApproveCheckAsync(Menu menu, bool engine = false)
             {
                 if (!await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted))
                 {
                     return ConstantHelper.Message.MenuNeedsLine;
                 }
                 // TDM-2 (D-224 i): thực đơn chung tuần – người lập không tự duyệt; nhóm duyệt thay chỉ từ mốc thứ Sáu (cả Menu/Approve cũ và Duyệt & công bố).
-                if (MenuScope.IsCommon(menu.MenuType) && menu.EffectiveFrom is { } wf && await ApproveBlockAsync(menu, OrderService.MondayOf(wf)) is { } block)
+                if (!engine && MenuScope.IsCommon(menu.MenuType) && menu.EffectiveFrom is { } wf && await ApproveBlockAsync(menu, OrderService.MondayOf(wf)) is { } block)
                 {
                     return block;
                 }
@@ -681,6 +682,12 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 (D-228 d): thực đơn gửi khách chỉ khi thực đơn tuần đã công bố.
+                if (WeekPlanRules.On(_rules) && await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted) is { } planMenu
+                    && MenuScope.IsCommon(planMenu.MenuType) && !WeekPlanRules.Published(planMenu))
+                {
+                    return Result<byte[]>.Fail(string.Format(ConstantHelper.Message.WeekPlanMenuNotPublished, "tải thực đơn gửi khách", planMenu.EffectiveFrom?.ToString("dd/MM"), planMenu.EffectiveFrom?.AddDays(6).ToString("dd/MM")));
+                }
                 var menu = await _unitOfWork.MenuRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted);
                 if (menu == null)
                 {

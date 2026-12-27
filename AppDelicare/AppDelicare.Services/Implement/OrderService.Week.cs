@@ -279,6 +279,19 @@ namespace AppDelicare.Services.Implement
         /// ORD-OPT-1.4: lưu nháp / xác nhận cả tuần – từng ngày độc lập: chưa có đơn → Create (dòng số &gt; 0); có đơn sửa được → thêm dòng mới + UpdateLines
         /// (0 = bỏ dòng; đơn Đã xác nhận lệch &gt; ngưỡng → gửi duyệt như sửa đơn thường). Ngày khóa bỏ qua và báo lại. Confirm → Nháp: gửi + xác nhận; Đã gửi: xác nhận.
         /// </summary>
+        /// <summary>
+        /// KHT-5 (D-228): Kinh doanh nhập / sửa số trên màn (Order/SaveWeek) – kế hoạch tuần đang chờ duyệt thì khóa. <see cref="SaveWeek"/> là hàm lõi
+        /// (khách trả lời, chép tuần, gửi khách, đổi menu) nên KHÔNG đặt khóa ở đó.
+        /// </summary>
+        public async Task<IResult<OrderWeekSaveModel>> SaveWeekManual(OrderWeekSaveRequest request)
+        {
+            if (await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart)) is { } planLock)
+            {
+                return Result<OrderWeekSaveModel>.Fail(planLock);
+            }
+            return await SaveWeek(request);
+        }
+
         public async Task<IResult<OrderWeekSaveModel>> SaveWeek(OrderWeekSaveRequest request)
         {
             try
@@ -651,6 +664,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 (D-228 d): tải phiếu gửi khách chỉ khi thực đơn tuần đã công bố.
+                if (await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart), "tải phiếu gửi khách") is { } planBlock)
+                {
+                    return Result<FileContentModel>.Fail(planBlock);
+                }
                 var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, request.WeekStart);
                 if (error != null)
                 {

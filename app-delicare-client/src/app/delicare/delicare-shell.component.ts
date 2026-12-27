@@ -30,6 +30,7 @@ const SCRIPTS = [
   'modules/menu.js',
   'modules/menu-set.js', // MENU-SET-1 (D-207 a): Danh sách menu – sau menu.js
   'modules/menu-week.js', // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu (APP.menuWeekSet – menu.js gọi ở chế độ dữ liệu thật)
+  'modules/week-plan.js', // KHT-3 (D-228): Kế hoạch tuần – ghép Thực đơn tuần + Đăng ký suất tuần (sau menu-week.js, orderweek.js; giữ link màn cũ trong khung)
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua
   'modules/purchase-weekly.js', // SCB-3.2 (D-161 f): tab Đơn tuần của Kế hoạch mua (APP.purchaseWeekly)

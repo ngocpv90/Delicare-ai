@@ -730,9 +730,16 @@ namespace AppDelicare.Services.Implement
             Guid actor = _currentActor.RequireActor().UserId;
             var perms = await _permissionService.GetAsync(actor);
             string screen = await StepScreenAsync(handler, businessId, stepNo, route);
+            string? delegated = null;
             if (!_permissionService.IsAllowed(perms, screen, PermissionAction.Approve))
             {
-                return (ConstantHelper.Message.ApprovalNoRight, null);
+                // KHT (D-228 o): nhóm duyệt thay theo cấu hình của loại duyệt (mặc định không ai).
+                var (delegateNote, delegateError) = await handler.DelegateAsync(businessId, stepNo, actor);
+                if (delegateNote == null)
+                {
+                    return (delegateError ?? ConstantHelper.Message.ApprovalNoRight, null);
+                }
+                delegated = delegateNote;
             }
             if (IsSelfBlocked(approval, actor, perms))
             {
@@ -749,7 +756,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (ConstantHelper.Message.ApprovalSubjectSelf, null);
             }
-            if (_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.FirstOrDefault(s => s.StepNo != stepNo && s.ApproverUserId == actor) is { } mine)
+            if (((_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin) || handler.RequireDistinctApprovers) && steps.FirstOrDefault(s => s.StepNo != stepNo && s.ApproverUserId == actor) is { } mine)
             {
                 return (string.Format(ConstantHelper.Message.ApprovalAlreadyDecidedStep, mine.StepNo), null);
             }
@@ -765,7 +772,11 @@ namespace AppDelicare.Services.Implement
                 return (string.Format(ConstantHelper.Message.ApprovalStepOverdue, stepNo, due), null);
             }
             string? note = request.Note?.Trim();
-            if (!request.Approve && string.IsNullOrEmpty(note))
+            if (delegated != null)
+            {
+                note = string.IsNullOrEmpty(note) ? $"[{delegated}]" : $"[{delegated}] {note}";
+            }
+            if (!request.Approve && string.IsNullOrEmpty(request.Note?.Trim()))
             {
                 return (ConstantHelper.Message.RejectReasonRequired, null);
             }
@@ -777,7 +788,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (ConstantHelper.Message.ApprovalPayloadChanged, null);
             }
-            if (request.Approve && (note?.Length ?? 0) < 3 && await handler.ApproveNoteRequiredAsync(businessId) is { } noteRequired)
+            if (request.Approve && (request.Note?.Trim().Length ?? 0) < 3 && await handler.ApproveNoteRequiredAsync(businessId) is { } noteRequired)
             {
                 return (noteRequired, null); // MUA-01.2
             }
@@ -1232,7 +1243,32 @@ namespace AppDelicare.Services.Implement
         /// nghiệp vụ về Nháp qua handler (<see cref="IApprovalHandler.CancelAsync"/>), bước đang chờ → Cancelled, các cấp sau → Skipped, ghi thêm ApprovalDecision
         /// <c>CANCEL</c> (sổ chỉ ghi thêm, PayloadHash nội dung đã gửi), yêu cầu → Cancelled (PROPOSED – GAP-APR-01).
         /// </summary>
-        public async Task<IResult<bool>> Cancel(ApprovalCancelRequest request)
+        public Task<IResult<bool>> Cancel(ApprovalCancelRequest request) => CancelCoreAsync(request, false);
+
+        /// <summary>
+        /// KHT-5 (D-228 – AC8): nội dung đổi sau khi gửi (vd. khách trả lời số) – người duyệt đã xem bảng khác biệt và xác nhận → ghi lại nội dung
+        /// hiện tại vào yêu cầu (giữ đề xuất) để engine duyệt theo nội dung mới. Không mở transaction (người gọi lưu). Trả lỗi hoặc null.
+        /// </summary>
+        public async Task<string?> RefreshStateAsync(Guid requestId, string? proposalJson = null)
+        {
+            var approval = await _unitOfWork.DbContext.ApprovalRequest.FirstOrDefaultAsync(a => a.Id == requestId && !a.IsDeleted);
+            if (approval == null || !OpenStatuses.Contains(approval.RequestStatus) || HandlerOf(approval.BusinessType) is not { } handler || approval.BusinessId is not { } businessId)
+            {
+                return string.Format(ConstantHelper.Message.CommonRecordNotFound, "yêu cầu duyệt");
+            }
+            var (_, oldProposal) = UnwrapPayload(approval.PayloadJson);
+            approval.PayloadJson = WrapPayload(await handler.BuildPayloadAsync(businessId), proposalJson ?? oldProposal);
+            await _unitOfWork.DbContext.SaveChangesAsync();
+            return null;
+        }
+
+        /// <summary>
+        /// KHT-2 (D-228): rút lại thực đơn / kế hoạch tuần – như "Rút lại để sửa" cũ, ai có quyền Sửa của màn (controller kiểm) đều rút được, không chỉ người gửi.
+        /// </summary>
+        public Task<IResult<bool>> CancelForBusinessAsync(Guid requestId, string reason)
+            => CancelCoreAsync(new ApprovalCancelRequest { Id = requestId, Reason = reason }, true);
+
+        private async Task<IResult<bool>> CancelCoreAsync(ApprovalCancelRequest request, bool businessRecall)
         {
             using var tran = await _unitOfWork.OpenTransaction();
             try
@@ -1249,7 +1285,7 @@ namespace AppDelicare.Services.Implement
                 }
                 Guid actor = _currentActor.RequireActor().UserId;
                 var perms = await _permissionService.GetAsync(actor);
-                if (approval.RequestedBy != actor && !perms.IsAdmin)
+                if (approval.RequestedBy != actor && !perms.IsAdmin && !businessRecall)
                 {
                     return Fail(ConstantHelper.Message.ApprovalCancelOnlyRequester);
                 }
