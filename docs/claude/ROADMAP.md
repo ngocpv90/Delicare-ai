@@ -4,7 +4,7 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
-## ★ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u, anh giao 2026-12-27 08:44) · `TODO`
+## ★ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u, anh giao 2026-12-27 08:44) · `DONE`
 
 Đọc D-228 (gồm p → u) · D-226 · D-219 c · PROGRESS mục KHT. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html`: thanh đen đổi tình huống (Chưa bật công tắc / Đang lập / Chờ duyệt / Đã công bố). Nội dung bảng trong mockup vẽ rút gọn, **theo màn đang chạy**.
 
@@ -14,11 +14,11 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 - `WeekPlanService.BuildItem`: hạn bước 1 = `Monday.AddDays(-5)` là **00:00 Thứ Tư** → hiện "03/03 00:00" và báo quá hạn ngay từ đầu ngày; lúc chờ duyệt lại dùng `AddDays(-4)`; màn cũ dùng `PublishDeadline` = Thứ Năm → hai hạn khác nhau trên cùng một màn.
 - Lý do khóa khi chưa bật công tắc dài 4 dòng dưới bước 4 làm cao cả thanh.
 
-- `TODO` **KHT-FIX-1.1 Đầu trang gọn:** theo D-228 p, q, r. Màn cũ nhận cờ "đang nhúng" để **không vẽ** phần trùng, không ẩn bằng CSS; không chép mã ra bản thứ hai. Mọi nút của phần bị bỏ phải còn ở hàng đầu hoặc trong ⋯. Bước 1 bỏ tab Menu thêm theo khách và Giá vốn & biên khi nhúng (đã có ở bước 3, 4); địa chỉ cũ trỏ tới hai tab đó mở đúng bước 3, 4.
-- `TODO` **KHT-FIX-1.2 Thông tin phụ và cảnh báo:** theo D-228 s, t, cho cả 4 bước, kiểu Theo menu và Từng món. Nút "Lấy menu riêng tuần trước cho tất cả khách" (bước 3) lên hàng đầu.
-- `TODO` **KHT-FIX-1.3 Hạn bước 1:** theo D-228 u, sửa ở một hàm máy chủ dùng chung cho danh sách, chi tiết, Việc của tôi, thông báo. Hạn chốt tuần vẫn hiện giờ (T6 20:00). Có test trước / trong / sau ngày Thứ Tư. Khi **tắt** công tắc: màn cũ và nhắc việc cũ giữ hạn cũ.
+- `DONE` **KHT-FIX-1.1 Đầu trang gọn:** theo D-228 p, q, r. Màn cũ nhận cờ "đang nhúng" để **không vẽ** phần trùng, không ẩn bằng CSS; không chép mã ra bản thứ hai. Mọi nút của phần bị bỏ phải còn ở hàng đầu hoặc trong ⋯. Bước 1 bỏ tab Menu thêm theo khách và Giá vốn & biên khi nhúng (đã có ở bước 3, 4); địa chỉ cũ trỏ tới hai tab đó mở đúng bước 3, 4.
+- `DONE` **KHT-FIX-1.2 Thông tin phụ và cảnh báo:** theo D-228 s, t, cho cả 4 bước, kiểu Theo menu và Từng món. Nút "Lấy menu riêng tuần trước cho tất cả khách" (bước 3) lên hàng đầu.
+- `DONE` **KHT-FIX-1.3 Hạn bước 1:** theo D-228 u, sửa ở một hàm máy chủ dùng chung cho danh sách, chi tiết, Việc của tôi, thông báo. Hạn chốt tuần vẫn hiện giờ (T6 20:00). Có test trước / trong / sau ngày Thứ Tư. Khi **tắt** công tắc: màn cũ và nhắc việc cũ giữ hạn cũ.
 - `DONE` **KHT-FIX-1.4 Phần KHT còn thiếu:** (a) danh sách tuần đang 2,39 giây → **≤ 1,5 giây** với ít nhất 136 điểm, ghi số câu truy vấn; ưu tiên cách không đổi kết quả của màn cũ, cần đổi chỉ mục hoặc thủ tục dùng chung thì nêu GAP PROPOSED, không tự làm; (b) thử nốt các dòng chưa thử A15, A17, A38 và 8 dòng mới thử gián tiếp trong `KHT_DOI_CHIEU.md`; (c) nhãn "duyệt thay" ở hộp Phê duyệt; (d) thêm kiểm cú pháp tệp JS engine vào bước kiểm.
-- `TODO` **KHT-FIX-1.5 Kiểm + tài liệu:** đủ AC, ảnh trước / sau, cập nhật HDSD, KHT_DOI_CHIEU, PROGRESS.
+- `DONE` **KHT-FIX-1.5 Kiểm + tài liệu:** đủ AC, ảnh trước / sau, cập nhật HDSD, KHT_DOI_CHIEU, PROGRESS.
 
 **AC:**
 1. Bước 1, 1680 px, tuần bình thường: từ mép trên tên màn tới mép trên bảng món **≤ 220 px** (trước khoảng 510); 1366 px **≤ 260 px**. Bước 2 cùng mức, không tính thanh lọc đang có. Thanh 4 bước ≤ 48 px.

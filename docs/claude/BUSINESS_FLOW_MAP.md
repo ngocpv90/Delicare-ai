@@ -124,12 +124,12 @@
 
 | Bước | Làm | Duyệt | Cổng chặn | Kết quả | Mốc / hạn |
 |---|---|---|---|---|---|
-| ① Thực đơn tuần (cả màn 3.2) | NV kinh doanh / Bếp trưởng | **COO → Tổng giám đốc** (`week-plan-menu-l1` → `-l2`) | ⛔ người lập không tự duyệt; ⛔ một người không duyệt 2 cấp; nhóm duyệt thay TGĐ từ 15:00 T6 (D-228 o, mặc định trống) | TGĐ duyệt = công bố (gắn món dòng đơn) | nhắc 09:00 T4 / T5 / T6 người đang giữ |
+| ① Thực đơn tuần (cả màn 3.2) | NV kinh doanh / Bếp trưởng | **COO → Tổng giám đốc** (`week-plan-menu-l1` → `-l2`) | ⛔ người lập không tự duyệt; ⛔ một người không duyệt 2 cấp; nhóm duyệt thay TGĐ từ 15:00 T6 (D-228 o, mặc định trống – từ giờ đó yêu cầu hiện trong Chờ tôi duyệt của họ, nhãn Duyệt thay) | TGĐ duyệt = công bố (gắn món dòng đơn) | **hạn: hết thứ Tư tuần trước** (D-228 u – danh sách / chi tiết / Việc của tôi / hộp Phê duyệt cùng một hạn); nhắc 09:00 T4 / T5 / T6 người đang giữ |
 | ② Đăng ký suất (cả màn 2.x) | NV kinh doanh | – | ⛔ thực đơn chưa công bố: gửi khách / tải phiếu gửi khách (vẫn nhập, chép, xác nhận thay) | số suất theo điểm × ngày × bữa | 20:00 T6 chốt tuần (khách im lặng = đồng ý) |
 | ③ Menu riêng của khách | NV kinh doanh | – | ⛔ thực đơn chưa công bố; ⛔ kế hoạch chờ duyệt | thêm / đổi menu khách; lấy menu tuần trước cho tất cả khách (từng điểm) | trước giờ chốt ngày |
 | ④ Duyệt kế hoạch | NV kinh doanh trình | **COO → Tổng giám đốc** (`week-plan-l1` → `-l2`) | ⛔ thực đơn chưa công bố; chờ duyệt → khóa sửa của KD (khách trả lời vẫn ghi); số đổi sau trình → người duyệt phải xem thay đổi | Đã duyệt; đổi trước 20:00 T6 → Đang điều chỉnh → trình lại | 20:00 T6 chưa duyệt → vẫn mua / nấu / giao + 1 cảnh báo đỏ |
 
-**Ảnh hưởng chéo (KHT):** Thực đơn tuần (3.2) – bật thì duyệt 2 cấp, job duyệt thay 15:00 tắt; Đăng ký suất tuần (2.x) – gửi khách chờ công bố, khóa sửa lúc chờ duyệt; Phê duyệt / Việc của tôi – thẻ thực đơn / kế hoạch tuần mở Kế hoạch tuần đúng tuần + bước; Giá vốn & biên – tiền chỉ cho CEO / COO / TP KD / Kế toán. Không đổi: Đơn hàng theo ngày, Món ăn, Menu món ăn, duyệt Phiếu mua.
+**Ảnh hưởng chéo (KHT):** Thực đơn tuần (3.2) – bật thì duyệt 2 cấp, job duyệt thay 15:00 tắt; Đăng ký suất tuần (2.x) – gửi khách chờ công bố, khóa sửa lúc chờ duyệt; Phê duyệt / Việc của tôi – thẻ thực đơn / kế hoạch tuần mở Kế hoạch tuần đúng tuần + bước; Giá vốn & biên – tiền chỉ cho CEO / COO / TP KD / Kế toán. KHT-FIX-1 (27/12): hàng đầu gọn (màn cũ nhúng không vẽ phần trùng – mở riêng không đổi), hạn bước 1 hết thứ Tư, duyệt thay hiện trong hộp Phê duyệt. Không đổi: Đơn hàng theo ngày, Món ăn, Menu món ăn, duyệt Phiếu mua.
 
 ## 3. Thực đơn → Công thức → Kế hoạch sản xuất
 

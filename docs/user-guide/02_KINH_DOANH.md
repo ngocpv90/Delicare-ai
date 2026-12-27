@@ -203,6 +203,9 @@ Số gợi ý được dùng: (1) điền sẵn số gửi khách ở Đăng ký
 
 ### 4.4a Kế hoạch tuần – `week-plan` (KHT, D-228 – chỉ khi quản trị bật Kế hoạch tuần)
 Một màn cho cả tuần: **danh sách** (một dòng một tuần: Tình trạng · Việc tiếp theo – ai, làm gì, hạn · Suất; nút **Làm tiếp / Duyệt / Xem** theo vai trò) và **chi tiết 4 bước**. Màn Thực đơn tuần và Đăng ký suất tuần vẫn giữ trên menu.
+- **Hàng đầu chi tiết (KHT-FIX-1, D-228 p – r):** một hàng duy nhất: *Kế hoạch tuần* · **‹ Tuần n · dd/MM – dd/MM ▾ ›** (bấm tên tuần mở ô chọn các tuần gần đó + *Xem danh sách tuần*) · **một nhãn tình trạng kèm hạn** (rê chuột: việc tiếp theo, ai làm) · nút của bước bên phải (máy tính 1200–1799 px và điện thoại: nút chính + **⋯** chứa nút còn lại). Ngay dưới là **dải 4 bước** (bước đã xong có ✓, bước khóa ghi lý do ngắn). Không còn dòng *‹ Danh sách*, tên tuần, nhãn hay hạn lặp lại trong thân bước.
+- **Hạn bước 1 (D-228 u):** thực đơn tuần phải được duyệt **hết thứ Tư** của tuần trước tuần ăn (09:00 hay 23:00 thứ Tư vẫn chưa quá hạn; 00:01 thứ Năm là quá hạn). Danh sách, chi tiết và Việc của tôi cùng hiện một hạn (*hạn T4 dd/MM*).
+- Cảnh báo đỏ, lý do trả lại (thực đơn hoặc kế hoạch), lý do khóa hiện ngay trên trang – điện thoại không cần rê chuột.
 1. **Lập kế hoạch tuần** (nút đầu trang): chọn tuần + cách lập (gợi ý cả tuần, khung trống, nhân bản tuần khác, tự chọn từng món) → mở bước 1.
 2. **Bước 1 – Thực đơn tuần:** làm như màn Thực đơn tuần → **Gửi duyệt**. COO duyệt → chờ Tổng giám đốc; Tổng giám đốc duyệt → **công bố**. Bị trả lại: sửa theo góp ý rồi gửi lại.
 3. **Bước 2 – Đăng ký suất:** nhập / sửa / chép số suất **bất cứ lúc nào**. Thực đơn chưa công bố: **chưa gửi khách được** (nút xám, có lý do); xác nhận thay khách vẫn làm được.
