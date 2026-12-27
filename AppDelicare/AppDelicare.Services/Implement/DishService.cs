@@ -184,6 +184,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return ConstantHelper.Message.DishPortionInRecipe;
                 }
+                // Đã khai "300 g" mà đổi đơn vị thành "cái" thì định lượng thành 300 cái → không cho đổi đơn vị ở đây.
+                if (exist is { StandardServingSize: > 0 } && request.DefaultUnitId != exist.DefaultUnitId)
+                {
+                    return ConstantHelper.Message.DishPortionUnitLocked;
+                }
                 (request.StandardServingSize, request.StandardPortion) = (exist?.StandardServingSize, exist?.StandardPortion);
             }
             else if (request.StandardServingSize is { } size)

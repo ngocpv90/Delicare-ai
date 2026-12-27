@@ -278,6 +278,22 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>DLM-3: bỏ bản nháp đang mở của món, món trở lại công thức đang áp dụng.</summary>
+        [Security.Permission("menu-recipe", PermissionAction.Edit)]
+        [HttpPost("DiscardPortion")]
+        public async Task<IActionResult> DiscardPortion(Guid dishId)
+        {
+            try
+            {
+                return Ok(await _service.DiscardPortion(dishId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DiscardPortion: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>DLM-4 (D-230 h): giao diện hỏi công tắc định lượng 1 suất đang bật hay tắt (không có dữ liệu nghiệp vụ → không gắn quyền màn).</summary>
         [Security.SkipPermission]
         [HttpGet("GetPortionConfig")]

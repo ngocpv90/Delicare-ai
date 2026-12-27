@@ -116,6 +116,38 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>DLM-3: xóa mềm bản nháp đang mở cùng các dòng của nó. Chỉ bản Nháp và khi món còn công thức đang áp dụng.</summary>
+        public async Task<IResult<bool>> DiscardPortion(Guid dishId)
+        {
+            using var tran = await _unitOfWork.OpenTransaction();
+            try
+            {
+                var versions = await _unitOfWork.RecipeRepository.GetAll().Where(r => r.DishId == dishId && !r.IsDeleted).ToListAsync();
+                var draft = versions.FirstOrDefault(r => r.Status == RecipeStatus.Draft);
+                string? error = !_rules.DishPortion.Enabled ? ConstantHelper.Message.DishPortionOff
+                    : draft == null || !versions.Any(r => r.IsActive && r.Id != draft.Id) ? ConstantHelper.Message.RecordNotFoundMessage : null;
+                if (error != null)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<bool>.Fail(error, false);
+                }
+                foreach (var line in await _unitOfWork.RecipeLineRepository.GetAll().Where(l => l.RecipeId == draft!.Id && !l.IsDeleted).ToListAsync())
+                {
+                    _unitOfWork.RecipeLineRepository.Update(line);
+                }
+                _unitOfWork.RecipeRepository.Update(draft!);
+                await _unitOfWork.RecipeRepository.CommitAsync(ConstantHelper.TypeSave.Delete);
+                _unitOfWork.CommitTransaction();
+                return Result<bool>.Success(true, ConstantHelper.Message.DeleteSuccess);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DiscardPortion: ", ex.ToString()));
+                _unitOfWork.RollbackTransaction();
+                throw;
+            }
+        }
+
         /// <summary>
         /// DLM-5, DLM-6 (D-230 t): chi phí nguyên liệu của <b>1 phần món</b> theo công thức hiệu lực tại ngày – chuẩn và từng cỡ suất yêu cầu. Cùng hàm với giá thành chuẩn (<see cref="CostLinesAsync"/>).
         /// null = món chưa có công thức.

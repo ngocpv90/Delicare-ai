@@ -1,3 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
+using AppDelicare.Services.Interface;
+using AppDelicare.Model.Helper;
+using AppDelicare.Data.Share;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -186,6 +190,68 @@ namespace AppDelicare.Tests.Production
             var w = await SeedAsync();
             await RequestAsync(w, 350, status);
             (await HorizonAsync(w)).Fish.Should().Be(500);
+        }
+
+        [Fact]
+        public async Task Discarding_the_draft_returns_to_the_active_recipe()
+        {
+            var w = await SeedAsync();
+            using var c = w.F.CreateAuthorizedClient();
+            (await LegacyResult.ReadAsync(await c.GetAsync("/api/Recipe/GetPortionConfig"))).Ok().GetProperty("enabled").GetBoolean().Should().BeTrue();
+            var saved = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Recipe/SavePortion", new { dishId = w.Dish, size = 350 }))).Ok().GetGuid();
+            (await LegacyResult.ReadAsync(await c.PostAsync("/api/Recipe/DiscardPortion?dishId=" + w.Dish, null))).Ok();
+            var p = (await c.GetResultAsync($"/api/Recipe/GetPortion?dishId={w.Dish}")).Ok();
+            p.GetProperty("size").GetDecimal().Should().Be(300);
+            p.GetProperty("status").GetString().Should().Be("Locked");
+            (await w.F.QueryAsync(db => db.RecipeLine.AsNoTracking().CountAsync(l => l.RecipeId == saved && !l.IsDeleted))).Should().Be(0);
+            (await LegacyResult.ReadAsync(await c.PostAsync("/api/Recipe/DiscardPortion?dishId=" + w.Dish, null))).Code.Should().Be(400, "không còn bản nháp để bỏ");
+        }
+
+        /// <summary>AC 7 (D-230 g): nhập Excel không ghi được định lượng món, cũng không ghi được công thức của món đã khai định lượng; tắt công tắc → nhập như trước.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Excel_cannot_write_portion_or_recipe_when_switch_is_on(bool enabled)
+        {
+            var w = await SeedAsync(enabled);
+            await using var _ = w.F;
+            using var scope = w.F.Services.CreateScope();
+            using var actor = scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(InMemoryApiFactory.UserId));
+            var import = scope.ServiceProvider.GetRequiredService<IMasterDataImportService>();
+            var dish = await w.F.QueryAsync(db => db.Dish.AsNoTracking().SingleAsync(d => d.Id == w.Dish));
+            string fish = (await w.F.QueryAsync(db => db.Ingredient.AsNoTracking().SingleAsync(i => i.Id == w.Fish))).Code!;
+            async Task<string> Run(string table, params string[] cells)
+            {
+                using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(import.BuildTemplate(table)!));
+                var ws = wb.Worksheet("DuLieu");
+                ws.Row(2).Clear();
+                for (int i = 0; i < cells.Length; i++)
+                {
+                    ws.Cell(2, i + 1).Value = cells[i];
+                }
+                using var ms = new MemoryStream();
+                wb.SaveAs(ms);
+                var r = await import.Import(table, new MemoryStream(ms.ToArray()));
+                return r.ResponseMessage + JsonSerializer.Serialize(r.Data, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            }
+
+            string dishResult = await Run("Dish", dish.Code!, dish.Name!, (await w.F.QueryAsync(db => db.DishCategory.AsNoTracking().SingleAsync())).Name!, "350");
+            string lineResult = await Run("RecipeLine", dish.Code!, fish, "50", "KG");
+
+            var after = await w.F.QueryAsync(db => db.Dish.AsNoTracking().SingleAsync(d => d.Id == w.Dish));
+            int recipes = await w.F.QueryAsync(db => db.Recipe.CountAsync(r => r.DishId == w.Dish && !r.IsDeleted));
+            if (enabled)
+            {
+                dishResult.Should().Contain(ConstantHelper.Message.DishPortionInRecipe);
+                lineResult.Should().Contain(string.Format(ConstantHelper.Message.DishPortionExcel, dish.Code));
+                after.StandardPortion.Should().Be(dish.StandardPortion);
+                recipes.Should().Be(1);
+            }
+            else
+            {
+                after.StandardPortion.Should().Be(350);
+                lineResult.Should().NotContain(string.Format(ConstantHelper.Message.DishPortionExcel, dish.Code));
+            }
         }
 
         [Fact]

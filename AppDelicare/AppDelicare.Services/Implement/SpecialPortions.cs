@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Implement
 
         private readonly Dictionary<Guid, List<Part>> _byDish;
         private readonly DishPortionRules.Units _units;
+        /// <summary>Không có phần nào khác chuẩn → mọi hệ số bằng 1.</summary>
+        private bool _plain;
 
         public IReadOnlyList<Part> Parts { get; }
         /// <summary>Yêu cầu đã duyệt không áp được (món không còn trong bữa của khách) – báo, không tính.</summary>
@@ -47,7 +49,7 @@ namespace AppDelicare.Services.Implement
         /// <param name="ownerOf">Đơn (kể cả đơn dựng từ dự báo) → khách, điểm giao.</param>
         /// <param name="allPortionsOnly">true = chỉ yêu cầu áp toàn bộ suất (bổ sung chênh lệch sau chốt – phần một phần đã nằm ở lệnh trước).</param>
         public static async Task<SpecialPortions> LoadAsync(DatabaseContext db, BusinessRulesOptions rules, DateTime date, IReadOnlyCollection<ProductionRules.DishDemand> demands,
-            Func<Guid, (Guid CustomerId, Guid? LocationId)?> ownerOf, bool allPortionsOnly = false)
+            Func<Guid, (Guid CustomerId, Guid? LocationId)?> ownerOf, bool allPortionsOnly = false, bool withUnits = false)
         {
             if (!rules.DishPortion.Enabled || demands.Count == 0)
             {
@@ -58,7 +60,9 @@ namespace AppDelicare.Services.Implement
                 .Where(r => !r.IsDeleted && r.MealDate == day && r.Status == MealSpecialRequestStatus.Approved && r.RequestType == MealSpecialRequestType.Portion && r.DishId != null && r.RequestedSize > 0)
                 .Where(r => !allPortionsOnly || r.Portions == null)
                 .ToListAsync();
-            var units = await DishPortionRules.LoadUnitsAsync(db);
+            // Ngày không có yêu cầu riêng, không món nào ăn hơn 1 phần / suất → mọi hệ số = 1: không đọc đơn vị (AC 9).
+            bool plain = requests.Count == 0 && demands.All(d => d.PerMeal <= 1m);
+            var units = plain && !withUnits ? new DishPortionRules.Units() : await DishPortionRules.LoadUnitsAsync(db);
             var byKey = requests.GroupBy(r => (r.CustomerId, r.DeliveryLocationId, Meal(r.MealType), r.DishId!.Value))
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.DecidedAt).ThenByDescending(r => r.CreatedDate).ToList());
             var left = requests.Where(r => r.Portions != null).ToDictionary(r => r.Id, r => r.Portions!.Value);
@@ -103,7 +107,7 @@ namespace AppDelicare.Services.Implement
                 warnings.AddRange(unused.Select(r => string.Format(ConstantHelper.Message.SpecialPortionDishGone, customers.GetValueOrDefault(r.CustomerId), dishes.GetValueOrDefault(r.DishId!.Value),
                     MenuService.MealName(r.MealType).ToLowerInvariant(), day.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture))).Distinct());
             }
-            return new SpecialPortions(parts, units, warnings, true);
+            return new SpecialPortions(parts, units, warnings, true) { _plain = plain };
         }
 
         private static string Meal(string? s) => (s ?? string.Empty).Trim().ToUpperInvariant();
@@ -117,7 +121,7 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public decimal[]? Factors(Guid dishId, Guid? shiftId, decimal quantity, decimal servings, decimal? recipeSize, Guid? dishUnit, IReadOnlyList<DishPortionRules.Line> lines)
         {
-            if (!Enabled || quantity <= 0 || lines.Count == 0)
+            if (!Enabled || _plain || quantity <= 0 || lines.Count == 0)
             {
                 return null;
             }
@@ -166,7 +170,7 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public string Snapshot(Guid dishId, Guid? shiftId, decimal quantity, Recipe recipe, Guid? dishUnit, string snapshotJson, BusinessRulesOptions rules)
         {
-            if (!Enabled)
+            if (!Enabled || _plain)
             {
                 return snapshotJson;
             }
@@ -201,7 +205,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Đơn vị mặc định của món (trống = gam) – chỉ đọc khi công tắc bật.</summary>
         public async Task<Dictionary<Guid, Guid?>> DishUnitsAsync(DatabaseContext db, IReadOnlyCollection<Guid> dishIds)
-            => !Enabled || dishIds.Count == 0 ? [] : await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.DefaultUnitId);
+            => !Enabled || _plain || dishIds.Count == 0 ? [] : await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.DefaultUnitId);
 
         public static Func<Guid, (Guid CustomerId, Guid? LocationId)?> OwnerOf(IEnumerable<Order> orders)
         {

@@ -41,6 +41,7 @@ namespace AppDelicare.Services.Interface
         /// <summary>DLM-5, DLM-6: chi phí nguyên liệu 1 phần món – chuẩn và từng cỡ suất.</summary>
         public Task<(decimal Standard, List<decimal> Costs)?> PortionCostsAsync(Guid dishId, DateTime date, IReadOnlyList<(decimal PerMeal, decimal? Size, decimal? StandardSize)> sizes);
         public IResult<DishPortionConfigModel> GetPortionConfig();
+        public Task<IResult<bool>> DiscardPortion(Guid dishId);
         public Task<IResult<DishPortionModel>> GetPortion(Guid dishId, decimal? size);
         public Task<IResult<DishPortionModel>> PreviewPortion(DishPortionRequest request);
         /// <summary>DLM-3: ghi định lượng vào bản nháp (tự tạo bản mới), trả mã bản nháp.</summary>

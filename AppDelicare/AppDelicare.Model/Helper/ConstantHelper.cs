@@ -1921,6 +1921,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string SpecialPortionDishGone = "Yêu cầu riêng của {0}: món {1} không còn trong bữa {2} ngày {3} – không tính phần định lượng riêng";
             public static readonly string DishPortionOff = "Chưa bật tính năng đổi định lượng 1 suất";
             public static readonly string DishPortionInRecipe = "Định lượng 1 suất đổi ở tab Công thức của món (bếp sửa, COO duyệt)";
+            public static readonly string DishPortionUnitLocked = "Món đã khai định lượng 1 suất nên không đổi được đơn vị";
             public static readonly string DishPortionRange = "Định lượng 1 suất phải từ {0} đến {1} (bằng {2} – {3} % định lượng đang dùng {4})";
             public static readonly string DishPortionPieceInteger = "Món tính theo {0}: định lượng 1 suất phải là số nguyên";
             public static readonly string DishPortionPending = "Bản {0} đang chờ duyệt – duyệt xong hoặc từ chối mới đổi tiếp được";

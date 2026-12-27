@@ -18,7 +18,7 @@ namespace AppDelicare.Services.Implement
                 return;
             }
             var (demands, orders, _, _) = await ProductionRules.DishDemandsAsync(db, model.Date, PackingReadiness.BoardOrderStatus, _rules);
-            var special = await SpecialPortions.LoadAsync(db, _rules, model.Date, demands, SpecialPortions.OwnerOf(orders));
+            var special = await SpecialPortions.LoadAsync(db, _rules, model.Date, demands, SpecialPortions.OwnerOf(orders), withUnits: true);
             var parts = special.Parts.Where(p => p.ShiftId == shift && p.Quantity > 0).ToList();
             var dishIds = parts.Select(p => p.DishId).Distinct().ToList();
             var sizes = await DishPortionRules.SizesAsync(db, dishIds, model.Date);
