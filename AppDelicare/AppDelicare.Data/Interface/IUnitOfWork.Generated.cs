@@ -74,6 +74,7 @@ namespace AppDelicare.Data.Interface
         public IMaterialRequirementRepository MaterialRequirementRepository { get; }
         public IMaterialReservationRepository MaterialReservationRepository { get; }
         public IMealCostRepository MealCostRepository { get; }
+        public IMealSpecialRequestRepository MealSpecialRequestRepository { get; }
         public IMealWasteRecordRepository MealWasteRecordRepository { get; }
         public IMedicalExaminationRepository MedicalExaminationRepository { get; }
         public IMedicineWarehouseRepository MedicineWarehouseRepository { get; }

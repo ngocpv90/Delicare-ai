@@ -64,6 +64,7 @@ public static partial class Seeds
         ["DeliveryPlanStop"] = "log-plan",
         ["DeliveryTemplate"] = "log-plan", // GV-2.1: tuyến cố định – tab của màn Kế hoạch giao vận
         ["DeliveryTemplateStop"] = "log-plan",
+        ["MealSpecialRequest"] = "crm-order-week", // DLM-1 (D-230 y): yêu cầu đặc biệt theo tuần – Kinh doanh gửi từ Đăng ký suất tuần
     };
 
     /// <summary>D-31: nhóm menu "Phê duyệt" và mục "Duyệt …" của từng màn hình có loại AP. Quyền duyệt = UserRole.AllowEdit trên mục đó.</summary>

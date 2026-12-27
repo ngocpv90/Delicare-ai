@@ -50,6 +50,8 @@ namespace AppDelicare.Model.Option
         public OrderWeekOptions Order { get; set; } = new();
         /// <summary>KHT (D-228): Kế hoạch tuần – một màn 4 bước, thực đơn + kế hoạch duyệt COO → Tổng giám đốc. Tắt (mặc định) = chạy y như trước.</summary>
         public WeekPlanOptions WeekPlan { get; set; } = new();
+        /// <summary>DLM (D-230): định lượng 1 suất đổi nhanh ở công thức + yêu cầu định lượng riêng của khách. Tắt (mặc định) = số mua, giá thành, kế hoạch nấu y như trước.</summary>
+        public DishPortionOptions DishPortion { get; set; } = new();
         /// <summary>GH-1 (D-194): giao hàng theo ca – BusinessRules:Delivery.</summary>
         public DeliveryRulesOptions Delivery { get; set; } = new();
         /// <summary>XK-1 (D-195 d): cấu hình phiếu xuất kho lập tay – <c>BusinessRules:Issue</c>.</summary>
@@ -719,6 +721,20 @@ namespace AppDelicare.Model.Option
         public string CeoDelegateFrom { get; set; } = "Friday 15:00";
         /// <summary>D-228 (i): nhắc bước 1 (thực đơn chưa công bố) – các mốc "&lt;thứ&gt; HH:mm" tuần trước, đúng người đang giữ.</summary>
         public List<string> MenuRemindTimes { get; set; } = ["Wednesday 09:00", "Thursday 09:00", "Friday 09:00"];
+    }
+
+    /// <summary>DLM (D-230 – anh chốt 2026-12-27): <c>BusinessRules:DishPortion</c>.</summary>
+    public sealed class DishPortionOptions
+    {
+        /// <summary>Công tắc chung (D-230 h). Tắt = nhập công thức, tính nguyên liệu, chia suất y như trước.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>Định lượng mới nhỏ nhất / lớn nhất so với định lượng đang dùng (%), chặn gõ nhầm (300 → 3000). PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal MinPct { get; set; } = 50m;
+        public decimal MaxPct { get; set; } = 200m;
+        /// <summary>D-230 (k): nhóm món khách được xin đổi định lượng (món chính 1, 2, món phụ; sáng / đêm là món của bữa đó). Rỗng = mọi nhóm.</summary>
+        public string[] RequestDishGroups { get; set; } = [];
+        /// <summary>Phút giữa hai lần quét yêu cầu quá hạn 20:00 (AppDelicare.Job).</summary>
+        public int ExpireCheckMinutes { get; set; } = 5;
     }
 
     public sealed class OrderWeekOptions
