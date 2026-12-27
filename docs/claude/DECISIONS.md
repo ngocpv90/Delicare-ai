@@ -3471,6 +3471,32 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 
+## D-230 – **Định lượng thành phẩm 1 suất, và yêu cầu đặc biệt theo tuần (tăng định lượng, đổi menu) do Tổng giám đốc duyệt** (anh chốt – 2026-12-27 12:17)
+
+✅ **Anh duyệt 2026-12-27** mockup **bản 7** `docs/frontend-handoff/assets/dinh-luong-mon/index.html`. Lý do: công thức đang ghi theo 100 suất, "Định lượng 1 suất" của món không nối với nguyên liệu nên sửa số gam không đổi lượng mua, giá thành, FC; khách đặc biệt xin 350 g thay vì 300 g chưa có chỗ khai nên bếp làm theo miệng. Mục tiêu của anh: **luôn ưu tiên khách ăn thực đơn chính**; ngoại lệ chỉ khi không thương lượng được, khai lại từng tuần, Tổng giám đốc duyệt.
+
+**Phần A – Định lượng món (ROADMAP DLM)**
+
+| # | Đã chốt |
+|---|---|
+| (a) Một con số | Mỗi món có **định lượng thành phẩm 1 suất, đã nấu chín**. Nguyên liệu, hao hụt, lượng sống, chi phí đều hiện **theo 1 suất**. Bỏ chữ "100 suất" khỏi giao diện; cách lưu cũ giữ được, không bắt đổi dữ liệu. |
+| (b) Công thức tính | Lượng sống = chín ÷ (1 − hao hụt nấu) ÷ (1 − hao hụt sơ chế), **giữ `WasteRules`**. VD cá 300 g, hao 25 % và 20 % → 500 g sống; 350 g → 583 g. |
+| (c) Đổi định lượng | Mọi nguyên liệu tăng giảm **cùng tỷ lệ**. Nguyên liệu **đếm được** (quả, cái…) giữ nguyên số; biết khối lượng mỗi cái thì phần tăng dồn vào nguyên liệu còn lại, không biết thì nhân tỷ lệ mới ÷ cũ. |
+| (d) Đồ khô | Gạo, bún khô, đồ khô khai **tỷ lệ nở khi nấu** (VD 2,3 lần: 250 g cơm ← 109 g gạo) thay cho hao hụt nấu. |
+| (e) Món theo cái | Nem, chả, trứng… khai và tăng theo **cái**. Menu đã khai số phần mỗi suất (`MenuLine.PortionQty`) thì **không nhân hai lần**. |
+| (f) Sửa | Sửa thẳng trên tab Công thức. Hệ thống tự tạo bản mới, **người dùng không phải hiểu về phiên bản**. Chọn ngày áp dụng, duyệt như D-181; ngày đã phát hành kế hoạch nấu giữ số cũ. Hiện số cũ cạnh số mới, FC suất của ngày có món đó. |
+| (g) Ai sửa | **Chỉ bếp** (người có quyền sửa công thức) sửa, COO duyệt như D-181. Ô "Định lượng 1 suất" ở form Món ăn thành **chỉ xem**; nhập Excel, API cũng không được ghi thẳng. Thay D-98 phần ô này. |
+| (h) Bật dần | Có công tắc riêng, **mặc định tắt**. Chỉ bật sau khi bếp xác nhận công thức đang ghi **cân chín hay cân sống** và rà xong danh sách món lệch. |
+
+**Phần B – Yêu cầu đặc biệt theo tuần (ROADMAP YCD)**
+
+| # | Đã chốt |
+|---|---|
+| (i) Mặc định | Mọi điểm giao ăn thực đơn chính, định lượng chuẩn. Không khai định lượng riêng cố định cho khách. |
+| (k) Hai loại yêu cầu | **Tăng (giảm) định lượng**: món chính 1, món chính 2, món phụ; áp cho toàn bộ suất của điểm giao trong bữa đó. **Đổi menu**: toàn bộ hoặc một phần suất. Cả hai **bắt buộc có lý do**. |
+| (l) Theo tuần | Chỉ có hiệu lực trong tuần khai, **hết tuần tự hết**. Chép số tuần gần nhất **không** chép yêu cầu. Có nút **Điền như tuần trước** (chỉ điền số, vẫn phải gửi duyệt). Lấy menu riêng tuần trước cũng thành yêu cầu chờ duyệt. |
+| (m) Cái gì phải duyệt | **Trưa, Tối**: đổi sang menu phụ, menu ngoài thực đơn → phải duyệt. **Sáng, Đêm**: đổi giữa các lựa chọn 1 – 5 đã có trong thực đơn tuần → **dùng ngay**; menu ngoài thực đơn → phải duyệt. **Mọi** thay đổi định lượng → phải duyệt. Về lại mặc định → không cần duyệt. |
+| (n) Ai duyệt, khi nào | **Tổng giám đốc**, quyết **từng khách, ngay khi Kinh doanh gửi**, không chờ bước 4. Tổng giám đốc vắng: dùng nhóm duyệt thay của D-228 (o), mặc định trống. Khách xin giống nhau cho nhiều điểm giao = **một thẻ**. Không duyệt phải chọn hoặc ghi câu trả lời. |
 ## D-229 – **Thực đơn tuần nhiều lựa chọn (sáng, đêm tối đa 5; trưa, tối menu chính + menu phụ), đăng ký suất mặc định menu chính, chép số tuần gần nhất** (anh chốt – 2026-12-27 09:58)
 
 Bối cảnh: anh gửi tệp thực đơn đang chạy thật: bữa sáng mỗi ngày **5 lựa chọn**, mỗi lựa chọn 2 – 3 món, sữa chung cả ngày. Hệ thống chỉ lập được một phần ăn mỗi bữa: D-207 bỏ nhiều lựa chọn của D-74; D-224 (c) ghi "sáng 3 dòng, tối đa 5" thành 5 món ăn cùng nhau, **không đúng thực tế**. Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`. **Thay** D-224 (b, c, d) và phần "một menu mặc định mỗi ô" của D-207 (c) cho **tuần lập mới**; giữ D-74 (a, b, c, e), D-227, D-228.

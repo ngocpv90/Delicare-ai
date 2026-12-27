@@ -35,6 +35,89 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 
 **Giới hạn:** không thêm bảng / cột · không ẩn, không xóa hai mục menu cũ · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev, công tắc chỉ bật ở DB dev · không đọc, in, commit khóa · không đụng phiên khác.
 
+## ★ DLM – ĐỊNH LƯỢNG THÀNH PHẨM 1 SUẤT, NHU CẦU VÀ PHIẾU CHIA THEO GAM (D-230 phần A + r, x; anh giao 2026-12-27 12:17) · `TODO` · PHIÊN 2
+
+Đọc D-230 · D-181 · D-98 · D-77 (a) · D-161 (b) · D-137 (nguyên liệu thay thế) · D-224 (l, m) · CLAUDE.md. Mockup `docs/frontend-handoff/assets/dinh-luong-mon/index.html`: nút **Món ăn (Bếp)** và **Chia suất (Bếp)**.
+
+**Chia tệp giữa hai phiên (bắt buộc):**
+
+| Phiên 1 – `feat/KHT` (NLC, rồi YCD) | Phiên 2 – `feat/DLM` (DLM) |
+|---|---|
+| `menu-week.js`, `orderweek.js`, `order-week-table.js`, `week-plan.js` | `menu.js`, các màn sản xuất, đóng gói |
+| `MenuService.*`, `OrderService.*`, `ForecastService.*`, `WeekPlan*`, `MyTaskService.*` | `Recipe*`, `DishService`, `StandardCostService`, `WasteRules`, `PrepDemandRules`, `ProductionRules`, `MaterialRequirementService.*`, `ReservationRules`, `ProductionPlan*`, `ProductionBatch*`, `PackingOrder*`, `CostingRules`, `MealCost*`, `MealMargin*`, `MasterImport` phần món, công thức |
+| Duyệt: `ApprovalRequestService*` | Migration, thực thể, service mới của D-230 |
+
+Tệp dùng chung (`ConstantHelper`, `BusinessRulesOptions`, `catalog.js`, `util.js`, `net.css`, `scripts.order`, đăng ký service, tệp `*.Generated.cs`): chỉ **thêm dòng mới**, không sắp xếp lại, không sửa dòng cũ. Cần sửa tệp của phiên kia → ghi vào mục **Bàn giao** của mình, không tự sửa. Phiên 2 ghi nhật ký vào tệp riêng `docs/claude/PROGRESS_DLM.md`, **không** sửa `PROGRESS.md`.
+
+**Đã đọc code (chat, `wt-kht` 27/12, chưa chạy; dòng có thể đã lệch):**
+
+| Chỗ | Hiện trạng | Lưu ý |
+|---|---|---|
+| `RecipeLine.Quantity` | Lượng tinh cho `Recipe.StandardOutputQty` suất (mặc định 100) | 1 suất = Quantity ÷ StandardOutputQty; **không** đổi mẫu số hàng loạt |
+| `Dish.StandardServingSize` | Chỉ dùng ở form Món ăn và cột "Trọng lượng thành phẩm" khi xuất thực đơn (`MenuService` ≈ 752); không nối với công thức, không có ngày hiệu lực | Cần cột theo bản công thức |
+| `WasteRules`; `menu.js` `pct()` | Chỉ nhận hao hụt trong 0 – 100 | Chưa khai được đồ nở; `RecipeLine.YieldPercent` hiện chỉ được chép, chưa thấy dùng khi tính |
+| `ProductionRules.LinePortions` | Số phần = suất × `PortionQty`; dùng chung cho kế hoạch, MRP, chia ca, đóng gói, bảng tuần | Nhân 350/300 vào đây thì 200 suất hiện thành **233** – sai D-230 (r) |
+| Form Món ăn | SAL-SALES, SAL-HEAD, OPS-PLAN đang sửa được "Định lượng 1 suất" | Trái D-230 (g) |
+| `RecipeService.Update` | Chỉ sửa được bản Nháp | Người dùng tưởng bị lỗi |
+
+- `TODO` **DLM-0 Rà và bằng chứng:** tạo worktree; chép D-230, mục này, mockup. Bảng mọi chỗ đọc, ghi các trường ở bảng trên và mọi nơi dùng `LinePortions`. Trên DB dev, xuất danh sách món đang bán (Excel, chỉ đọc): định lượng 1 suất, tổng nguyên liệu ÷ suất, chênh, hao hụt, món theo cái, món đồ khô; đánh dấu món **nghi ghi cân sống**. Đây là phiếu để bếp xác nhận. Test đỏ trước cho việc tách số suất và số gam.
+- `TODO` **DLM-1 Dữ liệu:** một migration thêm **một cột** ở `Recipe` (định lượng thành phẩm 1 suất, theo đơn vị mặc định của món) và **một bảng** yêu cầu đặc biệt: loại (định lượng / menu), mã đợt gửi, tuần, ngày, bữa, khách, điểm giao, món, số chuẩn, số yêu cầu, đơn vị, menu đích, số suất (trống = toàn bộ), lý do, trạng thái (chờ, đã duyệt, không duyệt, đã bỏ, hết hạn, bị thay), câu trả lời, người và giờ quyết. Số lượng, trạng thái là **cột thật** (D-182). Chạy lại được, có script quay lui; tên theo quy tắc DB/migrations.
+- `TODO` **DLM-2 Tính toán món:** D-230 a → e. **Một hàm máy chủ** trả nguyên liệu, giá thành cho một món theo số gam bất kỳ; màn, giá thành chuẩn, MRP, sản xuất dùng chung hàm này. Tỷ lệ nở: ưu tiên dùng cột sẵn có. Làm tròn chỉ ở bước hiển thị và số mua.
+- `TODO` **DLM-3 Màn Món ăn:** D-230 f theo mockup: ô định lượng − / +, sửa hao hụt, số cũ cạnh số mới, FC suất của ngày có món, chọn ngày, gửi duyệt. Tự tạo bản mới; đang có bản nháp hoặc chờ duyệt thì mở đúng bản đó và nói rõ. Lịch sử phiên bản vẫn xem được, để ở chỗ phụ. **Giữ đủ** việc cũ của tab Công thức: thêm, bỏ, thay thế nguyên liệu, so sánh, hậu kiểm, hoàn tác, cảnh báo phiếu mua.
+- `TODO` **DLM-4 Quyền và đường cũ:** D-230 g ở máy chủ cho form, Excel, API. Bỏ chữ "100 suất" ở mọi màn, bản in khi bật; tắt thì y như cũ.
+- `TODO` **DLM-5 Nhu cầu theo gam:** nhu cầu nguyên liệu, giữ chỗ, xuất kho, định mức so thực xuất, giá vốn theo khách tính theo yêu cầu **đã duyệt**. Số suất giữ nguyên ở mọi nơi. Đổi món làm món của yêu cầu không còn → yêu cầu đó không áp, có cảnh báo. Kế hoạch nấu đã phát hành không đổi.
+- `TODO` **DLM-6 Service yêu cầu đặc biệt (chỉ máy chủ, chưa có màn):** tạo, sửa, bỏ, quyết, hết hạn 20:00, tính chi phí thêm và FC trước, sau, số tuần xin liên tiếp, gộp theo khách. Với loại **menu** chỉ định nghĩa giao diện (interface) áp dụng khi được duyệt; phần thực hiện do Phiên 1 viết ở YCD-1. Phần nối vào `ApprovalRequestService` cũng để Phiên 1. Ghi hợp đồng dữ liệu vào `docs/claude/BAN_GIAO_DLM.md`.
+- `TODO` **DLM-7 Chia suất, thử, tài liệu, bàn giao:** D-230 x trên màn và bản in chia suất, đóng gói, tem. Thử trên DB dev, so với số tính tay. Hoàn tất `BAN_GIAO_DLM.md`: commit cuối, API, cấu hình, migration, tệp dùng chung đã thêm dòng, việc cần Phiên 1 làm. **Dừng, báo anh, không tự gộp.**
+
+**AC:**
+1. Cá 300 g, hao nấu 25 %, sơ chế 20 %, 60.000 ₫/kg → 500 g, 30.000 ₫. Đổi 350 g → 583 g, 35.000 ₫, ở màn, giá thành chuẩn và nhu cầu mua **ra cùng một số**.
+2. Thịt kho trứng 140 → 170 g: vẫn 1 quả trứng. Cơm 250 g, nở 2,3 lần → 109 g gạo.
+3. Món theo cái: 2 → 3 cái tăng đúng 50 % nguyên liệu; menu có `PortionQty` = 2 không bị nhân hai lần.
+4. 1.000 suất cá kho, 200 suất duyệt 350 g: thành phẩm 310 kg, cá sống 516,7 kg; **mọi màn vẫn 1.000 suất**; phần chi phí tăng nằm ở đúng khách.
+5. Cùng yêu cầu đó nhưng chờ duyệt, bị từ chối, hết hạn hoặc đã bỏ: ra đúng 300 kg, 500 kg.
+6. Đổi định lượng áp dụng từ ngày D: ngày trước D và ngày đã phát hành kế hoạch nấu giữ số cũ.
+7. Kinh doanh, Kế hoạch sửa định lượng qua form, Excel, API đều bị chặn ở máy chủ; bếp sửa được, COO duyệt được.
+8. **Tắt công tắc:** số mua, giá thành, kế hoạch nấu, đóng gói của ít nhất 7 ngày dữ liệu dev **khớp 100 %** trước khi sửa.
+9. Tốc độ MRP, kế hoạch nấu không chậm hơn quá 5 %; không truy vấn theo từng điểm giao.
+10. `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+11. `git diff --stat` so với điểm tách: không có tệp nào của Phiên 1.
+
+**Tự quyết:** nêu 3 phương án (ưu / nhược ngắn), chọn tốt nhất, làm luôn, ghi "Quyết định tự chọn" trong `PROGRESS_DLM.md`. Không chọn phương án trái D-230.
+
+**Giới hạn:** chỉ một bảng, một cột đã duyệt (cần thêm → GAP PROPOSED) · không tự sửa số liệu công thức thật · không push, không gộp, không triển khai · chỉ DB dev · **dùng DB dev riêng (chép ra tên khác) khi chạy migration và full-flow, để không đụng DB phiên 1 đang thử** · không đọc, in, commit khóa · không đụng phiên khác.
+
+## ★ YCD – YÊU CẦU ĐẶC BIỆT THEO TUẦN: TĂNG ĐỊNH LƯỢNG, ĐỔI MENU, TỔNG GIÁM ĐỐC DUYỆT (D-230 phần B, C; anh giao 2026-12-27 12:17) · `TODO` · PHIÊN 1
+
+Đọc D-230 · D-229 · D-228 · D-227 · D-207 (f) · `docs/claude/BAN_GIAO_DLM.md`. Mockup `docs/frontend-handoff/assets/dinh-luong-mon/index.html`: nút **Yêu cầu (Kinh doanh)**, **Duyệt (Tổng giám đốc)**, **Kế hoạch tuần**. Bước 4 lấy mockup `ke-hoach-tuan` làm gốc.
+
+**Điều kiện bắt đầu:** NLC xong **và** DLM xong. DLM chưa xong thì **dừng, báo anh**, không làm trước phần của DLM. Bảng chia tệp: mục ★ DLM.
+
+**Lưu ý cho NLC đang làm:** NLC-4 làm đủ D-229 (g, h, i), nhưng **không** thiết kế lại bước 3; bước 3 làm ở YCD-2. Đổi menu Trưa, Tối ở NLC vẫn áp dụng ngay; phần duyệt thêm ở YCD-1. Hộp đổi menu viết sao cho tách được "gửi" và "áp dụng".
+
+- `TODO` **YCD-0 Gộp DLM và rà:** gộp `feat/DLM` **vào `feat/KHT`** (chỉ chiều này), giải xung đột, chạy đủ test cả hai phần. Bảng đối chiếu Giữ / Thêm / Đổi **từng phần tử** của bước 2, 3, 4 giữa mockup D-228, D-229, D-230 và code. **Không phần nào được mất mà không ghi.** Liệt kê mọi đường ghi `OrderLine.MenuOptionNo`.
+- `TODO` **YCD-1 Đổi menu có duyệt:** D-230 k → q, s. Viết phần áp dụng menu khi được duyệt bằng hàm đổi menu D-227 sẵn có, cùng giao dịch, kiểm lại điều kiện lúc duyệt. Loại duyệt mới trong `ApprovalRequestService`: một cấp Tổng giám đốc, dùng nhóm duyệt thay D-228 (o). Phiếu Excel của khách có suất menu phụ Trưa, Tối: nhận tổng suất vào menu chính, phần menu phụ thành yêu cầu chờ duyệt, báo rõ.
+- `TODO` **YCD-2 Bước 3 Khách hàng và món ăn:** D-230 u, v theo mockup. Icon có tên khi rê chuột và khi dùng bàn phím. Nhãn, bộ lọc Có yêu cầu riêng, Chờ TGĐ duyệt. Ít nhất 136 điểm vẫn mượt.
+- `TODO` **YCD-3 Hộp yêu cầu và thẻ duyệt:** hộp Tăng định lượng, Đổi menu theo mockup (cả tuần, từng ngày, món theo cái, lý do có sẵn, điền như tuần trước). Thẻ duyệt trong màn **Phê duyệt** đang có, gộp theo khách, duyệt cả loạt, không duyệt có câu trả lời sẵn, hoàn tác trước khi có người dùng số đó. Báo Tổng giám đốc khi có yêu cầu, báo Kinh doanh khi có kết quả hoặc hết hạn.
+- `TODO` **YCD-4 Bước 4:** D-230 q, w. **Chỉ thêm 4 điểm**, giữ mọi phần cũ. Bảng so sánh với bản đã duyệt không tính yêu cầu đã duyệt riêng là thay đổi.
+- `TODO` **YCD-5 Chỗ còn lại:** nút Đổi menu ở bước 2, Đơn hàng theo ngày (cả chế độ Tuần), Lấy menu riêng tuần trước, tin gửi khách, cột Trọng lượng thành phẩm khi xuất thực đơn theo đúng định lượng của khách.
+- `TODO` **YCD-6 Thử trọn luồng, tài liệu:** DB dev: xin → duyệt / không duyệt / hết hạn → duyệt kế hoạch → mua → nấu → chia → giao → đối soát; so với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, ma trận quyền, PROGRESS.
+
+**AC:**
+1. Không có yêu cầu: bước 3, số mua, số nấu y như trước khi làm.
+2. Tăng cá kho 350 g cho một điểm: từ bước 3 tới gửi duyệt **không quá 5 lần bấm**. Cả khách nhiều điểm: Tổng giám đốc thấy **một thẻ**, bấm một lần.
+3. Trước khi duyệt, đơn và nhu cầu mua không đổi. Duyệt xong đổi đúng; không duyệt hoặc hết hạn thì về chuẩn, Kinh doanh có tin báo.
+4. Sáng đổi Lựa chọn 1 → 3: dùng ngay. Trưa đổi menu phụ: chờ duyệt, **qua mọi đường** (bước 2, bước 3, theo ngày, Excel, API).
+5. Duyệt yêu cầu sau khi kế hoạch tuần đã duyệt: tình trạng tuần **không** thành Đang điều chỉnh. Sửa số suất thì vẫn thành như D-228.
+6. Bấm duyệt hai lần, hai người cùng duyệt, duyệt sau 20:00, đơn đã khóa: không áp trùng, báo rõ.
+7. Tuần sau mở lên: không còn yêu cầu cũ; chép số không kéo theo định lượng, menu phụ.
+8. Khách chưa chốt suất và yêu cầu chờ duyệt hiện bằng hai nhãn khác nhau, đúng lời ở D-230 (v).
+9. Bước 4: đối chiếu từng phần tử với mockup `ke-hoach-tuan`, không thiếu mục nào; tổng chi phí thêm = tổng các yêu cầu đã duyệt.
+10. Tổng suất, thành tiền, đối soát, hóa đơn không đổi khi chỉ tăng định lượng.
+11. Tắt công tắc Kế hoạch tuần: đổi menu chạy như cũ.
+12. `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 trang không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+
+**Tự quyết, giới hạn:** như ★ NLC, thêm: không thêm bảng / cột ngoài phần DLM đã tạo; không sửa cách tính trong tệp của DLM, thấy sai thì sửa kèm test và ghi rõ trong PROGRESS.
+
 ## ★ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229, anh giao 2026-12-27 09:58) · `ĐANG LÀM`
 
 Đọc D-229 · D-228 · D-227 (a → i) · D-224 (a, e, f, g, h, l, m) · D-207 (f, h, i, j) · D-74 · D-169 (a, c). Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`: bước 1 và bước 2 bấm được; bước 3, 4 không đổi; số liệu minh họa.
