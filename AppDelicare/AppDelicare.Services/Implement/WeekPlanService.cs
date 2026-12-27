@@ -243,7 +243,7 @@ namespace AppDelicare.Services.Implement
             public MenuWeekListItemModel? Menu { get; init; }
             public int? MenuStep { get; init; }
             public bool MenuPublished { get; init; }
-            public OrderWeekListItemModel? Order { get; init; }
+            public OrderWeekListItemModel? Order { get; set; } // KHT-FIX-1.4 (a): danh sách nạp phần thực đơn / duyệt trước (song song), gắn đơn hàng sau
             public ApprovalRequest? PlanOpen { get; init; }
             public ApprovalRequest? PlanApproved { get; init; }
             public ApprovalRequest? PlanLastClosed { get; init; }
@@ -385,7 +385,9 @@ namespace AppDelicare.Services.Implement
             };
         }
 
-        private async Task<WeekFacts> FactsAsync(DateTime monday, MenuWeekListItemModel? menuItem, OrderWeekListItemModel? orderItem, Ctx ctx, Menu? menu, bool withDiff)
+        /// <param name="preload">KHT-FIX-1.4 (a): danh sách tuần nạp sẵn yêu cầu duyệt của mọi thực đơn bằng MỘT truy vấn (trước: 1 truy vấn / tuần).</param>
+        private async Task<WeekFacts> FactsAsync(DateTime monday, MenuWeekListItemModel? menuItem, OrderWeekListItemModel? orderItem, Ctx ctx, Menu? menu, bool withDiff,
+            ILookup<Guid, ApprovalRequest>? preload = null)
         {
             var db = _unitOfWork.DbContext;
             ApprovalRequest? menuOpen = null, planOpen = null, planApproved = null, planLast = null;
@@ -393,7 +395,7 @@ namespace AppDelicare.Services.Implement
             bool canMenuDecide = false, canPlanDecide = false;
             if (menu != null)
             {
-                var reqs = await db.ApprovalRequest.AsNoTracking()
+                var reqs = preload != null ? preload[menu.Id].OrderByDescending(a => a.RequestedAt).ToList() : await db.ApprovalRequest.AsNoTracking()
                     .Where(a => !a.IsDeleted && a.BusinessId == menu.Id && (a.BusinessType == WeekPlanRules.MenuBusinessType || a.BusinessType == WeekPlanRules.PlanBusinessType))
                     .OrderByDescending(a => a.RequestedAt).ToListAsync();
                 menuOpen = reqs.FirstOrDefault(a => a.BusinessType == WeekPlanRules.MenuBusinessType && ApprovalRequestService.OpenStatuses.Contains(a.RequestStatus));
@@ -424,7 +426,8 @@ namespace AppDelicare.Services.Implement
             };
         }
 
-        private async Task FillMoneyAsync(WeekPlanItemModel it, OrderWeekListItemModel? order, bool money, bool published)
+        /// <param name="pre">KHT-FIX-1.4 (a): giá vốn tuần đã tính sẵn ở nhánh song song của danh sách (không có tuần → tính như cũ).</param>
+        private async Task FillMoneyAsync(WeekPlanItemModel it, OrderWeekListItemModel? order, bool money, bool published, Dictionary<DateTime, MenuWeekMarginModel?>? pre = null)
         {
             if (!money)
             {
@@ -435,7 +438,7 @@ namespace AppDelicare.Services.Implement
             {
                 return; // Thực đơn chưa công bố → chỉ số suất, chưa có tiền (D-228 f); tuần đã qua lâu không tính lại giá vốn.
             }
-            var margin = (await _menus.GetWeekMargin(new MenuWeekRequest { WeekStart = it.WeekStart })).Data;
+            var margin = pre != null && pre.TryGetValue(it.WeekStart.Date, out var got) ? got : (await _menus.GetWeekMargin(new MenuWeekRequest { WeekStart = it.WeekStart })).Data;
             if (margin != null)
             {
                 it.Cost = margin.Cost;
@@ -453,19 +456,86 @@ namespace AppDelicare.Services.Implement
             {
                 var ctx = await CtxAsync();
                 DateTime today = _clock.Today, current = OrderService.MondayOf(today);
-                var menuWeeks = (await _menus.GetWeeks(new MenuWeekListRequest { Year = request.Year, Tab = "all", PageSize = 500 })).Data?.ListData ?? [];
+                // KHT-FIX-1.4 (a): danh sách Thực đơn tuần và Đăng ký suất tuần (hai hàm cũ, không sửa) chạy SONG SONG – thực đơn ở scope DI riêng (DbContext riêng,
+                // cùng người dùng qua HttpContext), đơn hàng ở scope của yêu cầu. Kết quả giữ nguyên như gọi lần lượt.
                 // Tốc độ (QĐ14): số suất / điểm giao / tiền chỉ tính cho tuần từ 4 tuần trước tới 8 tuần tới; tuần cũ hơn tính đủ khi mở tab Đã qua, tuần xa hơn tính khi mở tuần –
                 // dòng tuần cũ vẫn có trong danh sách (lấy ngày có đơn, không tính số).
                 bool past = string.Equals(request.Tab, "past", StringComparison.OrdinalIgnoreCase), full = request.Year != null || past;
                 DateTime near = current.AddDays(-28), far = current.AddDays(56);
-                var orderWeeks = (await _orders.GetWeeks(new OrderWeekListRequest { Year = request.Year, Tab = past ? "past" : "all", PageSize = 500, FromWeek = full ? null : near, ToWeek = full ? null : far })).Data?.ListData ?? [];
+                bool MoneyWeek(DateTime monday) => (monday.AddDays(6) >= today || monday >= near) && (full || monday <= far);
+                // Ba nhánh chạy cùng lúc với danh sách Đăng ký suất tuần (scope của yêu cầu): (A) danh sách Thực đơn tuần + thực đơn, rồi giá vốn từng tuần;
+                // (B) sau A: yêu cầu duyệt, quyền duyệt, khác biệt so với bản đã duyệt của từng thực đơn. Mỗi nhánh một scope DI (DbContext riêng, cùng người dùng qua HttpContext).
+                using var scopeA = _services.CreateScope();
+                using var scopeB = _services.CreateScope();
+                var weeksTask = WeeksAsync(scopeA.ServiceProvider);
+                var moneyTask = MarginsAsync(scopeA.ServiceProvider);
+                var factsTask = PrefetchAsync(scopeB.ServiceProvider);
+                async Task<(List<MenuWeekListItemModel> Weeks, Dictionary<Guid, Menu> Menus)> WeeksAsync(IServiceProvider sp)
+                {
+                    var weeks = (await sp.GetRequiredService<IMenuService>().GetWeeks(new MenuWeekListRequest { Year = request.Year, Tab = "all", PageSize = 500 })).Data?.ListData ?? [];
+                    var ids = weeks.Where(m => m.MenuId != Guid.Empty).Select(m => m.MenuId).ToList();
+                    return (weeks, await sp.GetRequiredService<IUnitOfWork>().DbContext.Menu.AsNoTracking().Where(m => ids.Contains(m.Id)).ToDictionaryAsync(m => m.Id));
+                }
+                async Task<Dictionary<DateTime, MenuWeekMarginModel?>> MarginsAsync(IServiceProvider sp)
+                {
+                    var (weeks, menus) = await weeksTask;
+                    var margins = new Dictionary<DateTime, MenuWeekMarginModel?>();
+                    if (ctx.Money)
+                    {
+                        var ms = sp.GetRequiredService<IMenuService>();
+                        foreach (var w in weeks.Where(w => MoneyWeek(w.WeekStart.Date) && WeekPlanRules.Published(menus.GetValueOrDefault(w.MenuId))
+                            && !(w.WeekStart.Date.AddDays(6) < today && w.WeekStart.Date < near)).Select(w => w.WeekStart.Date).Distinct())
+                        {
+                            margins[w] = (await ms.GetWeekMargin(new MenuWeekRequest { WeekStart = w })).Data;
+                        }
+                    }
+                    return margins;
+                }
+                async Task<Dictionary<DateTime, WeekFacts>> PrefetchAsync(IServiceProvider sp)
+                {
+                    var (weeks, menus) = await weeksTask;
+                    var wp = (WeekPlanService)sp.GetRequiredService<IWeekPlanService>();
+                    var ids = menus.Keys.ToList();
+                    var reqAll = (await sp.GetRequiredService<IUnitOfWork>().DbContext.ApprovalRequest.AsNoTracking()
+                        .Where(a => !a.IsDeleted && a.BusinessId != null && ids.Contains(a.BusinessId.Value) && (a.BusinessType == WeekPlanRules.MenuBusinessType || a.BusinessType == WeekPlanRules.PlanBusinessType))
+                        .ToListAsync()).ToLookup(a => a.BusinessId!.Value);
+                    var facts = new Dictionary<DateTime, WeekFacts>();
+                    foreach (var mi in weeks)
+                    {
+                        DateTime monday = mi.WeekStart.Date;
+                        if (!facts.ContainsKey(monday) && menus.GetValueOrDefault(mi.MenuId) is { } menu)
+                        {
+                            facts[monday] = await wp.FactsAsync(monday, mi, null, ctx, menu, monday.AddDays(6) >= today, reqAll);
+                        }
+                    }
+                    return facts;
+                }
+                // Cửa sổ thường (không lọc năm / Đã qua): chia hai nửa [near, tuần này] ‖ [tuần sau, far] – nửa sau ở scope riêng. Mỗi tuần do hàm cũ tính độc lập
+                // (kể cả tuần trước để so %), nên hợp hai nửa = một lần gọi cả cửa sổ.
+                using var scopeC = _services.CreateScope();
+                var laterTask = full ? Task.FromResult<List<OrderWeekListItemModel>>([])
+                    : LaterAsync(scopeC.ServiceProvider);
+                async Task<List<OrderWeekListItemModel>> LaterAsync(IServiceProvider sp)
+                    => (await sp.GetRequiredService<IOrderService>().GetWeeks(new OrderWeekListRequest { Tab = "all", PageSize = 500, FromWeek = current.AddDays(7), ToWeek = far })).Data?.ListData ?? [];
+                List<OrderWeekListItemModel> orderWeeks;
+                try
+                {
+                    orderWeeks = (await _orders.GetWeeks(new OrderWeekListRequest { Year = request.Year, Tab = past ? "past" : "all", PageSize = 500, FromWeek = full ? null : near, ToWeek = full ? null : current })).Data?.ListData ?? [];
+                }
+                finally
+                {
+                    await Task.WhenAny(Task.WhenAll(weeksTask, moneyTask, factsTask, laterTask)); // không hủy scope khi nhánh còn chạy
+                }
+                orderWeeks.AddRange(await laterTask);
+                var (menuWeeks, menus) = await weeksTask;
+                var margins = await moneyTask;
+                var prefetched = await factsTask;
                 var oldDays = full ? [] : await _unitOfWork.DbContext.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && o.Status != OrderStatus.Cancelled && (o.MealDate < near || o.MealDate >= far.AddDays(7))).Select(o => o.MealDate.Date).Distinct().ToListAsync();
                 var mondays = menuWeeks.Select(m => m.WeekStart.Date).Concat(orderWeeks.Select(o => o.WeekStart.Date)).Concat(oldDays.Select(OrderService.MondayOf)).Append(current.AddDays(7)).Append(current)
                     .Where(m => request.Year == null || m.Year == request.Year || m.AddDays(6).Year == request.Year)
                     .Distinct().OrderByDescending(m => m).ToList();
-                var menuIds = menuWeeks.Where(m => m.MenuId != Guid.Empty).Select(m => m.MenuId).ToList();
-                var menus = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => menuIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
+
                 var result = new WeekPlanListModel { CanSeeMoney = ctx.Money, Enabled = WeekPlanRules.On(_rules), NextWeek = current.AddDays(7) };
                 foreach (var monday in mondays)
                 {
@@ -473,15 +543,25 @@ namespace AppDelicare.Services.Implement
                     var oi = orderWeeks.FirstOrDefault(o => o.WeekStart.Date == monday);
                     Menu? menu = mi != null ? menus.GetValueOrDefault(mi.MenuId) : null;
                     bool recent = monday.AddDays(6) >= today;
-                    var it = BuildItem(await FactsAsync(monday, mi, oi, ctx, menu, recent));
+                    WeekFacts facts;
+                    if (mi != null && prefetched.TryGetValue(monday, out var pf) && ReferenceEquals(pf.Menu, mi))
+                    {
+                        pf.Order = oi;
+                        facts = pf;
+                    }
+                    else
+                    {
+                        facts = await FactsAsync(monday, mi, oi, ctx, menu, recent);
+                    }
+                    var it = BuildItem(facts);
                     if (oi == null && !full && monday > far && it.State is "PLAN_DRAFT" or "PORTION")
                     {
                         // Tuần xa (> 8 tuần tới) chưa tính số suất trong danh sách (QĐ14) – không báo "trình kế hoạch" khi chưa biết số.
                         (it.NextWho, it.NextWhat, it.NextDue) = (null, "Mở tuần để xem số suất", null);
                     }
-                    if ((recent || monday >= current.AddDays(-28)) && (full || monday <= current.AddDays(56)))
+                    if (MoneyWeek(monday))
                     {
-                        await FillMoneyAsync(it, oi, ctx.Money, WeekPlanRules.Published(menu));
+                        await FillMoneyAsync(it, oi, ctx.Money, WeekPlanRules.Published(menu), margins);
                     }
                     result.ListData.Add(it);
                 }
