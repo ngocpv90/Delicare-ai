@@ -1502,6 +1502,7 @@ tr.bb-late td{background:#FFF5F4}
 /* nút robot + khung trợ lý nổi: dưới hộp thoại (1050+) và thông báo (1100) – không che nút Lưu; hộp thoại mở → tạm ẩn */
 .as-root.as-dlg { display: none; }
 body:has(.as-fab) .toasts { bottom: 92px; } /* thông báo nổi không che nút robot */
+body:has(.as-fab) .content { padding-bottom: 96px; } /* UAT-MAIN-2: cuộn được dòng cuối ra khỏi nút robot nổi (nút Duyệt / Lưu cuối danh sách không bị che) */
 .as-fab { position: fixed; right: 22px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 6px 18px rgba(28, 36, 20, .18); display: flex; align-items: center; justify-content: center; z-index: 1040; transition: transform .15s, box-shadow .2s; cursor: pointer; }
 .as-fab:hover, .as-fab:focus-visible { transform: translateY(-2px) scale(1.05); box-shadow: 0 0 0 6px rgba(124, 224, 168, .35), 0 0 24px 6px rgba(79, 107, 31, .45); outline: none; }
 .as-fab:hover .as-eye, .as-fab:focus-visible .as-eye { stroke: #7CE0A8; }
