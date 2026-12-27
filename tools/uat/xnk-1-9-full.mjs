@@ -87,10 +87,11 @@ let V = {};
   const cut = (s, from, to) => { const a = s.indexOf(from), b = s.indexOf(to, a + 1); if (a < 0 || b < 0) throw new Error('Không thấy mốc: ' + (a < 0 ? from : to)); return [s.slice(0, a), s.slice(a, b), s.slice(b)]; };
   const rcBlock = cut(src, '### 8b.1 ', '### 8b.2 ')[1];
   src = src.slice(0, src.indexOf('### 3.4 '));
-  // Hạn dùng dài: ngày thử ở xa (tháng 5/2027) – lô nhập hôm nay phải còn hạn tới ngày ăn.
-  src = src.replace('Code={{code}}BO&Name=[DEMO] Thịt bò {{code}}BO&BaseUnitId={{kgId}}&StorageType=CHILLED&ShelfLifeDays=5&', 'Code={{code}}BO&Name=[DEMO] Thịt bò {{code}}BO&BaseUnitId={{kgId}}&StorageType=CHILLED&ShelfLifeDays=200&');
+  // Hạn dùng dài: ngày thử ở xa – lô nhập hôm nay phải còn hạn tới ngày ăn (tối thiểu 200 ngày; ngày xa hơn thì thêm 30 ngày).
+  const SHELF = Math.max(200, Math.ceil((Date.parse(DAY) - Date.now()) / 864e5) + 30);
+  src = src.replace('Code={{code}}BO&Name=[DEMO] Thịt bò {{code}}BO&BaseUnitId={{kgId}}&StorageType=CHILLED&ShelfLifeDays=5&', 'Code={{code}}BO&Name=[DEMO] Thịt bò {{code}}BO&BaseUnitId={{kgId}}&StorageType=CHILLED&ShelfLifeDays=' + SHELF + '&').replace('&StorageType=DRY&ShelfLifeDays=180&', '&StorageType=DRY&ShelfLifeDays=' + SHELF + '&');
   const [x, y, z] = cut(src, '### 0.6 ', '### 0.7 ');
-  const prep = rcBlock.replace('ShelfLifeDays=3&', 'ShelfLifeDays=200&') + '###\n@rcPrepId = {{rc.response.body.listData[processState=PREPPED].id}}\n\n';
+  const prep = rcBlock.replace('ShelfLifeDays=3&', 'ShelfLifeDays=' + SHELF + '&') + '###\n@rcPrepId = {{rc.response.body.listData[processState=PREPPED].id}}\n\n';
   const line = '###\nPOST {{base}}/api/RecipeLine/Insert\nAuthorization: Bearer {{token}}\nContent-Type: application/x-www-form-urlencoded\n\n'
     + 'RecipeId={{recipeBeefId}}&IngredientId={{rcPrepId}}&Quantity=3&UnitId={{kgId}}&SequenceNo=2\n\n';
   const atSubmit = y.indexOf('###\nPOST {{base}}/api/Recipe/Submit');
@@ -272,7 +273,7 @@ try {
   }
   const ko2 = (await C.wh.get('/WarehouseToday/GetKitchenOut', { date: DAY })).data || {};
   step('wh', 'Sau nhập kho: phiếu ca tự thêm rau cải đã sơ chế, hết thiếu', `phiếu ${ctx.before[ING.rcp].draft} → ${sumDraft(ko2, ING.rcp)} · thiếu ${shortOf(ko2, ING.rcp)}`, '', shortOf(ko2, ING.rcp) === 0 && sumDraft(ko2, ING.rcp) > ctx.before[ING.rcp].draft);
-  const lq = (await C.wh.get('/MaterialLot/GetLabelQueue', { tab: 'pending', keyword: 'XF' })).data || {};
+  const lq = (await C.wh.get('/MaterialLot/GetLabelQueue', { tab: 'pending', keyword: KEY })).data || {};
   const myLots = new Set(grLines.map(l => l.lotNumber).filter(Boolean));
   const lots = (lq.listGroup || []).flatMap(g => g.listItem || []).filter(i => myLots.has(i.lotNumber) || (i.ingredientId === ING.rcp && /SC-/.test(i.lotNumber || '')));
   step('wh', 'Chờ in tem: lô mới của ngày, số tem điền sẵn = số kiện, chưa ghi "Đã in"', lots.map(i => `${i.lotNumber} ${NAME[i.ingredientId]} · ${i.suggestedCopies} tem`).join(' | ') || 'không có', '', lots.length > 0 && lots.every(i => i.suggestedCopies >= 1 && !i.labelPrintedAt));
