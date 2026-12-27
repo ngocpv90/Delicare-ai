@@ -242,6 +242,16 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 - **Tùy chọn giảm tải COO:** quản trị bật cấu hình `BusinessRules:ApprovalSteps:RECIPE_VERSION = ["menu-recipe-l1", "menu-recipe"]` → công thức duyệt 2 cấp: **Phê duyệt › Công thức – cấp 1** (bếp trưởng, người khác người lập) rồi COO. Không bật = 1 cấp COO như cũ.
 - **Bảo trì** (OPS-MNT) ghi được **Nhật ký nhiệt độ** (đo thiết bị, xem khu chưa đo); báo thiết bị hỏng ở **Vị trí làm việc** (đổi trạng thái).
 
+### Đổi định lượng 1 suất (DLM, D-230 – chỉ khi quản trị bật)
+
+- Mở **Món ăn → món → tab Công thức**. Số ở đầu tab là lượng **đã nấu chín của 1 suất** (gam, hoặc số cái với món theo cái). Mọi nguyên liệu bên dưới cũng tính cho 1 suất.
+- Đổi định lượng: bấm **−** / **+** hoặc gõ số. Nguyên liệu theo cân tăng giảm cùng tỷ lệ. Nguyên liệu đếm được (trứng, đùi…) giữ nguyên số. Số cũ gạch ngang nằm cạnh số mới.
+- **Hao hụt khi nấu:** chọn **% hao** cho đồ hao đi khi nấu, **lần nở** cho đồ khô (gạo thường 2,3: 1 phần gạo ra 2,3 phần cơm).
+- Chọn **Áp dụng từ ngày**, rồi **Lưu nháp**, **Gửi COO duyệt** hoặc **Áp dụng ngay** (bếp trưởng). Ngày đã phát hành kế hoạch nấu giữ số cũ.
+- Món ghi **Chưa khai định lượng**: cân một suất đã nấu chín rồi nhập số cân. Lần khai đầu chỉ ghi số, không đổi nguyên liệu.
+- **Bỏ bản nháp** đưa tab về công thức đang áp dụng. Các bản cũ ở mục **Lịch sử công thức** cuối tab.
+- Khi đã bật, form Món ăn và tệp Excel không đổi được định lượng.
+
 ## Hàng dư và kho bảo quản (SCB-2, D-161 d, e; D-164 d, e, f)
 - **Cuối ca:** nộp lại hàng dư cho **Nhân viên kho bảo quản** – nguyên liệu chưa dùng (nguyên bao chưa mở giữ lô gốc; đã mở thì kho bảo quản lập lô mới, hạn giữ ngắn) và – khi bản cài bật – **thành phẩm đã nấu** (cân kg). Kho bảo quản ghi ở màn **Kho bảo quản hôm nay** (HDSD 05 mục 15); mẻ không có dư được ghi *không có dư*.
 - **Trước khi nấu:** mẻ cần nguyên liệu mà kho bảo quản đang giữ thì kho bảo quản **cấp hàng dư trước** (thành phẩm quy đổi theo hệ số chín); phiếu xuất của Kho cho mẻ giảm tương ứng (khi bật kho bảo quản).

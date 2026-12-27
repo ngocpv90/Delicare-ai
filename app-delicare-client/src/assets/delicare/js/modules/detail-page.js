@@ -148,7 +148,7 @@
       el.querySelectorAll('[data-dpgo]').forEach(b => b.onclick = () => { if (b.dataset.dpgo) location.hash = APP.href(def.id + '?id=' + b.dataset.dpgo); });
       const tok = el.dataset.d360 = String(Date.now() + Math.random());
       const load = () => Store.query(def.api, { id }).then(x => {
-        if (!el.isConnected || el.dataset.d360 !== tok) return;
+        if (!el.isConnected || el.dataset.d360 !== tok || !el.querySelector('[data-dpno]')) return; // rời trang khi đang tải → bỏ kết quả
         if (!x.ok || !x.data) { el.querySelector('[data-dphead]').innerHTML = D.failBox(x.message || 'Không tìm thấy bản ghi'); el.querySelector('[data-dpkpi]').remove(); return; }
         const d = x.data, h = def.head(d) || {};
         document.title = (h.title ? String(h.title).replace(/<[^>]*>/g, '') + ' · ' : '') + (parent.name || '') + ' | DELI-CARE';

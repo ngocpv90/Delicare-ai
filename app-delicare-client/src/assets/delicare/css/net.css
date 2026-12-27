@@ -919,7 +919,7 @@ html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.
 html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.ghost):not(.danger):not(.f-btn):is(.on,.active,[aria-pressed="true"]) :is(svg,i,b,span,small){color:inherit}
 
 /* DLM-3, DLM-7 (D-230, mockup dinh-luong-mon): định lượng 1 suất ở tab Công thức và phiếu chia suất. */
-.pz{border:1px solid #E6EAEE;border-radius:12px;background:#fff;overflow:hidden}
+.pz{border:1px solid #E6EAEE;border-radius:12px;background:#fff;overflow:clip}
 .pz-h{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #EAEDF1}.pz-h .sp,.pz-sv .sp{flex:1}
 .pz-nh{font-size:13px;color:#616C78}.pz-bt{display:inline-flex;gap:8px;flex-wrap:wrap}
 .pz-top{padding:16px;border-bottom:1px solid #EAEDF1;display:flex;gap:14px 40px;flex-wrap:wrap;align-items:flex-end}.pz-top label{display:block;margin:0 0 6px;font-size:13.5px;color:#55606C}
@@ -946,3 +946,7 @@ html.net body.dc-body .btn:not([class*="btn-"]):not(.primary):not(.orange):not(.
   .pz-t .pz-x{position:absolute;top:8px;right:12px;width:auto;padding:0}.pz-t td:first-child{padding-right:52px}.pz-t tr.sub td,.pz-t tr.gone td{background:none}.pz-t tr.sub{background:#F7FAFD}.pz-t tr.gone{background:#FCF7F6}.lp-sv tr.sp{background:#FFF8EF}
   .pz-i,.pz-m,.pz-lk{min-height:44px}.pz-t .btn.xs{min-width:44px;min-height:44px}.pz-sv .sp,.pz-h .sp{display:none}.pz-bt{width:100%}.pz-bt .btn{flex:1;min-height:44px}.pz-top{gap:14px}.pz-top dl{gap:10px 20px}.pz-add>:first-child{flex:1 1 100%}
 }
+/* DLM-7: tab Lịch sử của trang chi tiết – nút lọc đang chọn đọc được (trước: chữ xanh đậm trên nền đen), không tràn ngang ở 390 */
+html.net body.dc-body .tl-bar .tl-chips .chip.on{background:var(--green-soft);border-color:#B9CB97}.tl-wrap>*{min-width:0}
+/* DLM-3: máy tính bảng – thanh lưu công thức bám ngay trên thanh dưới khi chưa cuộn tới */
+@media(min-width:700px) and (max-width:1023px){.pz [data-o="bar"]{position:sticky;bottom:calc(62px + var(--safe-b, 0px));z-index:3}}
