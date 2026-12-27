@@ -21,7 +21,7 @@
     const s = document.createElement('style'); s.id = 'gvCss';
     s.textContent = `
 .gv-wrap{max-width:720px}
-.gv-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.gv-tabs button,.gv-cas button,.gv-flt button{min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
+.gv-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.gv-tabs button{flex:0 0 auto;white-space:nowrap}.gv-tabs button,.gv-cas button,.gv-flt button{min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
 .gv-tabs button.on,.gv-cas button.on,.gv-flt button.on{background:#EFF5E5;border-color:#91AF42;color:var(--net-green-t,#4E6B1F)}.gv-tabs i,.gv-flt small{font-style:normal;font-weight:400;color:var(--muted);margin-left:4px}
 .gv-tabs i.w{background:#FFF4E5;color:#B45309;border-radius:9px;padding:0 6px}
 .gv-cas,.gv-flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
