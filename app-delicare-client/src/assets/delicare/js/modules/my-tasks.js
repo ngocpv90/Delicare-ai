@@ -220,7 +220,8 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     function row(t, i) {
       const acts = actsOf(t, i).map(a => `<button class="btn sm ${a.primary ? 'primary' : ''}" data-kt="${a.key}">${esc(a.label)}</button>`).join(' ');
       const late = t.dueAt && d0(t.dueAt) < d0(st.board.now);
-      const due = t.dueAt ? (U.day(t.dueAt) === U.day(st.board.now) ? hm(t.dueAt) : dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '–';
+      // KHT-FIX-1.3 (D-228 u): hạn cả ngày (23:59 – hạn bước 1 Kế hoạch tuần) hiện ngày, không giờ – khớp Kế hoạch tuần.
+      const due = t.dueAt ? (hm(t.dueAt) === '23:59' ? dm(t.dueAt) : U.day(t.dueAt) === U.day(st.board.now) ? hm(t.dueAt) : dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '–';
       let html = `<tr class="${t.urgency === 'HIGH' ? 'mt-hot' : ''}"><td data-lb="Việc"><b>${esc(t.title)}</b>${t.description ? `<span class="sub">${esc(t.description)}</span>` : ''}<span class="mt-src">${esc(t.sourceName || '')}</span></td>`
         + `<td data-lb="Từ">${esc(t.from || t.customerName || '')}</td><td data-lb="Hạn" class="${late || t.urgency === 'HIGH' ? 'mt-late' : ''}">${esc(due)}</td><td class="mt-act">${acts}</td></tr>`;
       if (t.actionCode === 'NOTICE' && st.openNotice) {
@@ -247,7 +248,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       const rank = x => ({ late: 0, soon: 1, today: 2 }[x[2]] ?? 3) * 1e13 + (x[0].dueAt ? d0(x[0].dueAt).getTime() : 9e12);
       const list = (tab === 'late' ? late : tab === 'soon' ? soon : all).slice().sort((x, y) => rank(x) - rank(y));
       const TAG = { late: ['Quá hạn', 'red'], soon: ['Trong 2 giờ', 'orange'], today: ['Hôm nay', 'blue'] };
-      const due = t => (t.dueAt ? (U.day(t.dueAt) === today ? 'hạn ' + hm(t.dueAt) : 'hạn ' + dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '');
+      const due = t => (t.dueAt ? (hm(t.dueAt) === '23:59' ? 'hạn ' + dm(t.dueAt) : U.day(t.dueAt) === today ? 'hạn ' + hm(t.dueAt) : 'hạn ' + dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '');
       const one = (t, i, l) => { const a = actsOf(t, i).filter(x => x.primary).pop() || actsOf(t, i)[0]; return a ? `<button class="btn sm ${l === 'late' ? 'primary' : ''}" data-kt="${a.key}">${esc(a.label)}</button>` : ''; };
       const tabs = [['all', 'Tất cả', all.length], ['late', 'Quá hạn', late.length], ['soon', 'Trong 2 giờ', soon.length]];
       host.innerHTML = `<div class="tabs hm-tabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-ctab="${k}">${l} <span class="badge ${k === 'late' && n ? 'red' : ''}">${U.num(n)}</span></button>`).join('')}</div>`

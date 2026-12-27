@@ -124,6 +124,8 @@ namespace AppDelicare.Model.Model
         public int StepCount { get; set; } = 1;
         public DateTime? DueAt { get; set; }
         public bool IsOverdue { get; set; }
+        /// <summary>KHT-FIX-1.4 (c), D-228 (o): <see cref="CanDecide"/> có được nhờ nhóm duyệt thay (không có quyền mục của cấp đang chờ).</summary>
+        public bool IsDelegate { get; set; }
         /// <summary>BE2.3: các bước kèm mục quyền, tên bước, người quyết định.</summary>
         public List<ApprovalStepInfoModel> ListStepInfo { get; set; } = [];
     }

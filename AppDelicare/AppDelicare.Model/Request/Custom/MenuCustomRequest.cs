@@ -26,6 +26,23 @@ namespace AppDelicare.Model.Request.Custom
         public bool Seen { get; set; }
         /// <summary>TDM-2 (D-224 e): Gợi ý – chỉ điền ô trống (false = gợi ý lại cả tuần).</summary>
         public bool OnlyEmpty { get; set; }
+        /// <summary>NLC-2 (D-229 e): Gợi ý bữa đang mở – chỉ bữa này (trống = cả bốn bữa).</summary>
+        [MaxLength(20)]
+        public string? MealType { get; set; }
+    }
+
+    /// <summary>NLC-1 (D-229 d, f): thêm / bỏ một lựa chọn của bữa trong thực đơn tuần nhiều lựa chọn (form).</summary>
+    public class MenuOptionRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        [MaxLength(20)]
+        public string? MealType { get; set; }
+        /// <summary>Bỏ: số lựa chọn (2 – 5). Thêm: bỏ qua (lấy số trống nhỏ nhất).</summary>
+        public int OptionNo { get; set; }
+        /// <summary>Bỏ lựa chọn đang có suất: đã xác nhận chuyển suất về menu chính.</summary>
+        public bool Confirm { get; set; }
     }
 
     /// <summary>TDM-2 (D-224 a, b): tạo thực đơn tuần (form) – Mode: SUGGEST (gợi ý menu) · BLANK (khung menu trống) · COPY (chép tuần SourceId) · DISH (chọn từng món).</summary>

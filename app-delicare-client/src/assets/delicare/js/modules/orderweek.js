@@ -245,11 +245,17 @@
     const btnSend = `<button class="btn" id="owSend">${I('export')} Tải phiếu gửi khách</button>`, btnUp = `<button class="btn" id="owUp">${I('upload')} Tải phiếu khách gửi lại</button>`;
     const btns = ws === 'PAST' ? `<button class="btn" id="owRecon">${I('check')} Đối soát suất ăn tuần này</button>` + btnWk + btnDay
       : ws === 'CLOSED' ? btnMain + btnWk + btnDay + btnSend + btnUp : btnMain + btnWk + btnSend + btnUp;
-    el.innerHTML = APP.header(f, btns, { noNote: true, noSub: true, title: `Tuần ${isoWeek(st.week)} · ${rangeText(st.week)}` }) + `
+    // KHT-FIX-1 (D-228 p, s): nhúng trong Kế hoạch tuần → tiêu đề, tuần, trạng thái, hạn ở hàng đầu của Kế hoạch tuần; ô chỉ số thành một dòng chữ cùng hàng tab;
+    // nhúng ở bước 4 (chỉ tab Nguyên liệu) → không thanh tab, không nút riêng.
+    const E = f.embed;
+    el.innerHTML = APP.header(f, E && E.tab ? '' : btns, E ? { noNote: true, noSub: true } : { noNote: true, noSub: true, title: `Tuần ${isoWeek(st.week)} · ${rangeText(st.week)}` }) + (E ? `
+      <div id="owMk"></div><div id="owNote"></div><div id="owGap"></div>
+      <input type="file" id="owFiles" accept=".xlsx,.xlsm" multiple hidden>
+      <div class="card panel dl-card dl-in ow4-card">${E.tab ? '' : '<div class="mws-trow"><div class="tabs dl-tabs" id="owTabs" role="tablist"></div><div class="mws-meta small" id="owMeta"></div></div>'}<div id="owBody"></div></div>` : `
       <div class="ow5-top" id="owTop"></div><div id="owBand"></div><div id="owMk"></div><div id="owNote"></div><div id="owGap"></div>
       <input type="file" id="owFiles" accept=".xlsx,.xlsm" multiple hidden>
-      <div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" id="owTabs" role="tablist"></div><div id="owBody"></div></div>`;
-    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="owSt"></span><span id="owCut" class="ow4-cut"></span>');
+      <div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" id="owTabs" role="tablist"></div><div id="owBody"></div></div>`);
+    const h1 = el.querySelector('.page-heading h1'); if (h1 && !E) h1.insertAdjacentHTML('beforeend', '<span id="owSt"></span><span id="owCut" class="ow4-cut"></span>');
     const g = s => el.querySelector(s);
     if (g('#owMain')) g('#owMain').onclick = () => mainAct(el, f);
     if (g('#owDay')) g('#owDay').onclick = () => APP.go('crm-order?date=' + (Store.ctx.date >= st.week && Store.ctx.date <= U.addDays(st.week, 6) ? Store.ctx.date : st.week));
@@ -375,8 +381,8 @@
   }
   // Dải 4 ô (UI.kpis gọn): Tổng suất · thành tiền / Lập / Cập nhật gần nhất / Chốt tuần + thông báo theo trạng thái tuần.
   function band(el, f) {
-    const box = el.querySelector('#owBand'), note = el.querySelector('#owNote'), d = st.ov; if (!box || !note) return;
-    if (!d) { box.innerHTML = ''; note.innerHTML = ''; return; }
+    const E = f.embed, box = el.querySelector(E ? '#owMeta' : '#owBand'), note = el.querySelector('#owNote'), d = st.ov; if (!note || (!box && !E)) return;
+    if (!d) { if (box) box.innerHTML = ''; note.innerHTML = ''; return; }
     const pts = points(), tot = pts.reduce((a, p) => a + ptTotal(p), 0), money = pts.reduce((a, p) => a + (Number(p.amount) || 0), 0);
     const lr = lw.data && (lw.data.listData || []).find(r => r.Id === st.week);
     const chg = lr && lr.changePct != null ? (lr.changePct > 0 ? '+' : '') + U.num(lr.changePct, 1) + '%' : '';
@@ -384,7 +390,7 @@
     const nm = (v, sys, at, none) => sys ? 'Hệ thống' : v ? String(v).replace(/\s*\([^)]*\)\s*$/, '') : at ? 'Hệ thống' : none;
     const hm = v => v ? U.time(v) : '', dow = v => DOW[(new Date(v).getDay() + 6) % 7];
     const lockAt = d.closedAt || d.weekLockAt, lk = d.weekLockAt && left(d.weekLockAt).replace(/^(\d+ ngày) .*/, '$1');
-    box.innerHTML = UI.kpis([
+    if (!E) box.innerHTML = UI.kpis([
       UI.kpi('Tổng suất · thành tiền', U.num(tot), U.moneyShort(money) + (chg ? ' · ' + chg : ''), 'clipboard', 'green'),
       UI.kpi('Lập · ' + esc(nm(d.createdByName, d.createdBySystem, d.createdAt, 'chưa lưu số')), d.createdAt ? dm(d.createdAt) : '–', d.createdAt ? hm(d.createdAt) : 'chỉ số gợi ý', 'users', 'blue'),
       UI.kpi('Cập nhật · ' + esc(nm(d.updatedByName, false, d.updatedAt, 'chưa có')), d.updatedAt ? dm(d.updatedAt) : '–', d.updatedAt ? hm(d.updatedAt) + (d.editorCount > 1 ? ' · ' + d.editorCount + ' người' : '') : '', 'clock', 'purple'),
@@ -396,7 +402,21 @@
     else if (d.weekState === 'CLOSED') n.push(`<div class="notice info">${I('lock')}<div><div>Đã chốt tuần${d.closedAt ? ' lúc <b>' + esc(stamp(d.closedAt)) + '</b>' : ''}${d.autoConfirmed ? ' (' + d.autoConfirmed + ' điểm hệ thống tự xác nhận vì khách không trả lời)' : ''}. Ô đã qua giờ chốt ngày (20:00 hôm trước) khóa – sửa ở ${dayLink} (cần Trưởng KD / COO duyệt).</div></div></div>`);
     if (d.extraTotal > 0) n.push(`<div class="notice info">${I('plus')}<div><div>Tuần có <b>${U.num(d.extraTotal)}</b> suất đơn phát sinh (tạo ở ${dayLink}) – hiện riêng “+n” dưới ngày, không gộp vào số đăng ký với khách.</div></div></div>`);
     if (Store.perm(f.id).edit === false && d.weekState !== 'PAST') n.push(`<div class="notice info">${I('help')}<div><div>Tài khoản chỉ xem số đăng ký; người làm là NV kinh doanh phụ trách khách.</div></div></div>`);
-    note.innerHTML = n.join('');
+    if (!E) { note.innerHTML = n.join(''); return; }
+    // Nhúng (D-228 s): tổng suất · thành tiền · lập · sửa gần nhất · chốt tuần = một dòng chữ; chốt tuần trùng hạn ở nhãn đầu trang thì không nhắc lại (một hạn).
+    // Ghi chú thông tin (tuần đã qua / chưa có số / đã chốt / đơn phát sinh / chỉ xem) gọn vào nút ⓘ – bấm mở, không cần rê chuột.
+    const at = v => v ? dm(v) + ' ' + hm(v) : '', sameDue = E.due && lockAt && String(E.due).slice(0, 16) === String(lockAt).slice(0, 16) && !d.closedAt;
+    if (box) {
+      // Tên người ở chữ rê chuột (dòng gọn để nằm cùng hàng tab ở máy tính).
+      const who = (lb, v) => `${lb}: ${v}`;
+      box.innerHTML = [`<span><b>${U.num(tot)}</b> suất · <b>${U.moneyShort(money)}</b>${chg ? ' · ' + esc(chg) : ''}</span>`,
+        d.createdAt ? `<span title="${esc(who('Lập', nm(d.createdByName, d.createdBySystem, d.createdAt, '')))}">Lập <b>${esc(at(d.createdAt))}</b></span>` : '<span class="muted">Chưa lưu số – đang là số gợi ý</span>',
+        d.updatedAt ? `<span title="${esc(who('Sửa gần nhất', nm(d.updatedByName, false, d.updatedAt, '')) + (d.editorCount > 1 ? ' · ' + d.editorCount + ' người sửa' : ''))}">Sửa gần nhất <b>${esc(at(d.updatedAt))}</b></span>` : '',
+        lockAt && !sameDue ? `<span>${d.closedAt ? 'Đã chốt tuần' : 'Chốt tuần'} <b>${esc(dow(lockAt) + ' ' + at(lockAt))}</b></span>` : '',
+        n.length ? `<button type="button" class="mws-ib" data-ownote aria-expanded="${!!st.noteOpen}" aria-label="${n.length} ghi chú của tuần" title="Ghi chú của tuần">ⓘ ${n.length}</button>` : ''].filter(Boolean).join('');
+      const nb = box.querySelector('[data-ownote]'); if (nb) nb.onclick = () => { st.noteOpen = !st.noteOpen; band(el, f); };
+    }
+    note.innerHTML = st.noteOpen ? n.join('') : '';
   }
   function head(el, f) {
     const d = st.ov;
@@ -413,7 +433,7 @@
     head(el, f); drawMk(el, f);
     if (st.det) return drawDetail(el, f);
     const box = el.querySelector('#owBody'); if (!box) return;
-    if (!st.ov) { el.querySelector('#owTabs').innerHTML = ''; box.innerHTML = `${toolbar()}<div class="muted small ow4-pad">Đang tải…</div>`; bindTool(el, f, box); return; }
+    if (!st.ov) { const tb = el.querySelector('#owTabs'); if (tb) tb.innerHTML = ''; box.innerHTML = f.embed && f.embed.tab ? '<div class="muted small ow4-pad">Đang tải…</div>' : `${toolbar()}<div class="muted small ow4-pad">Đang tải…</div>`; if (!(f.embed && f.embed.tab)) bindTool(el, f, box); return; }
     drawOv(el, f, box);
   }
   // MH-1.2: nguyên liệu cả tuần – một lần mỗi tuần / lần tải lại số (lưu số suất → tải lại → phần thiếu đổi theo).
@@ -582,16 +602,18 @@
     const cntT = t => flat.filter(p => pass(p, 1) && t[2](p.confirmState)).length;
     if (st.tab === 'NEED' && !flat.some(p => p.confirmState === 'NEW')) st.tab = 'UNSENT';
     if (d.weekState === 'PAST') st.tab = 'all'; // tuần đã qua: không có việc – bỏ tab việc
-    el.querySelector('#owTabs').innerHTML = d.weekState === 'PAST' ? '' : TABS.map(t => { const n = cntT(t); if (t[0] === 'NEED' && !n && st.tab !== 'NEED') return ''; return `<button type="button" class="tab ${st.tab === t[0] ? 'active' : ''}" data-owt="${t[0]}" role="tab" aria-selected="${st.tab === t[0]}">${t[1]}<span class="dl-c ${t[3] && n ? 'w' : ''}">${U.num(n)}</span></button>`; }).join('');
+    const only = f.embed && f.embed.tab; if (only) st.tab = only; // KHT-FIX-1: nhúng bước 4 – chỉ tab Nguyên liệu
+    const tabsEl = el.querySelector('#owTabs') || document.createElement('div');
+    tabsEl.innerHTML = d.weekState === 'PAST' ? '' : TABS.map(t => { const n = cntT(t); if (t[0] === 'NEED' && !n && st.tab !== 'NEED') return ''; return `<button type="button" class="tab ${st.tab === t[0] ? 'active' : ''}" data-owt="${t[0]}" role="tab" aria-selected="${st.tab === t[0]}">${t[1]}<span class="dl-c ${t[3] && n ? 'w' : ''}">${U.num(n)}</span></button>`; }).join('');
     // MH-1.2 (D-217 b): tab Nguyên liệu (tải riêng – không làm chậm tab số suất) + dải báo "Thiếu n nguyên liệu" ở các tab số suất.
     const MG = APP.materialGap, gapOn = MG && d.weekState !== 'PAST';
     if (!gapOn && st.tab === 'NL') st.tab = 'all';
     if (gapOn) {
-      el.querySelector('#owTabs').insertAdjacentHTML('beforeend', `<button type="button" class="tab ${st.tab === 'NL' ? 'active' : ''}" data-owt="NL" role="tab" aria-selected="${st.tab === 'NL'}">Nguyên liệu${MG.tabLabel(st.gap)}</button>`);
+      tabsEl.insertAdjacentHTML('beforeend', `<button type="button" class="tab ${st.tab === 'NL' ? 'active' : ''}" data-owt="NL" role="tab" aria-selected="${st.tab === 'NL'}">Nguyên liệu${MG.tabLabel(st.gap)}</button>`);
       gapLoad(el, f, box);
     }
     const gapBox = el.querySelector('#owGap');
-    if (gapBox) { gapBox.innerHTML = gapOn && st.tab !== 'NL' ? MG.band(st.gap) : ''; if (gapOn) MG.bind(gapBox, st.gap, () => drawOv(el, f, box), () => { st.tab = 'NL'; drawOv(el, f, box); }); }
+    if (gapBox) { gapBox.innerHTML = gapOn && st.tab !== 'NL' ? MG.band(st.gap, null, !!f.embed) : ''; if (gapOn) MG.bind(gapBox, st.gap, () => drawOv(el, f, box), () => { st.tab = 'NL'; drawOv(el, f, box); }); }
     el.querySelectorAll('[data-owt]').forEach(b => b.onclick = () => { st.tab = b.dataset.owt; st.sel = new Set(); drawOv(el, f, box); });
     if (st.tab === 'NL') { box.innerHTML = MG.table(st.gap); MG.bind(box, st.gap, () => drawOv(el, f, box)); return; }
     const rows = flat.filter(p => pass(p)), byCus = [];

@@ -35,6 +35,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             public Guid UnitId { get; set; }
             public decimal? WastePercent { get; set; }
             public decimal? ExpectedWasteRate { get; set; }
+            /// <summary>DLM-2 (D-230 d): tỷ lệ nở khi nấu của dòng.</summary>
+            public decimal? YieldPercent { get; set; }
             public int? SequenceNo { get; set; }
             public string? SubstituteGroup { get; set; }
             public decimal? MaxSharePct { get; set; }
@@ -208,7 +210,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             var result = lines.Select(l => new Line
             {
-                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate,
+                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent,
                 SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct,
             }).ToList();
             foreach (var group in Pairs(lines).GroupBy(p => p.Std))
@@ -230,7 +232,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 std.Quantity = group.Key.Quantity - moved;
                 result.Add(new Line
                 {
-                    IngredientId = best.Sub.IngredientId, Quantity = moved, UnitId = std.UnitId, WastePercent = best.Sub.WastePercent, ExpectedWasteRate = std.ExpectedWasteRate,
+                    IngredientId = best.Sub.IngredientId, Quantity = moved, UnitId = std.UnitId, WastePercent = best.Sub.WastePercent, ExpectedWasteRate = std.ExpectedWasteRate, YieldPercent = std.YieldPercent,
                     SequenceNo = std.SequenceNo, SubstituteGroup = std.SubstituteGroup, MaxSharePct = best.Sub.MaxSharePct, Substituted = true,
                 });
             }
@@ -265,7 +267,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             }
             var input = lines.Select(l => new Line
             {
-                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate,
+                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent,
                 SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct,
             }).ToList();
             var stored = new Dictionary<(Guid, Guid), Decision?>();
@@ -280,7 +282,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var fractions = stored.Values.Where(d => d != null).Select(d => d!.StdOnlyByDish.GetValueOrDefault(dishId)).DefaultIfEmpty(0m).Max();
             return [.. Apply(input, (s, b) => stored.GetValueOrDefault((s.IngredientId, b.IngredientId)), fractions).Where(l => l.Quantity > 0).Select(l => new ProductionRules.SnapshotLine
             {
-                IngredientId = l.IngredientId, Quantity = Math.Round(l.Quantity, 6), UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate,
+                IngredientId = l.IngredientId, Quantity = Math.Round(l.Quantity, 6), UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent,
                 SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct, Substituted = l.Substituted,
             })];
         }

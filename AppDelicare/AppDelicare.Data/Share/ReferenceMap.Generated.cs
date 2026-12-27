@@ -144,6 +144,7 @@ namespace AppDelicare.Data.Share
             ["MaterialRequirement"] = "MaterialRequirement",
             ["MaterialReservation"] = "MaterialReservation",
             ["MealCost"] = "MealCost",
+            ["MealSpecialRequest"] = "MealSpecialRequest",
             ["MealWasteRecord"] = "MealWasteRecord",
             ["MedicalExamination"] = "MedicalExamination",
             ["MedicineWarehouse"] = "MedicineWarehouse",

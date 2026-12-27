@@ -343,6 +343,44 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>NLC-1 (D-229 d): thêm một lựa chọn cho bữa (thực đơn tuần nhiều lựa chọn, Nháp). Form. Quyền Sửa.</summary>
+        [HttpPost("AddOption")]
+        public async Task<IActionResult> AddOption([FromForm] MenuOptionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.AddOption(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " AddOption: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>NLC-1 (D-229 d, f): bỏ một lựa chọn (không bỏ lựa chọn 1); đang có suất → Confirm, suất chuyển về lựa chọn 1. Form. Quyền Sửa.</summary>
+        [HttpPost("RemoveOption")]
+        public async Task<IActionResult> RemoveOption([FromForm] MenuOptionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RemoveOption(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RemoveOption: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>MENU-SET-2: Gợi ý cả tuần – xếp lại 28 ô theo 5 quy tắc D-207 c (ô đã chọn tay bị thay). Form. Quyền Sửa.</summary>
         [HttpPost("SuggestWeek")]
         public async Task<IActionResult> SuggestWeek([FromForm] MenuActionRequest request)

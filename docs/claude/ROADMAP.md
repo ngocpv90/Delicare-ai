@@ -4,6 +4,167 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u, anh giao 2026-12-27 08:44) · `DONE`
+
+Đọc D-228 (gồm p → u) · D-226 · D-219 c · PROGRESS mục KHT. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html`: thanh đen đổi tình huống (Chưa bật công tắc / Đang lập / Chờ duyệt / Đã công bố). Nội dung bảng trong mockup vẽ rút gọn, **theo màn đang chạy**.
+
+**Nguyên nhân (chat đọc code `wt-kht` sáng 27/12, chưa chạy; dòng có thể đã lệch):**
+- `week-plan.js` `stepBar()` ≈ 105 + `mount()` ≈ 117 chèn thêm thẻ tuần + 4 bước dọc, trong khi `embed()` ≈ 265 vẽ nguyên màn cũ với phần đầu trang riêng: `menu-week.js` `draw()` ≈ 238 (`.mws-top`, `navHtml()`), `band()` ≈ 198, `notices()` ≈ 211, thanh cảnh báo `.mwd-bar`; `orderweek.js` `topBar()` ≈ 367, `band()` ≈ 377.
+- `band()` ghi cứng "COO duyệt" và dải Nháp › Chờ COO duyệt › Đã công bố: **sai** khi bật duyệt hai cấp.
+- `WeekPlanService.BuildItem`: hạn bước 1 = `Monday.AddDays(-5)` là **00:00 Thứ Tư** → hiện "03/03 00:00" và báo quá hạn ngay từ đầu ngày; lúc chờ duyệt lại dùng `AddDays(-4)`; màn cũ dùng `PublishDeadline` = Thứ Năm → hai hạn khác nhau trên cùng một màn.
+- Lý do khóa khi chưa bật công tắc dài 4 dòng dưới bước 4 làm cao cả thanh.
+
+- `DONE` **KHT-FIX-1.1 Đầu trang gọn:** theo D-228 p, q, r. Màn cũ nhận cờ "đang nhúng" để **không vẽ** phần trùng, không ẩn bằng CSS; không chép mã ra bản thứ hai. Mọi nút của phần bị bỏ phải còn ở hàng đầu hoặc trong ⋯. Bước 1 bỏ tab Menu thêm theo khách và Giá vốn & biên khi nhúng (đã có ở bước 3, 4); địa chỉ cũ trỏ tới hai tab đó mở đúng bước 3, 4.
+- `DONE` **KHT-FIX-1.2 Thông tin phụ và cảnh báo:** theo D-228 s, t, cho cả 4 bước, kiểu Theo menu và Từng món. Nút "Lấy menu riêng tuần trước cho tất cả khách" (bước 3) lên hàng đầu.
+- `DONE` **KHT-FIX-1.3 Hạn bước 1:** theo D-228 u, sửa ở một hàm máy chủ dùng chung cho danh sách, chi tiết, Việc của tôi, thông báo. Hạn chốt tuần vẫn hiện giờ (T6 20:00). Có test trước / trong / sau ngày Thứ Tư. Khi **tắt** công tắc: màn cũ và nhắc việc cũ giữ hạn cũ.
+- `DONE` **KHT-FIX-1.4 Phần KHT còn thiếu:** (a) danh sách tuần đang 2,39 giây → **≤ 1,5 giây** với ít nhất 136 điểm, ghi số câu truy vấn; ưu tiên cách không đổi kết quả của màn cũ, cần đổi chỉ mục hoặc thủ tục dùng chung thì nêu GAP PROPOSED, không tự làm; (b) thử nốt các dòng chưa thử A15, A17, A38 và 8 dòng mới thử gián tiếp trong `KHT_DOI_CHIEU.md`; (c) nhãn "duyệt thay" ở hộp Phê duyệt; (d) thêm kiểm cú pháp tệp JS engine vào bước kiểm.
+- `DONE` **KHT-FIX-1.5 Kiểm + tài liệu:** đủ AC, ảnh trước / sau, cập nhật HDSD, KHT_DOI_CHIEU, PROGRESS.
+
+**AC:**
+1. Bước 1, 1680 px, tuần bình thường: từ mép trên tên màn tới mép trên bảng món **≤ 220 px** (trước khoảng 510); 1366 px **≤ 260 px**. Bước 2 cùng mức, không tính thanh lọc đang có. Thanh 4 bước ≤ 48 px.
+2. Trên màn chỉ có **một** tên tuần, **một** cặp ‹ ›, **một** nhãn tình trạng, **một** hạn. Kiểm ở cả 4 bước × các tình trạng: chưa bật, đang lập, bị trả lại, chờ COO, chờ Tổng giám đốc, đã công bố, chờ duyệt kế hoạch, đang điều chỉnh, đã duyệt, đang chạy, đã qua.
+3. Mở riêng `#/menu-menu`, `#/crm-order-week`: ảnh trước / sau **giống hệt**, đủ nút và tab.
+4. Mọi dòng "đạt" trong `KHT_DOI_CHIEU.md` vẫn đạt; không nút nào biến mất, nêu chỗ mới của từng nút bị dời.
+5. Cảnh báo đỏ, lý do trả lại, lý do khóa vẫn đọc được mà không cần rê chuột ở điện thoại.
+6. Chuyển bước, đổi tuần, tải lại, bấm lùi: thanh 4 bước không nhảy chỗ, không chớp hai lần, đúng tuần và bước.
+7. Ngày Thứ Tư 03/03 lúc 09:00 và 23:00: chưa quá hạn; 00:01 Thứ Năm: quá hạn. Danh sách, chi tiết, Việc của tôi cùng một hạn.
+8. Tắt công tắc: luật duyệt, nhắc việc, hai màn cũ chạy y như trước.
+9. 320 → 1920 không tràn ngang; nút ≥ 44 px ở điện thoại; bấm được bằng bàn phím; 0 lỗi JS; `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án (ưu / nhược ngắn), chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn". Không chọn phương án trái D-228: gặp thì ghi đề xuất, để lại phần đó, làm tiếp.
+
+**Giới hạn:** không thêm bảng / cột · không ẩn, không xóa hai mục menu cũ · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev, công tắc chỉ bật ở DB dev · không đọc, in, commit khóa · không đụng phiên khác.
+
+## ★ DLM – ĐỊNH LƯỢNG THÀNH PHẨM 1 SUẤT, NHU CẦU VÀ PHIẾU CHIA THEO GAM (D-230 phần A + r, x; anh giao 2026-12-27 12:17) · `DONE` (nhánh `feat/DLM`, chưa gộp) · PHIÊN 2
+
+Đọc D-230 · D-181 · D-98 · D-77 (a) · D-161 (b) · D-137 (nguyên liệu thay thế) · D-224 (l, m) · CLAUDE.md. Mockup `docs/frontend-handoff/assets/dinh-luong-mon/index.html`: nút **Món ăn (Bếp)** và **Chia suất (Bếp)**.
+
+**Chia tệp giữa hai phiên (bắt buộc):**
+
+| Phiên 1 – `feat/KHT` (NLC, rồi YCD) | Phiên 2 – `feat/DLM` (DLM) |
+|---|---|
+| `menu-week.js`, `orderweek.js`, `order-week-table.js`, `week-plan.js` | `menu.js`, các màn sản xuất, đóng gói |
+| `MenuService.*`, `OrderService.*`, `ForecastService.*`, `WeekPlan*`, `MyTaskService.*` | `Recipe*`, `DishService`, `StandardCostService`, `WasteRules`, `PrepDemandRules`, `ProductionRules`, `MaterialRequirementService.*`, `ReservationRules`, `ProductionPlan*`, `ProductionBatch*`, `PackingOrder*`, `CostingRules`, `MealCost*`, `MealMargin*`, `MasterImport` phần món, công thức |
+| Duyệt: `ApprovalRequestService*` | Migration, thực thể, service mới của D-230 |
+
+Tệp dùng chung (`ConstantHelper`, `BusinessRulesOptions`, `catalog.js`, `util.js`, `net.css`, `scripts.order`, đăng ký service, tệp `*.Generated.cs`): chỉ **thêm dòng mới**, không sắp xếp lại, không sửa dòng cũ. Cần sửa tệp của phiên kia → ghi vào mục **Bàn giao** của mình, không tự sửa. Phiên 2 ghi nhật ký vào tệp riêng `docs/claude/PROGRESS_DLM.md`, **không** sửa `PROGRESS.md`.
+
+**Đã đọc code (chat, `wt-kht` 27/12, chưa chạy; dòng có thể đã lệch):**
+
+| Chỗ | Hiện trạng | Lưu ý |
+|---|---|---|
+| `RecipeLine.Quantity` | Lượng tinh cho `Recipe.StandardOutputQty` suất (mặc định 100) | 1 suất = Quantity ÷ StandardOutputQty; **không** đổi mẫu số hàng loạt |
+| `Dish.StandardServingSize` | Chỉ dùng ở form Món ăn và cột "Trọng lượng thành phẩm" khi xuất thực đơn (`MenuService` ≈ 752); không nối với công thức, không có ngày hiệu lực | Cần cột theo bản công thức |
+| `WasteRules`; `menu.js` `pct()` | Chỉ nhận hao hụt trong 0 – 100 | Chưa khai được đồ nở; `RecipeLine.YieldPercent` hiện chỉ được chép, chưa thấy dùng khi tính |
+| `ProductionRules.LinePortions` | Số phần = suất × `PortionQty`; dùng chung cho kế hoạch, MRP, chia ca, đóng gói, bảng tuần | Nhân 350/300 vào đây thì 200 suất hiện thành **233** – sai D-230 (r) |
+| Form Món ăn | SAL-SALES, SAL-HEAD, OPS-PLAN đang sửa được "Định lượng 1 suất" | Trái D-230 (g) |
+| `RecipeService.Update` | Chỉ sửa được bản Nháp | Người dùng tưởng bị lỗi |
+
+- `DONE` **DLM-0 Rà và bằng chứng:** tạo worktree; chép D-230, mục này, mockup. Bảng mọi chỗ đọc, ghi các trường ở bảng trên và mọi nơi dùng `LinePortions`. Trên DB dev, xuất danh sách món đang bán (Excel, chỉ đọc): định lượng 1 suất, tổng nguyên liệu ÷ suất, chênh, hao hụt, món theo cái, món đồ khô; đánh dấu món **nghi ghi cân sống**. Đây là phiếu để bếp xác nhận. Test đỏ trước cho việc tách số suất và số gam.
+- `DONE` **DLM-1 Dữ liệu:** một migration thêm **một cột** ở `Recipe` (định lượng thành phẩm 1 suất, theo đơn vị mặc định của món) và **một bảng** yêu cầu đặc biệt: loại (định lượng / menu), mã đợt gửi, tuần, ngày, bữa, khách, điểm giao, món, số chuẩn, số yêu cầu, đơn vị, menu đích, số suất (trống = toàn bộ), lý do, trạng thái (chờ, đã duyệt, không duyệt, đã bỏ, hết hạn, bị thay), câu trả lời, người và giờ quyết. Số lượng, trạng thái là **cột thật** (D-182). Chạy lại được, có script quay lui; tên theo quy tắc DB/migrations.
+- `DONE` **DLM-2 Tính toán món:** D-230 a → e. **Một hàm máy chủ** trả nguyên liệu, giá thành cho một món theo số gam bất kỳ; màn, giá thành chuẩn, MRP, sản xuất dùng chung hàm này. Tỷ lệ nở: ưu tiên dùng cột sẵn có. Làm tròn chỉ ở bước hiển thị và số mua.
+- `DONE` **DLM-3 Màn Món ăn:** D-230 f theo mockup: ô định lượng − / +, sửa hao hụt, số cũ cạnh số mới, FC suất của ngày có món, chọn ngày, gửi duyệt. Tự tạo bản mới; đang có bản nháp hoặc chờ duyệt thì mở đúng bản đó và nói rõ. Lịch sử phiên bản vẫn xem được, để ở chỗ phụ. **Giữ đủ** việc cũ của tab Công thức: thêm, bỏ, thay thế nguyên liệu, so sánh, hậu kiểm, hoàn tác, cảnh báo phiếu mua.
+- `DONE` **DLM-4 Quyền và đường cũ:** D-230 g ở máy chủ cho form, Excel, API. Bỏ chữ "100 suất" ở mọi màn, bản in khi bật; tắt thì y như cũ.
+- `DONE` **DLM-5 Nhu cầu theo gam:** nhu cầu nguyên liệu, giữ chỗ, xuất kho, định mức so thực xuất, giá vốn theo khách tính theo yêu cầu **đã duyệt**. Số suất giữ nguyên ở mọi nơi. Đổi món làm món của yêu cầu không còn → yêu cầu đó không áp, có cảnh báo. Kế hoạch nấu đã phát hành không đổi.
+- `DONE` **DLM-6 Service yêu cầu đặc biệt (chỉ máy chủ, chưa có màn):** tạo, sửa, bỏ, quyết, hết hạn 20:00, tính chi phí thêm và FC trước, sau, số tuần xin liên tiếp, gộp theo khách. Với loại **menu** chỉ định nghĩa giao diện (interface) áp dụng khi được duyệt; phần thực hiện do Phiên 1 viết ở YCD-1. Phần nối vào `ApprovalRequestService` cũng để Phiên 1. Ghi hợp đồng dữ liệu vào `docs/claude/BAN_GIAO_DLM.md`.
+- `DONE` **DLM-7 Chia suất, thử, tài liệu, bàn giao:** D-230 x trên màn và bản in chia suất, đóng gói, tem. Thử trên DB dev, so với số tính tay. Hoàn tất `BAN_GIAO_DLM.md`: commit cuối, API, cấu hình, migration, tệp dùng chung đã thêm dòng, việc cần Phiên 1 làm. **Dừng, báo anh, không tự gộp.**
+
+**AC:**
+1. Cá 300 g, hao nấu 25 %, sơ chế 20 %, 60.000 ₫/kg → 500 g, 30.000 ₫. Đổi 350 g → 583 g, 35.000 ₫, ở màn, giá thành chuẩn và nhu cầu mua **ra cùng một số**.
+2. Thịt kho trứng 140 → 170 g: vẫn 1 quả trứng. Cơm 250 g, nở 2,3 lần → 109 g gạo.
+3. Món theo cái: 2 → 3 cái tăng đúng 50 % nguyên liệu; menu có `PortionQty` = 2 không bị nhân hai lần.
+4. 1.000 suất cá kho, 200 suất duyệt 350 g: thành phẩm 310 kg, cá sống 516,7 kg; **mọi màn vẫn 1.000 suất**; phần chi phí tăng nằm ở đúng khách.
+5. Cùng yêu cầu đó nhưng chờ duyệt, bị từ chối, hết hạn hoặc đã bỏ: ra đúng 300 kg, 500 kg.
+6. Đổi định lượng áp dụng từ ngày D: ngày trước D và ngày đã phát hành kế hoạch nấu giữ số cũ.
+7. Kinh doanh, Kế hoạch sửa định lượng qua form, Excel, API đều bị chặn ở máy chủ; bếp sửa được, COO duyệt được.
+8. **Tắt công tắc:** số mua, giá thành, kế hoạch nấu, đóng gói của ít nhất 7 ngày dữ liệu dev **khớp 100 %** trước khi sửa.
+9. Tốc độ MRP, kế hoạch nấu không chậm hơn quá 5 %; không truy vấn theo từng điểm giao.
+10. `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+11. `git diff --stat` so với điểm tách: không có tệp nào của Phiên 1.
+
+**Tự quyết:** nêu 3 phương án (ưu / nhược ngắn), chọn tốt nhất, làm luôn, ghi "Quyết định tự chọn" trong `PROGRESS_DLM.md`. Không chọn phương án trái D-230.
+
+**Giới hạn:** chỉ một bảng, một cột đã duyệt (cần thêm → GAP PROPOSED) · không tự sửa số liệu công thức thật · không push, không gộp, không triển khai · chỉ DB dev · **dùng DB dev riêng (chép ra tên khác) khi chạy migration và full-flow, để không đụng DB phiên 1 đang thử** · không đọc, in, commit khóa · không đụng phiên khác.
+
+## ★ YCD – YÊU CẦU ĐẶC BIỆT THEO TUẦN: TĂNG ĐỊNH LƯỢNG, ĐỔI MENU, TỔNG GIÁM ĐỐC DUYỆT (D-230 phần B, C; anh giao 2026-12-27 12:17) · `TODO` · PHIÊN 1
+
+Đọc D-230 · D-229 · D-228 · D-227 · D-207 (f) · `docs/claude/BAN_GIAO_DLM.md`. Mockup `docs/frontend-handoff/assets/dinh-luong-mon/index.html`: nút **Yêu cầu (Kinh doanh)**, **Duyệt (Tổng giám đốc)**, **Kế hoạch tuần**. Bước 4 lấy mockup `ke-hoach-tuan` làm gốc.
+
+**Điều kiện bắt đầu:** NLC xong **và** DLM xong. DLM chưa xong thì **dừng, báo anh**, không làm trước phần của DLM. Bảng chia tệp: mục ★ DLM.
+
+**Lưu ý cho NLC đang làm:** NLC-4 làm đủ D-229 (g, h, i), nhưng **không** thiết kế lại bước 3; bước 3 làm ở YCD-2. Đổi menu Trưa, Tối ở NLC vẫn áp dụng ngay; phần duyệt thêm ở YCD-1. Hộp đổi menu viết sao cho tách được "gửi" và "áp dụng".
+
+- `TODO` **YCD-0 Gộp DLM và rà:** gộp `feat/DLM` **vào `feat/KHT`** (chỉ chiều này), giải xung đột, chạy đủ test cả hai phần. Bảng đối chiếu Giữ / Thêm / Đổi **từng phần tử** của bước 2, 3, 4 giữa mockup D-228, D-229, D-230 và code. **Không phần nào được mất mà không ghi.** Liệt kê mọi đường ghi `OrderLine.MenuOptionNo`.
+- `TODO` **YCD-1 Đổi menu có duyệt:** D-230 k → q, s. Viết phần áp dụng menu khi được duyệt bằng hàm đổi menu D-227 sẵn có, cùng giao dịch, kiểm lại điều kiện lúc duyệt. Loại duyệt mới trong `ApprovalRequestService`: một cấp Tổng giám đốc, dùng nhóm duyệt thay D-228 (o). Phiếu Excel của khách có suất menu phụ Trưa, Tối: nhận tổng suất vào menu chính, phần menu phụ thành yêu cầu chờ duyệt, báo rõ.
+- `TODO` **YCD-2 Bước 3 Khách hàng và món ăn:** D-230 u, v theo mockup. Icon có tên khi rê chuột và khi dùng bàn phím. Nhãn, bộ lọc Có yêu cầu riêng, Chờ TGĐ duyệt. Ít nhất 136 điểm vẫn mượt.
+- `TODO` **YCD-3 Hộp yêu cầu và thẻ duyệt:** hộp Tăng định lượng, Đổi menu theo mockup (cả tuần, từng ngày, món theo cái, lý do có sẵn, điền như tuần trước). Thẻ duyệt trong màn **Phê duyệt** đang có, gộp theo khách, duyệt cả loạt, không duyệt có câu trả lời sẵn, hoàn tác trước khi có người dùng số đó. Báo Tổng giám đốc khi có yêu cầu, báo Kinh doanh khi có kết quả hoặc hết hạn.
+- `TODO` **YCD-4 Bước 4:** D-230 q, w. **Chỉ thêm 4 điểm**, giữ mọi phần cũ. Bảng so sánh với bản đã duyệt không tính yêu cầu đã duyệt riêng là thay đổi.
+- `TODO` **YCD-5 Chỗ còn lại:** nút Đổi menu ở bước 2, Đơn hàng theo ngày (cả chế độ Tuần), Lấy menu riêng tuần trước, tin gửi khách, cột Trọng lượng thành phẩm khi xuất thực đơn theo đúng định lượng của khách.
+- `TODO` **YCD-6 Thử trọn luồng, tài liệu:** DB dev: xin → duyệt / không duyệt / hết hạn → duyệt kế hoạch → mua → nấu → chia → giao → đối soát; so với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, ma trận quyền, PROGRESS.
+
+**AC:**
+1. Không có yêu cầu: bước 3, số mua, số nấu y như trước khi làm.
+2. Tăng cá kho 350 g cho một điểm: từ bước 3 tới gửi duyệt **không quá 5 lần bấm**. Cả khách nhiều điểm: Tổng giám đốc thấy **một thẻ**, bấm một lần.
+3. Trước khi duyệt, đơn và nhu cầu mua không đổi. Duyệt xong đổi đúng; không duyệt hoặc hết hạn thì về chuẩn, Kinh doanh có tin báo.
+4. Sáng đổi Lựa chọn 1 → 3: dùng ngay. Trưa đổi menu phụ: chờ duyệt, **qua mọi đường** (bước 2, bước 3, theo ngày, Excel, API).
+5. Duyệt yêu cầu sau khi kế hoạch tuần đã duyệt: tình trạng tuần **không** thành Đang điều chỉnh. Sửa số suất thì vẫn thành như D-228.
+6. Bấm duyệt hai lần, hai người cùng duyệt, duyệt sau 20:00, đơn đã khóa: không áp trùng, báo rõ.
+7. Tuần sau mở lên: không còn yêu cầu cũ; chép số không kéo theo định lượng, menu phụ.
+8. Khách chưa chốt suất và yêu cầu chờ duyệt hiện bằng hai nhãn khác nhau, đúng lời ở D-230 (v).
+9. Bước 4: đối chiếu từng phần tử với mockup `ke-hoach-tuan`, không thiếu mục nào; tổng chi phí thêm = tổng các yêu cầu đã duyệt.
+10. Tổng suất, thành tiền, đối soát, hóa đơn không đổi khi chỉ tăng định lượng.
+11. Tắt công tắc Kế hoạch tuần: đổi menu chạy như cũ.
+12. `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 trang không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390.
+
+**Tự quyết, giới hạn:** như ★ NLC, thêm: không thêm bảng / cột ngoài phần DLM đã tạo; không sửa cách tính trong tệp của DLM, thấy sai thì sửa kèm test và ghi rõ trong PROGRESS.
+
+## ★ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229, anh giao 2026-12-27 09:58) · `ĐANG LÀM`
+
+Đọc D-229 · D-228 · D-227 (a → i) · D-224 (a, e, f, g, h, l, m) · D-207 (f, h, i, j) · D-74 · D-169 (a, c). Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`: bước 1 và bước 2 bấm được; bước 3, 4 không đổi; số liệu minh họa.
+
+**Đã đọc code (chat, `wt-kht` sáng 27/12, chưa chạy; dòng có thể đã lệch):**
+
+| Chỗ | Hiện trạng | Hệ quả |
+|---|---|---|
+| `MenuService.CustomerSet.cs` `CleanupSetOptionsAsync` | Xóa mọi lựa chọn ≥ 2 có `SourceMenuId` khi 0 suất | **Mất lựa chọn của tuần** |
+| `MenuService.WeekSet.cs` `ApplySetCellAsync` ≈ 348 | Đặt menu cho ô thì xóa lựa chọn 1 **và mọi lựa chọn không có `SourceMenuId`** | **Mất lựa chọn 2 – 5 tự nhập** |
+| `MenuService.CustomerSet.cs` `EnsureSetOptionAsync` | Số mới = lớn nhất + 1, tối đa 9 | Lẫn số với lựa chọn của tuần |
+| `MenuService.Week.cs` ≈ 153, `SaveCell` ≈ 443; `WeekDish.cs` `DishRows`, gợi ý ≈ 338 | Kiểu Từng món ép về lựa chọn 1; trưa, tối mặc định 1 món chính | Phải mở rộng |
+| `MenuService.WeekSet.cs` ≈ 165, 220 – 241, 541; `WeekDish.cs` `FillWarningsAsync` | Ô, cảnh báo, FC trung bình, "ô trống" chỉ xét lựa chọn 1 | Tính đủ mọi lựa chọn |
+| `OrderService.Week.cs` ≈ 205 | Lựa chọn khác mặc định chỉ hiện khi điểm đã có suất | **Đúng ý D-229 (g), giữ** |
+| `OrderService.Week.cs` `CopyPreviousWeek` ≈ 612 | Chỉ đọc `monday.AddDays(-7)` | Bếp nghỉ thì chép ra trống |
+| `ForecastService.Suggest.cs` ≈ 177 – 218 | Lùi tối đa `ForecastLookbackWeeks` = 4 tuần cùng thứ | Khác quy tắc với nút chép |
+| `MenuService.WeekPlan.cs` `BuildMenuApprovalStateAsync`; `WeekPlanService.cs` ≈ 119 | Không ghi số lựa chọn; gộp món mọi lựa chọn của một bữa | Duyệt không biết đổi ở lựa chọn nào |
+| `menu-week.js` (Đổi món, Đổi cả menu, Bổ sung món) | Luôn gửi `optionNo: 1`; máy chủ đã nhận `OptionNo` | Thêm chọn lựa chọn |
+| `ProductionRules.LinePortions`, nhu cầu mua, phiếu giao, đối soát, Đơn hàng theo ngày, bảng tuần, `GetWeekMargin` | Đã tính theo `MenuOptionNo` | **Chỉ kiểm lại, không sửa** nếu đúng |
+
+- `DONE` **NLC-0 Rà và bảng đối chiếu:** chép D-229, mục này, mockup vào nhánh; kiểm số D-229 ở mọi nhánh. Bảng Giữ / Thêm / Sửa cho mọi chỗ đọc, ghi `MenuLine.SequenceNo`, `OrderLine.MenuOptionNo`, `SourceMenuId`. Test **đỏ trước** cho hai chỗ mất dữ liệu ở trên và nút chép khi bếp nghỉ. Kiểm trên DB dev: món kèm bữa sáng (trứng luộc, chả mỡ) đang thuộc nhóm món nào; không phân biệt được với món chính thì nêu 3 cách, ưu tiên cách không đổi cấu trúc và không sửa dữ liệu thật.
+- `DONE` **NLC-1 Máy chủ, lưu nhiều lựa chọn:** D-229 a, b, c, f, o. Kiểu lập mới đánh dấu như dấu kiểu lập đang có trong `Menu.Note`, không thêm cột. Mọi hàm đặt, xóa, gợi ý, chép chỉ chạm đúng lựa chọn được yêu cầu. Kế thừa menu chính → menu phụ và đồ uống cả ngày xử lý ở máy chủ, cùng giao dịch.
+- `DONE` **NLC-2 Gợi ý và cảnh báo:** D-229 e, tính FC, thiếu món, trùng món, thiếu công thức khóa cho mọi lựa chọn, cảnh báo ghi rõ lựa chọn nào.
+- `DONE` **NLC-3 Màn lập (bước 1):** bảng theo mockup, dùng cho cả Kế hoạch tuần và màn Thực đơn tuần mở riêng khi bật công tắc. Bỏ một lựa chọn đang có suất: hỏi trước, suất chuyển về menu chính. Đổi món, Đổi cả menu, Bổ sung món chọn được lựa chọn. Excel nhập, xuất và bản in theo đúng dạng tệp thật của anh (cột Món, Lựa chọn 1 … 5, các thứ).
+- `TODO` **NLC-4 Đăng ký suất và Đổi menu (bước 2, 3):** D-229 g, h, i. Mở rộng hộp Đổi menu D-227, không viết hộp thứ hai. Bước 3 chỉ còn menu ngoài các lựa chọn của tuần. Phiếu Excel, tin gửi khách ghi đúng tên lựa chọn khi điểm đó đã đổi.
+- `TODO` **NLC-5 Chép số tuần gần nhất:** D-229 k, l, m. **Một hàm chung** cho số gợi ý ban đêm và nút chép; đọc theo lô, không truy vấn từng tuần từng điểm. Số đã gửi khách, đã đăng ký không tự đổi. Rà `CopyPreviousSets` và nút Lấy menu riêng tuần trước (D-228 e): **không** được chép lựa chọn 1 – 5 của tuần cũ.
+- `TODO` **NLC-6 Duyệt, thử trọn luồng, tài liệu:** D-229 n. DB dev (SQL 2022): lập 5 lựa chọn sáng, 1 chính + 2 phụ trưa → duyệt hai cấp → đăng ký → đổi menu một khách, một điểm → chốt → mua → nấu → giao → đối soát; so số mua, số nấu với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, PROGRESS.
+
+**AC:**
+1. Nhập đúng bữa sáng Thứ 2, Thứ 3 của tệp thật: 5 lựa chọn mỗi ngày; lựa chọn 1 và 4 của Thứ 3 chỉ có món chính và sữa, **không báo thiếu món**.
+2. Đổi 100 suất sang Lựa chọn 3 rồi đưa về 0: Lựa chọn 3 **vẫn còn** trong thực đơn. Menu riêng số 6 – 9 về 0 suất: tự bỏ như cũ.
+3. Đặt lại, gợi ý, đổi món Lựa chọn 1: các lựa chọn khác không đổi một dòng nào. Gợi ý bữa Trưa: ba bữa kia không đổi. Chỉ điền ô trống: ô đã có món không đổi.
+4. Sửa món canh ở menu chính: menu phụ đang theo menu chính đổi theo; menu phụ đã khai canh riêng thì không đổi.
+5. Mua và nấu: 100 suất menu chính + 20 suất menu phụ 1 → mỗi món đúng số suất của các lựa chọn có món đó; đồ uống = tổng suất của bữa.
+6. Mở đăng ký suất tuần mới: mọi điểm ở menu chính, mỗi điểm một dòng. Khách 5 điểm đổi cả tuần sang menu phụ 1: **không quá 3 lần bấm**. Tổng suất, thành tiền, trạng thái xác nhận không đổi. Hoàn tác về đúng như cũ.
+7. **Bếp nghỉ 10 ngày**, rồi lập tuần kế: số gợi ý và nút chép đều ra đủ số, không phải nhập tay. Nghỉ 5 tuần: vẫn ra số. Nghỉ từ giữa tuần: các thứ còn lại lấy từ tuần trước nữa, có ghi tuần nguồn.
+8. Khách bỏ ăn Thứ Bảy 2 tuần liền: không tự điền Thứ Bảy. Đơn hủy, đơn phát sinh không được chép.
+9. Tuần gần nhất có 400 suất menu chính + 160 suất menu phụ: chép ra **560 suất menu chính**.
+10. Trình lại sau khi đổi món ở menu phụ 2: bảng so sánh ghi đúng "Menu phụ 2, Trưa T4".
+11. Tuần cũ (Theo menu, Từng món, có menu thêm số 2 – 4) mở, sửa, chốt, đối soát y như trước. Tắt công tắc: chỉ khác phần chép số tuần gần nhất.
+12. Tốc độ với ít nhất 136 điểm: mở màn lập ≤ 2 giây, mở đăng ký suất không chậm hơn trước, số câu truy vấn không tăng theo số điểm và số tuần lùi.
+13. `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh; 0 lỗi JS; 320 → 1920 không tràn ngang; ảnh cạnh mockup ở 1366 / 820 / 390. Test cũ phải sửa kỳ vọng thì nêu từng test và lý do theo D-229.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án (ưu / nhược ngắn), chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn". Không chọn phương án trái D-229: gặp thì ghi đề xuất, để lại phần đó, làm tiếp.
+
+**Giới hạn:** không thêm bảng / cột (thiếu → GAP PROPOSED) · không ẩn, không xóa hai mục menu cũ · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev, công tắc chỉ bật ở DB dev · không đọc, in, commit khóa · không đụng phiên khác.
+
 ## ★ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228, anh giao 2026-12-26 22:38) · `PARTIAL` (KHT-0…6 DONE, KHT-7 PARTIAL – AC2, AC13, AC14 chưa đủ; xem PROGRESS)
 
 Đọc D-228 · D-227 · D-224 · D-217 (b) · D-211 · D-209 · D-207 · D-201 · D-169 · D-165 · D-108 · D-226 · D-219 c. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan/index.html` (số liệu, tên khách minh họa; thanh đen chỉ của mockup). Bước 1 – 3 trong mockup vẽ rút gọn: **theo màn đang chạy**, không theo hình.

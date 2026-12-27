@@ -74,7 +74,7 @@ updated: 2026-12-23
 - Yêu cầu **đổi món / đổi cả menu** vượt luật (khác nhóm, FC > 65 %, vượt trần, sau giờ chốt) và mọi yêu cầu **bổ sung món** về hộp Phê duyệt › Đổi món: tóm tắt ghi món / menu cũ → mới, ngày, bữa, số suất; duyệt xong thực đơn và đơn của mọi khách đổi theo.
 
 ### Kế hoạch tuần (KHT, D-228 – khi bật Kế hoạch tuần)
-- **Thực đơn tuần – cấp COO / cấp Tổng giám đốc:** COO duyệt trước (chưa công bố), Tổng giám đốc duyệt sau (công bố). Một người không duyệt cả hai cấp. Nhóm duyệt thay Tổng giám đốc (nếu quản trị cấu hình) chỉ duyệt được từ 15:00 thứ Sáu tuần trước; Lịch sử ghi "Duyệt thay".
+- **Thực đơn tuần – cấp COO / cấp Tổng giám đốc:** COO duyệt trước (chưa công bố), Tổng giám đốc duyệt sau (công bố). Một người không duyệt cả hai cấp. Nhóm duyệt thay Tổng giám đốc (nếu quản trị cấu hình) chỉ duyệt được từ 15:00 thứ Sáu tuần trước: từ giờ đó yêu cầu hiện trong **Chờ tôi duyệt** của họ với nhãn **Duyệt thay** (trước giờ đó không hiện); có cảnh báo thì ghi chú "đã xem" khi duyệt. Lịch sử ghi "Duyệt thay".
 - **Kế hoạch tuần – cấp COO / cấp Tổng giám đốc:** mở thẳng Kế hoạch tuần › bước 4. Số đã đổi từ lúc trình (vd. khách trả lời) → bảng thay đổi hiện trước, phải tích **Tôi đã xem các thay đổi** mới duyệt được. Có cảnh báo → tích **Tôi đã xem các cảnh báo**. Trả lại bắt buộc lý do.
 - Quá 20:00 thứ Sáu mà kế hoạch chưa duyệt: hệ thống **vẫn** mua / nấu / giao như thường; COO + Tổng giám đốc nhận một cảnh báo đỏ.
 

@@ -2926,6 +2926,14 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .mws-cell.off{align-items:flex-start;justify-content:center;min-height:60px;background:transparent;border-style:dashed}
 .mwd-chk{display:flex;gap:9px;align-items:flex-start;padding:10px 0;font-weight:600;cursor:pointer}.mwd-chk input{width:18px;height:18px;margin-top:2px;accent-color:#6F9131}
 .mwd-sec{margin:8px 0}
+/* NLC-3 (D-229, mockup thuc-don-nhieu-lua-chon): bảng lập nhiều lựa chọn */
+.lcw-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.lcw-tabs .tab{min-height:36px}.lcw-tabs .grow{flex:1}
+.lcw-grid tr.lcw-dr td{background:#F6F9F0}.lcw-grid tr.lcw-dr td.ml{background:#F6F9F0;font-weight:600;color:#4F6B1F}
+.lcw-grid tr.lcw-o.sub td,.lcw-grid tr.lcw-o.sub td.ml{background:#F4F6F1;color:#4E5C51}
+.lcw-grid tr.lcw-hid td{padding:6px 10px;background:#fff;text-align:left}.lcw-grid tr.lcw-hid .btn{margin:2px 4px 2px 0}
+.mwd-c.inh{border-style:dashed;color:#6E7765;background:#FAFBF8}.mwd-c.inh small{color:#6E7765;font-weight:500}
+.lcw-add{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px}
 .mwc-h{font-size:14px;margin:0 0 8px}.mwc-yr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.mwc-yr .select.mwc-mo{width:auto;min-width:130px;flex:none}
 .mwc-wks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;max-height:260px;overflow:auto;padding:2px}
 .mwc-wks button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;text-align:left;font-size:12px;line-height:1.35;cursor:pointer;min-height:44px}
@@ -3317,14 +3325,68 @@ body:has(.tl-fl) .as-fab{display:none}
 @keyframes tbBadge{0%{transform:scale(0)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.dc-tabbar .tb-i .i,.dc-tabbar .tb-i::before,.dc-tabbar .tb-logo{transition:none!important;animation:none!important}}
 
-/* ---------- KHT-3 (D-228): Kế hoạch tuần – thanh 4 bước gắn trên màn cũ ---------- */
-.wp-steps{margin-bottom:12px}
-.wp-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.wp-nav{display:flex;gap:6px}
-.wp-stepper .step small{white-space:normal;max-width:220px;margin:2px auto 0}
-.wp-stepper .step.wp-lock .dot{background:#F1F3EF;border-color:#DCE3D5;color:#A0A99F}
-.wp-stepper .step.wp-lock .lbl{color:#A0A99F}
-.wp-stepper .step.done .dot,html.net body.dc-body .wp-stepper .step.done .dot{color:#fff}
+/* ---------- KHT-3 (D-228) + KHT-FIX-1 (D-228 p, q, r, s, t): Kế hoạch tuần – hàng đầu một hàng, thanh 4 bước ≤ 48 px, thông tin phụ cùng hàng tab ---------- */
+.page-heading>.wp-title{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
+.page-heading:has(>.wp-title){align-items:center;margin-bottom:10px}
+.wp-title h1{margin:0;white-space:nowrap}
+/* KHT-FIX-1.5 (AC6): hàng đầu không nhảy khi nút của màn nhúng vẽ muộn – máy tính: tiêu đề + nút chính + ⋯ luôn một hàng (nút phụ vào ⋯ như điện thoại,
+   tối đa 3 nút D-172 vẫn giữ ở ≥ 1800 px); < 1200: nút luôn ở hàng riêng, giữ chỗ cả khi chưa có nút. */
+.page-heading:has(>.wp-title)>.heading-actions{min-height:36px}
+/* nút màn nhúng vừa chèn, respHead chưa xếp (chưa có data-rc) → chỉ hiện nút chính, tránh một khung hình 4 nút ép tiêu đề xuống hai dòng */
+.page-heading:has(>.wp-title)>.heading-actions:not([data-rc])>:not(.primary){display:none}
+@media (min-width:1200px){.page-heading:has(>.wp-title){flex-wrap:nowrap}.page-heading:has(>.wp-title)>.wp-title{flex:1 1 auto}.page-heading:has(>.wp-title)>.heading-actions{flex:0 0 auto;flex-wrap:nowrap}}
+@media (min-width:1200px) and (max-width:1799.98px){
+  .page-heading:has(>.wp-title)>.hdr-fold>.acts-more{display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;padding:0 12px}
+  .page-heading:has(>.wp-title)>.hdr-fold>.acts-menu{display:none}
+  .page-heading:has(>.wp-title)>.hdr-fold>.hdr-keep{display:none}
+  .page-heading:has(>.wp-title)>.acts-open>.acts-menu>.hdr-proxy{display:flex!important}
+}
+@media (max-width:1199.98px){.page-heading:has(>.wp-title)>.heading-actions{flex-basis:100%}}
+@media (max-width:767.98px){.page-heading:has(>.wp-title)>.heading-actions{min-height:44px}}
+.wp-hd{display:inline-flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
+.wp-wk{display:inline-flex;align-items:center;background:#fff;border:1px solid #DCE1E6;border-radius:9px;position:relative}
+.wp-wk>button{border:0;background:none;font:inherit;font-size:14px;min-height:36px;padding:0 12px;cursor:pointer;color:#333E4A;border-radius:8px}
+.wp-wk>button:hover{background:#F4F7F1}
+.wp-wk>.wp-wn{font-weight:600;border-left:1px solid #E6EAEE;border-right:1px solid #E6EAEE;border-radius:0;white-space:nowrap}
+.wp-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:40;background:#fff;border:1px solid #E1E6EA;border-radius:12px;box-shadow:0 12px 32px rgba(23,34,48,.16);padding:6px;width:320px;max-width:calc(100vw - 24px)}
+.wp-pop button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;font-size:13.5px;min-height:44px;padding:0 10px;border-radius:8px;cursor:pointer;color:#333E4A;text-align:left}
+.wp-pop button:hover,.wp-pop button.on,.wp-pop button:focus-visible{background:#EDF6E6}
+.wp-pop .wp-all{border-top:1px solid #EAEDF1;border-radius:0 0 8px 8px;color:#3D7420;font-weight:600}
+.wp-pop .wp-pl{padding:10px}
+.wp-tg{font-size:13px;white-space:normal}
+.wp-gs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid #E6EAEE;border-radius:12px;overflow:hidden;margin:0 0 8px}
+.wp-gs a{display:flex;align-items:center;gap:9px;border-left:1px solid #EAEDF1;min-height:46px;padding:4px 14px;color:#333E4A;text-decoration:none;min-width:0;position:relative}
+.wp-gs a:first-child{border-left:0}
+.wp-gs a:hover{background:#FAFBF9}
+.wp-gs a.on{background:#F2F8EC}
+.wp-gs a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#468524}
+.wp-gs i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:700;background:#EEF1F4;color:#55606C}
+.wp-gs a.on i{background:#468524;color:#fff}
+.wp-gs a.ok i{background:#DDEFD0;color:#2F5F17}
+.wp-gs a.on.ok i{background:#468524;color:#fff}
+.wp-gs a>span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.wp-gs b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-gs small{font-size:12.5px;color:#616C78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-gs a.lk b{color:#616C78}
+.wp-gs a.lk i{background:#F4F5F7;color:#616C78}
+.wp-gs svg{width:13px;height:13px}
+.wp-lock{margin:0 0 12px}
+.mws-trow{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;border-bottom:1px solid var(--line,#E8ECE5);padding:0 16px 0 8px}
+.mws-trow>.tabs{border-bottom:0;margin:0!important;padding:0!important;flex:0 1 auto;max-width:100%}
+.mws-trow>.tabs .tab{padding:10px 10px}
+.mws-meta{margin-left:auto;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;color:#616C78;padding:6px 0}
+.mws-meta b{color:#1F2937;font-weight:600}
+.mws-meta b.bad{color:#C2382D}
+.mws-ib{border:0;background:none;color:#2F6DB0;font:inherit;font-weight:600;cursor:pointer;min-height:32px;padding:0 4px;border-radius:6px}
+.mws-emb #mwsNote:not(:empty){padding:10px 16px 0}
+.mws-emb #mwsNote .notice{margin-bottom:8px}
+.mwd-bar.mwd-emb{padding:5px 16px;gap:6px}
+.card.panel.mws-emb,html.net body.dc-body #content .card.panel.mws-card.mws-emb{padding-top:4px}
+.mg-line{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;border:1px solid;border-radius:10px;padding:3px 6px 3px 12px;margin:0 0 10px;font-size:13px}
+.mg-line .btn.sm{min-height:30px}
+.mg-line.warn{background:#FFF8F0;border-color:#F3CFA8;color:#7A3D06}
+.mg-line.info{background:#EEF5FC;border-color:#C9DDF2;color:#1F4E7F}
+.mg-line .mg-lt{flex:1;min-width:200px}
 .red-text.wp-late{color:#C2382D}
 .wp-nl-note{margin-top:8px;line-height:1.5}
 .wp-s3,.wp-t4{margin-bottom:12px}
@@ -3332,4 +3394,8 @@ body:has(.tl-fl) .as-fab{display:none}
 .wp-warn li{margin:2px 0}
 .wp-list td{vertical-align:top}
 .red-text{color:var(--red)}
-@media (max-width:640px){.wp-head{flex-direction:column;align-items:flex-start}.wp-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.wp-stepper .step{display:block;min-width:0;padding:0 2px}.wp-stepper .step a{display:flex!important;flex-direction:column;align-items:center}.wp-stepper .step .dot{margin:0 auto 4px}.wp-stepper .step small{display:none}.wp-stepper .step .lbl{display:block;font-size:11px;line-height:1.25}}
+@media (max-width:767.98px){.page-heading:has(>.wp-title) .heading-actions .btn,.page-heading:has(>.wp-title) .resp-more{min-height:44px}.wp-title .help-q{position:relative}.wp-title .help-q::after{content:"";position:absolute;inset:-11px}.page-heading>.wp-title,.wp-hd{width:100%}.wp-wk{flex:1 1 auto}.wp-wk>button{min-height:44px;min-width:44px}.wp-wk>.wp-wn{flex:1;padding:0 8px;font-size:13.5px}
+  .wp-gs a{flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;text-align:center;min-height:56px}.wp-gs a>span{align-items:center}.wp-gs b{font-size:12px;white-space:normal;line-height:1.2}.wp-gs small{display:none}
+  .mws-trow{padding:0 8px}.mws-meta{margin-left:0;width:100%}.mwd-bar.mwd-emb{padding:8px}
+  /* KHT-FIX-1.5 (AC6): nhãn tình trạng luôn một hàng riêng – «Đang tải…» ngắn không còn nằm cạnh tuần rồi xuống hàng khi có tình trạng thật */
+  .wp-hd>.wp-wk{flex-basis:100%}}

@@ -18,8 +18,10 @@ using AppDelicare.Model.Request.Custom;
 namespace AppDelicare.Services.Implement
 {
     public class DishService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
-        , IAuditChangeService auditChangeService, IRecipeService recipeService, IDocumentNumberService documentNumberService) : IDishService
+        , IAuditChangeService auditChangeService, IRecipeService recipeService, IDocumentNumberService documentNumberService
+        , Microsoft.Extensions.Options.IOptions<Model.Option.BusinessRulesOptions> rules) : IDishService
     {
+        private readonly Model.Option.BusinessRulesOptions _rules = rules.Value;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         /// <summary>MA-1.3 (D-63): mã vừa cấp khi thêm mới – báo kèm trong thông báo thành công.</summary>
         private string? _createdCode;
@@ -175,7 +177,21 @@ namespace AppDelicare.Services.Implement
                 return ConstantHelper.Message.DishCategoryRequired;
             }
             request.MealCategory = category.Code;
-            if (request.StandardServingSize is { } size)
+            // DLM-4 (D-230 g): bật công tắc → định lượng 1 suất chỉ đổi ở tab Công thức (bếp sửa, COO duyệt); form, Excel, API gửi số khác bị chặn, không gửi thì giữ số cũ.
+            if (_rules.DishPortion.Enabled)
+            {
+                if (request.StandardServingSize is { } sent && sent != (exist?.StandardServingSize ?? exist?.StandardPortion))
+                {
+                    return ConstantHelper.Message.DishPortionInRecipe;
+                }
+                // Đã khai "300 g" mà đổi đơn vị thành "cái" thì định lượng thành 300 cái → không cho đổi đơn vị ở đây.
+                if (exist is { StandardServingSize: > 0 } && request.DefaultUnitId != exist.DefaultUnitId)
+                {
+                    return ConstantHelper.Message.DishPortionUnitLocked;
+                }
+                (request.StandardServingSize, request.StandardPortion) = (exist?.StandardServingSize, exist?.StandardPortion);
+            }
+            else if (request.StandardServingSize is { } size)
             {
                 if (size <= 0)
                 {

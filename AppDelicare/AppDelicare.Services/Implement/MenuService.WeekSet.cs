@@ -416,6 +416,12 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(guard);
                 }
+                bool lc = IsLc(menu);
+                // NLC-1 (D-229 d, f): tuần nhiều lựa chọn – menu soạn sẵn điền đúng một lựa chọn, không chạm lựa chọn khác.
+                if (lc && LcCellError(meal, request.OptionNo, 1) is { } badOption)
+                {
+                    return Result<MenuWeekModel>.Fail(badOption);
+                }
                 SetCandidate? set = null;
                 if (request.SetId is { } sid)
                 {
@@ -427,9 +433,24 @@ namespace AppDelicare.Services.Implement
                 }
                 using (var tran = await _unitOfWork.OpenTransaction())
                 {
-                    await ApplySetCellAsync(menu!.Id, meal, request.Day, set);
-                    await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                    _unitOfWork.CommitTransaction();
+                    try
+                    {
+                        if (lc)
+                        {
+                            await LcApplySetAsync(menu!.Id, meal, request.OptionNo, request.Day, set);
+                        }
+                        else
+                        {
+                            await ApplySetCellAsync(menu!.Id, meal, request.Day, set);
+                            await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                        }
+                        _unitOfWork.CommitTransaction();
+                    }
+                    catch
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        throw;
+                    }
                 }
                 return Result<MenuWeekModel>.Success(await BuildWeekAsync(OrderService.MondayOf(menu.EffectiveFrom ?? _clock.Today)), ConstantHelper.Message.SaveSuccess);
             }
@@ -573,6 +594,13 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(error);
                 }
+                if (IsLc(menu))
+                {
+                    // NLC-2 (D-229 e): Gợi ý cả tuần (4 bữa) / Gợi ý bữa đang mở; chỉ điền ô trống hoặc gợi ý lại.
+                    var (lf, lforced) = await LcSuggestAsync(menu!, CellMeal(request.MealType), request.OnlyEmpty);
+                    var lw = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                    return Result<MenuWeekModel>.Success(lw, string.Format(ConstantHelper.Message.MenuLcSuggested, lf, lforced));
+                }
                 if (ModeOf(menu) == ModeDish)
                 {
                     // TDM-2 (D-224 e): kiểu chọn từng món – gợi ý món theo nhóm.
@@ -605,6 +633,13 @@ namespace AppDelicare.Services.Implement
                     return Result<MenuWeekModel>.Fail(error);
                 }
                 int lockedDays = LockedDaysOf(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                if (IsLc(menu))
+                {
+                    using var ltran = await _unitOfWork.OpenTransaction();
+                    await LcClearAsync(menu!.Id, lockedDays);
+                    _unitOfWork.CommitTransaction();
+                    return Result<MenuWeekModel>.Success(await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today)), ConstantHelper.Message.MenuWeekLcCleared);
+                }
                 using (var tran = await _unitOfWork.OpenTransaction())
                 {
                     foreach (string meal in MenuSetRules.Meals)

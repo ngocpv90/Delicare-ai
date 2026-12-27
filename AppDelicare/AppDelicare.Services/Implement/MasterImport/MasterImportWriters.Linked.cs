@@ -82,6 +82,11 @@ namespace AppDelicare.Services.Implement
             {
                 Guid dishId = dishes[dish.Key];
                 var first = dish.First();
+                // DLM-4 (D-230 g): món đã khai định lượng 1 suất → công thức chỉ đổi ở tab Công thức (bếp sửa, COO duyệt), không ghi bằng Excel.
+                if (rules.Value.DishPortion.Enabled && await db.Recipe.AsNoTracking().AnyAsync(x => x.DishId == dishId && !x.IsDeleted && x.PortionSize != null))
+                {
+                    return At(Table, first, string.Format(ConstantHelper.Message.DishPortionExcel, dish.Key));
+                }
                 var old = await db.Recipe.AsNoTracking().Where(x => x.DishId == dishId && !x.IsDeleted && x.IsActive).OrderByDescending(x => x.VersionNo).Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
                 var oldLines = old == null ? [] : await db.RecipeLine.AsNoTracking().Where(l => l.RecipeId == old && !l.IsDeleted).ToListAsync();
                 if (Error(await recipes.Save(new RecipeRequest { DishId = dishId, StandardOutputQty = FileServings, YieldQuantity = FileServings, Note = $"Nhập dữ liệu gốc {context.Now:dd/MM/yyyy}" }, ConstantHelper.TypeSave.Insert)) is { } failed) return At(Table, first, failed);
@@ -100,6 +105,7 @@ namespace AppDelicare.Services.Implement
                         RecipeId = recipeId, IngredientId = ingredientId, Quantity = r.Number("Lượng tinh / 100 suất")!.Value, UnitId = units[r.Text("ĐVT")!], SortOrder = ++order,
                         WastePercent = r.Number("Hao hụt sơ chế (%)") ?? before?.WastePercent ?? (ing.RequiresPrep ? ing.StandardWastePercent : null), ExpectedWasteRate = r.Number("Hao hụt chế biến (%)") ?? before?.ExpectedWasteRate,
                         PreparationNote = r.Text("Ghi chú sơ chế") ?? before?.PreparationNote, SubstituteGroup = before?.SubstituteGroup,
+                        YieldPercent = before?.YieldPercent,
                     };
                     if (Error(await lines.Save(line, ConstantHelper.TypeSave.Insert)) is { } bad) return At(Table, r, bad);
                 }

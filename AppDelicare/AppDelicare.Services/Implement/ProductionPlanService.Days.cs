@@ -452,6 +452,8 @@ namespace AppDelicare.Services.Implement
                 var noRecipe = new List<string>();
                 var lineDishIds = lines.Select(l => l.DishId).Distinct().ToList();
                 var dishNames = await db.Dish.AsNoTracking().Where(d => lineDishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code ?? string.Empty);
+                var special = await SpecialPortions.LoadForProductionAsync(db, _rules, date); // DLM-5: cùng số với lúc phát hành
+                var dishUnits = await special.DishUnitsAsync(db, lineDishIds);
                 foreach (var part in parts.Where(p => !releasedShifts.Contains(p.Shift.Id)))
                 {
                     foreach (var (line, qty) in part.Lines)
@@ -465,7 +467,8 @@ namespace AppDelicare.Services.Implement
                         pseudo.Add(new ProductionOrder
                         {
                             Id = Guid.NewGuid(), ProductionOrderNumber = $"{part.Shift.Code} · {dishNames.GetValueOrDefault(line.DishId)}", DishId = line.DishId, RecipeId = recipe.Id,
-                            ShiftId = part.Shift.Id, PlannedQty = qty, RecipeSnapshotJson = Newtonsoft.Json.JsonConvert.SerializeObject(snapshot),
+                            ShiftId = part.Shift.Id, PlannedQty = qty,
+                            RecipeSnapshotJson = special.Snapshot(line.DishId, part.Shift.Id, qty, recipe, dishUnits.GetValueOrDefault(line.DishId), Newtonsoft.Json.JsonConvert.SerializeObject(snapshot), _rules),
                             PlannedStartDate = date, // XNK-1.9: lệnh giả để tính thiếu – thiếu ngày làm GetShortage lỗi 500 (SqlDateTime overflow) khi công thức có mã sơ chế
                         });
                     }

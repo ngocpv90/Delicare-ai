@@ -23,10 +23,26 @@ namespace AppDelicare.Services.Implement
 
         public static bool On(BusinessRulesOptions rules) => rules.WeekPlan.Enabled;
 
-        /// <summary>Thực đơn chung của tuần (cách tìm như job nhắc duyệt D-224: EffectiveFrom = thứ Hai, bản tạo sau cùng).</summary>
+        /// <summary>
+        /// Thực đơn chung của tuần (EffectiveFrom = thứ Hai). KHT-FIX-1: chọn cùng thứ tự với danh sách Thực đơn tuần (MenuService.WeekPicksAsync) –
+        /// bản Đã công bố trước, rồi Hết hiệu lực, rồi bản tạo sau cùng – để danh sách, chi tiết Kế hoạch tuần và màn Thực đơn tuần cùng một thực đơn
+        /// (trước đây lấy bản tạo sau cùng: tuần có bản nháp mới cạnh bản đã công bố thì chi tiết báo "Đang lập", danh sách báo đã công bố).
+        /// </summary>
         public static Task<Menu?> CommonMenuAsync(DatabaseContext db, DateTime monday)
-            => db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom == monday.Date)
-                .OrderByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
+        {
+            // Thực đơn bắt đầu trong tuần (danh sách Thực đơn tuần nhóm theo thứ Hai của EffectiveFrom) – bản bắt đầu đúng thứ Hai trước.
+            DateTime from = monday.Date, to = monday.Date.AddDays(7);
+            return db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom >= from && m.EffectiveFrom < to)
+                .OrderByDescending(m => m.EffectiveFrom == from)
+                .ThenBy(m => m.Status == MenuStatus.Published ? 0 : m.Status == MenuStatus.Expired ? 1 : 2).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
+        }
+
+        /// <summary>
+        /// KHT-FIX-1.3 (D-228 u): MỘT hạn bước 1 (lập, trả lại sửa, chờ duyệt thực đơn) = hết ngày Thứ Tư tuần trước (23:59:59) –
+        /// dùng chung danh sách, chi tiết, Việc của tôi (hạn yêu cầu duyệt MENU_WEEK) và tin nhắc. Hiện "T4 dd/MM" không giờ; trong ngày Thứ Tư chưa quá hạn.
+        /// Chỉ dùng khi bật công tắc – tắt thì màn cũ / nhắc cũ giữ hạn cũ.
+        /// </summary>
+        public static DateTime MenuDueAt(DateTime monday) => monday.Date.AddDays(-4).AddSeconds(-1);
 
         /// <summary>Thực đơn đã công bố (gồm Hết hiệu lực – tuần đã qua).</summary>
         public static bool Published(Menu? menu) => menu?.Status is MenuStatus.Published or MenuStatus.Expired;

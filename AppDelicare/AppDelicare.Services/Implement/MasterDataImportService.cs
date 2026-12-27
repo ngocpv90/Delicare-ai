@@ -686,8 +686,12 @@ namespace AppDelicare.Services.Implement
             string code = await CodeOrNewAsync(r["Mã món"], DocumentKind.Dish);
             var e = await FindAsync<Dish>(x => x.Code == code && !x.IsDeleted);
             bool isNew = e == null;
+            if (_rules.DishPortion.Enabled && portion != null && portion != (e?.StandardServingSize ?? e?.StandardPortion))
+            {
+                return ConstantHelper.Message.DishPortionInRecipe; // DLM-4 (D-230 g)
+            }
             e ??= Add(_unitOfWork.DishRepository, new Dish { Id = Guid.NewGuid(), Code = code, Status = Active });
-            bool changed = Set(e, x => x.Name, r["Tên món"]) | Set(e, x => x.StandardPortion, portion) | Set(e, x => x.Description, r["Mô tả"]);
+            bool changed = Set(e, x => x.Name, r["Tên món"]) | (!_rules.DishPortion.Enabled && Set(e, x => x.StandardPortion, portion)) | Set(e, x => x.Description, r["Mô tả"]);
             if (category != null)
             {
                 changed |= Set(e, x => x.DishCategoryId, category.Id) | Set(e, x => x.CategoryId, category.Id);
@@ -722,6 +726,10 @@ namespace AppDelicare.Services.Implement
             }
             var unit = await UnitAsync(r["ĐVT"]!, ctx);
             var recipes = await _unitOfWork.RecipeRepository.GetAll().Where(x => x.DishId == dish.Id && !x.IsDeleted).ToListAsync();
+            if (_rules.DishPortion.Enabled && recipes.Any(x => x.PortionSize != null))
+            {
+                return string.Format(ConstantHelper.Message.DishPortionExcel, dish.Code); // DLM-4 (D-230 g)
+            }
             var draft = recipes.FirstOrDefault(x => x.Status == RecipeStatus.Draft)
                 ?? _unitOfWork.DbContext.ChangeTracker.Entries<Recipe>().Select(x => x.Entity).FirstOrDefault(x => x.DishId == dish.Id && x.Status == RecipeStatus.Draft && !x.IsDeleted);
             if (draft == null)

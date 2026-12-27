@@ -572,13 +572,22 @@ namespace AppDelicare.Services.Implement
             }
             int opt = option ?? 1, dow = MenuService.MenuDayOf(r.MealDate);
             var cell = _unitOfWork.MenuLineRepository.GetAll().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && (l.SequenceNo ?? 1) == opt && l.DayOfWeek == dow).ToList();
+            bool lc = MenuService.IsLc(_unitOfWork.MenuRepository.GetSingle(m => m.Id == menuId));
             if (cell.All(l => l.DishId != dishId))
             {
+                // NLC-3 (D-229): tuần nhiều lựa chọn – món bổ sung vào dòng "món thêm" (≥ 10) của lựa chọn; menu phụ chép theo khi bổ sung cho menu chính.
+                int sort = lc ? MenuService.MealRank(meal) * 100 + Math.Max(MenuService.ExtraSlot, cell.Where(l => l.Note != MenuService.InheritNote && l.Note != MenuService.DrinkNote).Select(MenuService.SlotOf).DefaultIfEmpty(0).Max() + 1)
+                    : cell.Count == 0 ? 1 : cell.Max(l => l.SortOrder) + 1;
                 _unitOfWork.MenuLineRepository.Add(new MenuLine
                 {
                     Id = Guid.NewGuid(), MenuId = menuId, DishId = dishId, MealType = meal, SequenceNo = opt, DayOfWeek = dow, PortionQty = 1m, IsRequired = true,
-                    SortOrder = cell.Count == 0 ? 1 : cell.Max(l => l.SortOrder) + 1, Note = $"Bổ sung món {r.RequestNo}",
+                    SortOrder = sort, Note = $"Bổ sung món {r.RequestNo}",
                 });
+                if (lc)
+                {
+                    await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    await MenuService.LcSyncDay(_unitOfWork, menuId, meal, dow);
+                }
             }
             DateTime day = r.MealDate.Date, next = day.AddDays(1);
             // Dòng đơn đặt khi bữa chưa có món (MenuId trống) → gắn thực đơn chung để kế hoạch SX / nhu cầu mua / tin báo thấy món bổ sung (như Menu/Publish).
@@ -640,20 +649,32 @@ namespace AppDelicare.Services.Implement
             var cell = _unitOfWork.MenuLineRepository.GetAll().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && (l.SequenceNo ?? 1) == opt && l.DayOfWeek == dow).ToList();
             var oldPortions = cell.GroupBy(l => l.DishId).ToDictionary(g => g.Key, g => g.Sum(l => l.PortionQty is > 0 ? l.PortionQty.Value : 1m));
             var newPortions = setLines.GroupBy(l => l.DishId).ToDictionary(g => g.Key, g => g.Sum(l => l.PortionQty is > 0 ? l.PortionQty.Value : 1m));
-            int sort = cell.Count == 0 ? MenuService.MealRank(meal) * 100 : cell.Min(l => l.SortOrder);
-            foreach (var l in cell)
+            if (MenuService.IsLc(_unitOfWork.MenuRepository.GetSingle(m => m.Id == menuId)))
             {
-                l.IsDeleted = true;
-                _unitOfWork.MenuLineRepository.Update(l);
+                // NLC-3 (D-229 d, f): tuần nhiều lựa chọn – món của menu xếp vào đúng dòng, chỉ chạm lựa chọn này, giữ đồ uống cả ngày; dòng chép đồng bộ lại.
+                await MenuService.LcApplyLines(_unitOfWork, menuId, meal, opt, dow, set.Id, setLines.Select(l => (l.DishId, l.PortionQty, l.StandardQuantity)).ToList(), null);
+                await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                await MenuService.LcSyncDay(_unitOfWork, menuId, meal, dow);
+                newPortions = _unitOfWork.DbContext.MenuLine.AsNoTracking().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.SequenceNo == opt && l.DayOfWeek == dow).AsEnumerable()
+                    .GroupBy(l => l.DishId).ToDictionary(g => g.Key, g => g.Sum(l => l.PortionQty is > 0 ? l.PortionQty.Value : 1m));
             }
-            int i = 0;
-            foreach (var l in setLines)
+            else
             {
-                _unitOfWork.MenuLineRepository.Add(new MenuLine
+                int sort = cell.Count == 0 ? MenuService.MealRank(meal) * 100 : cell.Min(l => l.SortOrder);
+                foreach (var l in cell)
                 {
-                    Id = Guid.NewGuid(), MenuId = menuId, DishId = l.DishId, MealType = meal, SequenceNo = opt, DayOfWeek = dow, SortOrder = sort + i++,
-                    PortionQty = l.PortionQty is > 0 ? l.PortionQty : 1m, StandardQuantity = l.StandardQuantity, IsRequired = true, SourceMenuId = set.Id, Note = $"Đổi menu {r.RequestNo}",
-                });
+                    l.IsDeleted = true;
+                    _unitOfWork.MenuLineRepository.Update(l);
+                }
+                int i = 0;
+                foreach (var l in setLines)
+                {
+                    _unitOfWork.MenuLineRepository.Add(new MenuLine
+                    {
+                        Id = Guid.NewGuid(), MenuId = menuId, DishId = l.DishId, MealType = meal, SequenceNo = opt, DayOfWeek = dow, SortOrder = sort + i++,
+                        PortionQty = l.PortionQty is > 0 ? l.PortionQty : 1m, StandardQuantity = l.StandardQuantity, IsRequired = true, SourceMenuId = set.Id, Note = $"Đổi menu {r.RequestNo}",
+                    });
+                }
             }
             DateTime day = r.MealDate.Date, next = day.AddDays(1);
             var plan = _unitOfWork.ProductionPlanRepository.GetAll().Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next)

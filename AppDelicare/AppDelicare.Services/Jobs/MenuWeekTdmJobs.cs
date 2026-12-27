@@ -107,6 +107,9 @@ namespace AppDelicare.Services.Jobs
                 ? await RecipientResolver.UsersWithApproveAsync(db, open == null || step <= 1 ? opt.MenuLevel1Screen : opt.MenuLevel2Screen)
                 : [.. await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true)];
             string week = $"{monday:dd/MM} – {monday.AddDays(6):dd/MM}";
+            // KHT-FIX-1.3 (D-228 u): cùng hạn bước 1 với Kế hoạch tuần / Việc của tôi – "hạn T4 dd/MM" (hết ngày Thứ Tư), quá thì ghi rõ.
+            DateTime due = WeekPlanRules.MenuDueAt(monday);
+            string dueText = $"Hạn T4 {due:dd/MM}" + (now > due ? " – đã quá hạn" : "") + ". ";
             string title = state == MenuService.StateSubmitted
                 ? $"🔴 Thực đơn tuần {week} đang chờ {(open != null && step >= 2 ? "Tổng giám đốc" : "COO")} duyệt"
                 : $"🔴 Thực đơn tuần {week} {(menu == null ? "chưa lập" : state == MenuService.StateReturned ? "bị trả lại – chưa trình lại" : "còn Nháp – chưa trình duyệt")}";
@@ -116,8 +119,8 @@ namespace AppDelicare.Services.Jobs
                 Data = new
                 {
                     title,
-                    detail = state == MenuService.StateSubmitted ? "Mở Kế hoạch tuần › tuần sau › bước 1 để duyệt (người lập không tự duyệt)."
-                        : "Mở Kế hoạch tuần › tuần sau › bước 1, lập xong thì trình duyệt. Chưa công bố thì chưa gửi khách được.",
+                    detail = dueText + (state == MenuService.StateSubmitted ? "Mở Kế hoạch tuần › tuần sau › bước 1 để duyệt (người lập không tự duyệt)."
+                        : "Mở Kế hoạch tuần › tuần sau › bước 1, lập xong thì trình duyệt. Chưa công bố thì chưa gửi khách được."),
                     lines = new List<string>(), link = $"#/{WeekPlanRules.ScreenId}?week={monday:yyyy-MM-dd}&step=1",
                 },
                 IdempotencyKey = $"WEEK_PLAN_MENU_REMIND:{monday:yyyyMMdd}:{now:yyyyMMdd}",

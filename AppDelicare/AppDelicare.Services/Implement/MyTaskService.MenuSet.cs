@@ -98,7 +98,8 @@ namespace AppDelicare.Services.Implement
                 var ret = MenuService.ParseMarks(menu.Note).Last(x => x.Mark == MenuService.ReturnMark);
                 var t = New(SourceMenuSet, "MENU_WEEK_RETURNED", $"Sửa thực đơn tuần {monday:dd/MM} – COO trả lại", MyTaskUrgency.High);
                 t.Description = string.Join(" · ", new[] { ret.Text is { } r ? "Lý do: " + r : null, ret.By, ret.At is { } at ? at.ToString("HH:mm dd/MM") : null }.Where(s => s != null));
-                t.DueAt = monday.AddDays(-4);
+                // KHT-FIX-1.3 (D-228 u): bật Kế hoạch tuần → cùng hạn bước 1 (hết ngày Thứ Tư); tắt → giữ hạn cũ (thứ Năm 00:00).
+                t.DueAt = WeekPlanRules.On(prepRules.Value) ? WeekPlanRules.MenuDueAt(monday) : monday.AddDays(-4);
                 t.ObjectType = "MENU"; t.ObjectId = menu.Id; t.ObjectNo = menu.Code;
                 t.ActionCode = "OPEN"; t.ActionLabel = "Sửa & gửi lại"; t.CanAct = true;
                 t.Link = $"#/{MenuWeekScreenId}?week={monday:yyyy-MM-dd}";

@@ -39,5 +39,7 @@ namespace AppDelicare.Services.Implement.Approval
         public Task<string?> CancelAsync(Guid businessId, Guid actorUserId, string reason) => Task.FromResult<string?>(null);
 
         public Task<(string? Note, string? Error)> DelegateAsync(Guid businessId, int stepNo, Guid actorUserId) => _menus.CeoDelegateAsync(businessId, stepNo, 2, actorUserId);
+
+        public bool MayDelegate => _opt.CeoDelegateGroups.Any(g => !string.IsNullOrWhiteSpace(g));
     }
 }

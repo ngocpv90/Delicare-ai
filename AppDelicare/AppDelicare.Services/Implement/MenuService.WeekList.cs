@@ -92,6 +92,7 @@ namespace AppDelicare.Services.Implement
 
                 // Đếm tab (D-209 a): Tất cả / Đã qua theo năm đang chọn; Đang lập / Đang áp dụng không lọc năm.
                 bool YearOk(WeekPick w) => request.Year is not { } y || InYear(w.Monday, y);
+                model.LcNewWeeks = WeekPlanRules.On(_rules);
                 model.CountAll = picks.Count(YearOk);
                 model.CountPast = picks.Count(w => YearOk(w) && InTab(w, TabPast));
                 model.CountMaking = picks.Count(w => InTab(w, TabMaking));

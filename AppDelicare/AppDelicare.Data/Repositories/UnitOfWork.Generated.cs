@@ -146,6 +146,8 @@ namespace AppDelicare.Data.Repositories
         public IMaterialReservationRepository MaterialReservationRepository => _MaterialReservationRepository ??= new MaterialReservationRepository(this);
         private IMealCostRepository? _MealCostRepository;
         public IMealCostRepository MealCostRepository => _MealCostRepository ??= new MealCostRepository(this);
+        private IMealSpecialRequestRepository? _MealSpecialRequestRepository;
+        public IMealSpecialRequestRepository MealSpecialRequestRepository => _MealSpecialRequestRepository ??= new MealSpecialRequestRepository(this);
         private IMealWasteRecordRepository? _MealWasteRecordRepository;
         public IMealWasteRecordRepository MealWasteRecordRepository => _MealWasteRecordRepository ??= new MealWasteRecordRepository(this);
         private IMedicalExaminationRepository? _MedicalExaminationRepository;
