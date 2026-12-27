@@ -486,3 +486,10 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 - **Yêu cầu riêng theo tuần:** Kinh doanh gửi, Tổng giám đốc duyệt, hạn 20:00 hôm trước ngày giao, không duyệt phải ghi câu trả lời. Sửa = dòng mới thay dòng đang chờ. Chỉ yêu cầu **đã duyệt** mới tính vào nhu cầu mua, lệnh nấu, phiếu chia, chi phí.
 - **Số suất và số gam tách riêng:** không nơi nào nhân định lượng vào số suất. Giá bán không đổi; chi phí thêm tính vào đúng khách; FC > `FcTargetPct` (65 %) chỉ cảnh báo.
 - **Đã phát hành kế hoạch nấu:** không duyệt, không hoàn tác, không bỏ yêu cầu của ngày đó.
+
+## 20. Thực đơn tuần nhiều lựa chọn · chép số tuần gần nhất (NLC, D-229 – anh chốt 27/12/2026)
+- **Kiểu lập:** tuần lập mới khi bật `BusinessRules:WeekPlan:Enabled` = nhiều lựa chọn (dấu `[Kiểu lập] LC` trong `Menu.Note`); tuần cũ giữ cách cũ (D-229 o).
+- **Số lựa chọn:** `MenuLine.SequenceNo` / `OrderLine.MenuOptionNo` 1 – 5 = lựa chọn của tuần (Sáng / Đêm: Lựa chọn n; Trưa / Tối: 1 = Menu chính, 2 – 5 = Menu phụ 1 – 4); 6 – 9 = menu riêng của khách. Lựa chọn của tuần về 0 suất **không xóa**; menu riêng 6 – 9 về 0 suất tự bỏ. Tối đa 5 menu / bữa / điểm giao.
+- **Menu phụ theo menu chính:** dòng chép `MenuLine.Note = [Theo menu chính]`; đồ uống cả ngày `[Đồ uống cả ngày]` ở mọi lựa chọn. Mua / nấu: mỗi món × số suất của các lựa chọn có món đó.
+- **Chép số tuần gần nhất / số gợi ý (k, l, m – áp cả khi tắt công tắc):** theo khách × điểm × bữa × thứ lấy tuần gần nhất có số; tuần điểm nghỉ cả bữa / ngày bếp nghỉ (cả công ty 0 suất) không tính, lùi không giới hạn (đọc lô 8 tuần, nhảy khoảng không có đơn, chặn 50 lô, bỏ ngày ăn trước 2000); thứ trống ở 2 tuần gần nhất có số → để trống; tổng mọi lựa chọn → menu chính; không lấy đơn hủy, đơn phát sinh (`ExtraReasonCode`). Chỉ điền ô trống.
+- **Duyệt (n):** ảnh chụp kế hoạch tuần LC theo từng lựa chọn → bảng so sánh ghi "Menu phụ 2, Trưa T4".

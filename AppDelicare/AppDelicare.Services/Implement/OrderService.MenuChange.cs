@@ -57,6 +57,8 @@ namespace AppDelicare.Services.Implement
             public Dictionary<(Guid Loc, DateTime Day), decimal> Forecast { get; init; } = [];
             public HashSet<Guid> PointsWithOrders { get; init; } = [];
             public Guid? DefaultShiftId { get; init; }
+            /// <summary>NLC-4: thực đơn tuần nhiều lựa chọn (ít nhất một ngày) – lựa chọn của tuần có khóa <see cref="WeekOptionKey"/>.</summary>
+            public bool Lc { get; set; }
         }
 
         /// <summary>Một ô (điểm × ngày): số hiện tại theo menu (null = mặc định) và đích sau khi đổi.</summary>
@@ -148,7 +150,9 @@ namespace AppDelicare.Services.Implement
                 var menuIds = lineMenus.Where(x => weekOrders.Any(o => o.Id == x.OrderId && o.MealDate.Date == date)).Select(x => x.MenuId).Append(menu?.MenuId ?? Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToList();
                 var map = await MenuOptionRules.ForMenusAsync(db, menuIds, date);
                 var opts = MenuOptionRules.Of(map, menu?.MenuId, meal);
-                day.Options = opts.Select(o => new MkOption(o.OptionNo, o.SetId, o.SetName, o.DishText, o.Cost)).ToList();
+                // NLC-4 (D-229 h): lựa chọn của tuần nhiều lựa chọn có khóa theo số lựa chọn (không phải menu soạn sẵn) – tên lựa chọn.
+                day.Options = opts.Select(o => new MkOption(o.OptionNo, o.IsWeekOption ? WeekOptionKey(o.OptionNo) : o.SetId, o.SetName, o.DishText, o.Cost)).ToList();
+                state.Lc |= opts.Any(o => o.IsWeekOption);
                 if (day.Options.Count == 0)
                 {
                     day.Reason ??= ConstantHelper.Message.OrderMenuChangeNoDish;
@@ -182,15 +186,47 @@ namespace AppDelicare.Services.Implement
 
         private static Guid OrphanKey(int optionNo) => new(optionNo, 0, 0, new byte[8]);
 
+        /// <summary>NLC-4: khóa của lựa chọn tuần (1 – 5) trong hộp Đổi menu / Thêm menu – trùng khóa giả theo số lựa chọn (giữ nguyên khi đổi, ghi đúng số lựa chọn).</summary>
+        internal static Guid WeekOptionKey(int optionNo) => OrphanKey(optionNo);
+
+        /// <summary>Số lựa chọn tuần của khóa <see cref="WeekOptionKey"/>; null = menu soạn sẵn.</summary>
+        internal static int? WeekOptionOfKey(Guid key)
+        {
+            for (int no = 1; no <= MenuService.WeekOptionMax; no++)
+            {
+                if (key == OrphanKey(no))
+                {
+                    return no;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>NLC-4 (D-229 h): các lựa chọn của tuần (ngoài menu chính) có ở ít nhất một ngày – giá NL trung bình các ngày.</summary>
+        private static List<MenuWeekSetOptionModel> WeekOptionSets(string meal, IEnumerable<List<MkOption>> days)
+        {
+            var all = days.SelectMany(d => d).Where(o => o.OptionNo > 1 && o.SetId is { } k && WeekOptionOfKey(k) != null).ToList();
+            return all.GroupBy(o => o.OptionNo).OrderBy(g => g.Key).Select(g => new MenuWeekSetOptionModel
+            {
+                SetId = WeekOptionKey(g.Key), OptionNo = g.Key, IsWeekOption = true, Name = MenuService.OptionName(meal, g.Key),
+                Cost = g.Where(o => o.Cost > 0).Select(o => o.Cost).DefaultIfEmpty(0m).Average() is var c && c > 0 ? Math.Round(c, 0) : null,
+                ListDish = [.. g.Select(o => o.DishText).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct().Take(1).Select(t => t!)],
+            }).ToList();
+        }
+
         // ------------------------------------------------------------------ bộ kiểm dùng chung
         private (OrderMenuChangeModel Model, List<MkTarget> Targets) PlanMenuChange(MkState state, OrderMenuChangeRequest request, List<MenuWeekSetOptionModel> sets,
             Dictionary<Guid, (string? Name, List<string> Meals, string? Reason)> check)
         {
             string mode = string.Equals(request.Mode, MenuChangeModePart, StringComparison.OrdinalIgnoreCase) ? MenuChangeModePart : MenuChangeModeAll;
             int maxSets = Math.Max(1, _rules.Menu.MaxSetsPerMeal);
+            if (state.Lc)
+            {
+                maxSets = Math.Max(maxSets, MenuService.WeekOptionMax); // NLC-4 (D-229 i): tối đa 5 menu / bữa / điểm giao
+            }
             var model = new OrderMenuChangeModel
             {
-                CustomerId = state.CustomerId, CustomerName = state.CustomerName, WeekStart = state.Monday, MealType = state.Meal, MealName = MenuService.MealName(state.Meal), Mode = mode,
+                CustomerId = state.CustomerId, CustomerName = state.CustomerName, WeekStart = state.Monday, MealType = state.Meal, MealName = MenuService.MealName(state.Meal), Mode = mode, LcWeek = state.Lc,
             };
             var targets = new List<MkTarget>();
             var selected = request.ListLocationId.Count == 0 ? state.Points.Select(p => p.Id).ToHashSet() : request.ListLocationId.ToHashSet();
@@ -203,16 +239,25 @@ namespace AppDelicare.Services.Implement
                 {
                     MealDate = day.Date, DayName = ShortDay(day.Date), DefaultSetId = day.Default?.SetId, DefaultSetName = day.Default?.SetName,
                     DefaultDishText = day.Default?.DishText, SetId = want?.ToDefault == true ? null : want?.SetId, ToDefault = want?.ToDefault == true, Reason = day.Reason,
+                    ListWeekOptionKey = [.. day.Options.Where(o => o.OptionNo != day.DefaultNo && o.SetId is { } k && WeekOptionOfKey(k) != null).Select(o => o.SetId!.Value)],
+                    ListLocationWithQty = [.. state.Points.Select(p => p.Id).Where(loc => CurrentOf(day, state.Orders.GetValueOrDefault((loc, day.Date))).Values.Sum() > 0)],
                 };
                 if (dm.SetId is { } sid)
                 {
                     var (name, meals, setReason) = check.GetValueOrDefault(sid);
                     var opt = sets.FirstOrDefault(s => s.SetId == sid);
                     dm.SetName = name ?? opt?.Name;
-                    decimal? cost = opt?.Cost ?? day.Options.FirstOrDefault(o => o.SetId == sid)?.Cost;
+                    bool weekOpt = opt?.IsWeekOption == true;
+                    var dayOpt = day.Options.FirstOrDefault(o => o.SetId == sid);
+                    decimal? cost = weekOpt ? dayOpt?.Cost : opt?.Cost ?? dayOpt?.Cost;
                     dm.FcPct = day.Price is > 0 && cost is > 0 ? Math.Round(cost.Value / day.Price.Value * 100m, 1) : null;
-                    dm.Reason ??= setReason
-                        ?? (meals.Count > 0 && !meals.Contains(state.Meal) ? string.Format(ConstantHelper.Message.MenuWeekSetWrongMeal, dm.SetName, MenuService.MealName(state.Meal)) : null)
+                    if (weekOpt && dayOpt != null)
+                    {
+                        dm.SetDishText = dayOpt.DishText;
+                    }
+                    dm.Reason ??= (weekOpt && dayOpt == null ? string.Format(ConstantHelper.Message.OrderMenuChangeNoWeekOption, dm.SetName) : null)
+                        ?? setReason
+                        ?? (meals is { Count: > 0 } && !meals.Contains(state.Meal) ? string.Format(ConstantHelper.Message.MenuWeekSetWrongMeal, dm.SetName, MenuService.MealName(state.Meal)) : null)
                         ?? (day.Default?.SetId == sid ? ConstantHelper.Message.OrderMenuChangeIsDefault : null);
                 }
                 model.ListDay.Add(dm);
@@ -383,7 +428,12 @@ namespace AppDelicare.Services.Implement
                 return (null, null, [], error);
             }
             var sets = await MenuSvc.SetOptionsForMealAsync(state.Meal);
-            var setIds = request.ListDay.Where(d => d.SetId != null).Select(d => d.SetId!.Value).ToList();
+            if (state.Lc)
+            {
+                // NLC-4 (D-229 h): lựa chọn của tuần đứng đầu danh sách (Menu phụ 1 trước).
+                sets = [.. WeekOptionSets(state.Meal, state.Days.Select(d => d.Options)), .. sets];
+            }
+            var setIds = request.ListDay.Where(d => d.SetId != null && WeekOptionOfKey(d.SetId.Value) == null).Select(d => d.SetId!.Value).ToList();
             var check = setIds.Count == 0 ? [] : await MenuSvc.SetCopyCheckAsync(setIds);
             var (model, targets) = PlanMenuChange(state, request, sets, check);
             if (withMeta)
@@ -414,7 +464,8 @@ namespace AppDelicare.Services.Implement
             foreach (var g in rows.GroupBy(r => r.MealDate.Date))
             {
                 var map = await MenuOptionRules.ForMenusAsync(db, g.Select(r => r.MenuId), g.Key);
-                var best = g.Select(r => (Set: MenuOptionRules.Of(map, r.MenuId, state.Meal).FirstOrDefault(o => o.OptionNo == r.MenuOptionNo)?.SetId, r.Quantity))
+                // NLC-4 / NLC-5 (ROADMAP): lựa chọn 1 – 5 của tuần cũ không phải menu riêng – không lấy sang tuần này.
+                var best = g.Select(r => (Set: MenuOptionRules.Of(map, r.MenuId, state.Meal).FirstOrDefault(o => o.OptionNo == r.MenuOptionNo && !o.IsWeekOption)?.SetId, r.Quantity))
                     .Where(x => x.Set != null).GroupBy(x => x.Set).OrderByDescending(x => x.Sum(y => y.Quantity)).FirstOrDefault();
                 if (best != null)
                 {
@@ -450,34 +501,15 @@ namespace AppDelicare.Services.Implement
             await MenuChangeLock.WaitAsync();
             try
             {
-                var (state, model, targets, error) = await PlanAsync(request, false);
+                // Việc 1 – gửi yêu cầu: kiểm lại từ đầu (cùng bộ kiểm Xem trước) → các ô đổi được.
+                var (state, model, targets, error) = await SubmitChangeMenuAsync(request);
                 if (model == null)
                 {
                     return Result<OrderMenuChangeModel>.Fail(error!);
                 }
-                if (targets.Count == 0)
-                {
-                    return Result<OrderMenuChangeModel>.Fail(ConstantHelper.Message.OrderMenuChangeNothing);
-                }
-                var written = await WriteMenuTargetsAsync(state!, targets, ConstantHelper.Message.OrderMenuChangeNote);
-                foreach (var cell in model.ListCell.Where(c => c.Ok))
-                {
-                    var w = written.GetValueOrDefault((cell.DeliveryLocationId, cell.MealDate));
-                    cell.Applied = w.Ok;
-                    cell.Error = w.Error;
-                }
-                model.AppliedCount = model.ListCell.Count(c => c.Applied);
-                model.FailedCount = model.ListCell.Count(c => c.Ok && !c.Applied);
-                var done = targets.Where(t => written.GetValueOrDefault((t.Loc, t.Day)).Ok).ToList();
-                if (done.Count > 0)
-                {
-                    var confirmed = done.Where(t => state!.Orders.GetValueOrDefault((t.Loc, t.Day))?.Status == OrderStatus.Confirmed).Select(t => t.Loc).Distinct().ToList();
-                    model.BatchId = await RecordMenuChangeAsync(state!, MenuChangeApply, done, confirmed, null);
-                }
-                string message = model.FailedCount == 0
-                    ? string.Format(ConstantHelper.Message.OrderMenuChangeDone, model.AppliedCount, model.SkipCount)
-                    : string.Format(ConstantHelper.Message.OrderMenuChangePartly, model.AppliedCount, model.FailedCount, model.SkipCount);
-                return model.AppliedCount == 0 ? Result<OrderMenuChangeModel>.Fail(message) : Result<OrderMenuChangeModel>.Success(model, message);
+                // YCD-1 (D-230 phần C): chỗ chèn bước Tổng giám đốc duyệt – yêu cầu cần duyệt thì lưu yêu cầu, trả "chờ duyệt", chưa gọi việc 2.
+                // Việc 2 – áp dụng.
+                return await ApplyMenuChangePlanAsync(state!, model, targets);
             }
             catch (Exception ex)
             {
@@ -488,6 +520,41 @@ namespace AppDelicare.Services.Implement
             {
                 MenuChangeLock.Release();
             }
+        }
+
+        /// <summary>NLC-4: việc 1 của đổi menu – kiểm yêu cầu (không ghi). Không có ô nào đổi được → lỗi.</summary>
+        private async Task<(MkState? State, OrderMenuChangeModel? Model, List<MkTarget> Targets, string? Error)> SubmitChangeMenuAsync(OrderMenuChangeRequest request)
+        {
+            var (state, model, targets, error) = await PlanAsync(request, false);
+            if (model == null)
+            {
+                return (null, null, [], error);
+            }
+            return targets.Count == 0 ? (null, null, [], ConstantHelper.Message.OrderMenuChangeNothing) : (state, model, targets, null);
+        }
+
+        /// <summary>NLC-4: việc 2 của đổi menu – ghi từng điểm giao, lưu lần đổi để Hoàn tác + việc nhắc báo khách. Gọi trong <see cref="MenuChangeLock"/>.</summary>
+        private async Task<IResult<OrderMenuChangeModel>> ApplyMenuChangePlanAsync(MkState state, OrderMenuChangeModel model, List<MkTarget> targets)
+        {
+            var written = await WriteMenuTargetsAsync(state!, targets, ConstantHelper.Message.OrderMenuChangeNote);
+            foreach (var cell in model.ListCell.Where(c => c.Ok))
+            {
+                var w = written.GetValueOrDefault((cell.DeliveryLocationId, cell.MealDate));
+                cell.Applied = w.Ok;
+                cell.Error = w.Error;
+            }
+            model.AppliedCount = model.ListCell.Count(c => c.Applied);
+            model.FailedCount = model.ListCell.Count(c => c.Ok && !c.Applied);
+            var done = targets.Where(t => written.GetValueOrDefault((t.Loc, t.Day)).Ok).ToList();
+            if (done.Count > 0)
+            {
+                var confirmed = done.Where(t => state!.Orders.GetValueOrDefault((t.Loc, t.Day))?.Status == OrderStatus.Confirmed).Select(t => t.Loc).Distinct().ToList();
+                model.BatchId = await RecordMenuChangeAsync(state!, MenuChangeApply, done, confirmed, null);
+            }
+            string message = model.FailedCount == 0
+                ? string.Format(ConstantHelper.Message.OrderMenuChangeDone, model.AppliedCount, model.SkipCount)
+                : string.Format(ConstantHelper.Message.OrderMenuChangePartly, model.AppliedCount, model.FailedCount, model.SkipCount);
+            return model.AppliedCount == 0 ? Result<OrderMenuChangeModel>.Fail(message) : Result<OrderMenuChangeModel>.Success(model, message);
         }
 
         /// <summary>
@@ -687,7 +754,7 @@ namespace AppDelicare.Services.Implement
                                 ?? await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == s).Select(m => m.Name).FirstOrDefaultAsync();
                         }
                         string Desc(Dictionary<Guid, decimal> m) => string.Join(" · ", m.Where(kv => kv.Value > 0).OrderBy(kv => kv.Key != Def)
-                            .Select(kv => $"{(kv.Key == Def ? "mặc định" : setNames.GetValueOrDefault(kv.Key) ?? "menu")} {DeliveryRules.Num(kv.Value)}"));
+                            .Select(kv => $"{(kv.Key == Def ? (state.Lc ? MenuService.OptionName(state.Meal, day.DefaultNo).ToLowerInvariant() : "mặc định") : setNames.GetValueOrDefault(kv.Key) ?? "menu")} {DeliveryRules.Num(kv.Value)}"));
                         texts.Add((t.Day, $"{note}: {MenuService.MealName(state.Meal)} {Desc(t.Before)} → {Desc(t.After)}"));
                     }
                     var saved = await SaveWeek(new OrderWeekSaveRequest { CustomerId = state.CustomerId, DeliveryLocationId = group.Key, WeekStart = state.Monday, ListCell = cells });

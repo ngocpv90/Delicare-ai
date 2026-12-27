@@ -56,7 +56,9 @@ namespace AppDelicare.Services.Implement
             ["SANG"] = 5, ["TRUA"] = 3, ["TOI"] = 2, ["DEM"] = 3,
         };
 
-        public static bool IsLc(Menu? menu) => string.Equals(StateLine(menu?.Note, ModeMark), ModeLc, StringComparison.OrdinalIgnoreCase);
+        public static bool IsLc(Menu? menu) => IsLcNote(menu?.Note);
+
+        internal static bool IsLcNote(string? note) => string.Equals(StateLine(note, ModeMark), ModeLc, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Sáng / Đêm: các lựa chọn ngang nhau + đồ uống cả ngày. Trưa / Tối: menu chính + menu phụ.</summary>
         internal static bool IsChoiceMeal(string? meal) => (meal ?? string.Empty).ToUpperInvariant() is "SANG" or "DEM";

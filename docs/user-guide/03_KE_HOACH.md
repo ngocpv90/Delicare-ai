@@ -170,6 +170,17 @@ Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa 
 
 **Quyền:** Sửa màn Thực đơn tuần (NV kinh doanh, Bếp trưởng, COO, CEO) lập / sửa / gửi / rút lại; **Duyệt** (COO; CEO từ 15:00 Thứ 6 tuần trước) duyệt & công bố / trả lại; người lập không tự duyệt; các vai trò khác chỉ xem (máy chủ chặn).
 
+### 4.4a Thực đơn tuần nhiều lựa chọn (NLC, D-229 – tuần lập mới khi quản trị bật Kế hoạch tuần)
+Tuần lập mới (công tắc Kế hoạch tuần bật) dùng **bảng nhiều lựa chọn**; tuần đã có giữ nguyên cách lập cũ.
+- **Sáng, Đêm:** dòng **Đồ uống cả ngày** + tối đa **5 lựa chọn** (Lựa chọn 1 … 5), mỗi lựa chọn 2 dòng *Món chính*, *Món kèm*. Lựa chọn chỉ có món chính + đồ uống **không báo thiếu món**.
+- **Trưa, Tối:** **Menu chính** (7 dòng) + **Menu phụ 1, 2 …** (tổng tối đa 5). Ô menu phụ chưa khai hiện chữ mờ *Như menu chính* – menu phụ **tự theo menu chính** (sửa món ở menu chính thì menu phụ đổi theo); chỉ khai dòng khác (vd món chính). Ô đã khai riêng thì không đổi theo.
+- Dòng đầu mỗi lựa chọn: **giá thành · FC** từng ngày. **+ Thêm lựa chọn / menu phụ**; nút **−** bỏ lựa chọn (có suất → hỏi lần hai, suất về menu chính). Lựa chọn về 0 suất **vẫn còn** trong thực đơn.
+- **Gợi ý:** cả tuần hoặc một bữa (bữa khác không đổi), chỉ điền ô trống hoặc gợi ý lại; sáng / đêm không trùng món chính giữa các lựa chọn trong ngày.
+- **Excel:** *Tải mẫu* / *Nhập Excel* theo dạng tệp thực đơn – mỗi bữa một sheet, cột Thứ · Món · Lựa chọn 1 … 5.
+- **Sau công bố:** Đổi món / Đổi cả menu / Bổ sung món theo **đúng lựa chọn** của ô. Đổi món ở menu chính → suất menu phụ đang theo menu chính cũng đổi theo.
+- **Duyệt:** bảng so sánh ở bước Trình duyệt ghi rõ lựa chọn bị đổi, vd **"Menu phụ 2, Trưa T4"**.
+- **Mua, nấu:** mỗi món tính đúng số suất của các lựa chọn có món đó (vd 100 suất menu chính + 20 suất menu phụ 1: món chính menu chính 100, món chính menu phụ 20, canh / rau / cơm 120); đồ uống cả ngày = tổng suất của bữa.
+
 ### 4.5 Thực đơn riêng cho khách – đã bỏ (UI-6.12, D-90)
 - **Không còn thực đơn riêng theo khách**: mọi khách dùng **thực đơn chung Đã công bố** của tuần. Mục menu "Thực đơn riêng cho khách" đã ẩn; dữ liệu phân công cũ giữ lại nhưng không dùng.
 - Khách cần đổi món cho một đơn / ngày / ca: dùng **Yêu cầu đổi món** (4.6).

@@ -158,6 +158,96 @@ namespace AppDelicare.Tests.Menu
             var week = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={a.AddDays(14):yyyy-MM-dd}")).Ok();
 
             DefaultRow(week).Should().Equal([200m, 201m, 102m, 103m, 104m, 105m, 106m], "D-229 k: thứ trống ở tuần trước lùi tiếp tới tuần gần nhất có số");
+            var src = week.GetProperty("listRow").EnumerateArray().First(r => r.GetProperty("isDefault").GetBoolean()).GetProperty("listCell").EnumerateArray()
+                .Select(x => x.TryGetProperty("copySourceDate", out var v) && v.ValueKind == JsonValueKind.String ? (DateTime?)v.GetDateTime().Date : null).ToList();
+            src.Should().Equal([null, null, a.AddDays(2), a.AddDays(3), a.AddDays(4), a.AddDays(5), a.AddDays(6)], "ô lấy từ tuần cũ hơn ghi ngày nguồn (chữ nhỏ \"tuần dd/MM\")");
+
+            // Số gợi ý ban đêm dùng CÙNG hàm: tuần A+2 gợi ý đúng như nút chép.
+            var fc = (await c.PostFormAsync("/api/Forecast/Suggest", ("CustomerId", s.Customer), ("Preview", true), ("From", a.AddDays(14)), ("To", a.AddDays(20)))).Ok();
+            fc.GetProperty("listCell").EnumerateArray().Where(x => x.GetProperty("mealType").GetString() == "TRUA").OrderBy(x => x.GetProperty("date").GetDateTime())
+                .Select(x => x.GetProperty("suggested").GetDecimal()).Should().Equal([200m, 201m, 102m, 103m, 104m, 105m, 106m], "D-229 k: số gợi ý và nút chép một hàm chung");
+        }
+
+        [Fact]
+        public async Task Copy_after_kitchen_off_5_weeks_goes_back_to_the_last_week_with_numbers()
+        {
+            DateTime a = MondayOf(new DateTime(2035, 3, 5));
+            var s = await CopySeedAsync(a, 7);
+            s.F.Clock.FixedNow = a.AddDays(36).AddHours(9);   // thứ Ba tuần A+5
+            for (int i = 0; i < 7; i++)
+            {
+                await AddOrderAsync(s, a.AddDays(i), (1, 100 + i));
+            }
+            using var c = s.F.CreateAuthorizedClient();
+
+            var week = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={a.AddDays(42):yyyy-MM-dd}")).Ok();
+
+            DefaultRow(week).Should().Equal([100m, 101m, 102m, 103m, 104m, 105m, 106m], "D-229 k: lùi không giới hạn số tuần (bếp nghỉ 5 tuần)");
+        }
+
+        [Fact]
+        public async Task Weekday_empty_in_two_latest_weeks_with_numbers_stays_empty()
+        {
+            DateTime a = MondayOf(new DateTime(2035, 3, 5));
+            var s = await CopySeedAsync(a, 4);
+            s.F.Clock.FixedNow = a.AddDays(8).AddHours(9);
+            var other = s with { Customer = Guid.NewGuid(), Loc = Guid.NewGuid() };   // khách khác vẫn ăn thứ Bảy → bếp không nghỉ
+            for (int w = 0; w < 3; w++)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    await AddOrderAsync(s, a.AddDays(7 * w + i), (1, 50));
+                }
+                if (w > 0)
+                {
+                    await AddOrderAsync(other, a.AddDays(7 * w + 5), (1, 20));
+                }
+            }
+            await AddOrderAsync(s, a.AddDays(5), (1, 60));   // thứ Bảy tuần A khách có ăn
+            using var c = s.F.CreateAuthorizedClient();
+
+            var one = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={a.AddDays(14):yyyy-MM-dd}")).Ok();
+            DefaultRow(one)[5].Should().Be(60, "thứ Bảy trống 1 tuần → lùi tiếp tuần A");
+            var two = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={a.AddDays(21):yyyy-MM-dd}")).Ok();
+            DefaultRow(two).Should().Equal([50m, 50m, 50m, 50m, 50m, 0m, 0m], "D-229 m: thứ Bảy trống ở 2 tuần gần nhất có số → khách không ăn thứ đó");
+        }
+
+        [Fact]
+        public async Task Cancelled_and_extra_orders_are_not_copied()
+        {
+            DateTime a = MondayOf(new DateTime(2035, 3, 5));
+            var s = await CopySeedAsync(a, 2);
+            s.F.Clock.FixedNow = a.AddDays(1).AddHours(9);
+            await AddOrderAsync(s, a, (1, 100));
+            await s.F.SeedAsync(async db =>
+            {
+                Guid shift = await db.Shift.Where(x => x.Code == "TRUA").Select(x => x.Id).FirstAsync();
+                foreach (var (date, status, extra, qty) in new[] { (a, "Confirmed", "KHACH_THEM", 30m), (a.AddDays(1), "Cancelled", (string?)null, 50m) })
+                {
+                    Guid id = Guid.NewGuid();
+                    db.Order.Add(new Order { Id = id, CustomerId = s.Customer, DeliveryLocationId = s.Loc, MealDate = date, Status = status, ExtraReasonCode = extra, OrderNumber = "DH-" + id.ToString("N")[..8], TotalQuantity = qty });
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = id, ContractMealId = s.MealTrua, MealType = "TRUA", Quantity = qty, MenuId = s.Menu, MenuOptionNo = 1, ShiftId = shift });
+                }
+            });
+            using var c = s.F.CreateAuthorizedClient();
+
+            var week = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={a.AddDays(7):yyyy-MM-dd}")).Ok();
+
+            DefaultRow(week).Take(2).Should().Equal([100m, 0m], "D-229 k: không lấy đơn phát sinh (30), đơn đã hủy (50)");
+        }
+
+        [Fact]
+        public async Task Copy_sums_every_option_into_the_main_menu()
+        {
+            DateTime a = MondayOf(new DateTime(2035, 3, 5));
+            var s = await CopySeedAsync(a, 2);
+            s.F.Clock.FixedNow = a.AddDays(1).AddHours(9);
+            await AddOrderAsync(s, a, (1, 400), (2, 160));
+            using var c = s.F.CreateAuthorizedClient();
+
+            var week = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={a.AddDays(7):yyyy-MM-dd}")).Ok();
+
+            DefaultRow(week)[0].Should().Be(560, "D-229 l: 400 menu chính + 160 menu phụ → 560 vào menu chính");
         }
     }
 }

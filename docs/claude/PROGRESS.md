@@ -1,7 +1,18 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
-## ▶ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229) – TỰ CHẠY – ĐANG LÀM
+## ▶ YCD – YÊU CẦU ĐẶC BIỆT THEO ĐIỂM GIAO, TGĐ DUYỆT (D-230 phần B, C) – CHỜ DLM
+
+### YCD-0 (PARTIAL – bảng đối chiếu xong, chưa gộp DLM)
+- 27/12/2026: `git show feat/DLM:docs/claude/BAN_GIAO_DLM.md` → **tệp chưa có** (feat/DLM ở 1ca3f41e). Theo lệnh anh: chỉ làm bảng đối chiếu, không sửa code, dừng và báo.
+- Kết quả: `docs/claude/YCD_DOI_CHIEU.md`.
+  - Mục 1: 120 phần tử bước 2, 3, 4 (mockup ke-hoach-tuan, thuc-don-nhieu-lua-chon, dinh-luong-mon so với code). Kết luận Giữ / Thêm / Đổi / Bỏ; 4 điểm D-230 (w) đánh dấu [w1] … [w4].
+  - Mục 2: 14 đường ghi `OrderLine.MenuOptionNo` (W1 – W14). Đề xuất kiểm chung ở `SaveWeek`, `BuildOrderAsync` và bước áp sau giờ chốt.
+  - Mục 3: 4 điểm chờ anh chốt (#5, #8, #20, #35), mỗi điểm kèm đề xuất.
+- Lưu ý: nhánh mới chép D-230 tới mục (n). Các mục (o) → (y) của D-230 đối chiếu theo bản ở repo chính; khi gộp DLM phải chép nốt.
+- **Chưa làm / còn rủi ro:** gộp `feat/DLM` vào `feat/KHT`, chạy test cả hai phần; YCD-1 → YCD-6.
+
+## ▶ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229) – TỰ CHẠY – NLC-0 … 5 DONE, NLC-6 PARTIAL
 
 Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiếp mục đang `ĐANG LÀM`.
 
@@ -11,9 +22,9 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 | NLC-1 Máy chủ lưu nhiều lựa chọn | DONE | NLC-1 |
 | NLC-2 Gợi ý + cảnh báo | DONE | NLC-2 |
 | NLC-3 Màn lập (bước 1) | DONE | NLC-3 |
-| NLC-4 Đăng ký suất + Đổi menu | ĐANG LÀM | |
-| NLC-5 Chép số tuần gần nhất | TODO | |
-| NLC-6 Duyệt, thử trọn luồng, tài liệu | TODO | |
+| NLC-4 Đăng ký suất + Đổi menu | DONE (kiểm trình duyệt hộp đổi menu dời sang NLC-6 – cần tuần đã công bố) | 192be08c · NLC-4 |
+| NLC-5 Chép số tuần gần nhất | DONE | fd21bd26 |
+| NLC-6 Duyệt, thử trọn luồng, tài liệu | PARTIAL (giao / đối soát tuần LC chưa chạy trên DB dev; DB dev 124 điểm) | 9bb9cd9c |
 
 ### NLC-0 (DONE)
 - Bảng Giữ / Sửa / Kiểm mọi chỗ đọc, ghi số lựa chọn: `docs/claude/NLC_DOI_CHIEU.md` (≈ 120 chỗ; 10 chỗ Sửa quan trọng nhất ở cuối báo cáo rà).
@@ -47,6 +58,43 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 - Menu + Sales + Approval + Forecast + Production + Purchas: 608/609 (đỏ: test chép số – NLC-5).
 - Thấy khi chạy thật, sửa ở NLC-4: thông báo "Bữa có nhiều hơn 3 menu" và tab "Menu thêm theo khách 63" đang đếm lựa chọn 2 – 5 của tuần là menu thêm của khách.
 
+### NLC-4 (DONE – phần trình duyệt hộp đổi menu kiểm ở NLC-6)
+- Hàm chung `MenuOptionRules.ForMenusAsync`: thực đơn tuần nhiều lựa chọn → lựa chọn 1 – 5 có `IsWeekOption`, `SetName` = tên lựa chọn ("Menu chính", "Menu phụ 1", "Lựa chọn 3"), menu riêng 6 – 9 "Menu riêng n" khi không có tên menu. Mọi màn dùng hàm này (đăng ký suất, chữ cam dưới số, phiếu Excel, đơn theo ngày, đối soát, in) tự ghi đúng tên lựa chọn; tuần cũ không đổi.
+- Đăng ký suất (D-229 g): mặc định khách ăn lựa chọn 1; danh sách mỗi điểm một dòng tổng (giữ); trang điểm giao: hàng "Menu chính · mặc định của khách", hàng lựa chọn của tuần chỉ hiện khi có suất ("Menu phụ 1 · lựa chọn của tuần"); phiếu Excel cột 2 ghi tên lựa chọn.
+- Đổi menu (D-229 h) – mở rộng hộp D-227, không hộp thứ hai: nút **Đổi menu** ở từng điểm giao (chỉ tuần nhiều lựa chọn), **Đổi cả khách** ở dòng khách khi có ≥ 2 điểm; danh sách: nhóm "Lựa chọn của tuần" đầu, "Menu riêng của khách" sau; ngày không có lựa chọn đó không chọn được; điền sẵn Menu phụ 1 · mọi ngày có lựa chọn · toàn bộ suất · điểm đang bấm (Đổi cả khách: mọi điểm); "Về menu chính"; Hoàn tác, lọc "Có đổi menu", chữ cam dùng lại. Máy chủ: lựa chọn của tuần có khóa theo số lựa chọn (`OrderService.WeekOptionKey`), ghi đúng số lựa chọn – không tạo menu riêng 6 – 9, 0 suất không xóa lựa chọn tuần. "+ Thêm menu" ở trang điểm giao cũng có lựa chọn của tuần đầu danh sách.
+- Hai việc tách riêng (anh yêu cầu 27/12 cho YCD-1): máy chủ `SubmitChangeMenuAsync` (gửi yêu cầu – kiểm) → `ApplyMenuChangePlanAsync` (áp dụng); giao diện `mkSend` → `mkApplied`. Chỗ chèn bước duyệt ghi chú `YCD-1` trong `ApplyChangeMenu`.
+- (i) Tối đa 5 menu / bữa / điểm giao ở tuần nhiều lựa chọn (đăng ký suất, đổi menu); tuần cũ giữ `MaxSetsPerMeal`.
+- Màn Thực đơn tuần: tuần nhiều lựa chọn chỉ đếm menu riêng 6 – 9 là "menu thêm theo khách" (tab, số, cảnh báo "Bữa có nhiều hơn 3 menu") – hết lỗi "Menu thêm theo khách 63" thấy ở NLC-3.
+- "Lấy menu riêng tuần trước" và "Lấy menu tuần trước" trong hộp đổi menu **không** lấy lựa chọn 1 – 5 của tuần cũ (ROADMAP NLC-5).
+- Test `NlcOrderTests` (2): hộp đổi menu – Menu phụ 1 đầu danh sách, T7/CN không có → lý do; áp dụng 5 ngày điểm 1: menu chính 0 / Menu phụ 1 100, không có dòng thực đơn số ≥ 6, lựa chọn tuần còn 10 dòng; danh sách chữ cam "Menu phụ 1"; Hoàn tác về 100 menu chính; một phần 30 → 70 / 30; về menu chính → 100 / 0, lựa chọn tuần còn nguyên; Thêm menu: Menu phụ 1 đầu, 40 rồi +10 = 50, menu soạn sẵn → số ≥ 6, T7 báo "không có Menu phụ 1"; tối đa 5; Thực đơn tuần chỉ 1 menu thêm (10 suất); tuần sau chép chỉ menu C. Nhóm Nlc + Mkt + MenuSet + TdmCopy 40/41 (đỏ: chép số – NLC-5). Bộ rộng Menu + Sales + Approval + Forecast + Production + Purchas + Order 690/692: đỏ thêm `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` (chạy trên DB dev, đếm phiếu mua 12 ≠ 14 – dữ liệu DB dev đổi, không liên quan thực đơn; ghi rủi ro).
+- Trình duyệt (`uat.sal-sales`, tuần 26/07/2027 – chưa công bố): danh sách có "Đổi cả khách", nút "Đổi menu" ở điểm giao (ảnh `nlc\order-week-lc-1440.png`, `-390.png`). Hộp đổi menu tuần chưa công bố không có lựa chọn của tuần (máy chủ chỉ đọc thực đơn đã công bố; áp dụng cũng bị D-228 e chặn) → kiểm đủ ở NLC-6 sau khi duyệt, công bố.
+- Bàn giao cho DLM: NLC-4 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js.
+
+### NLC-5 (DONE)
+- **Một hàm chung** `LatestWeekRules.LatestAsync` (D-229 k, l, m) cho số gợi ý ban đêm (`ForecastService.ComputeSuggestionsAsync`) và nút **Chép số tuần gần nhất** (`OrderService.CopyPreviousWeek`, đổi tên nút từ "Chép số tuần trước"). Theo từng khách × điểm giao × bữa × thứ: tuần gần nhất có số; tuần điểm đó không có suất nào của bữa không tính; ngày bếp nghỉ (cả công ty không có suất) không tính cho thứ đó → lùi tiếp, **không giới hạn số tuần** (đọc theo lô 8 tuần – số câu truy vấn không tăng theo số điểm; lùi 5 tuần = 1 lô). Thứ trống ở 2 tuần gần nhất có số → để trống (m). Tổng mọi lựa chọn / menu của bữa → menu chính (l). Không lấy đơn đã hủy, đơn phát sinh (`ExtraReasonCode`). Áp cả khi tắt công tắc (o).
+- Số đã gửi khách / đã đăng ký không tự đổi: nút chép chỉ điền ô trống (giữ cách cũ); số gợi ý giữ luật bản Nháp đã sửa / bản đã công bố (DKT-1.1).
+- Ô lấy từ tuần cũ hơn tuần nguồn mới nhất có `CopySourceDate` → dưới ô hiện chữ nhỏ "lấy từ dd/MM" (rê chuột: ngày nguồn đầy đủ).
+- `CopyPreviousSets` / "Lấy menu riêng tuần trước" không chép lựa chọn 1 – 5 (đã làm, test ở NLC-4).
+- Lịch sử 4 tuần (cột "TB 4 tuần", cảnh báo lệch 30 %) giữ nguyên – chỉ phần **số gợi ý** đổi sang hàm chung.
+- Test `NlcOptionsTests` (+5): bếp nghỉ 10 ngày (nghỉ từ giữa tuần A+1) → [200, 201, 102 … 106], ô T4 – CN ghi ngày nguồn, **số gợi ý ra đúng cùng dãy**; nghỉ 5 tuần → số tuần A; thứ Bảy trống 1 tuần → lùi lấy 60, trống 2 tuần liền (khách khác vẫn ăn T7) → 0; đơn hủy, đơn phát sinh không chép; 400 + 160 → 560 menu chính.
+- Kiểm: `dotnet test` toàn bộ 1627 – lượt chạy chung máy đang mở ~10 API / FE nên 72 test hết giờ chờ HTTP 100 giây (bản gốc 5a9ddb18 không có NLC-5 cũng 163 test hết giờ – lỗi do máy tải, không do NLC-5); chạy lại 74 test đó theo nhóm 20: 73 đạt, còn 1 đỏ cũ `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` (đọc DB dev, 12 ≠ 14 phiếu – dữ liệu DB dev đổi, đỏ cả ở bản gốc). Test cũ phải sửa kỳ vọng: **không có** (ForecastSuggestTests giữ nguyên, vẫn xanh – thứ Ba 11/05 vẫn 100 theo 27/04).
+- Bàn giao cho DLM: NLC-5 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js.
+
+### NLC-6 (PARTIAL – giao / đối soát tuần LC chưa chạy trên DB dev, DB dev 124 điểm < 136)
+- **Duyệt (D-229 n):** `WeekPlanService.SnapAsync` chụp tuần LC theo từng lựa chọn (`SnapMenu.O`, bỏ khi rỗng → ảnh chụp tuần cũ y nguyên JSON cũ); `Diff` ghi "Menu phụ 2, Trưa T4" cho tuần LC, tuần cũ giữ "Thứ Tư · Bữa trưa". Test `NlcOrderTests.Plan_snapshot_names_the_option_whose_dish_changed` (đổi món B → C ở Menu phụ 1 thứ Tư → đúng 1 dòng "Menu phụ 1, Trưa T4") + `Diff_on_lc_week_names_the_option_and_old_weeks_keep_the_old_label`.
+- **Điền sẵn "các ngày có suất" (D-229 h)** – thấy khi thử trình duyệt: hộp đổi menu tích cả T7, CN không có suất → thêm `OrderMenuChangeDayModel.ListLocationWithQty` (điểm có suất ngày đó – chỉ thêm trường), giao diện chỉ tích ngày có suất của điểm đã chọn (không điểm nào có suất → như cũ).
+- **Danh sách tuần LC:** nhãn điểm "Có đổi menu" thay "+5 menu" (đổi sang Menu phụ 1 không phải thêm menu); chữ cam dưới số rút gọn *Phụ 1* / *Riêng 6* (ở 1366 px bị cắt "Menu …" không phân biệt được phụ 1 / phụ 2), rê chuột hiện đủ tên + món.
+- **Khóa → nấu (fixed clock):** `NlcOrderTests.Lock_cooks_each_dish_for_the_portions_of_the_options_that_have_it` – 2 điểm × 100, điểm 1 chuyển 20 sang Menu phụ 1, xác nhận, `Order/LockByMealDate` → kế hoạch sản xuất Đã phát hành, lệnh sản xuất: món A **180**, món B **20**, cơm (chép theo menu chính) **200** = tính tay.
+- **Thử trọn trên DB dev** (`tools/uat/nlc-6-flow.mjs --yes`, API KHT 5135 bật công tắc, tuần LC 26/07/2027 NU-270726-002; trước đó thay món kèm thiếu công thức "Bánh bao chay sốt bò băm" (Lựa chọn 2 Sáng T4) bằng "Trứng luộc" qua `Menu/SaveCell` để gửi duyệt được): lượt 1 **35/35 đạt**, lượt 2 (sau sửa điền sẵn) **28/28 đạt** – Sáng 5 lựa chọn · Trưa Menu chính + 2 menu phụ; gửi duyệt → TGĐ trước COO bị chặn → COO → TGĐ → công bố; mỗi điểm 1 dòng menu chính; Đổi cả khách sang Menu phụ 1 (điền sẵn, 2 lần bấm) 20 ô, bỏ qua 15 (X5 chưa có số, T7 / CN) – tổng {500, 500, 500, 0, 500} và trạng thái không đổi, thực đơn vẫn 3 lựa chọn, Hoàn tác trùng như cũ; X2 cả tuần Menu phụ 1, X3 T4 70 / 30 Menu phụ 2; xác nhận 20 đơn; **nấu 47/47 món-ngày = tính tay**; **mua T2 – T6 80/80 nguyên liệu-ngày = tính tay**; trình kế hoạch → TGĐ trước COO bị chặn → COO → TGĐ → Đã duyệt.
+- **Tốc độ (DB dev, 124 điểm):** Thực đơn tuần 50 – 55 ms · Đăng ký suất tuần 106 – 131 ms · Kế hoạch tuần 947 – 1107 ms · Chép số tuần gần nhất 405 – 471 ms · hộp đổi menu 279 – 351 ms · Áp dụng đổi cả khách 20 ô 3,4 – 3,7 s · Kế hoạch mua tuần 1,4 – 1,9 s.
+- **Trình duyệt** (`uat.sal-sales`, FE 4280): hộp Đổi menu điểm X3 ở 1366 / 820 / 390 – "Đổi menu – [UAT-E2E] MKT Xưởng 3 · …", nhóm Lựa chọn của tuần / Menu riêng của khách, chọn sẵn Menu phụ 1, 5 ngày, Xem trước "Đổi 4 ô · bỏ qua 1 ô" (T4 đã có Menu phụ 2), 0 lỗi JS. Ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\nlc\nlc6-*.png`, `ovf-*.png`.
+- **Kiểm giao diện:** `responsive-audit` (`uat.sal-sales`, 390 / 820 / 1180 / 1440): Đăng ký suất tuần 12 lượt, Thực đơn tuần 12, Kế hoạch tuần 8 → **0 lượt lỗi**; 320 và 1920: không tràn ngang cả 3 màn (công cụ không có 2 cỡ này – đo bằng Chrome headless); `net-audit` 9 lượt 0 lỗi; js-syntax 110 tệp 0 lỗi; `ng build` xanh.
+- **full-flow:** `FullFlowSqlServerTests` xanh cả **tắt** và **bật** `BusinessRules__WeekPlan__Enabled` (DB dev, giao dịch ngoài rollback).
+- Tài liệu: BUSINESS_FLOW_MAP (bản 1.57 + ảnh hưởng chéo NLC), BUSINESS_RULES §20, CONFIG_KEYS (`WeekPlan:Enabled`), HDSD 02 §4.4d + nút Chép số tuần gần nhất, HDSD 03 §4.4a, KHT_DOI_CHIEU B.7 (B63 – B68).
+- Bàn giao cho DLM: NLC-6 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js (chỉ gọi `Order/LockByMealDate` trong test).
+- **Chưa làm / còn rủi ro:** giao hàng, đối soát của tuần LC chưa chạy trên DB dev (tuần 26/07/2027 ở tương lai – đồng hồ thật không cho khóa; dùng test đồng hồ cố định cho khóa → kế hoạch sản xuất; giao / đối soát tính theo tổng suất đơn, không theo lựa chọn – không đổi ở NLC); DB dev có 124 điểm (AC 12 nêu ≥ 136); Áp dụng đổi cả khách 20 ô mất 3,4 – 3,7 s; ảnh chụp kế hoạch tuần LC đã trình **trước** NLC-6 (không có số lựa chọn) so với ảnh mới sẽ báo khác ở mọi ô thực đơn một lần – chỉ tuần LC trên DB dev.
+- `dotnet test` toàn bộ 1628: chạy chung 84 hết giờ chờ HTTP do máy tải (như NLC-5) → chạy lại 84 test theo nhóm 20: **84/84 đạt**. Test cũ phải sửa kỳ vọng: **không có**.
+
 ### Quyết định tự chọn (NLC)
 1. **Lưu nhiều lựa chọn không thêm cột** – quy ước ở đầu `NLC_DOI_CHIEU.md`: dấu `[Kiểu lập] LC` + `[Lựa chọn] …` trong `Menu.Note`; vị trí dòng trong `SortOrder`; dòng theo menu chính / đồ uống cả ngày là dòng chép có dấu ở `MenuLine.Note`.
    - Phương án khác: (2) chỉ lưu món tự khai của menu phụ, khi mua / nấu ghép với menu chính – phải sửa mọi chỗ tính số mua, nấu, giao (≈ 15 chỗ "Kiểm"), dễ sai; (3) thêm cột `MenuLine.RowCode` – trái giới hạn.
@@ -56,6 +104,16 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 4. **Ô món = nút mở hộp chọn món có ô tìm** (không phải ô chọn thả xuống như mockup). Lý do: D-98 e "ô chọn có tìm"; danh mục món thật hàng trăm món – 140 ô thả xuống làm màn nặng; hộp chọn có nhãn "đã dùng T3 Trưa", FC sau khi chọn, thiếu công thức. Phương án khác: ô thả xuống (đúng mockup, nặng, không tìm được); ô gõ tìm tại chỗ (nhiều code mới). Đổi lại: thay `lcPick` bằng `<select>` trong `btnCell`.
 5. **Dạng Excel** theo GAP-NLC-02 (mỗi bữa một sheet, cột Lựa chọn). Phương án khác: một sheet, cột Bữa · Lựa chọn · Món · 7 thứ (dễ máy đọc, khác mô tả "cột Lựa chọn 1 … 5"); sheet theo thứ (giống tệp W3 cũ, mỗi tuần 7 sheet – khó sửa hàng loạt). Đổi lại: `LcExportAsync` / `LcImportAsync`.
 6. **Sau công bố, đổi món của menu chính áp cho menu phụ đang chép món đó** (D-229 c "sửa menu chính thì menu phụ đổi theo"); bổ sung món cho menu chính menu phụ cũng nhận. Phương án khác: chỉ đổi suất của menu chính (menu phụ ăn món cũ – bếp nấu 2 món, trái D-229 c); bắt gửi 2 yêu cầu (thêm thao tác). Đổi lại: bỏ `alsoOptions` ở `PreviewAsync` và nhánh dòng chép ở `ProductionRules.LinePortions`.
+7. **Lựa chọn của tuần trong hộp đổi menu dùng khóa theo số lựa chọn** (không phải mã menu soạn sẵn). Lý do: menu phụ có thể tự khai từng món (không có menu nguồn); khóa theo số giữ đúng D-229 f (ghi vào lựa chọn 2 – 5, không sinh menu riêng). Phương án khác: thêm trường "số lựa chọn" vào yêu cầu (đổi hợp đồng API hộp D-227, FE + test cũ phải sửa); tạo menu soạn sẵn cho mỗi menu phụ (thêm dữ liệu rác vào Menu món ăn). Đổi lại: `OrderService.WeekOptionKey` / `WeekOptionOfKey`.
+8. **Tên hiển thị của lựa chọn tuần = tên lựa chọn**, kể cả khi điền bằng menu có sẵn ("Menu phụ 1" thay vì "Menu Gà nấu nấm"). Lý do: khách, phiếu, tin gửi khách cần đúng tên lựa chọn (ROADMAP NLC-4); tên menu nguồn vẫn còn ở dòng thực đơn. Phương án khác: "Menu phụ 1 (Menu Gà…)" (dài, tràn ô 390 px); giữ tên menu nguồn (sai D-229). Đổi lại: `MenuOptionRules` dòng `SetName = week ? optionName : …`.
+9. **Khách 1 điểm giao không hiện "Đổi cả khách"** (đã có "Đổi menu" ở điểm) – D-229 h "khi có từ 2 điểm giao". Chỉ tuần nhiều lựa chọn; tuần cũ giữ "Đổi menu cả khách".
+10. **Ghi tuần nguồn khi ô lấy từ tuần cũ hơn tuần nguồn MỚI NHẤT** (không phải "cũ hơn tuần nguồn của đa số ô"). Lý do: bếp nghỉ từ giữa tuần → T4 – CN lấy từ 2 tuần trước, đa số ô là tuần cũ – nếu so với đa số thì chính các ô cũ không được ghi, người dùng không biết (D-229 m "ghi nhỏ tuần nguồn"). Phương án khác: ghi tuần nguồn cho mọi ô (rối, 136 điểm × 28 ô); ghi một dòng chung trên bảng (không biết ô nào). Đổi lại: `CopyPreviousWeek` dòng `newest`.
+11. **Đọc lịch sử theo lô 8 tuần, nhảy qua khoảng không có đơn** (truy vấn ngày ăn gần nhất trước lô), chặn 50 lô, bỏ ngày ăn trước 2000. Lý do: "không giới hạn 4 tuần" (D-229 k) nhưng không được lặp theo từng tuần rỗng – bản đầu lặp tới đơn cũ nhất làm test có ngày ăn rất cũ chạy hàng phút. Phương án khác: lặp từng tuần (chậm theo số tuần lùi – trái AC 12); đọc cả lịch sử một lần (nặng khi DB lớn). Đổi lại: hằng `BatchWeeks` / `MaxBatches` ở `LatestWeekRules`.
+12. **Nút đổi tên "Chép số tuần gần nhất"** (D-229 k gọi đúng tên này), vẫn chỉ điền ô trống như cũ.
+13. **Giao hàng, đối soát tuần LC kiểm bằng test đồng hồ cố định + luồng chung, không chạy trên DB dev.** Lý do: tuần LC duy nhất trên DB dev ở 07/2027 – đồng hồ thật không cho khóa; giao / đối soát tính theo tổng suất đơn (không theo lựa chọn). Phương án khác: (2) tạo tuần LC cho tuần đang chạy trên DB dev – đụng đơn thật của tuần này của 190 khách; (3) sửa ngày ăn đơn bằng SQL – trái luật "chỉ qua API". Đổi lại: chạy `nlc-6-flow.mjs` cho tuần LC gần hơn khi có.
+14. **Ảnh chụp kế hoạch tuần LC thêm số lựa chọn `O` (bỏ khi rỗng)** thay vì (2) ghép tên lựa chọn vào chuỗi món (đổi JSON cả tuần cũ → mọi tuần cũ đã trình báo khác) hay (3) bảng so sánh riêng cho LC (code thứ hai). Đổi lại: bỏ `O` ở `SnapMenu`.
+15. **Điền sẵn "ngày có suất" bằng trường mới `ListLocationWithQty`** (chỉ thêm, không đổi API cũ) thay vì (2) để giao diện gọi `GetWeek` từng điểm (thêm n lượt gọi) hay (3) giữ tích mọi ngày (trái D-229 h, xem trước báo bỏ qua T7 / CN). Đổi lại: bỏ điều kiện `listLocationWithQty` ở `mkDialog`.
+16. **Nhãn "Có đổi menu" + chữ cam rút gọn "Phụ 1"** chỉ ở tuần LC (tuần cũ giữ "+n menu", "B …"). Đổi lại: hai biểu thức ở `setTags` / dòng 488 `orderweek.js`.
 
 ## ▶ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u) – TỰ CHẠY – XONG
 

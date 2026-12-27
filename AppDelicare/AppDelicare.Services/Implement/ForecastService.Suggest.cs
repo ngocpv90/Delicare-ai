@@ -187,7 +187,12 @@ namespace AppDelicare.Services.Implement
             // DKT-1.1 (D-169 a, anh chốt 2026-12-08): số gợi ý = số ĐẶT của đơn cùng thứ tuần gần nhất có đơn (như "Chép số tuần trước"),
             // không lấy trung bình. Tuần gần nhất không có đơn thứ đó (nghỉ lễ) → lùi tối đa ForecastLookbackWeeks tuần. Không có → không gợi ý.
             // Lịch sử "thực nhận" 4 tuần vẫn giữ để hiện ở Cách tính / độ chính xác.
-            var ordered = await OrderedAsync(db, historyDates, ids);
+            // NLC-5 (D-229 k, l, m): số gợi ý = hàm chung với nút "Chép số tuần gần nhất" – tuần gần nhất có số theo từng thứ, lùi không giới hạn (thay "lùi tối đa 4 tuần").
+            var latestByWeek = new Dictionary<DateTime, Dictionary<LatestWeekRules.Key, LatestWeekRules.Pick>>();
+            foreach (var mon in targets.Select(t => OrderService.MondayOf(t.Date)).Distinct())
+            {
+                latestByWeek[mon] = await LatestWeekRules.LatestAsync(db, mon, ids);
+            }
 
             var cells = new List<SuggestCell>();
             foreach (var (date, back) in targets)
@@ -217,14 +222,10 @@ namespace AppDelicare.Services.Implement
                             {
                                 cell.Average = Math.Round(cell.History.Where(h => h.Actual != null).Average(h => h.Actual!.Value), 2, MidpointRounding.AwayFromZero);
                             }
-                            foreach (var h in back)
+                            if (latestByWeek[OrderService.MondayOf(date)].TryGetValue(new LatestWeekRules.Key(key.CustomerId, key.LocationId, key.MealType, LatestWeekRules.WeekdayOf(date)), out var pick))
                             {
-                                if (ordered.TryGetValue(key with { Date = h }, out var q))
-                                {
-                                    cell.Suggested = Math.Ceiling(q);
-                                    cell.SourceDate = h;
-                                    break;
-                                }
+                                cell.Suggested = Math.Ceiling(pick.Total);
+                                cell.SourceDate = pick.SourceDate;
                             }
                             cells.Add(cell);
                         }

@@ -3399,3 +3399,6 @@ body:has(.tl-fl) .as-fab{display:none}
   .mws-trow{padding:0 8px}.mws-meta{margin-left:0;width:100%}.mwd-bar.mwd-emb{padding:8px}
   /* KHT-FIX-1.5 (AC6): nhãn tình trạng luôn một hàng riêng – «Đang tải…» ngắn không còn nằm cạnh tuần rồi xuống hàng khi có tình trạng thật */
   .wp-hd>.wp-wk{flex-basis:100%}}
+
+/* NLC-4 (D-229 h): nút Đổi menu ở dòng điểm giao */
+.ow-mkpt { margin-left: 6px; vertical-align: middle; }

@@ -238,6 +238,9 @@ namespace AppDelicare.Model.Model
         public string? UsedElsewhere { get; set; }
         public bool UsedRecently { get; set; }
         public bool Current { get; set; }
+        /// <summary>NLC-4 (D-229 h): lựa chọn của tuần nhiều lựa chọn (khóa <c>SetId</c> theo số lựa chọn, không phải menu soạn sẵn) – đứng đầu danh sách.</summary>
+        public bool IsWeekOption { get; set; }
+        public int? OptionNo { get; set; }
     }
 
     /// <summary>MENU-FC-1 (D-196): một suất (ngày × buổi × lựa chọn) có FC% vượt mục tiêu.</summary>

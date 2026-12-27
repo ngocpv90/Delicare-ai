@@ -225,6 +225,19 @@ Dùng khi khách muốn đổi menu **một bữa cho nhiều điểm giao, nhi�
 - **Hoàn tác:** dải đầu màn *Đã đổi menu n ô của … · Hoàn tác*. Chỉ hoàn tác được khi chưa ai sửa tiếp các ô đó và chưa qua giờ chốt; nếu không, đổi lại bằng chính nút Đổi menu cả khách.
 - **Tăng / giảm suất sau khi đổi:** đổi **toàn bộ** rồi tăng 100 → 120 thì cả 120 suất ăn menu đã đổi; đổi **một phần** 30 / 100 rồi tăng 120 thì 90 mặc định + 30 menu đã đổi (cùng quy tắc ở mọi chỗ sửa số: màn tuần, màn ngày, khách sửa số, Excel, chép tuần trước).
 
+### 4.4d Đăng ký suất tuần nhiều lựa chọn (NLC, D-229)
+Áp cho tuần có **thực đơn nhiều lựa chọn** (Sáng / Đêm Lựa chọn 1 … 5; Trưa / Tối Menu chính + Menu phụ – xem HDSD 03 §4.4a). Tuần cũ giữ cách cũ.
+- **Mặc định khách ăn menu chính** (Lựa chọn 1). Danh sách mỗi điểm một dòng tổng; trang điểm giao có hàng *Menu chính · mặc định của khách*, hàng lựa chọn khác chỉ hiện khi có suất.
+- **Chỉ khách đặc biệt mới đổi menu:** nút **Đổi menu** ở từng điểm giao; **Đổi cả khách** ở dòng khách (khi khách có từ 2 điểm giao). Hộp đổi menu (cùng hộp §4.4b): **Lựa chọn của tuần** đứng đầu, sau đó **Menu riêng của khách**; điền sẵn **Menu phụ 1 · các ngày có suất · toàn bộ suất · điểm đang bấm** (Đổi cả khách: mọi điểm) → thường chỉ **Xem trước → Áp dụng** (≤ 3 lần bấm). Ngày không có lựa chọn đó ghi *(ngày này không có)*. **Về menu chính** đưa suất về menu chính. Hoàn tác, bộ lọc **Có đổi menu**, nhãn **Có đổi menu** ở điểm, chữ cam dưới số (*Phụ 1*, *Phụ 2*, *Riêng 6*) như §4.4b.
+- Tổng suất, thành tiền, trạng thái xác nhận **không đổi** khi đổi menu. Lựa chọn về 0 suất vẫn còn trong thực đơn; menu riêng 6 – 9 về 0 suất tự bỏ.
+- Tối đa **5 menu / bữa / điểm giao**. "Lấy menu riêng tuần trước" chỉ lấy menu riêng của khách, không lấy lựa chọn 1 – 5 của tuần cũ.
+
+**Chép số tuần gần nhất** (D-229 k – m, áp cả khi tắt Kế hoạch tuần; số gợi ý ban đêm dùng **cùng quy tắc**):
+- Mỗi điểm giao, mỗi bữa, mỗi thứ lấy số của **tuần gần nhất có số**; tuần điểm đó nghỉ cả bữa, hoặc ngày bếp nghỉ (cả công ty không có suất) thì **tự lùi tiếp, không giới hạn 4 tuần** (vd bếp nghỉ 10 ngày, nghỉ 5 tuần vẫn ra đủ số).
+- Thứ trống ở **2 tuần gần nhất có số** (khách vẫn ăn các ngày khác) → coi là khách không ăn thứ đó, để trống.
+- Tổng mọi lựa chọn / menu của bữa → ghi vào **menu chính** (vd 400 menu chính + 160 menu phụ → 560 menu chính). Không lấy đơn đã hủy, đơn phát sinh.
+- Ô lấy từ tuần cũ hơn hiện chữ nhỏ **"lấy từ dd/MM"** dưới ô. Chỉ điền ô trống – số đã nhập / đã gửi khách không đổi.
+
 ### 4.4c Đơn hàng cả tuần (MKT, D-227)
 **Đăng ký suất tuần › Đơn hàng cả tuần** hoặc **Đơn hàng theo ngày › Tuần**. Nút **Ngày / Tuần** đứng ngay sau tên màn, cùng một chỗ ở hai chế độ; nút đang chọn nền xanh chữ trắng. Nhãn *Tự chốt 20:00 · còn …* (chế độ Ngày) đứng sau hai nút này. Chỉ xem, không có tiền.
 - 4 thẻ: **Tổng suất tuần** (kèm tuần trước) · **Khách · điểm giao** · **Bữa có suất nhưng chưa có món** · **Suất chưa xác nhận**. Dưới tên ngày: *Đã chốt* / *Còn sửa được*.
@@ -348,11 +361,11 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 **Tab Số theo menu (MENU-SET-3, D-207 f):** nhóm **bữa** (bấm để mở / gập; dòng bữa có tổng từng ngày, giá, số menu) → dòng **Mặc định** (menu của Thực đơn tuần) và các dòng **Menu thêm** × ngày: ô số suất, nhãn **FC n %** (giá nguyên liệu suất ÷ giá khách – đỏ khi vượt mục tiêu 55 %, chỉ cảnh báo), **tên menu + món là chữ nhỏ dưới ô** (rê chuột xem đủ + TB 4 tuần).
 - **+ Thêm menu** (ở dòng bữa, trước giờ chốt): chọn **Ngày** (ghi số suất mặc định còn) → **Menu** (danh sách menu Đang dùng của bữa, kèm món + FC; menu điểm đã có thì *cộng thêm suất*) → **Số suất** → **Thêm menu**. Số suất **chuyển từ Mặc định** – tổng bữa không đổi. Tối đa **3 menu / bữa / điểm giao** (mặc định + 2). Không đủ suất mặc định → báo lỗi.
 - **Sửa số ô Menu thêm**: Mặc định tự bù lại; về **0** = bỏ menu đó (số trở về Mặc định). Sau giờ chốt không thêm / đổi menu – dùng Đổi số / Đổi món (mục 4.6).
-- **Chép số tuần trước** dồn hết vào Mặc định (không chép menu thêm). **Phiếu Excel** ghi dòng *Menu mặc định / Menu thêm* + tên menu; mã ẩn theo **mã menu**, nên khách gửi lại phiếu vẫn khớp đúng menu dù thứ tự lựa chọn đổi. **⚠** = lệch > 30 % so TB 4 tuần cùng thứ – chỉ cảnh báo. Gõ số rồi **rời ô / Enter = lưu Nháp** (ngày đó). Dòng **Tổng suất**, **Thành tiền**. Nút:
+- **Chép số tuần gần nhất** (trước đây *Chép số tuần trước*) dồn hết vào Mặc định (không chép menu thêm) – lấy tuần gần nhất có số theo từng thứ (§4.4d). **Phiếu Excel** ghi dòng *Menu mặc định / Menu thêm* + tên menu; mã ẩn theo **mã menu**, nên khách gửi lại phiếu vẫn khớp đúng menu dù thứ tự lựa chọn đổi. **⚠** = lệch > 30 % so TB 4 tuần cùng thứ – chỉ cảnh báo. Gõ số rồi **rời ô / Enter = lưu Nháp** (ngày đó). Dòng **Tổng suất**, **Thành tiền**. Nút:
 
 | Nút | Kết quả |
 |---|---|
-| **Chép số tuần trước** | Điền ô trống bằng số tuần trước (cùng thứ, buổi, lựa chọn) – chưa lưu, bấm **Lưu nháp các ô đã điền** |
+| **Chép số tuần gần nhất** | Điền ô trống bằng số tuần gần nhất có số (từng thứ, từng bữa; tổng mọi menu vào menu chính – §4.4d) – chưa lưu, bấm **Lưu nháp các ô đã điền** |
 | **In phiếu** | Tải phiếu Excel của điểm này |
 | **Xác nhận điểm này** | Lưu cả tuần của điểm → mỗi ngày có số thành đơn **Đã xác nhận** (cảnh báo lệch dự báo nếu có) |
 | **Xác nhận điểm này** khi cả tuần **0 suất** (FIX-E2E-1.4) | Hiện hộp **Cả tuần 0 suất** – bắt chọn lý do (Khách nghỉ cả tuần · Nghỉ lễ / Tết · Hợp đồng tạm dừng · Điểm giao ngừng nhận · Khác). Không tạo đơn; lý do ghi vào lịch sử điểm giao. Chưa có số thì bấm **Hủy** và nhập số. Lưu nháp 0 suất không hỏi |

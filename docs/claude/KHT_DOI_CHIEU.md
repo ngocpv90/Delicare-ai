@@ -200,6 +200,17 @@ Mã nguồn chụp tại nhánh `feat/KHT` (tách từ `feat/MKT`), ngày 26/12/
 | B61 | **Số suất**: Toàn bộ suất của bữa / Một phần (nhập số cho từng điểm) · **Điểm giao** (tích; nhãn Đã xác nhận / Đã có menu riêng / lý do khóa; suất/ngày) · **Ghi đè cả điểm đã có menu riêng** (`orderweek.js:902-904,943-946`) | lọc | B2 + **B3** | Một phần không nhập số → nhắc | Đạt – thấy 2/3 nhãn («Số suất», «Điểm giao») ở Bước 1 tuần đã công bố (lượt giao diện KHT-7, 0 lỗi JS) |
 | B62 | **Xem trước** → `Order/PreviewChangeMenu` (đủ thân) → bảng điểm × ngày (nhãn xanh n / tổng, "số gợi ý, lưu nháp", chữ xám lý do bỏ qua) + cảnh báo · **Quay lại** · **Áp dụng n ô** → `Order/ApplyChangeMenu` → toast + "Mở Đơn hàng cả tuần để xem lại" → dải Hoàn tác (B23) (`orderweek.js:908-916,925-935,949-957`) | nút | B2 + **B3** | Áp dụng → số menu đổi, tổng không đổi | Đạt – test MktChangeMenuTests.cs gọi /PreviewChangeMenu (xanh) |
 
+### B.7 Thực đơn nhiều lựa chọn trong Kế hoạch tuần (NLC, D-229 – 27/12/2026)
+
+| # | Chức năng | Loại | Ở Kế hoạch tuần | Cách kiểm | Kết quả |
+|---|---|---|---|---|---|
+| B63 | Bước 1 tuần lập mới: bảng nhiều lựa chọn `lcGrid` (Sáng / Đêm Lựa chọn 1 … 5, Trưa / Tối Menu chính + Menu phụ), + / − lựa chọn (`Menu/AddOption`, `Menu/RemoveOption`), gợi ý, Excel theo dạng tệp thực đơn | màn | B1 | `NlcScreenTests`, `NlcPlanTests`; DB dev tuần 26/07/2027 | Đạt (NLC-1 … 3) |
+| B64 | Bước 2 đăng ký: mặc định menu chính, mỗi điểm 1 dòng; hàng lựa chọn của tuần ở trang điểm giao; tối đa 5 menu / bữa / điểm | màn | B2 | `NlcOrderTests`; `tools/uat/nlc-6-flow.mjs` mục 2 | Đạt (NLC-4) |
+| B65 | Hộp đổi menu: nút **Đổi menu** ở điểm, **Đổi cả khách** (≥ 2 điểm); Lựa chọn của tuần đứng đầu; điền sẵn Menu phụ 1 · ngày có suất (`listLocationWithQty`) · toàn bộ suất · điểm; gửi yêu cầu (`SubmitChangeMenuAsync`) tách áp dụng (`ApplyMenuChangePlanAsync`) – chỗ chèn duyệt YCD-1 | hộp | B2 + B3 | `nlc-6-flow.mjs` mục 3 – 4; trình duyệt 1366 / 820 / 390 | Đạt (NLC-4, 6) |
+| B66 | **Chép số tuần gần nhất** + số gợi ý ban đêm: một hàm `LatestWeekRules`; chữ nhỏ "lấy từ dd/MM" | nút | B2 | `NlcOptionsTests` (bếp nghỉ 10 ngày / 5 tuần / giữa tuần, T7 2 tuần, 400 + 160, đơn hủy / phát sinh) | Đạt (NLC-5) |
+| B67 | Bước 4 bảng so sánh: ảnh chụp tuần LC theo lựa chọn → "Menu phụ 2, Trưa T4"; tuần cũ giữ nhãn cũ | bảng | B4 | `NlcOrderTests.Plan_snapshot_names_the_option_whose_dish_changed`, `Diff_on_lc_week_…` | Đạt (NLC-6) |
+| B68 | Danh sách: nhãn **Có đổi menu** (tuần LC) thay "+n menu"; chữ cam rút gọn *Phụ 1* / *Riêng 6* | nhãn | B2 | ảnh `nlc6-order-week-1366.png` | Đạt (NLC-6) |
+
 ---
 
 ## C. API máy chủ (khung cũ `api/<Controller>/<Action>`)
