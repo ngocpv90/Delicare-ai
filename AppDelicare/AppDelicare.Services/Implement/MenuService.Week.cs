@@ -130,6 +130,8 @@ namespace AppDelicare.Services.Implement
             }
             // TDM-2 (D-224 b, c): kiểu chọn từng món – đủ 4 bữa, một lựa chọn, dòng theo nhóm món (DishRows); ô thuộc bữa Không phục vụ không báo trống.
             bool dishMode = ModeOf(menu) == ModeDish;
+            // NLC-1 (D-229): tuần nhiều lựa chọn – bảng riêng (LcBuildMeals); số ô trống / trùng tính theo bảng đó như kiểu món.
+            bool lcMode = IsLc(menu);
             var noServe = NoServeOf(menu);
             var meals = lines.Select(l => (l.MealType ?? string.Empty).ToUpperInvariant()).Where(m => m.Length > 0).Distinct().ToList();
             foreach (var m in WeekMealOrder)
@@ -141,6 +143,11 @@ namespace AppDelicare.Services.Implement
             }
             decimal fcSum = 0m;
             int fcN = 0;
+            if (lcMode)
+            {
+                _ = LcBuildMeals(model, menu, lines, dishes, categories, prices, monday, noServe, prevLines, ref fcSum, ref fcN);
+                meals = [];
+            }
             foreach (string mealType in meals.OrderBy(MealRank))
             {
                 var meal = new MenuWeekMealModel { MealType = mealType, MealName = MealLabel(mealType), Price = prices.TryGetValue(mealType, out var p) ? p : null };
@@ -301,9 +308,9 @@ namespace AppDelicare.Services.Implement
             // MENU-SET-2 (D-207 c, d): 28 ô theo menu + bước tuần (gửi duyệt khóa sửa); bỏ dùng MenuFcBlocksSubmit (FC theo trần của menu).
             var dishCounts = (model.EmptyCells, model.DuplicateMain, model.AvgFcPct);
             await FillWeekSetsAsync(model, menu, lines, monday, prices);
-            if (dishMode)
+            if (dishMode || lcMode)
             {
-                // Kiểu món: số của tuần theo lưới món (FillWeekSetsAsync đếm theo ô menu).
+                // Kiểu món / nhiều lựa chọn: số của tuần theo lưới món (FillWeekSetsAsync đếm theo ô menu).
                 (model.EmptyCells, model.DuplicateMain, model.AvgFcPct) = dishCounts;
             }
             if (model.WeekState == StateSubmitted)
@@ -439,6 +446,11 @@ namespace AppDelicare.Services.Implement
                 if (await CellGuardAsync(menu!, mealType, request.Day, true, request.CategoryId, Math.Max(0, request.Slot)) is { } guard)
                 {
                     return Result<MenuWeekModel>.Fail(guard);
+                }
+                if (IsLc(menu))
+                {
+                    // NLC-1 (D-229 f): ô của bảng nhiều lựa chọn – chỉ đúng lựa chọn / dòng được yêu cầu.
+                    return await LcSaveCellAsync(menu!, mealType, request);
                 }
                 int option = ModeOf(menu) == ModeDish ? 1 : Math.Max(1, request.OptionNo);
                 await ApplyCellAsync(menu!.Id, mealType, option, request.CategoryId, request.Day, request.DishId, Math.Max(0, request.Slot));

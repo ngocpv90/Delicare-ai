@@ -88,6 +88,8 @@ namespace AppDelicare.Services.Implement
             }
             var lines = await _unitOfWork.DbContext.MenuLine.AsNoTracking().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.DayOfWeek == day)
                 .Select(l => new { l.SequenceNo, l.SourceMenuId }).ToListAsync();
+            // NLC-1 (D-229 f): tuần nhiều lựa chọn – menu riêng của khách đánh số 6 – 9, không lẫn với lựa chọn của tuần (1 – 5).
+            bool lc = IsLc(await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId));
             if (lines.Count == 0)
             {
                 return (null, false, ConstantHelper.Message.OrderSetNoDefault);
@@ -97,13 +99,15 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, false, string.Format(ConstantHelper.Message.OrderSetIsDefault, set.Name));
             }
-            var found = lines.FirstOrDefault(l => MenuOptionRules.OptionOf(l.SequenceNo) != defaultNo && l.SourceMenuId == setId);
+            var found = lines.FirstOrDefault(l => MenuOptionRules.OptionOf(l.SequenceNo) != defaultNo && l.SourceMenuId == setId && (!lc || l.SequenceNo >= CustomerOptionMin));
             if (found != null)
             {
                 return (MenuOptionRules.OptionOf(found.SequenceNo), false, null);
             }
-            int next = lines.Max(l => MenuOptionRules.OptionOf(l.SequenceNo)) + 1;
-            if (next > 9)
+            int next = lc
+                ? Math.Max(CustomerOptionMin - 1, lines.Where(l => l.SequenceNo >= CustomerOptionMin).Select(l => MenuOptionRules.OptionOf(l.SequenceNo)).DefaultIfEmpty(0).Max()) + 1
+                : lines.Max(l => MenuOptionRules.OptionOf(l.SequenceNo)) + 1;
+            if (next > OptionMax)
             {
                 return (null, false, ConstantHelper.Message.OrderSetTooManyOptions);
             }
@@ -126,7 +130,9 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             int day = MenuDayOf(mealDate.Date);
             DateTime d0 = mealDate.Date, d1 = d0.AddDays(1);
-            var lines = await db.MenuLine.Where(l => l.MenuId == menuId && !l.IsDeleted && l.DayOfWeek == day && l.SourceMenuId != null && l.SequenceNo > 1).ToListAsync();
+            // NLC-1 (D-229 f): tuần nhiều lựa chọn – chỉ bỏ menu riêng của khách (6 – 9); lựa chọn của tuần (1 – 5) không bao giờ tự xóa, kể cả 0 suất.
+            int minNo = IsLc(await db.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId)) ? CustomerOptionMin : 2;
+            var lines = await db.MenuLine.Where(l => l.MenuId == menuId && !l.IsDeleted && l.DayOfWeek == day && l.SourceMenuId != null && l.SequenceNo >= minNo).ToListAsync();
             if (lines.Count == 0)
             {
                 return 0;

@@ -86,7 +86,8 @@ namespace AppDelicare.Tests.Menu
 
             (await SetCell(1, s.Sets[2])).Ok();
 
-            var lines = Lines(s.F, menuId, "TRUA", 3);
+            // Chỉ so dòng tự khai – dòng chép "[Theo menu chính]" của menu phụ là bản sao menu chính (D-229 c), đổi theo LC1.
+            var lines = Lines(s.F, menuId, "TRUA", 3).Where(l => l.Note != "[Theo menu chính]").ToList();
             lines.Where(l => l.SequenceNo == 1).Select(l => l.SourceMenuId).Distinct().Should().Equal([s.Sets[2]], "đổi menu LC1");
             lines.Where(l => l.SequenceNo == 2).Select(l => l.SourceMenuId).Distinct().Should().Equal([s.Sets[1]], "D-229 f: đặt menu cho LC1 không đụng LC2");
             lines.Where(l => l.SequenceNo == 3).Select(l => l.DishId).Should().Equal([handDish], "D-229 f: LC3 nhập tay không bị xóa");

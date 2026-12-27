@@ -8,8 +8,8 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 | Mục | Trạng thái | Commit |
 |---|---|---|
 | NLC-0 Rà + bảng đối chiếu + test đỏ | DONE | f4015708 (chép D-229, mục ROADMAP, mockup) · NLC-0 |
-| NLC-1 Máy chủ lưu nhiều lựa chọn | ĐANG LÀM | |
-| NLC-2 Gợi ý + cảnh báo | TODO | |
+| NLC-1 Máy chủ lưu nhiều lựa chọn | DONE | NLC-1 |
+| NLC-2 Gợi ý + cảnh báo | ĐANG LÀM | |
 | NLC-3 Màn lập (bước 1) | TODO | |
 | NLC-4 Đăng ký suất + Đổi menu | TODO | |
 | NLC-5 Chép số tuần gần nhất | TODO | |
@@ -22,6 +22,14 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
   - `Setting_a_menu_for_one_option_keeps_the_other_options_of_the_cell` – đặt menu LC1 → LC2 (menu) và LC3 (nhập tay) mất.
   - `Copy_after_kitchen_off_10_days_takes_each_weekday_from_the_latest_week_with_numbers` – bếp nghỉ từ thứ Tư: chép ra `200, 201, 0, 0, 0, 0, 0` (kỳ vọng `200, 201, 102 … 106`).
 - DB dev: món kèm sáng nằm lẫn trong "Món ăn sáng" và "Món phụ" → không tách theo nhóm món; chọn cách 1 (vị trí dòng) – bảng 3 cách trong `NLC_DOI_CHIEU.md`.
+
+
+### NLC-1 (DONE)
+- `MenuService.Options.cs` (mới): quy ước dòng món (`LcSlots`), danh sách lựa chọn (`[Lựa chọn]`), `LcSetDishAsync` (một ô, đúng một lựa chọn), `LcApplySetAsync` (menu soạn sẵn điền một lựa chọn), `LcSyncDayAsync` (bản chép theo menu chính / đồ uống cả ngày – chạy lại ra cùng kết quả), `AddOption` / `RemoveOption` (bỏ → suất về lựa chọn 1, cùng giao dịch, hỏi trước khi có suất), `LcBuildMeals` (bảng cho GetWeek: tên lựa chọn, dòng, ô lấy theo menu chính, giá thành / FC từng lựa chọn từng ngày, ô trống / trùng).
+- Rẽ nhánh ở hàm cũ (chỉ khi dấu `[Kiểu lập] LC`): `SaveCell`, `SetCell` (thêm `OptionNo`), `ClearWeek`, `SuggestWeek`, `GetWeek`; `EnsureSetOptionAsync` đánh số menu riêng 6 – 9; `CleanupSetOptionsAsync` chỉ bỏ 6 – 9. `CreateWeek`: Mode `LC`; bật công tắc → SUGGEST / BLANK / DISH thành LC; chép tuần LC giữ lựa chọn, bỏ menu riêng 6 – 9.
+- API mới: `POST api/Menu/AddOption`, `POST api/Menu/RemoveOption` (form, quyền Sửa màn Thực đơn tuần).
+- Test: `NlcOptionsTests` 2 test đỏ NLC-0 → xanh (test chép số đỏ tới NLC-5); `NlcPlanTests` 2 test mới xanh (AC 4: menu phụ theo menu chính; AC 5: 100 + 20 suất → món chính A 100, B 20, canh / rau / cơm 120 – `ProductionRules.DishDemandsAsync` không sửa).
+- Menu + Sales + Approval: 307/310 xanh; đỏ: test chép số (NLC-5) + 2 test KHT tạo tuần SUGGEST khi bật công tắc → giờ là tuần LC, gợi ý LC làm ở NLC-2.
 
 ### Quyết định tự chọn (NLC)
 1. **Lưu nhiều lựa chọn không thêm cột** – quy ước ở đầu `NLC_DOI_CHIEU.md`: dấu `[Kiểu lập] LC` + `[Lựa chọn] …` trong `Menu.Note`; vị trí dòng trong `SortOrder`; dòng theo menu chính / đồ uống cả ngày là dòng chép có dấu ở `MenuLine.Note`.

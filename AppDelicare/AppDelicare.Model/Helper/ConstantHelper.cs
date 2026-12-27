@@ -817,6 +817,20 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderSetRemoved = "Đã bỏ menu thêm – {0} suất trở về menu mặc định";
             public static readonly string MenuWeekSetUnusable = "Menu \"{0}\" đang ngừng hoặc có món chưa có công thức khóa – không dùng được";
             public static readonly string MenuWeekSetWrongMeal = "Menu \"{0}\" không gắn bữa {1}";
+            // NLC-1 (D-229): thực đơn tuần nhiều lựa chọn.
+            public static readonly string MenuOptionInvalid = "Lựa chọn không hợp lệ – bữa {0} có tối đa {1} lựa chọn";
+            public static readonly string MenuOptionFull = "Bữa {0} đã đủ {1} lựa chọn – không thêm được";
+            public static readonly string MenuOptionMainFixed = "Không bỏ được {0} – mọi khách mặc định ăn lựa chọn này";
+            public static readonly string MenuOptionHasPortions = "{0} bữa {1} đang có {2} suất đã đăng ký – xác nhận để chuyển số suất này về {3}";
+            public static readonly string MenuOptionAdded = "Đã thêm {0} cho bữa {1}";
+            public static readonly string MenuOptionRemoved = "Đã bỏ {0} bữa {1}{2}";
+            public static readonly string MenuOptionRemovedMoved = " – {0} suất chuyển về {1}";
+            public static readonly string MenuOptionLockedKept = " – các ngày đã khóa vẫn giữ món của lựa chọn này";
+            public static readonly string MenuLcRowInvalid = "Dòng món không hợp lệ cho bữa {0}";
+            public static readonly string MenuLcNotThisMode = "Thao tác này chỉ dùng cho thực đơn tuần nhiều lựa chọn";
+            public static readonly string MenuLcSuggested = "Đã gợi ý {0} ô – buộc lặp {1} ô";
+            public static readonly string MenuWeekLcCleared = "Đã xóa trắng món của các lựa chọn trong tuần (giữ menu riêng của khách và ngày đã khóa)";
+            public static readonly string MenuWeekLcCreated = "Đã tạo thực đơn tuần {0} – bảng nhiều lựa chọn";
             public static readonly string MenuWeekSetSameDay = "Menu \"{0}\" đã dùng ở bữa khác trong ngày – chọn menu khác";
             public static readonly string MenuWeekSuggestNote = "{0}/28 ô, buộc lặp {1}";
             public static readonly string MenuWeekSuggested = "Đã gợi ý {0}/28 ô – buộc lặp {1} ô, còn trống {2} ô";
