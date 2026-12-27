@@ -3468,3 +3468,26 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 | (u) Hạn bước 1 | Một hạn chung: **hết ngày Thứ Tư** tuần trước. Hiện "T4 03/03", không hiện 00:00. Trong ngày Thứ Tư chưa tính quá hạn. |
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
+
+## D-229 – **Thực đơn tuần nhiều lựa chọn (sáng, đêm tối đa 5; trưa, tối menu chính + menu phụ), đăng ký suất mặc định menu chính, chép số tuần gần nhất** (anh chốt – 2026-12-27 09:58)
+
+Bối cảnh: anh gửi tệp thực đơn đang chạy thật: bữa sáng mỗi ngày **5 lựa chọn**, mỗi lựa chọn 2 – 3 món, sữa chung cả ngày. Hệ thống chỉ lập được một phần ăn mỗi bữa: D-207 bỏ nhiều lựa chọn của D-74; D-224 (c) ghi "sáng 3 dòng, tối đa 5" thành 5 món ăn cùng nhau, **không đúng thực tế**. Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`. **Thay** D-224 (b, c, d) và phần "một menu mặc định mỗi ô" của D-207 (c) cho **tuần lập mới**; giữ D-74 (a, b, c, e), D-227, D-228.
+
+| # | Đã chốt |
+|---|---|
+| (a) Sáng, Đêm | **Tối đa 5 lựa chọn** mỗi ngày. Mỗi lựa chọn: món chính + món kèm (món kèm được để trống, không báo thiếu). **Đồ uống chọn một lần cho cả ngày**, áp cho mọi lựa chọn. |
+| (b) Trưa, Tối | **Một menu chính** 7 dòng: món chính 1, món chính 2, món phụ, rau, canh, cơm, tráng miệng. **Tối đa 2 menu phụ.** |
+| (c) Menu phụ | Chỉ khai món **khác** menu chính; mở sẵn dòng món chính, món phụ, rau, canh; bấm thêm được dòng khác. Phần còn lại lấy theo menu chính, **sửa menu chính thì menu phụ đổi theo**. Lưu đủ món của từng lựa chọn để mua, nấu tính đúng. |
+| (d) Một bảng lập | Thay hai kiểu Theo menu và Từng món. Tab theo bữa; hàng là lựa chọn và dòng món, cột là 7 ngày; giá thành và FC từng lựa chọn từng ngày. Chọn **menu có sẵn** (Menu món ăn) là cách điền nhanh một ô. Đủ các việc cũ: khung trống, chép tuần khác, nhập / xuất Excel, in, Không phục vụ, xóa trắng, lịch sử. |
+| (e) Gợi ý | **Gợi ý cả tuần** điền đủ bốn bữa. **Gợi ý bữa đang mở** chỉ điền bữa đó. Cả hai: chỉ điền ô trống, hoặc gợi ý lại toàn bộ. Trong một ngày các lựa chọn của một bữa không trùng món chính; đồ uống không lặp ngày liền trước; cơm và đồ uống không tính trùng. Bữa sáng, đêm lặp món giữa các ngày **không cảnh báo**. |
+| (f) Lựa chọn của tuần và menu riêng của khách | Tách rõ hai loại. **Lựa chọn của tuần: số 1 – 5, không bao giờ tự xóa**, kể cả khi 0 suất. **Menu riêng của khách: số 6 – 9**, 0 suất thì tự bỏ như cũ. Đặt menu, gợi ý, đổi món cho một lựa chọn **không chạm lựa chọn khác**. |
+| (g) Đăng ký suất | **Mặc định mọi khách ăn Lựa chọn 1 / menu chính.** Mỗi điểm giao một dòng, chỉ có ô tổng suất, **không liệt kê các lựa chọn**. |
+| (h) Đổi menu | Chỉ khách đặc biệt: nút **Đổi menu** ở điểm giao, **Đổi cả khách** ở dòng khách (khi có từ 2 điểm giao). Dùng chung hộp đổi menu D-227, **lựa chọn của tuần đứng đầu danh sách**. Điền sẵn: menu phụ 1, các ngày có suất, toàn bộ suất, mọi điểm giao → thường chỉ mở và Áp dụng. Có Về menu chính, Hoàn tác, bộ lọc Có đổi menu, chữ cam dưới số suất. |
+| (i) Tăng giảm suất | Giữ D-227 (c). Số menu tối đa mỗi bữa của một điểm giao: 5. |
+| (k) Chép số suất | **Luôn lấy tuần gần nhất có số**, theo từng điểm giao, từng bữa, từng thứ; bếp hoặc khách nghỉ thì tự lùi tiếp, **không giới hạn 4 tuần**. Áp cho cả số gợi ý sẵn và nút **Chép số tuần gần nhất**, một quy tắc chung. Không lấy đơn đã hủy, đơn phát sinh. |
+| (l) Chép vào đâu | **Chỉ chép tổng suất, vào menu chính. Không chép menu phụ.** Điểm tuần này đã đổi menu rồi mới chép thì giữ menu vừa đổi (D-227 c). |
+| (m) Ngày khách không còn ăn | Khách vẫn ăn các ngày khác trong **2 tuần gần nhất có số** mà thứ đó đều trống → coi là không ăn thứ đó, để trống. Ô lấy từ tuần cũ hơn các ô còn lại thì ghi nhỏ tuần nguồn để người dùng biết. |
+| (n) Duyệt | So sánh ở bước Trình duyệt nêu rõ đổi món ở **lựa chọn nào**. |
+| (o) Tuần cũ | Tuần đã có thực đơn giữ nguyên cách lập và cách hiện cũ. Chỉ tuần lập mới dùng bảng mới, trong công tắc Kế hoạch tuần (D-228). **Riêng (k), (l), (m) áp ngay cả khi tắt công tắc.** |
+
+**Chưa xác nhận với Kinh doanh:** khách đăng ký theo khách, theo điểm giao hay chia số theo từng lựa chọn; cách ở (g), (h) dùng được cho cả ba. Mockup lệch bảng trên thì theo bảng. ROADMAP: NLC.
