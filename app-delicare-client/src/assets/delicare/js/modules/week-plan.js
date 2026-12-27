@@ -157,6 +157,12 @@
     const s = st.d && (st.d.listStep || []).find(x => x.no === st.step);
     return s && s.state === 'lock' && s.lockReason ? `<div class="notice warn wp-lock" data-wplock>${I('lock')}<div>${esc(s.lockReason)}</div></div>` : '';
   }
+  // D-228 t: kế hoạch bị trả lại → lý do trả lại hiện đủ ở bước 4 (mọi tab), không phải rê chuột / mở Lịch sử duyệt.
+  function backNote() {
+    const d = st.d; if (!d || st.step !== 4 || d.item.state !== 'PLAN_BACK') return '';
+    const h = (d.listHistory || []).find(x => x.type === 'Kế hoạch' && x.what === 'Trả lại');
+    return `<div class="notice bad wp-lock" data-wpback>${I('alert')}<div><b>Kế hoạch bị trả lại</b>${h ? ` ${esc(dt(h.at))}${h.who ? ' – ' + esc(h.who) : ''}${h.note ? `: “${esc(h.note)}”` : ''}` : ''}. Sửa theo góp ý rồi trình duyệt lại.</div></div>`;
+  }
 
   // Màn cũ vẽ lại (tải xong, bấm tab…) → gắn lại hàng đầu + thanh 4 bước ngay sau tiêu đề trang (MutationObserver chạy trước khi trình duyệt vẽ – không chớp, không nhảy).
   function mount(el, f) {
@@ -170,7 +176,7 @@
         if (acts && extra && !acts.querySelector('[data-wpcopyall], [data-wp4]')) { delete acts.dataset.rc; acts.insertAdjacentHTML('afterbegin', extra); }
       }
       const tmp = document.createElement('div');
-      tmp.innerHTML = stepBar() + lockNote() + (st.step === 4 && st.t !== 'tong' && st.t !== 'hist' ? step4Tabs() : '');
+      tmp.innerHTML = stepBar() + lockNote() + backNote() + (st.step === 4 && st.t !== 'tong' && st.t !== 'hist' ? step4Tabs() : '');
       const nodes = [...tmp.children];
       if (hd) nodes.reverse().forEach(n => hd.after(n)); else nodes.reverse().forEach(n => el.prepend(n));
       bindBar(el, f);

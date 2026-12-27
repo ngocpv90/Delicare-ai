@@ -3372,6 +3372,6 @@ body:has(.tl-fl) .as-fab{display:none}
 .wp-warn li{margin:2px 0}
 .wp-list td{vertical-align:top}
 .red-text{color:var(--red)}
-@media (max-width:767.98px){.page-heading>.wp-title,.wp-hd{width:100%}.wp-wk{flex:1 1 auto}.wp-wk>button{min-height:44px;min-width:44px}.wp-wk>.wp-wn{flex:1;padding:0 8px;font-size:13.5px}
+@media (max-width:767.98px){.page-heading:has(>.wp-title) .heading-actions .btn,.page-heading:has(>.wp-title) .resp-more{min-height:44px}.wp-title .help-q{position:relative}.wp-title .help-q::after{content:"";position:absolute;inset:-11px}.page-heading>.wp-title,.wp-hd{width:100%}.wp-wk{flex:1 1 auto}.wp-wk>button{min-height:44px;min-width:44px}.wp-wk>.wp-wn{flex:1;padding:0 8px;font-size:13.5px}
   .wp-gs a{flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;text-align:center;min-height:56px}.wp-gs a>span{align-items:center}.wp-gs b{font-size:12px;white-space:normal;line-height:1.2}.wp-gs small{display:none}
   .mws-trow{padding:0 8px}.mws-meta{margin-left:0;width:100%}.mwd-bar.mwd-emb{padding:8px}}

@@ -29,8 +29,13 @@ namespace AppDelicare.Services.Implement
         /// (trước đây lấy bản tạo sau cùng: tuần có bản nháp mới cạnh bản đã công bố thì chi tiết báo "Đang lập", danh sách báo đã công bố).
         /// </summary>
         public static Task<Menu?> CommonMenuAsync(DatabaseContext db, DateTime monday)
-            => db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom == monday.Date)
-                .OrderBy(m => m.Status == MenuStatus.Published ? 0 : m.Status == MenuStatus.Expired ? 1 : 2).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
+        {
+            // Thực đơn bắt đầu trong tuần (danh sách Thực đơn tuần nhóm theo thứ Hai của EffectiveFrom) – bản bắt đầu đúng thứ Hai trước.
+            DateTime from = monday.Date, to = monday.Date.AddDays(7);
+            return db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom >= from && m.EffectiveFrom < to)
+                .OrderByDescending(m => m.EffectiveFrom == from)
+                .ThenBy(m => m.Status == MenuStatus.Published ? 0 : m.Status == MenuStatus.Expired ? 1 : 2).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
+        }
 
         /// <summary>Thực đơn đã công bố (gồm Hết hiệu lực – tuần đã qua).</summary>
         public static bool Published(Menu? menu) => menu?.Status is MenuStatus.Published or MenuStatus.Expired;
