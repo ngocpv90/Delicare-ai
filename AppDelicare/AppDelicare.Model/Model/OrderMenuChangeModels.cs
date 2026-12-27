@@ -46,6 +46,8 @@ namespace AppDelicare.Model.Model
         public string? MealType { get; set; }
         public string? MealName { get; set; }
         public string? Mode { get; set; }
+        /// <summary>NLC-4 (D-229 h): thực đơn tuần nhiều lựa chọn – đầu danh sách menu là các lựa chọn của tuần (Menu phụ 1, 2 / Lựa chọn 2 – 5); "Về menu chính".</summary>
+        public bool LcWeek { get; set; }
         public List<OrderMenuChangeDayModel> ListDay { get; set; } = [];
         public List<OrderMenuChangePointModel> ListPoint { get; set; } = [];
         public List<OrderMenuChangeCellModel> ListCell { get; set; } = [];
@@ -75,6 +77,10 @@ namespace AppDelicare.Model.Model
         /// <summary>Menu đổi sang (null + <see cref="ToDefault"/> = về mặc định; null + !ToDefault = giữ nguyên).</summary>
         public Guid? SetId { get; set; }
         public string? SetName { get; set; }
+        /// <summary>NLC-4: món của lựa chọn tuần đã chọn ở ngày đó.</summary>
+        public string? SetDishText { get; set; }
+        /// <summary>NLC-4: khóa các lựa chọn của tuần có ở ngày đó (ngoài menu chính) – ô chọn chỉ cho chọn các lựa chọn này.</summary>
+        public List<Guid> ListWeekOptionKey { get; set; } = [];
         public bool ToDefault { get; set; }
         public decimal? FcPct { get; set; }
         /// <summary>Lý do cả ngày không đổi được (đã chốt, Không phục vụ, chưa có món…); null = đổi được.</summary>

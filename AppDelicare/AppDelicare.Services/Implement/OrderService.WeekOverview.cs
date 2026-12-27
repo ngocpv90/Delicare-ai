@@ -264,6 +264,8 @@ namespace AppDelicare.Services.Implement
                 if (!forList)
                 {
                     await AttachMenuSetStatsAsync(model);
+                    // NLC-4 (D-229 h): thực đơn chung của tuần lập kiểu nhiều lựa chọn → nút Đổi menu ở điểm giao, Đổi cả khách ở dòng khách.
+                    model.LcWeek = MenuService.IsLc(await WeekPlanRules.CommonMenuAsync(db, monday));
                 }
                 await AttachConfirmStateAsync(model);
                 if (!skipMeta)

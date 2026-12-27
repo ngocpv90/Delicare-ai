@@ -14,6 +14,8 @@ namespace AppDelicare.Model.Model
         public List<DateTime> ListDate { get; set; } = [];
         /// <summary>Mã thực đơn chung đã công bố áp dụng trong tuần.</summary>
         public List<string> ListMenuCode { get; set; } = [];
+        /// <summary>NLC-4 (D-229 h): thực đơn chung của tuần lập kiểu nhiều lựa chọn.</summary>
+        public bool LcWeek { get; set; }
         public List<OrderWeekOverviewCustomerModel> ListCustomer { get; set; } = [];
         public List<decimal> ListTotal { get; set; } = [];
         public decimal TotalWeek { get; set; }

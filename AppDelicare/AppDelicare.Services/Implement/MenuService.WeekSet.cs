@@ -156,6 +156,7 @@ namespace AppDelicare.Services.Implement
             var newIds = changes.Where(c => c.RequestedDishId != null).Select(c => c.RequestedDishId!.Value).Distinct().ToList();
             var newNames = _weekPre?.DishNames ?? await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
             bool Meal(MenuLine l, string m) => string.Equals(l.MealType, m, StringComparison.OrdinalIgnoreCase);
+            bool lcWeek = IsLc(menu);
 
             foreach (string m in MenuSetRules.Meals)
             {
@@ -164,7 +165,8 @@ namespace AppDelicare.Services.Implement
                 {
                     var l1 = lines.Where(l => Meal(l, m) && l.DayOfWeek == day && (l.SequenceNo ?? 1) == 1).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ToList();
                     var cell = new MenuWeekSetCellModel { Day = day, Date = monday.AddDays(day - 1), MealType = m, MealName = MealName(m) };
-                    cell.ExtraCount = lines.Where(l => Meal(l, m) && l.DayOfWeek == day && (l.SequenceNo ?? 1) >= 2).Select(l => l.SequenceNo).Distinct().Count();
+                    // NLC-4 (D-229 f): tuần nhiều lựa chọn – lựa chọn 2 – 5 là của tuần, chỉ menu riêng 6 – 9 là "menu thêm theo khách".
+                    cell.ExtraCount = lines.Where(l => Meal(l, m) && l.DayOfWeek == day && (l.SequenceNo ?? 1) >= 2 && IsCustomerOption(lcWeek, l.SequenceNo ?? 1)).Select(l => l.SequenceNo).Distinct().Count();
                     if (l1.Count > 0)
                     {
                         Guid? sid = l1.Select(l => l.SourceMenuId).FirstOrDefault(x => x != null);
@@ -240,7 +242,7 @@ namespace AppDelicare.Services.Implement
             model.DuplicateMain = model.DupMainCells;
             var fcs = model.ListSetCell.Where(c => c.FcPct != null).Select(c => c.FcPct!.Value).ToList();
             model.AvgFcPct = fcs.Count > 0 ? Math.Round(fcs.Average(), 1) : null;
-            model.ListExtra = await WeekExtrasAsync(menu.Id, monday, lines, sets);
+            model.ListExtra = await WeekExtrasAsync(menu.Id, monday, lines, sets, lcWeek);
         }
 
         /// <summary>PERF-1 đợt 3: cùng phép lọc với <see cref="RecentSetsAsync"/> trên dòng đã đọc trước (điều kiện chữ đã lọc trong SQL).</summary>
@@ -273,10 +275,11 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Tab Menu thêm theo khách: dòng đơn của tuần theo lựa chọn LC2.. (MENU-SET-3 ghi; đây chỉ đọc).</summary>
-        private async Task<List<MenuWeekExtraModel>> WeekExtrasAsync(Guid menuId, DateTime monday, List<MenuLine> lines, Dictionary<Guid, (string? Code, string? Name)> sets)
+        private async Task<List<MenuWeekExtraModel>> WeekExtrasAsync(Guid menuId, DateTime monday, List<MenuLine> lines, Dictionary<Guid, (string? Code, string? Name)> sets, bool lc = false)
         {
             var db = _unitOfWork.DbContext;
             DateTime end = monday.AddDays(7);
+            int minOption = lc ? CustomerOptionMin : 2; // NLC-4: tuần nhiều lựa chọn – suất ăn lựa chọn 2 – 5 không phải menu thêm theo khách
             var rows = _weekPre != null
                 ? _weekPre.Extras.Where(r => r.MenuId == menuId && r.MealDate >= monday && r.MealDate < end).Select(r => (r.MealDate, r.MealType, r.Option, r.Customer, r.Location, r.Quantity)).ToList()
                 : (await (from l in db.OrderLine.AsNoTracking()
@@ -284,11 +287,11 @@ namespace AppDelicare.Services.Implement
                               join c in db.Customer.AsNoTracking() on o.CustomerId equals c.Id
                               join dl in db.CustomerDeliveryLocation.AsNoTracking() on o.DeliveryLocationId equals dl.Id into dlj
                               from dl in dlj.DefaultIfEmpty()
-                              where !l.IsDeleted && !o.IsDeleted && l.MenuId == menuId && l.MenuOptionNo >= 2 && o.Status != OrderStatus.Cancelled
+                              where !l.IsDeleted && !o.IsDeleted && l.MenuId == menuId && l.MenuOptionNo >= minOption && o.Status != OrderStatus.Cancelled
                                     && o.MealDate >= monday && o.MealDate < end && l.Quantity > 0
                               select new { o.MealDate, l.MealType, Option = l.MenuOptionNo!.Value, Customer = c.DisplayName ?? c.Name, Location = dl != null ? dl.Name : null, l.Quantity })
                              .ToListAsync()).Select(r => (r.MealDate, r.MealType, r.Option, r.Customer, r.Location, r.Quantity)).ToList();
-            return rows.GroupBy(r => (r.MealDate.Date, Meal: (r.MealType ?? string.Empty).ToUpperInvariant(), r.Option, r.Customer, r.Location))
+            return rows.Where(r => r.Option >= minOption).GroupBy(r => (r.MealDate.Date, Meal: (r.MealType ?? string.Empty).ToUpperInvariant(), r.Option, r.Customer, r.Location))
                 .Select(g =>
                 {
                     int day = MenuDayOf(g.Key.Date);
@@ -298,7 +301,7 @@ namespace AppDelicare.Services.Implement
                     return new MenuWeekExtraModel
                     {
                         Date = g.Key.Date, Day = day, MealType = g.Key.Meal, MealName = MealName(g.Key.Meal), OptionNo = g.Key.Option, SetId = sid, SetCode = set.Code,
-                        SetName = set.Name ?? $"Lựa chọn {g.Key.Option}", CustomerName = g.Key.Customer, LocationName = g.Key.Location, Quantity = g.Sum(x => x.Quantity),
+                        SetName = set.Name ?? (lc ? OptionName(g.Key.Meal, g.Key.Option) : $"Lựa chọn {g.Key.Option}"), CustomerName = g.Key.Customer, LocationName = g.Key.Location, Quantity = g.Sum(x => x.Quantity),
                     };
                 })
                 .OrderBy(x => x.Date).ThenBy(x => MealRank(x.MealType)).ThenBy(x => x.OptionNo).ThenBy(x => x.CustomerName).ToList();

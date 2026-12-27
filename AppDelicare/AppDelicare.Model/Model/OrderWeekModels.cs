@@ -30,6 +30,8 @@ namespace AppDelicare.Model.Model
         /// <summary>MENU-SET-3 (D-207 f): tối đa số menu / bữa của 1 điểm giao (<c>BusinessRules:Menu:MaxSetsPerMeal</c>) và FC mục tiêu (%) để báo theo giá khách.</summary>
         public int MaxSetsPerMeal { get; set; }
         public decimal FcTargetPct { get; set; }
+        /// <summary>NLC-4 (D-229 g, i): thực đơn tuần nhiều lựa chọn – hàng mặc định = Menu chính / Lựa chọn 1; tối đa 5 menu / bữa / điểm giao.</summary>
+        public bool LcWeek { get; set; }
     }
 
     public class OrderWeekDayModel
@@ -89,6 +91,8 @@ namespace AppDelicare.Model.Model
         public Guid? SetId { get; set; }
         public string? SetCode { get; set; }
         public string? SetName { get; set; }
+        /// <summary>NLC-4: ô thuộc lựa chọn 1 – 5 của tuần nhiều lựa chọn (không phải menu riêng của khách – không chép ở "Lấy menu riêng tuần trước").</summary>
+        public bool IsWeekOption { get; set; }
         public decimal? SetCost { get; set; }
         public decimal? FcPct { get; set; }
         public bool FcOver { get; set; }

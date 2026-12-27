@@ -766,6 +766,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderMenuChangeNoServe = "Không phục vụ";
             public static readonly string OrderMenuChangeNoDish = "Chưa có món";
             public static readonly string OrderMenuChangeIsDefault = "Là menu mặc định của ngày";
+            /// <summary>NLC-4: thực đơn tuần ngày đó không có lựa chọn được chọn (vd. menu phụ 2 chỉ có T2 – T4).</summary>
+            public static readonly string OrderMenuChangeNoWeekOption = "Thực đơn tuần ngày này không có {0}";
             public static readonly string OrderMenuChangeOrderLocked = "Đơn {0} {1}, dùng Đổi món";
             public static readonly string OrderMenuChangePending = "Đơn đang chờ duyệt sửa số";
             public static readonly string OrderMenuChangeNoPortion = "Không có suất ngày này";

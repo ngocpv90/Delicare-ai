@@ -217,6 +217,8 @@ namespace AppDelicare.Services.Implement
                             cell.SetId = option.SetId;
                             cell.SetCode = option.SetCode;
                             cell.SetName = option.SetName;
+                            cell.IsWeekOption = option.IsWeekOption;
+                            model.LcWeek |= option.IsWeekOption;
                             cell.SetCost = option.Cost > 0 ? option.Cost : null;
                             // Báo FC theo giá suất của khách (giá NL menu ÷ đơn giá) – chỉ báo, không chặn.
                             cell.FcPct = unitPrice is > 0 && option.Cost > 0 ? Math.Round(option.Cost / unitPrice.Value * 100m, 1) : null;
@@ -246,6 +248,11 @@ namespace AppDelicare.Services.Implement
                     row.ListCell[i].Locked = day.Locked || row.ListCell[i].NoServe;
                 }
                 model.ListDay.Add(day);
+            }
+            if (model.LcWeek)
+            {
+                // NLC-4 (D-229 i): tuần nhiều lựa chọn – tối đa 5 menu một bữa của một điểm giao (gồm menu chính).
+                model.MaxSetsPerMeal = Math.Max(model.MaxSetsPerMeal, MenuService.WeekOptionMax);
             }
             // Hàng tạo sau (ngày sau) cũng phải khóa đúng các ngày trước.
             foreach (var row in rows.Values)
@@ -722,7 +729,8 @@ namespace AppDelicare.Services.Implement
                     string meal = MenuService.MealLabel(row.MealType);
                     bool sameShift = string.IsNullOrWhiteSpace(row.ShiftName) || MenuService.NormName(row.ShiftName) == MenuService.NormName(meal);
                     ws.Range(r, 1, r + 1, 1).Merge().Value = meal + (sameShift ? string.Empty : $" ({row.ShiftName})");
-                    ws.Cell(r, 2).Value = row.MenuOptionNo == null ? "Món" : row.IsDefault ? "Menu mặc định" : "Menu thêm";
+                    // NLC-4 (D-229): tuần nhiều lựa chọn – ghi đúng tên lựa chọn (Menu chính, Menu phụ 1, Lựa chọn 3, Menu riêng 6).
+                    ws.Cell(r, 2).Value = row.MenuOptionNo == null ? "Món" : week.LcWeek && row.MenuOptionNo is int lcNo ? MenuService.OptionName(row.MealType, lcNo) : row.IsDefault ? "Menu mặc định" : "Menu thêm";
                     ws.Cell(r + 1, 2).Value = "Số suất ✎";
                     ws.Cell(r + 1, 2).Style.Font.SetFontColor(XLColor.FromHtml("#6F9131"));
                     // MENU-SET-3 (D-207 f): mã ẩn = suất hợp đồng|ca|lựa chọn|mã menu 7 ngày (đọc lại theo mã menu – số lựa chọn có thể đổi khi khách khác thêm / bỏ menu).
