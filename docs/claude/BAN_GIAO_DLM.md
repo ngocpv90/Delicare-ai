@@ -1,4 +1,4 @@
-DLM XONG – mã commit: @@COMMIT@@ (nhánh `feat/DLM`, tách từ `ad955d2a` của `feat/KHT`)
+DLM XONG – mã commit: 9d47a861 (nhánh `feat/DLM`, tách từ `ad955d2a` của `feat/KHT`)
 
 # Bàn giao DLM cho phiên làm YCD (D-230)
 
