@@ -93,6 +93,8 @@ namespace AppDelicare.Model.Model
         public string? SetName { get; set; }
         /// <summary>NLC-4: ô thuộc lựa chọn 1 – 5 của tuần nhiều lựa chọn (không phải menu riêng của khách – không chép ở "Lấy menu riêng tuần trước").</summary>
         public bool IsWeekOption { get; set; }
+        /// <summary>NLC-5 (D-229 m): Chép số tuần gần nhất – ô lấy từ tuần cũ hơn các ô còn lại: ngày nguồn (hiện chữ nhỏ).</summary>
+        public DateTime? CopySourceDate { get; set; }
         public decimal? SetCost { get; set; }
         public decimal? FcPct { get; set; }
         public bool FcOver { get; set; }

@@ -201,7 +201,7 @@
   function newWeekDialog() {
     const rows = () => (lw.data && lw.data.listData) || [];
     UI.modal({ title: 'Lập tuần', size: 'md',
-      body: `<div class="small muted mb">Chọn tuần cần lập – tuần đã có trên danh sách (nền xanh) bấm là mở; tuần chưa có số mở ở trạng thái <b>Chưa bắt đầu</b>, số gợi ý theo từng khách × điểm giao × bữa (dự báo đã công bố; điểm chưa có gợi ý dùng <b>Chép số tuần trước</b> trong chi tiết điểm giao).</div>
+      body: `<div class="small muted mb">Chọn tuần cần lập – tuần đã có trên danh sách (nền xanh) bấm là mở; tuần chưa có số mở ở trạng thái <b>Chưa bắt đầu</b>, số gợi ý theo từng khách × điểm giao × bữa (dự báo đã công bố; điểm chưa có gợi ý dùng <b>Chép số tuần gần nhất</b> trong chi tiết điểm giao).</div>
         <h4 class="mwc-h">Chọn tuần</h4><div id="owlPick"></div>
         <div class="notice info mt">${I('help')}<div>Chưa lưu gì cho tới khi sửa số hoặc gửi khách – mở xem rồi đóng không tạo dữ liệu.</div></div>`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="owlGo" disabled>Chọn tuần trước</button>',
@@ -762,7 +762,7 @@
       st.data = x.data; fill(); st.dirty = false; if (st.det && st.dtab === 'num') drawDetail(el, f);
     });
   }
-  function fill() { st.qty = {}; (st.data.listRow || []).forEach((r, ri) => r.listCell.forEach((c, di) => { st.qty[cellKey(ri, di)] = Number(c.quantity) || 0; })); }
+  function fill() { st.qty = {}; st.src = {}; (st.data.listRow || []).forEach((r, ri) => r.listCell.forEach((c, di) => { st.qty[cellKey(ri, di)] = Number(c.quantity) || 0; })); }
   function groups() {
     const out = []; (st.data.listRow || []).forEach((r, ri) => { const k = r.contractMealId + '|' + (r.shiftId || ''); let g = out.find(x => x.k === k); if (!g) { g = { k, r, rows: [] }; out.push(g); } g.rows.push({ r, ri }); });
     return out;
@@ -777,7 +777,7 @@
     const canEdit = canEditOf(f);
     loadPoint(el, f, p, false);
     const nav = '';
-    setActs(el, f, p, `${canEdit ? `<button class="btn primary" id="owConfPt">${I('check')} Xác nhận điểm này</button>${st.dirty ? `<button class="btn orange" id="owSaveAll">${I('ok')} Lưu nháp các ô đã điền</button>` : ''}<button class="btn" id="owCopy">${I('history')} Chép số tuần trước</button><button class="btn" id="owCopySet">${I('history')} Lấy menu riêng tuần trước</button><button class="btn" id="owMkPt" title="Mở hộp Đổi menu cả khách với menu của điểm đang xem">Áp cho điểm khác</button>` : ''}<button class="btn" id="owPrint">${I('down')} In phiếu</button>`);
+    setActs(el, f, p, `${canEdit ? `<button class="btn primary" id="owConfPt">${I('check')} Xác nhận điểm này</button>${st.dirty ? `<button class="btn orange" id="owSaveAll">${I('ok')} Lưu nháp các ô đã điền</button>` : ''}<button class="btn" id="owCopy" title="Mỗi bữa, mỗi thứ lấy số của tuần gần nhất có số (bếp / khách nghỉ thì lùi tiếp); tổng mọi menu ghi vào menu chính">${I('history')} Chép số tuần gần nhất</button><button class="btn" id="owCopySet">${I('history')} Lấy menu riêng tuần trước</button><button class="btn" id="owMkPt" title="Mở hộp Đổi menu cả khách với menu của điểm đang xem">Áp cho điểm khác</button>` : ''}<button class="btn" id="owPrint">${I('down')} In phiếu</button>`);
     const d = st.data;
     if (!d) { box.innerHTML = nav + '<div class="muted small">Đang tải lưới tuần…</div>'; bindNav(el, f, box, p); return; }
     if (!d.listRow.length) { box.innerHTML = nav + `<div class="notice warn">${I('alert')}<div>${esc((d.listWarning || [])[0] || 'Khách chưa có hợp đồng hiệu lực trong tuần này.')}</div></div>`; bindNav(el, f, box, p); return; }
@@ -797,7 +797,7 @@
           const v = st.qty[cellKey(ri, di)] || 0, w = warn(v, c.average4Weeks);
           const tip = (c.setName ? c.setName + ': ' : '') + (c.dishText || '') + (has(c.fcPct) ? ` · FC ${U.num(c.fcPct, 1)}% giá khách${c.fcOver ? ' – vượt mục tiêu ' + U.num(st.data.fcTargetPct) + '%' : ''}` : '') + (has(c.average4Weeks) ? ' · TB 4 tuần ' + U.num(c.average4Weeks) : '') + (w ? ' · ⚠ lệch > 30%' : '');
           const fc = has(c.fcPct) ? `<span class="ow-fc${c.fcOver ? ' over' : ''}">FC ${U.num(c.fcPct, 0)}%</span>` : '';
-          return `<td class="ow-cell ${c.locked ? 'ow-lock' : ''}" title="${esc(tip)}"><div class="row-flex" style="flex-wrap:nowrap;gap:3px;justify-content:center">${w ? '<span class="ow-warn" aria-label="Lệch hơn 30% so trung bình 4 tuần">⚠</span>' : ''}<input class="input ow-qty" inputmode="numeric" data-ow="${cellKey(ri, di)}" value="${v || ''}" ${c.locked || !canEdit ? 'disabled' : ''}></div>${fc}${c.setName && !(d.lcWeek && (r.isDefault || c.isWeekOption)) ? `<div class="ow-set">${esc(c.setName)}</div>` : ''}${c.noServe ? '<div class="ow-dish">' + UI.tag('Không phục vụ', 'gray') + '</div>' : c.noDish ? '<div class="ow-dish">' + UI.tag('Chưa có món', 'red') + '</div>' : `<div class="ow-dish">${esc(c.dishText || (r.menuOptionNo ? '' : 'Chưa có thực đơn'))}</div>`}</td>`;
+          return `<td class="ow-cell ${c.locked ? 'ow-lock' : ''}" title="${esc(tip)}"><div class="row-flex" style="flex-wrap:nowrap;gap:3px;justify-content:center">${w ? '<span class="ow-warn" aria-label="Lệch hơn 30% so trung bình 4 tuần">⚠</span>' : ''}<input class="input ow-qty" inputmode="numeric" data-ow="${cellKey(ri, di)}" value="${v || ''}" ${c.locked || !canEdit ? 'disabled' : ''}></div>${st.src && st.src[cellKey(ri, di)] ? `<div class="small muted" title="Thứ này tuần gần hơn không có số – lấy từ ngày ${U.date(st.src[cellKey(ri, di)])}">lấy từ ${U.date(st.src[cellKey(ri, di)]).slice(0, 5)}</div>` : ''}${fc}${c.setName && !(d.lcWeek && (r.isDefault || c.isWeekOption)) ? `<div class="ow-set">${esc(c.setName)}</div>` : ''}${c.noServe ? '<div class="ow-dish">' + UI.tag('Không phục vụ', 'gray') + '</div>' : c.noDish ? '<div class="ow-dish">' + UI.tag('Chưa có món', 'red') + '</div>' : `<div class="ow-dish">${esc(c.dishText || (r.menuOptionNo ? '' : 'Chưa có thực đơn'))}</div>`}</td>`;
         }).join('')}</tr>`;
       });
     });
@@ -831,10 +831,10 @@
       if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không lấy được số'), 'err');
       let n = 0;
       (x.data.listRow || []).forEach(r => { const ri = st.data.listRow.findIndex(y => y.contractMealId === r.contractMealId && (y.shiftId || null) === (r.shiftId || null) && (y.menuOptionNo || null) === (r.menuOptionNo || null)); if (ri < 0) return;
-        r.listCell.forEach((c, di) => { const own = st.data.listRow[ri].listCell[di]; if (own.locked || !own.available || !(Number(c.quantity) > 0) || (Number(st.qty[cellKey(ri, di)]) || 0) > 0) return; st.qty[cellKey(ri, di)] = Number(c.quantity); n++; }); });
+        r.listCell.forEach((c, di) => { const own = st.data.listRow[ri].listCell[di]; if (own.locked || !own.available || !(Number(c.quantity) > 0) || (Number(st.qty[cellKey(ri, di)]) || 0) > 0) return; st.qty[cellKey(ri, di)] = Number(c.quantity); if (c.copySourceDate) (st.src = st.src || {})[cellKey(ri, di)] = c.copySourceDate; n++; }); });
       st.dirty = n > 0; UI.toast(n ? `${msg}: điền ${n} ô trống – bấm "Lưu nháp các ô đã điền"` : esc((x.data.listWarning || [])[0] || 'Không có số để điền vào ô trống'), n ? 'ok' : 'warn'); draw(el, f);
     });
-    if (b('#owCopy')) b('#owCopy').onclick = () => pull('Order/CopyPreviousWeek', 'Chép tuần trước');
+    if (b('#owCopy')) b('#owCopy').onclick = () => pull('Order/CopyPreviousWeek', 'Chép số tuần gần nhất');
     if (b('#owCopySet')) b('#owCopySet').onclick = () => copySetsDialog(el, f, p);
     if (b('#owMkPt')) b('#owMkPt').onclick = () => mkFromPoint(el, f, p);
     if (b('#owSaveAll')) b('#owSaveAll').onclick = () => save(el, f, p, cellsOf(), false);

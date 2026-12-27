@@ -616,17 +616,18 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekModel>.Fail(error);
                 }
-                var (previous, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday.AddDays(-7));
+                // NLC-5 (D-229 k, l, m): tuần gần nhất có số theo từng bữa, từng thứ – hàm chung với số gợi ý ban đêm (LatestWeekRules); tổng mọi menu → menu chính.
+                var latest = await LatestWeekRules.LatestAsync(_unitOfWork.DbContext, monday, [request.CustomerId], [request.DeliveryLocationId]);
+                bool any = latest.Count > 0;
                 int copied = 0;
-                // MKT-1 (D-227 c): số cả bữa tuần trước chia vào các hàng của bữa tuần này bằng hàm chung – tuần này đã đổi toàn bộ sang menu khác thì số đi theo menu đó.
-                foreach (var group in week!.ListRow.GroupBy(r => (r.ContractMealId, r.ShiftId)))
+                var picked = new List<(OrderWeekCellModel Cell, DateTime Source)>();
+                // MKT-1 (D-227 c): số cả bữa chia vào các hàng của bữa tuần này bằng hàm chung – tuần này đã đổi toàn bộ sang menu khác thì số đi theo menu đó.
+                var groups = week!.ListRow.GroupBy(r => (r.ContractMealId, r.ShiftId)).ToList();
+                foreach (var group in groups)
                 {
                     var rows = group.OrderByDescending(r => r.IsDefault).ToList();
-                    var sources = previous?.ListRow.Where(r => r.ContractMealId == group.Key.ContractMealId && r.ShiftId == group.Key.ShiftId).ToList() ?? [];
-                    if (sources.Count == 0)
-                    {
-                        sources = previous?.ListRow.Where(r => string.Equals(r.MealType, rows[0].MealType, StringComparison.OrdinalIgnoreCase) && r.ShiftId == group.Key.ShiftId).ToList() ?? [];
-                    }
+                    string meal = (rows[0].MealType ?? string.Empty).Trim().ToUpperInvariant();
+                    bool oneShift = groups.Count(g => string.Equals((g.First().MealType ?? string.Empty).Trim(), meal, StringComparison.OrdinalIgnoreCase)) == 1;
                     for (int i = 0; i < 7; i++)
                     {
                         var open = rows.Where(r => !r.ListCell[i].Locked && r.ListCell[i].Available).ToList();
@@ -634,9 +635,16 @@ namespace AppDelicare.Services.Implement
                         {
                             continue;
                         }
+                        var pick = latest.GetValueOrDefault(new LatestWeekRules.Key(request.CustomerId, request.DeliveryLocationId, meal, i));
+                        // Bữa một ca: lấy tổng bữa; nhiều ca: theo đúng ca.
+                        decimal source = pick == null ? 0m : oneShift ? pick.Total : pick.ByShift.GetValueOrDefault(group.Key.ShiftId ?? Guid.Empty);
                         var def = open.FirstOrDefault(r => r.IsDefault);
                         var extras = open.Where(r => !r.IsDefault).ToList();
-                        var split = MealSplitRules.Distribute(def?.ListCell[i].Quantity ?? 0m, extras.Select(r => r.ListCell[i].Quantity).ToList(), sources.Sum(s => s.ListCell[i].Quantity), def != null);
+                        var split = MealSplitRules.Distribute(def?.ListCell[i].Quantity ?? 0m, extras.Select(r => r.ListCell[i].Quantity).ToList(), source, def != null);
+                        if (pick != null && source > 0)
+                        {
+                            picked.Add(((def ?? open[0]).ListCell[i], pick.SourceDate));
+                        }
                         if (def != null)
                         {
                             def.ListCell[i].Quantity = split.Default;
@@ -648,7 +656,16 @@ namespace AppDelicare.Services.Implement
                         copied += open.Count(r => r.ListCell[i].Quantity > 0);
                     }
                 }
-                if (previous == null || copied == 0)
+                // D-229 k: ô lấy từ tuần cũ hơn tuần nguồn mới nhất → ghi tuần nguồn (chữ nhỏ dưới ô) để người dùng biết số đó từ tuần nào.
+                if (picked.Count > 0)
+                {
+                    DateTime newest = picked.Max(p => MondayOf(p.Source));
+                    foreach (var (cell, src) in picked.Where(p => MondayOf(p.Source) < newest))
+                    {
+                        cell.CopySourceDate = src;
+                    }
+                }
+                if (!any || copied == 0)
                 {
                     week.ListWarning.Add(ConstantHelper.Message.OrderWeekNothingToCopy);
                 }
