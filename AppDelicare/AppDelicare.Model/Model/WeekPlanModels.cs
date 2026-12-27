@@ -38,6 +38,8 @@ namespace AppDelicare.Model.Model
         public string? NextWho { get; set; }
         public string? NextWhat { get; set; }
         public DateTime? NextDue { get; set; }
+        /// <summary>KHT-FIX-1.3 (D-228 u): hạn tính cả ngày (hạn bước 1 = hết ngày Thứ Tư) – giao diện hiện "T4 dd/MM", không hiện giờ.</summary>
+        public bool NextDueAllDay { get; set; }
         public bool Overdue { get; set; }
         /// <summary>Nút theo vai trò: DO (Làm tiếp) / APPROVE (Duyệt) / VIEW (Xem).</summary>
         public string Action { get; set; } = "VIEW";

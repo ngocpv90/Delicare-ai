@@ -306,6 +306,20 @@ namespace AppDelicare.Services.Implement
         private IEnumerable<string> ScreensOf(IApprovalHandler handler)
             => handler.ApprovalScreenIds.Concat(_rules.ApprovalSteps.TryGetValue(handler.BusinessType, out var configured) ? configured : []);
 
+        /// <summary>
+        /// KHT-FIX-1.3 (D-228 u): bật Kế hoạch tuần → yêu cầu duyệt thực đơn tuần (MENU_WEEK) mọi cấp có hạn = hạn bước 1 (hết ngày Thứ Tư tuần trước),
+        /// để Việc của tôi / hộp Phê duyệt / Kế hoạch tuần cùng một hạn. Không phải mốc (không tự hết hạn yêu cầu). Tắt công tắc → null (giữ hạn theo giờ như cũ).
+        /// </summary>
+        private async Task<DateTime?> WeekPlanDueAsync(string? businessType, Guid businessId)
+        {
+            if (businessType != WeekPlanRules.MenuBusinessType || !WeekPlanRules.On(_rules))
+            {
+                return null;
+            }
+            var from = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == businessId).Select(m => m.EffectiveFrom).FirstOrDefaultAsync();
+            return from == null ? null : WeekPlanRules.MenuDueAt(OrderService.MondayOf(from.Value));
+        }
+
         /// <summary>Hạn của 1 bước (giờ theo BusinessType, không có → mặc định; 0 = không hạn).</summary>
         private DateTime? DueOf(string? businessType, DateTime from)
         {
@@ -406,7 +420,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, string.Format(ConstantHelper.Message.ApprovalMilestonePassed, ApprovalMilestones.Describe(ApprovalMilestones.KindOf(_rules, businessType), milestone.Value)));
             }
-            DateTime? due = milestone ?? DueOf(businessType, now);
+            DateTime? due = milestone ?? await WeekPlanDueAsync(businessType, businessId) ?? DueOf(businessType, now);
             int skipped = await SelfOnlyLeadingStepsAsync(steps, actor);
             var request = new ApprovalRequest
             {
@@ -844,7 +858,8 @@ namespace AppDelicare.Services.Implement
                 }
                 next.AssignedAt = now;
                 // FIX-E2E-1.2: loại có mốc giữ nguyên mốc cho mọi cấp; loại khác hạn theo giờ từ lúc giao cấp.
-                next.DueAt = await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, approval.BusinessType, businessId, approval.RequestedAt) ?? DueOf(approval.BusinessType, now);
+                next.DueAt = await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, approval.BusinessType, businessId, approval.RequestedAt)
+                    ?? await WeekPlanDueAsync(approval.BusinessType, businessId) ?? DueOf(approval.BusinessType, now);
                 approval.RequestStatus = InProgress;
                 approval.CurrentStepNo = next.StepNo;
                 approval.DueAt = next.DueAt;

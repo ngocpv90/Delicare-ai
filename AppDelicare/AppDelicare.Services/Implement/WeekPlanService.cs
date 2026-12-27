@@ -287,13 +287,15 @@ namespace AppDelicare.Services.Implement
                 {
                     bool ceo = (f.MenuStep ?? 1) >= 2;
                     Set(it, "MENU_WAIT", ceo ? "Chờ Tổng giám đốc duyệt thực đơn" : "Chờ COO duyệt thực đơn", "cho", 1,
-                        ceo ? "Tổng giám đốc" : "COO", ceo ? "Tổng giám đốc duyệt công bố thực đơn" : "COO duyệt thực đơn", f.Monday.AddDays(-4));
+                        ceo ? "Tổng giám đốc" : "COO", ceo ? "Tổng giám đốc duyệt công bố thực đơn" : "COO duyệt thực đơn", WeekPlanRules.MenuDueAt(f.Monday));
+                    it.NextDueAllDay = true;
                 }
                 else
                 {
                     Set(it, ms == "RETURNED" ? "MENU_BACK" : "MENU_DRAFT", ms == "RETURNED" ? "Thực đơn bị trả lại" : "Đang lập thực đơn", "lap", 1, menuMaker,
                         it.EmptyCells > 0 ? $"Chọn món cho {it.EmptyCells} bữa còn trống, rồi trình duyệt" : ms == "RETURNED" ? "Sửa theo góp ý rồi trình duyệt lại" : "Trình duyệt thực đơn",
-                        f.Monday.AddDays(-5));
+                        WeekPlanRules.MenuDueAt(f.Monday));
+                    it.NextDueAllDay = true;
                 }
             }
             else if (f.Monday <= f.Today)

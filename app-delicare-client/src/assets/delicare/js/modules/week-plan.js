@@ -71,7 +71,7 @@
 
   function nextCell(r) {
     if (!r.nextWhat) return '<span class="muted">–</span>';
-    return `<div><b>${esc(r.nextWho || '')}</b>${r.nextWho ? ' · ' : ''}${esc(r.nextWhat)}</div>${r.nextDue ? `<div class="small ${r.overdue ? 'red-text wp-late' : 'muted'}">Hạn ${esc(dt(r.nextDue))}${r.overdue ? ' – quá hạn' : ''}</div>` : ''}`;
+    return `<div><b>${esc(r.nextWho || '')}</b>${r.nextWho ? ' · ' : ''}${esc(r.nextWhat)}</div>${r.nextDue ? `<div class="small ${r.overdue ? 'red-text wp-late' : 'muted'}">Hạn ${esc(dueText(r))}${r.overdue ? ' – quá hạn' : ''}</div>` : ''}`;
   }
 
   function listView(el, f) {

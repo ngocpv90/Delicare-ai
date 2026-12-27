@@ -130,7 +130,7 @@ namespace AppDelicare.Tests.Menu
             using (s.F)
             {
                 Guid kd = await UserAsync(s.F, "SAL-SALES");
-                Guid coo = await UserAsync(s.F, "COO", Approve("week-plan-menu-l1"));
+                Guid coo = await UserAsync(s.F, "COO", Approve("week-plan-menu-l1"), "#/home");
                 using var ck = s.F.CreateAuthorizedClient(kd);
                 using var co = s.F.CreateAuthorizedClient(coo);
                 Guid menuId = await SubmittedMenuAsync(ck);
@@ -230,6 +230,74 @@ namespace AppDelicare.Tests.Menu
                 Order = new OrderWeekListItemModel { WeekStart = Week, PointCount = points, ConfirmedPoints = confirmed, TotalWeek = 500 },
                 PlanOpen = open, PlanApproved = approved, PlanLastClosed = approved, ChangedSinceApproved = changed, CanSalesEdit = true,
             };
+
+        /// <summary>KHT-FIX-1.3 (D-228 u, AC7): một hạn bước 1 = hết ngày Thứ Tư tuần trước – trong ngày Thứ Tư chưa quá hạn, 00:01 Thứ Năm quá hạn; mọi tình trạng bước 1.</summary>
+        [Fact]
+        public void Menu_step_deadline_is_end_of_wednesday_before_the_week()
+        {
+            WeekPlanRules.MenuDueAt(new DateTime(2027, 3, 8)).Should().Be(new DateTime(2027, 3, 3, 23, 59, 59)); // ví dụ của AC7: tuần 08/03 → T4 03/03
+            DateTime wed = Week.AddDays(-5);
+            wed.DayOfWeek.Should().Be(DayOfWeek.Wednesday);
+            foreach (var ms in new[] { "DRAFT", "RETURNED", "SUBMITTED" })
+            {
+                foreach (var (now, late) in new[] { (wed.AddHours(9), false), (wed.AddHours(23), false), (wed.AddHours(23).AddMinutes(59), false), (wed.AddDays(1).AddMinutes(1), true), (wed.AddDays(-1).AddHours(9), false) })
+                {
+                    var it = WeekPlanService.BuildItem(Facts(now, false, menuState: ms));
+                    it.Step.Should().Be(1);
+                    it.NextDue.Should().Be(wed.AddDays(1).AddSeconds(-1), $"{ms} {now:ddd HH:mm}");
+                    it.NextDueAllDay.Should().BeTrue();
+                    it.Overdue.Should().Be(late, $"{ms} lúc {now:ddd dd/MM HH:mm}");
+                }
+            }
+            // Hạn chốt tuần (bước 2 / 4) vẫn có giờ (T6 20:00) – không phải hạn cả ngày.
+            var p = WeekPlanService.BuildItem(Facts(wed.AddHours(9), true, confirmed: 1));
+            p.NextDue.Should().Be(Week.AddDays(-3).AddHours(20));
+            p.NextDueAllDay.Should().BeFalse();
+        }
+
+        /// <summary>KHT-FIX-1.3 (AC7, AC8): bật công tắc – yêu cầu duyệt thực đơn (Việc của tôi / Phê duyệt) cùng hạn với danh sách và chi tiết Kế hoạch tuần, cả khi lên cấp 2;
+        /// tắt công tắc – không có yêu cầu duyệt, thẻ duyệt cũ giữ hạn cũ (PublishDeadline).</summary>
+        [Fact]
+        public async Task Menu_deadline_is_the_same_in_list_detail_and_approval_and_switch_off_keeps_old()
+        {
+            DateTime due = WeekPlanRules.MenuDueAt(Week);
+            var s = await SeedAsync(on: true);
+            using (s.F)
+            {
+                Guid kd = await UserAsync(s.F, "SAL-SALES");
+                Guid coo = await UserAsync(s.F, "COO", Approve("week-plan-menu-l1"), "#/home");
+                using var ck = s.F.CreateAuthorizedClient(kd);
+                using var co = s.F.CreateAuthorizedClient(coo);
+                Guid menuId = await SubmittedMenuAsync(ck);
+                var req = await s.F.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == menuId && a.BusinessType == WeekPlanRules.MenuBusinessType));
+                req.DueAt.Should().Be(due);
+                var detail = (await ck.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Week:yyyy-MM-dd}")).Ok().GetProperty("item");
+                detail.GetProperty("nextDue").GetDateTime().Should().Be(due);
+                detail.GetProperty("nextDueAllDay").GetBoolean().Should().BeTrue();
+                var list = (await ck.GetResultAsync("/api/WeekPlan/GetList")).Ok().GetProperty("listData").EnumerateArray().Single(x => x.GetProperty("weekStart").GetDateTime() == Week);
+                list.GetProperty("nextDue").GetDateTime().Should().Be(due);
+                var mine = (await co.GetResultAsync("/api/MyTask/GetMine")).Ok().GetProperty("listTask").EnumerateArray()
+                    .Single(t => t.GetProperty("kind").GetString() == "APPROVE_" + WeekPlanRules.MenuBusinessType);
+                mine.GetProperty("dueAt").GetDateTime().Should().Be(due);
+                // COO duyệt cấp 1 → cấp 2 giữ cùng hạn bước 1.
+                (await co.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
+                (await s.F.QueryAsync(db => db.ApprovalStep.AsNoTracking().Where(x => x.ApprovalRequestId == req.Id && x.StepNo == 2).Select(x => x.DueAt).SingleAsync())).Should().Be(due);
+            }
+            var off = await SeedAsync(on: false);
+            using (off.F)
+            {
+                Guid kd = await UserAsync(off.F, "SAL-SALES");
+                Guid coo = await UserAsync(off.F, "COO", Approve("menu-menu"), "#/home");
+                using var ck = off.F.CreateAuthorizedClient(kd);
+                using var co = off.F.CreateAuthorizedClient(coo);
+                Guid menuId = await SubmittedMenuAsync(ck);
+                (await off.F.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == menuId))).Should().Be(0);
+                var oldDue = (await WeekAsync(co)).GetProperty("publishDeadline").GetDateTime();
+                var card = (await co.GetResultAsync("/api/MyTask/GetMine")).Ok().GetProperty("listTask").EnumerateArray().Single(t => t.GetProperty("kind").GetString() == "APPROVE_MENU_WEEK");
+                card.GetProperty("dueAt").GetDateTime().Should().Be(oldDue);
+                oldDue.Should().NotBe(due);
+            }
+        }
 
         [Fact]
         public void Week_state_follows_steps_and_cutoff()
