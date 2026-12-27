@@ -3321,6 +3321,20 @@ body:has(.tl-fl) .as-fab{display:none}
 .page-heading>.wp-title{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
 .page-heading:has(>.wp-title){align-items:center;margin-bottom:10px}
 .wp-title h1{margin:0;white-space:nowrap}
+/* KHT-FIX-1.5 (AC6): hàng đầu không nhảy khi nút của màn nhúng vẽ muộn – máy tính: tiêu đề + nút chính + ⋯ luôn một hàng (nút phụ vào ⋯ như điện thoại,
+   tối đa 3 nút D-172 vẫn giữ ở ≥ 1800 px); < 1200: nút luôn ở hàng riêng, giữ chỗ cả khi chưa có nút. */
+.page-heading:has(>.wp-title)>.heading-actions{min-height:36px}
+/* nút màn nhúng vừa chèn, respHead chưa xếp (chưa có data-rc) → chỉ hiện nút chính, tránh một khung hình 4 nút ép tiêu đề xuống hai dòng */
+.page-heading:has(>.wp-title)>.heading-actions:not([data-rc])>:not(.primary){display:none}
+@media (min-width:1200px){.page-heading:has(>.wp-title){flex-wrap:nowrap}.page-heading:has(>.wp-title)>.wp-title{flex:1 1 auto}.page-heading:has(>.wp-title)>.heading-actions{flex:0 0 auto;flex-wrap:nowrap}}
+@media (min-width:1200px) and (max-width:1799.98px){
+  .page-heading:has(>.wp-title)>.hdr-fold>.acts-more{display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;padding:0 12px}
+  .page-heading:has(>.wp-title)>.hdr-fold>.acts-menu{display:none}
+  .page-heading:has(>.wp-title)>.hdr-fold>.hdr-keep{display:none}
+  .page-heading:has(>.wp-title)>.acts-open>.acts-menu>.hdr-proxy{display:flex!important}
+}
+@media (max-width:1199.98px){.page-heading:has(>.wp-title)>.heading-actions{flex-basis:100%}}
+@media (max-width:767.98px){.page-heading:has(>.wp-title)>.heading-actions{min-height:44px}}
 .wp-hd{display:inline-flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
 .wp-wk{display:inline-flex;align-items:center;background:#fff;border:1px solid #DCE1E6;border-radius:9px;position:relative}
 .wp-wk>button{border:0;background:none;font:inherit;font-size:14px;min-height:36px;padding:0 12px;cursor:pointer;color:#333E4A;border-radius:8px}
@@ -3374,4 +3388,6 @@ body:has(.tl-fl) .as-fab{display:none}
 .red-text{color:var(--red)}
 @media (max-width:767.98px){.page-heading:has(>.wp-title) .heading-actions .btn,.page-heading:has(>.wp-title) .resp-more{min-height:44px}.wp-title .help-q{position:relative}.wp-title .help-q::after{content:"";position:absolute;inset:-11px}.page-heading>.wp-title,.wp-hd{width:100%}.wp-wk{flex:1 1 auto}.wp-wk>button{min-height:44px;min-width:44px}.wp-wk>.wp-wn{flex:1;padding:0 8px;font-size:13.5px}
   .wp-gs a{flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;text-align:center;min-height:56px}.wp-gs a>span{align-items:center}.wp-gs b{font-size:12px;white-space:normal;line-height:1.2}.wp-gs small{display:none}
-  .mws-trow{padding:0 8px}.mws-meta{margin-left:0;width:100%}.mwd-bar.mwd-emb{padding:8px}}
+  .mws-trow{padding:0 8px}.mws-meta{margin-left:0;width:100%}.mwd-bar.mwd-emb{padding:8px}
+  /* KHT-FIX-1.5 (AC6): nhãn tình trạng luôn một hàng riêng – «Đang tải…» ngắn không còn nằm cạnh tuần rồi xuống hàng khi có tình trạng thật */
+  .wp-hd>.wp-wk{flex-basis:100%}}

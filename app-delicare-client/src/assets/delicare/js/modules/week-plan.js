@@ -172,6 +172,8 @@
       if (hd) {
         const t = hd.firstElementChild; t.classList.add('wp-title');
         const h1 = t.querySelector('h1'); (h1 || t).insertAdjacentHTML(h1 ? 'afterend' : 'beforeend', headHtml());
+        // KHT-FIX-1.5 (AC6): màn nhúng đang tải chưa có khối nút → thêm khối rỗng giữ chỗ (CSS min-height) để hàng đầu không cao lên khi nút vẽ muộn.
+        if (!hd.querySelector(':scope > .heading-actions')) hd.insertAdjacentHTML('beforeend', '<div class="heading-actions"></div>');
         const acts = hd.querySelector('.heading-actions'), extra = stepButtons();
         if (acts && extra && !acts.querySelector('[data-wpcopyall], [data-wp4]')) { delete acts.dataset.rc; acts.insertAdjacentHTML('afterbegin', extra); }
       }
@@ -199,8 +201,10 @@
     el.querySelectorAll('[data-wpgo]').forEach(b => b.onclick = () => { st.pick = false; if (b.dataset.wpgo === st.week) return redrawHead(el, f); go(`week=${b.dataset.wpgo}&step=${st.step}${st.step === 4 ? '&t=' + st.t : ''}`); });
     el.querySelectorAll('[data-wppick]').forEach(b => b.onclick = e => {
       e.stopPropagation(); st.pick = !st.pick; redrawHead(el, f);
-      if (st.pick && !st.list && !st.listBusy) loadList().then(() => { if (st.pick && el.isConnected) redrawHead(el, f); });
-      if (st.pick) { const p = el.querySelector('.wp-pop button'); if (p) p.focus(); }
+      // KHT-FIX-1.5 (AC9 bàn phím): mở bằng Enter → tiêu điểm vào tuần đang chọn (cả khi danh sách tải muộn).
+      const focusPick = () => { const p = el.querySelector('.wp-pop button.on') || el.querySelector('.wp-pop button'); if (p) p.focus(); };
+      if (st.pick && !st.list && !st.listBusy) loadList().then(() => { if (st.pick && el.isConnected) { redrawHead(el, f); focusPick(); } });
+      if (st.pick) focusPick();
     });
     el.querySelectorAll('[data-wpcopyall]').forEach(b => b.onclick = () => copyAll(el, f));
     el.querySelectorAll('[data-wpt4] [data-wpt]').forEach(b => b.onclick = () => go(t4Link(b.dataset.wpt)));
