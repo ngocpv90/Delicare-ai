@@ -500,34 +500,15 @@ namespace AppDelicare.Services.Implement
             await MenuChangeLock.WaitAsync();
             try
             {
-                var (state, model, targets, error) = await PlanAsync(request, false);
+                // Việc 1 – gửi yêu cầu: kiểm lại từ đầu (cùng bộ kiểm Xem trước) → các ô đổi được.
+                var (state, model, targets, error) = await SubmitChangeMenuAsync(request);
                 if (model == null)
                 {
                     return Result<OrderMenuChangeModel>.Fail(error!);
                 }
-                if (targets.Count == 0)
-                {
-                    return Result<OrderMenuChangeModel>.Fail(ConstantHelper.Message.OrderMenuChangeNothing);
-                }
-                var written = await WriteMenuTargetsAsync(state!, targets, ConstantHelper.Message.OrderMenuChangeNote);
-                foreach (var cell in model.ListCell.Where(c => c.Ok))
-                {
-                    var w = written.GetValueOrDefault((cell.DeliveryLocationId, cell.MealDate));
-                    cell.Applied = w.Ok;
-                    cell.Error = w.Error;
-                }
-                model.AppliedCount = model.ListCell.Count(c => c.Applied);
-                model.FailedCount = model.ListCell.Count(c => c.Ok && !c.Applied);
-                var done = targets.Where(t => written.GetValueOrDefault((t.Loc, t.Day)).Ok).ToList();
-                if (done.Count > 0)
-                {
-                    var confirmed = done.Where(t => state!.Orders.GetValueOrDefault((t.Loc, t.Day))?.Status == OrderStatus.Confirmed).Select(t => t.Loc).Distinct().ToList();
-                    model.BatchId = await RecordMenuChangeAsync(state!, MenuChangeApply, done, confirmed, null);
-                }
-                string message = model.FailedCount == 0
-                    ? string.Format(ConstantHelper.Message.OrderMenuChangeDone, model.AppliedCount, model.SkipCount)
-                    : string.Format(ConstantHelper.Message.OrderMenuChangePartly, model.AppliedCount, model.FailedCount, model.SkipCount);
-                return model.AppliedCount == 0 ? Result<OrderMenuChangeModel>.Fail(message) : Result<OrderMenuChangeModel>.Success(model, message);
+                // YCD-1 (D-230 phần C): chỗ chèn bước Tổng giám đốc duyệt – yêu cầu cần duyệt thì lưu yêu cầu, trả "chờ duyệt", chưa gọi việc 2.
+                // Việc 2 – áp dụng.
+                return await ApplyMenuChangePlanAsync(state!, model, targets);
             }
             catch (Exception ex)
             {
@@ -538,6 +519,41 @@ namespace AppDelicare.Services.Implement
             {
                 MenuChangeLock.Release();
             }
+        }
+
+        /// <summary>NLC-4: việc 1 của đổi menu – kiểm yêu cầu (không ghi). Không có ô nào đổi được → lỗi.</summary>
+        private async Task<(MkState? State, OrderMenuChangeModel? Model, List<MkTarget> Targets, string? Error)> SubmitChangeMenuAsync(OrderMenuChangeRequest request)
+        {
+            var (state, model, targets, error) = await PlanAsync(request, false);
+            if (model == null)
+            {
+                return (null, null, [], error);
+            }
+            return targets.Count == 0 ? (null, null, [], ConstantHelper.Message.OrderMenuChangeNothing) : (state, model, targets, null);
+        }
+
+        /// <summary>NLC-4: việc 2 của đổi menu – ghi từng điểm giao, lưu lần đổi để Hoàn tác + việc nhắc báo khách. Gọi trong <see cref="MenuChangeLock"/>.</summary>
+        private async Task<IResult<OrderMenuChangeModel>> ApplyMenuChangePlanAsync(MkState state, OrderMenuChangeModel model, List<MkTarget> targets)
+        {
+            var written = await WriteMenuTargetsAsync(state!, targets, ConstantHelper.Message.OrderMenuChangeNote);
+            foreach (var cell in model.ListCell.Where(c => c.Ok))
+            {
+                var w = written.GetValueOrDefault((cell.DeliveryLocationId, cell.MealDate));
+                cell.Applied = w.Ok;
+                cell.Error = w.Error;
+            }
+            model.AppliedCount = model.ListCell.Count(c => c.Applied);
+            model.FailedCount = model.ListCell.Count(c => c.Ok && !c.Applied);
+            var done = targets.Where(t => written.GetValueOrDefault((t.Loc, t.Day)).Ok).ToList();
+            if (done.Count > 0)
+            {
+                var confirmed = done.Where(t => state!.Orders.GetValueOrDefault((t.Loc, t.Day))?.Status == OrderStatus.Confirmed).Select(t => t.Loc).Distinct().ToList();
+                model.BatchId = await RecordMenuChangeAsync(state!, MenuChangeApply, done, confirmed, null);
+            }
+            string message = model.FailedCount == 0
+                ? string.Format(ConstantHelper.Message.OrderMenuChangeDone, model.AppliedCount, model.SkipCount)
+                : string.Format(ConstantHelper.Message.OrderMenuChangePartly, model.AppliedCount, model.FailedCount, model.SkipCount);
+            return model.AppliedCount == 0 ? Result<OrderMenuChangeModel>.Fail(message) : Result<OrderMenuChangeModel>.Success(model, message);
         }
 
         /// <summary>

@@ -3497,6 +3497,7 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 | (l) Theo tuần | Chỉ có hiệu lực trong tuần khai, **hết tuần tự hết**. Chép số tuần gần nhất **không** chép yêu cầu. Có nút **Điền như tuần trước** (chỉ điền số, vẫn phải gửi duyệt). Lấy menu riêng tuần trước cũng thành yêu cầu chờ duyệt. |
 | (m) Cái gì phải duyệt | **Trưa, Tối**: đổi sang menu phụ, menu ngoài thực đơn → phải duyệt. **Sáng, Đêm**: đổi giữa các lựa chọn 1 – 5 đã có trong thực đơn tuần → **dùng ngay**; menu ngoài thực đơn → phải duyệt. **Mọi** thay đổi định lượng → phải duyệt. Về lại mặc định → không cần duyệt. |
 | (n) Ai duyệt, khi nào | **Tổng giám đốc**, quyết **từng khách, ngay khi Kinh doanh gửi**, không chờ bước 4. Tổng giám đốc vắng: dùng nhóm duyệt thay của D-228 (o), mặc định trống. Khách xin giống nhau cho nhiều điểm giao = **một thẻ**. Không duyệt phải chọn hoặc ghi câu trả lời. |
+
 ## D-229 – **Thực đơn tuần nhiều lựa chọn (sáng, đêm tối đa 5; trưa, tối menu chính + menu phụ), đăng ký suất mặc định menu chính, chép số tuần gần nhất** (anh chốt – 2026-12-27 09:58)
 
 Bối cảnh: anh gửi tệp thực đơn đang chạy thật: bữa sáng mỗi ngày **5 lựa chọn**, mỗi lựa chọn 2 – 3 món, sữa chung cả ngày. Hệ thống chỉ lập được một phần ăn mỗi bữa: D-207 bỏ nhiều lựa chọn của D-74; D-224 (c) ghi "sáng 3 dòng, tối đa 5" thành 5 món ăn cùng nhau, **không đúng thực tế**. Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`. **Thay** D-224 (b, c, d) và phần "một menu mặc định mỗi ô" của D-207 (c) cho **tuần lập mới**; giữ D-74 (a, b, c, e), D-227, D-228.

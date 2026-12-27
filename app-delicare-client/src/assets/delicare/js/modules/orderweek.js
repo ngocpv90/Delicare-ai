@@ -964,15 +964,7 @@
       const q = s => M.querySelector(s);
       if (F.step === 2) {
         q('#mkBack').onclick = () => { F.step = 1; paint(); };
-        q('#mkGo').onclick = () => {
-          q('#mkGo').disabled = true;
-          Store.act('Order/ApplyChangeMenu', { json: body(), tables: MK_TABLES, quiet: true }).then(r => {
-            if (!r.ok || !r.data) { UI.toast(esc(r.message || 'Không áp dụng được'), 'err'); preview(); return; }
-            const bad = (r.data.listCell || []).filter(c => c.ok && !c.applied && c.error);
-            UI.toast(esc((r.res && r.res.responseMessage) || 'Đã đổi menu') + (bad.length ? '<br>' + bad.slice(0, 5).map(c => esc((c.locationName || '') + ' ' + dd(c.mealDate) + ': ' + c.error)).join('<br>') : '') + '<br>Mở "Đơn hàng cả tuần" để xem lại.', bad.length ? 'warn' : 'ok');
-            closeM(); st.dataKey = ''; st.hist = null; st.histKey = ''; loadOv(el, f, true);
-          });
-        };
+        q('#mkGo').onclick = () => { q('#mkGo').disabled = true; mkSend(); };
         return;
       }
       M.querySelectorAll('[data-mkm]').forEach(b => b.onclick = () => { if (b.dataset.mkm === F.meal) return; F.meal = b.dataset.mkm; F.day = {}; F.pts = null; F.part = {}; F.qk = ''; loadMeta(); });
@@ -989,6 +981,18 @@
       M.querySelectorAll('[data-mkq]').forEach(i => { i.onclick = e => e.preventDefault(); i.oninput = () => { F.part[i.dataset.mkq] = i.value.replace(/\D/g, ''); }; });
       q('#mkOw').onchange = e => { F.ow = e.target.checked; };
       q('#mkNext').onclick = preview;
+    }
+    // NLC-4: hai việc tách riêng – gửi yêu cầu (mkSend) rồi áp dụng (mkApplied). YCD-1 chèn bước duyệt: máy chủ trả "chờ duyệt" thì mkSend báo đã gửi, không gọi mkApplied.
+    function mkSend() {
+      Store.act('Order/ApplyChangeMenu', { json: body(), tables: MK_TABLES, quiet: true }).then(r => {
+        if (!r.ok || !r.data) { UI.toast(esc(r.message || 'Không áp dụng được'), 'err'); preview(); return; }
+        mkApplied(r);
+      });
+    }
+    function mkApplied(r) {
+      const bad = (r.data.listCell || []).filter(c => c.ok && !c.applied && c.error);
+      UI.toast(esc((r.res && r.res.responseMessage) || 'Đã đổi menu') + (bad.length ? '<br>' + bad.slice(0, 5).map(c => esc((c.locationName || '') + ' ' + dd(c.mealDate) + ': ' + c.error)).join('<br>') : '') + '<br>Mở "Đơn hàng cả tuần" để xem lại.', bad.length ? 'warn' : 'ok');
+      closeM(); st.dataKey = ''; st.hist = null; st.histKey = ''; loadOv(el, f, true);
     }
     function preview() {
       if (F.mode === 'PART' && !Object.values(F.part).some(v => Number(v) > 0)) return UI.toast('Nhập số suất đổi cho ít nhất một điểm giao', 'warn');
