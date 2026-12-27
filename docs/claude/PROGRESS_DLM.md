@@ -95,3 +95,9 @@ Tắt công tắc: tab giữ nguyên như cũ, không đổi dòng nào. Bảng 
 - `PackingOrder/GetBoard` chậm thêm khoảng 15 ms khi bật (48 → 63 ms) vì có phiếu chia.
 - Chưa kiểm trên SQL Server 2022 bằng Docker (bắt buộc trước khi gộp `main`).
 - Các tệp `docs/api-tests/be2.*.http`, `pilot-flow.http` còn gửi định lượng khi tạo món: chạy với công tắc bật sẽ bị chặn ở bước đó.
+
+## Gộp vào `main` (2026-12-27)
+- Gộp `main` (3ee03ab1) vào `feat/DLM` trước, không xung đột. `ProductionRules.MaterialsManyAsync` (PERF-WASTE-1) giữ đủ `CookPercent` và `StandardQuantity` của DLM.
+- Kiểm bản ghép trên DB thử riêng: `dotnet test` còn 2 test đỏ có sẵn (`NlcOptionsTests.Copy_after_kitchen_off_10_days…` sửa ở NLC-5, chưa có trong lần gộp này; `Menu4SqlServerTests.Document_lists_filter_by_ingredient…`); full-flow bật 260/260 (18/08/2027), tắt 260/260 (01/09/2027); `ng build` đạt.
+- Đi kèm theo điểm tách: KHT-FIX-1, NLC-0 → NLC-3. NLC-4 → NLC-6 vẫn ở `feat/KHT`.
+- **Chưa kiểm trên SQL Server 2022 thật** (máy không có Docker). Migration `20261227_01_dish_portion_size.sql` chưa chạy trên DB dev chung.
