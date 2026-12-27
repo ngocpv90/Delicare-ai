@@ -4,6 +4,37 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u, anh giao 2026-12-27 08:44) · `TODO`
+
+Đọc D-228 (gồm p → u) · D-226 · D-219 c · PROGRESS mục KHT. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html`: thanh đen đổi tình huống (Chưa bật công tắc / Đang lập / Chờ duyệt / Đã công bố). Nội dung bảng trong mockup vẽ rút gọn, **theo màn đang chạy**.
+
+**Nguyên nhân (chat đọc code `wt-kht` sáng 27/12, chưa chạy; dòng có thể đã lệch):**
+- `week-plan.js` `stepBar()` ≈ 105 + `mount()` ≈ 117 chèn thêm thẻ tuần + 4 bước dọc, trong khi `embed()` ≈ 265 vẽ nguyên màn cũ với phần đầu trang riêng: `menu-week.js` `draw()` ≈ 238 (`.mws-top`, `navHtml()`), `band()` ≈ 198, `notices()` ≈ 211, thanh cảnh báo `.mwd-bar`; `orderweek.js` `topBar()` ≈ 367, `band()` ≈ 377.
+- `band()` ghi cứng "COO duyệt" và dải Nháp › Chờ COO duyệt › Đã công bố: **sai** khi bật duyệt hai cấp.
+- `WeekPlanService.BuildItem`: hạn bước 1 = `Monday.AddDays(-5)` là **00:00 Thứ Tư** → hiện "03/03 00:00" và báo quá hạn ngay từ đầu ngày; lúc chờ duyệt lại dùng `AddDays(-4)`; màn cũ dùng `PublishDeadline` = Thứ Năm → hai hạn khác nhau trên cùng một màn.
+- Lý do khóa khi chưa bật công tắc dài 4 dòng dưới bước 4 làm cao cả thanh.
+
+- `TODO` **KHT-FIX-1.1 Đầu trang gọn:** theo D-228 p, q, r. Màn cũ nhận cờ "đang nhúng" để **không vẽ** phần trùng, không ẩn bằng CSS; không chép mã ra bản thứ hai. Mọi nút của phần bị bỏ phải còn ở hàng đầu hoặc trong ⋯. Bước 1 bỏ tab Menu thêm theo khách và Giá vốn & biên khi nhúng (đã có ở bước 3, 4); địa chỉ cũ trỏ tới hai tab đó mở đúng bước 3, 4.
+- `TODO` **KHT-FIX-1.2 Thông tin phụ và cảnh báo:** theo D-228 s, t, cho cả 4 bước, kiểu Theo menu và Từng món. Nút "Lấy menu riêng tuần trước cho tất cả khách" (bước 3) lên hàng đầu.
+- `TODO` **KHT-FIX-1.3 Hạn bước 1:** theo D-228 u, sửa ở một hàm máy chủ dùng chung cho danh sách, chi tiết, Việc của tôi, thông báo. Hạn chốt tuần vẫn hiện giờ (T6 20:00). Có test trước / trong / sau ngày Thứ Tư. Khi **tắt** công tắc: màn cũ và nhắc việc cũ giữ hạn cũ.
+- `TODO` **KHT-FIX-1.4 Phần KHT còn thiếu:** (a) danh sách tuần đang 2,39 giây → **≤ 1,5 giây** với ít nhất 136 điểm, ghi số câu truy vấn; ưu tiên cách không đổi kết quả của màn cũ, cần đổi chỉ mục hoặc thủ tục dùng chung thì nêu GAP PROPOSED, không tự làm; (b) thử nốt các dòng chưa thử A15, A17, A38 và 8 dòng mới thử gián tiếp trong `KHT_DOI_CHIEU.md`; (c) nhãn "duyệt thay" ở hộp Phê duyệt; (d) thêm kiểm cú pháp tệp JS engine vào bước kiểm.
+- `TODO` **KHT-FIX-1.5 Kiểm + tài liệu:** đủ AC, ảnh trước / sau, cập nhật HDSD, KHT_DOI_CHIEU, PROGRESS.
+
+**AC:**
+1. Bước 1, 1680 px, tuần bình thường: từ mép trên tên màn tới mép trên bảng món **≤ 220 px** (trước khoảng 510); 1366 px **≤ 260 px**. Bước 2 cùng mức, không tính thanh lọc đang có. Thanh 4 bước ≤ 48 px.
+2. Trên màn chỉ có **một** tên tuần, **một** cặp ‹ ›, **một** nhãn tình trạng, **một** hạn. Kiểm ở cả 4 bước × các tình trạng: chưa bật, đang lập, bị trả lại, chờ COO, chờ Tổng giám đốc, đã công bố, chờ duyệt kế hoạch, đang điều chỉnh, đã duyệt, đang chạy, đã qua.
+3. Mở riêng `#/menu-menu`, `#/crm-order-week`: ảnh trước / sau **giống hệt**, đủ nút và tab.
+4. Mọi dòng "đạt" trong `KHT_DOI_CHIEU.md` vẫn đạt; không nút nào biến mất, nêu chỗ mới của từng nút bị dời.
+5. Cảnh báo đỏ, lý do trả lại, lý do khóa vẫn đọc được mà không cần rê chuột ở điện thoại.
+6. Chuyển bước, đổi tuần, tải lại, bấm lùi: thanh 4 bước không nhảy chỗ, không chớp hai lần, đúng tuần và bước.
+7. Ngày Thứ Tư 03/03 lúc 09:00 và 23:00: chưa quá hạn; 00:01 Thứ Năm: quá hạn. Danh sách, chi tiết, Việc của tôi cùng một hạn.
+8. Tắt công tắc: luật duyệt, nhắc việc, hai màn cũ chạy y như trước.
+9. 320 → 1920 không tràn ngang; nút ≥ 44 px ở điện thoại; bấm được bằng bàn phím; 0 lỗi JS; `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh.
+
+**Tự quyết:** phát sinh vấn đề → nêu 3 phương án (ưu / nhược ngắn), chọn phương án tốt nhất, làm luôn, ghi PROGRESS "Quyết định tự chọn". Không chọn phương án trái D-228: gặp thì ghi đề xuất, để lại phần đó, làm tiếp.
+
+**Giới hạn:** không thêm bảng / cột · không ẩn, không xóa hai mục menu cũ · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev, công tắc chỉ bật ở DB dev · không đọc, in, commit khóa · không đụng phiên khác.
+
 ## ★ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228, anh giao 2026-12-26 22:38) · `PARTIAL` (KHT-0…6 DONE, KHT-7 PARTIAL – AC2, AC13, AC14 chưa đủ; xem PROGRESS)
 
 Đọc D-228 · D-227 · D-224 · D-217 (b) · D-211 · D-209 · D-207 · D-201 · D-169 · D-165 · D-108 · D-226 · D-219 c. Mockup `docs/frontend-handoff/assets/ke-hoach-tuan/index.html` (số liệu, tên khách minh họa; thanh đen chỉ của mockup). Bước 1 – 3 trong mockup vẽ rút gọn: **theo màn đang chạy**, không theo hình.

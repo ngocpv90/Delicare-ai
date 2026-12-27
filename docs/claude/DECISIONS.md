@@ -3455,4 +3455,15 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 | (n) Hai màn cũ | Để lại trên menu, chạy song song **đủ 2 tuần thật**. Anh xem bảng đối chiếu rồi mới ẩn khỏi menu. **Không xóa mã màn**: thông báo, việc cần làm và quyền đang tìm người nhận theo hai mã này; địa chỉ cũ tự chuyển đúng tuần, đúng bước. |
 | (o) Tổng giám đốc vắng (anh chọn sẵn khi giao KHT, 2026-12-26) | Cấu hình `BusinessRules:WeekPlan:CeoDelegateGroupIds` (nhóm duyệt thay cấp Tổng giám đốc), **mặc định trống** = chỉ Tổng giám đốc duyệt. Có khai thì nhóm đó duyệt thay **từ 15:00 Thứ Sáu** của tuần trước tuần ăn; Lịch sử ghi rõ “duyệt thay”; vẫn **không** cho một người duyệt cả hai cấp. Hệ thống **không tự công bố**. (Đã cân 3 cách: không ai duyệt thay · nhóm duyệt thay cấu hình được · tự công bố khi quá hạn → chọn cách 2.) |
 
+**Bổ sung – anh duyệt 2026-12-27 08:44: phần đầu trang gọn (mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html`, ROADMAP KHT-FIX-1):**
+
+| # | Đã chốt |
+|---|---|
+| (p) Mỗi thông tin một chỗ | Trong Kế hoạch tuần: **một** ô chọn tuần, **một** nhãn tình trạng kèm hạn, **một** cụm nút. Phần đầu trang riêng của màn nhúng (‹ Danh sách, ‹ › tuần, trạng thái, dải Nháp › Chờ COO › Đã công bố, hạn, ô chỉ số lớn) không hiện lại. Mở riêng hai màn cũ thì **giữ nguyên**. |
+| (q) Hàng đầu | Tên màn · ‹ ô chọn tuần › · nhãn tình trạng + hạn · nút thao tác, trên một hàng ở máy tính. Bấm ô chọn tuần: các tuần gần đó kèm tình trạng và **Xem danh sách tuần**. |
+| (r) Thanh 4 bước | Một hàng ngang, cao **không quá 48 px** ở máy tính. Mỗi bước: số (hoặc ✓, ổ khóa) · tên · chữ phụ ngắn. Lý do khóa rút gọn ("Chờ bước 1", "Chưa bật"); câu đầy đủ hiện khi bấm vào bước và khi rê chuột. |
+| (s) Thông tin phụ | Kiểu lập, FC trung bình, người lập (bước 1); tổng suất, thành tiền, lập, sửa gần nhất, chốt tuần (bước 2) thành **một dòng chữ** cùng hàng với tab. |
+| (t) Cảnh báo | Một hàng, **chỉ hiện loại có số lớn hơn 0**, bấm để lọc. Ô lặp menu thành một nút trong hàng này. Cảnh báo đỏ (có suất mà không có món), lý do trả lại, lý do không duyệt được **vẫn hiện đủ**. |
+| (u) Hạn bước 1 | Một hạn chung: **hết ngày Thứ Tư** tuần trước. Hiện "T4 03/03", không hiện 00:00. Trong ngày Thứ Tư chưa tính quá hạn. |
+
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
