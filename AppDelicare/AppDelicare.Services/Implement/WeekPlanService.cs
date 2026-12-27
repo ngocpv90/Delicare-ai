@@ -529,9 +529,12 @@ namespace AppDelicare.Services.Implement
         {
             var ctx = await CtxAsync();
             var db = _unitOfWork.DbContext;
-            var menu = await WeekPlanRules.CommonMenuAsync(db, monday);
             var mi = (await _menus.GetWeeks(new MenuWeekListRequest { Year = monday.Year, Tab = "all", PageSize = 500 })).Data?.ListData.FirstOrDefault(m => m.WeekStart.Date == monday)
                 ?? (monday.AddDays(6).Year != monday.Year ? (await _menus.GetWeeks(new MenuWeekListRequest { Year = monday.AddDays(6).Year, Tab = "all", PageSize = 500 })).Data?.ListData.FirstOrDefault(m => m.WeekStart.Date == monday) : null);
+            // KHT-FIX-1: cùng thực đơn với danh sách (bản danh sách Thực đơn tuần chọn) – tránh danh sách và chi tiết báo hai tình trạng khác nhau.
+            var menu = mi != null && mi.MenuId != Guid.Empty
+                ? await db.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == mi.MenuId && !m.IsDeleted) ?? await WeekPlanRules.CommonMenuAsync(db, monday)
+                : await WeekPlanRules.CommonMenuAsync(db, monday);
             var oi = (await _orders.GetWeeks(new OrderWeekListRequest { Tab = "all", PageSize = 500, FromWeek = monday, ToWeek = monday })).Data?.ListData.FirstOrDefault(o => o.WeekStart.Date == monday);
             var facts = await FactsAsync(monday, mi, oi, ctx, menu, true);
             var it = BuildItem(facts);
@@ -619,12 +622,18 @@ namespace AppDelicare.Services.Implement
                     Summary = pub ? "Đã công bố" : it.MenuStateName + (it.EmptyCells > 0 ? $" · còn {it.EmptyCells} bữa trống" : "") },
                 new() { No = 2, Name = "Đăng ký suất", State = open == 0 && it.Points > 0 ? "done" : "doing",
                     Summary = $"{it.ConfirmedPoints}/{it.Points} điểm giao đã chốt · {it.Portions.ToString("#,0", Vi)} suất" },
-                new() { No = 3, Name = "Menu riêng của khách", State = pub ? "doing" : "lock",
-                    LockReason = pub ? null : model.Locks.GetValueOrDefault("customerMenu"), Summary = pub ? "Thêm / đổi menu cho từng khách" : null },
-                new() { No = 4, Name = "Duyệt kế hoạch", State = it.State is "PLAN_OK" or "RUN" or "PAST" ? "done" : pub ? "doing" : "lock",
-                    LockReason = pub ? null : model.Locks.GetValueOrDefault("submitPlan"), Summary = it.State is "PLAN_WAIT" or "PLAN_OK" or "PLAN_ADJ" or "PLAN_BACK" ? it.StateName : null },
+                new() { No = 3, Name = "Menu riêng của khách", State = !model.Enabled || !pub ? "lock" : "doing",
+                    LockReason = !model.Enabled ? ConstantHelper.Message.WeekPlanStepNotOn : pub ? null : model.Locks.GetValueOrDefault("customerMenu") ?? MenuNotPublished(it),
+                    LockShort = !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1", Summary = pub ? "Thêm / đổi menu cho từng khách" : null },
+                new() { No = 4, Name = "Duyệt kế hoạch", State = it.State is "PLAN_OK" or "RUN" or "PAST" ? "done" : !model.Enabled || !pub ? "lock" : "doing",
+                    LockReason = !model.Enabled ? ConstantHelper.Message.WeekPlanStepNotOn : pub ? null : model.Locks.GetValueOrDefault("submitPlan") ?? MenuNotPublished(it),
+                    LockShort = it.State is "PLAN_OK" or "RUN" or "PAST" ? null : !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1",
+                    Summary = it.State is "PLAN_WAIT" or "PLAN_OK" or "PLAN_ADJ" or "PLAN_BACK" or "RUN" or "PAST" ? it.StateName : !pub ? null : it.AfterCutoff ? "Chưa trình – quá mốc chốt" : "Chưa trình" },
             ];
         }
+
+        private static string MenuNotPublished(WeekPlanItemModel it)
+            => $"Thực đơn tuần {it.WeekStart:dd/MM} – {it.WeekStart.AddDays(6):dd/MM} được duyệt và công bố thì mới làm được bước này.";
 
         private async Task<List<WeekPlanHistoryModel>> HistoryAsync(Menu? menu)
         {

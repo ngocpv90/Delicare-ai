@@ -1,6 +1,40 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u) – TỰ CHẠY – ĐANG LÀM
+
+Nhánh `feat/KHT` (worktree `wt-kht`). Nguồn: ROADMAP «★ KHT-FIX-1», DECISIONS D-228 (p → u), mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html` (chép sang nhánh – commit 7d14c0a2).
+
+**Kế hoạch:**
+1. Ảnh + số đo trước (4 bước × 7 tình trạng ở 1680, 3 tình trạng ở 1366 / 390; hai màn cũ mở riêng: ảnh cả trang + vân tay nút / tab / thông báo) – `D:\Duan\Delicare\MKT-anh\kht-anh\fix1\truoc\`.
+2. FIX-1.1: màn cũ nhận cờ `f.embed` (Kế hoạch tuần truyền khi nhúng) → không vẽ thanh tuần / ‹ Danh sách / trạng thái / dải Nháp › Chờ COO › Đã công bố / hạn / ô chỉ số lớn; hàng đầu = tên màn · ‹ ô chọn tuần (tuần gần đó + Xem danh sách tuần) › · một nhãn tình trạng + hạn · nút của màn cũ (respHead ≤ 3 + ⋯); thanh 4 bước một hàng ≤ 48 px; bước 1 bỏ tab Menu thêm theo khách / Giá vốn & biên khi nhúng (địa chỉ cũ ?tab=extra / margin → bước 3 / 4).
+3. FIX-1.2: thông tin phụ thành một dòng chữ cùng hàng tab (bước 1: kiểu lập, FC TB, người lập; bước 2: tổng suất, thành tiền, lập, sửa gần nhất, chốt tuần); hàng cảnh báo chỉ loại > 0, bấm để lọc, ô lặp menu thành nút trong hàng; cảnh báo đỏ / lý do trả lại / lý do không duyệt được vẫn hiện đủ; nút «Lấy menu riêng tuần trước cho tất cả khách» lên hàng đầu bước 3.
+4. FIX-1.3: một hàm máy chủ `WeekPlanRules.MenuDueAt` (hết ngày Thứ Tư tuần trước) cho danh sách, chi tiết, yêu cầu duyệt (Việc của tôi / hộp Phê duyệt), thông báo nhắc; FE hiện «T4 dd/MM» không giờ; test trước / trong / sau Thứ Tư; tắt công tắc giữ hạn cũ.
+5. FIX-1.4: (a) danh sách tuần ≤ 1,5 s với ≥ 136 điểm, đếm câu truy vấn; (b) thử A15, A17, A38 + 8 dòng gián tiếp; (c) nhãn «duyệt thay» ở hộp Phê duyệt; (d) kiểm cú pháp JS engine trong bước kiểm.
+6. FIX-1.5: đủ 9 AC, ảnh sau, HDSD, KHT_DOI_CHIEU, PROGRESS.
+
+**Số đo trước (uat.coo, DB dev, từ mép trên tên màn tới mép trên bảng):**
+| Cỡ | Tình huống | Bước 1 (bảng món) | Bước 2 (thanh lọc) | Thanh 4 bước (cả khối thẻ tuần) |
+|---|---|---|---|---|
+| 1680 | Đang lập 2027-03-08 | 456 | 386 | 97 (165) |
+| 1680 | Chờ COO 2027-11-22 | 561 | 428 | 97 (165) |
+| 1680 | Đang nhập suất 2027-01-04 | 554 | 441 | 81 (148) |
+| 1680 | Đã duyệt 2027-12-20 | 491 | 370 | 81 (148) |
+| 1680 | Đang chạy 2026-12-21 | 534 | 428 | 81 (148) |
+| 1680 | Quá mốc chưa duyệt 2026-12-28 | 570 | 514 | 97 (165) |
+| 1366 | Đang lập / Nhập suất / Đã duyệt | 482 / 619 / 536 | 472 / 527 / 455 | 97 / 81 / 81 |
+| 390 | Đang lập / Nhập suất / Đã duyệt | 843 / 1178 / 929 | 741 / 865 / 705 | 70 (223) |
+
+### KHT-FIX-1.1 – Đầu trang gọn (p, q, r) – XONG (commit sau mục này)
+- **Đã làm:** `week-plan.js` vẽ hàng đầu một hàng (tên màn · ‹ Tuần N · dd/mm – dd/mm ▾ › · một nhãn tình trạng + hạn · nút) + thanh 4 bước `nav.wp-gs` một hàng (số / ✓ / ổ khóa · tên · chữ phụ; khóa: lý do ngắn "Chờ bước 1" / "Chưa bật", câu đầy đủ ở `title` và hiện thành dòng báo khi mở bước khóa). Ô chọn tuần: tuần ±3 kèm tình trạng + "Xem danh sách tuần" (nạp danh sách khi mở lần đầu), Esc / bấm ngoài để đóng.
+  Màn cũ nhận `f.embed = {step, tab, lockAt, due}` (`menu-week.js`, `orderweek.js`, `material-gap.js`) → không vẽ tiêu đề tuần, ‹ Danh sách, nhãn, hạn, dải Nháp › Chờ COO › Đã công bố, ô chỉ số; bước 1 không có tab Menu thêm theo khách / Giá vốn & biên. Không ẩn bằng CSS, không chép mã: `draw()` / `weekView()` rẽ nhánh tại chỗ, nhánh mở riêng giữ nguyên.
+  Địa chỉ cũ `#/week-plan?step=1&tab=extra` → bước 3, `tab=margin` → bước 4 (Theo khách hàng); link nội bộ `menu-menu?tab=extra|margin`, `crm-order-week?tab=NL` ở lại trong khung đúng bước.
+  Máy chủ: `WeekPlanStepModel.LockShort`; bước 3 / 4 khóa "Chưa bật" khi công tắc tắt (câu `WeekPlanStepNotOn`), "Chờ bước 1" khi thực đơn chưa công bố.
+- **Sửa lỗi gặp khi kiểm:** chi tiết tuần lấy thực đơn bằng `CommonMenuAsync` (bản tạo sau cùng) còn danh sách lấy bản của danh sách Thực đơn tuần → tuần 28/12 danh sách "Chưa duyệt kế hoạch", chi tiết "Đang lập thực đơn", bước 3 báo sai "chưa duyệt công bố". Nay chi tiết dùng đúng `MenuId` của danh sách; `CommonMenuAsync` chọn bản Đã công bố trước (cùng thứ tự `MenuService.WeekPicksAsync`). Chỉ dùng trong Kế hoạch tuần + 2 chặn khi công tắc bật – công tắc tắt không đổi.
+- **Số đo sau (uat.coo, 1680):** bước 1 tới bảng món: Đang lập / Đã duyệt / Đang chạy / Đã qua **205** (đích ≤ 220; trước 456–534); Chờ COO 267 (dòng báo đang chờ duyệt), Nhập suất 286 và Quá mốc 338 (cảnh báo đỏ "bữa đã đặt suất nhưng chưa có món" – D-228 t giữ đủ; AC1 chỉ tính tuần bình thường). 1366: Đang lập / Đã duyệt / Đang chạy **257** (đích ≤ 260; trước 482–536), Chờ COO 338, Nhập suất / Quá mốc 358. Bước 2 tới thanh lọc 1680: **200–208** (Đã qua 156, Quá mốc 300 – có dải thiếu nguyên liệu; trước 370–514), 1366: 252. Thanh bước **48 px** mọi tình trạng (trước 81–97). 390: bước 1 412–472 tuần bình thường (trước 843–929), thanh bước 70 (mỗi ô ≥ 56 px để bấm). Không tràn ngang ở 1680 / 1366 / 390; 0 lỗi JS (đo `m2.mjs`, 21 lượt).
+- **AC3 (hai màn cũ mở riêng):** `hdr.mjs sau` so với `truoc` – vân tay (h1, nút, tab, thông báo, độ dài HTML) **giống** ở 10/13 trang; 3 trang khác chỉ ở chữ đếm ngược "Chốt tuần sau 5 ngày 11 giờ → 10 giờ" (thời gian trôi) và `ow-nhap` thiếu ‹ n/N › vì phiên chụp "trước" đã ghi danh sách tuần (UI._nav) trước khi mở – kiểm riêng: mở danh sách Đăng ký suất tuần rồi vào tuần 04/01 → có ‹ 38 / 54 ›. 7/13 ảnh trùng từng byte; ảnh khác là trang có đồng hồ / số theo giờ. 0 lỗi JS.
+- **Kiểm:** `dotnet build` 0 lỗi; KHT test 17/17; `node --check` 4 tệp JS; ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\fix1\sau\`.
+
 ## ▶ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228) – TỰ CHẠY D-126 – PARTIAL
 
 Nhánh `feat/KHT` (worktree `D:\Duan\Delicare\wt-kht`, tách từ `feat/MKT` 0c70b8e5 – feat/MKT chưa vào `product`). Công tắc `BusinessRules:WeekPlan:Enabled` **mặc định tắt**.

@@ -30,9 +30,15 @@
 
   /** Dải báo ở tab số suất (OW-PM-1): còn thiếu lập phiếu được → cam + nút Lập phiếu mua; chỉ còn phần chờ duyệt → xanh dương, không nút;
    *  chỉ còn phần quá giờ chốt → cam, không nút; đủ → xanh. Phần chờ duyệt / quá giờ luôn ghi riêng. */
-  function band(d, note) {
+  function band(d, note, compact) {
     if (!d || d.error) return d && d.error ? `<div class="notice warn mg-band"><div>${esc(d.error)}</div></div>` : '';
     if (!(d.listItem || []).length) return '';
+    // KHT-FIX-1 (D-228 t): nhúng trong Kế hoạch tuần – một hàng, chỉ khi có việc (thiếu / chờ duyệt / quá giờ chốt); đủ thì không hiện.
+    if (compact) {
+      if (!d.shortCount && !d.pendingCount && !d.lateShortCount) return '';
+      const bits = [d.shortCount ? `<b>Thiếu ${U.num(d.shortCount)} nguyên liệu</b>${d.shortAmount > 0 ? ' · ước tính ' + U.money(d.shortAmount) : ''}` : '', d.pendingCount ? `${d.shortCount ? '' : '<b>'}${U.num(d.pendingCount)} nguyên liệu đã lên phiếu mua chờ duyệt${d.shortCount ? '' : '</b>'}${(d.listPendingSlip || []).length ? ': ' + slipLinks(d) : ''}` : '', d.lateShortCount ? `<span class="bad">${U.num(d.lateShortCount)} nguyên liệu thiếu đã quá giờ chốt đặt NCC</span>` : ''].filter(Boolean);
+      return `<div class="mg-line ${d.shortCount || d.lateShortCount ? 'warn' : 'info'}"><span class="mg-lt">${bits.join(' · ')}</span><button class="btn sm" data-mgtab>Xem nguyên liệu</button>${slipBtn(d, 'Lập phiếu mua').replace('class="btn primary"', 'class="btn sm primary"')}</div>`;
+    }
     const extra = [pendingText(d), lateText(d)].filter(Boolean).map(t => `<div class="small mg-x" style="margin-top:4px">${t}</div>`).join('');
     if (!d.shortCount && d.lateShortCount) return `<div class="notice warn mg-band"><div style="flex:1"><b>Không còn nguyên liệu nào lập phiếu được</b>${extra}</div><span class="row-flex" style="gap:8px"><button class="btn" data-mgtab>Xem nguyên liệu</button></span></div>`;
     if (!d.shortCount && d.pendingCount) return `<div class="notice info mg-band"><div style="flex:1"><b>Đã lên phiếu mua đủ phần thiếu – chờ duyệt</b>${extra}</div><span class="row-flex" style="gap:8px"><button class="btn" data-mgtab>Xem nguyên liệu</button></span></div>`;

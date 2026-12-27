@@ -858,6 +858,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string WeekPlanMenuNotPublishedSubmit = "Thực đơn tuần chưa được Tổng giám đốc duyệt công bố – chưa trình kế hoạch được";
             public static readonly string WeekPlanChanged = "Số liệu đã khác lúc trình ({0} chỗ) – xem phần thay đổi rồi bấm Duyệt lại";
             public static readonly string WeekPlanSubmitted = "Đã trình kế hoạch tuần {0} – chờ COO duyệt";
+            /// <summary>KHT-FIX-1 (D-228 r): câu đầy đủ khi bấm bước 3 / 4 lúc chưa bật công tắc.</summary>
+            public static readonly string WeekPlanStepNotOn = "Bước này chưa bật. Hiện vẫn làm theo Thực đơn tuần và Đăng ký suất tuần. Cần dùng thì báo quản trị viên bật.";
             public static readonly string WeekPlanNotOn = "Kế hoạch tuần chưa được bật – đang làm theo cách cũ (Thực đơn tuần và Đăng ký suất tuần). Cần bật, liên hệ quản trị viên";
             public static readonly string WeekPlanDelegateTooEarly = "Chỉ duyệt thay Tổng giám đốc từ {0}";
             public static readonly string WeekPlanDelegateNote = "Duyệt thay Tổng giám đốc";

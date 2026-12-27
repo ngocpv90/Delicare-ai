@@ -172,6 +172,7 @@
     const d = st.data, perm = Store.perm(f.id), canEdit = perm.edit !== false, canAdd = perm.add !== false, canApprove = Store.canApprove(f.id);
     const b = [];
     if (!d) return '';
+    if (f.embed && f.embed.tab) return ''; // KHT-FIX-1: nhúng ở bước 3 / 4 – nút của bước đó do Kế hoạch tuần đặt
     const s = d.weekState, dish = d.buildMode === 'MON';
     // Thứ tự = ưu tiên (D-172: tối đa 3 nút, còn lại vào ⋯).
     if (s === 'NONE') { if (canAdd && !d.isPast) b.push(`<button class="btn primary" data-mw="create">${I('plus')} Lập thực đơn</button>`); }
@@ -237,13 +238,34 @@
     el.querySelectorAll('[data-mwnav]').forEach(b => b.onclick = () => { if (b.dataset.mwnav) location.hash = APP.href('menu-menu?week=' + b.dataset.mwnav); });
   }
 
+  // ---------------------------------------------------------------- KHT-FIX-1 (D-228 p, s, t): nhúng trong Kế hoạch tuần (f.embed = { step, tab })
+  // Không vẽ ‹ Danh sách / ‹ › tuần / trạng thái / dải Nháp › Chờ COO › Đã công bố / hạn duyệt (Kế hoạch tuần có một bộ ở hàng đầu).
+  // Kiểu lập · FC trung bình · người lập = một dòng chữ cùng hàng tab. Thông báo chỉ giữ loại phải đọc ngay (bữa không có món, lý do trả lại, lý do không duyệt được, khóa).
+  const embedTabs = f => (f.embed.tab ? [] : TABS.filter(t => t[0] !== 'extra' && t[0] !== 'margin'));
+  function embedMeta(d) {
+    const fcBad = d.avgFcPct != null && d.avgFcPct > d.fcTargetPct;
+    return `<span>${esc(d.buildModeName || 'Theo menu')}</span><span title="FC trung bình = giá NL / giá suất chuẩn (chưa đặt giá chuẩn → giá bình quân hợp đồng)">FC trung bình <b class="${fcBad ? 'bad' : ''}">${pct(d.avgFcPct)}</b> / ${U.num(d.fcTargetPct)} %</span>${d.createdByName ? `<span>Người lập <b>${esc(d.createdByName)}</b></span>` : ''}${d.menuCode ? `<span class="muted">${esc(d.menuCode)}</span>` : ''}`;
+  }
+  function embedNotices(d, f) {
+    const s = d.weekState, canEdit = Store.perm(f.id).edit !== false, out = [];
+    if ((d.listAttention || []).length) out.push(`<div class="notice bad">${I('alert')}<div><b>Cần xem ngay:</b> ${d.listAttention.map(esc).join(' · ')}. Bếp sẽ không có món để nấu.</div></div>`);
+    if (d.actorCanApprove === false && s === 'SUBMITTED' && d.approveBlockReason && Store.canApprove(f.id)) out.push(`<div class="notice warn">${I('lock')}<div>${esc(d.approveBlockReason)}</div></div>`);
+    if (s === 'SUBMITTED' && d.submitNote) out.push(`<div class="notice info">${I('help')}<div>Gửi duyệt ${hm(d.submittedAt)} ${dm(d.submittedAt)}${d.submittedBy ? ' – ' + esc(d.submittedBy) : ''} · ghi chú: “${esc(d.submitNote)}”</div></div>`);
+    if (s === 'RETURNED') out.push(`<div class="notice warn">${I('alert')}<div><b>Trả lại ${hm(d.returnedAt)} ${d.returnedAt ? dm(d.returnedAt) : ''}${d.returnedBy ? ' – ' + esc(d.returnedBy) : ''}:</b> “${esc(d.returnReason || '')}”.${canEdit ? ' Sửa rồi gửi duyệt lại.' : ''}</div></div>`);
+    if (d.lockNote) out.push(`<div class="notice warn">${I('lock')}<div>${esc(d.lockNote)}</div></div>`);
+    return out.join('');
+  }
+
   function draw(el, f) {
-    const d = st.data;
-    el.innerHTML = APP.header(f, buttons(f), { noNote: true, noSub: true }) + `
+    const d = st.data, E = f.embed, tabs = E ? embedTabs(f) : TABS;
+    const tabsHtml = d && d.menuId ? tabs.map(([k, l]) => { const c = k === 'extra' ? d.extraCount : 0; return `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-tab="${k}" role="tab" aria-selected="${st.tab === k}">${l}${c ? `<span class="dl-c">${U.num(c)}</span>` : ''}</button>`; }).join('') : '';
+    el.innerHTML = APP.header(f, buttons(f), { noNote: true, noSub: true }) + (E ? `
+      <div class="card panel mws-card mws-emb"><div id="mwsNote">${d && d.menuId ? embedNotices(d, f) : ''}</div>
+      ${E.tab ? '' : `<div class="mws-trow"><div class="tabs dl-tabs" role="tablist">${tabsHtml}</div>${d && d.menuId ? `<div class="mws-meta small">${embedMeta(d)}</div>` : ''}</div>`}` : `
       <div class="card panel mws-card"><div class="mws-top">${navHtml()}<span class="mws-wk"><button class="btn sm icon" data-wk="-7" title="Tuần trước" aria-label="Tuần trước">‹</button><b>Tuần ${dm(st.week)} – ${dm(U.addDays(st.week, 6))}</b><button class="btn sm icon" data-wk="7" title="Tuần sau" aria-label="Tuần sau">›</button>${st.week === U.addDays(mondayOf(Store.ctx.date), 7) ? '<span class="small muted">tuần sau</span>' : `<button class="btn sm" data-wk="now">Về tuần sau</button>`}</span>
       ${d && d.menuId ? `<span class="badge ${{ DRAFT: 'orange', RETURNED: 'red', SUBMITTED: 'blue', APPROVED: 'blue', PUBLISHED: 'green' }[d.weekState] || 'gray'}">${esc(d.weekStateName || '')}</span> <span class="small muted">${esc(d.menuCode || '')}</span>` : ''}</div>
       ${d && d.menuId ? band(d) : ''}<div id="mwsNote">${d && d.menuId ? notices(d, f) : ''}</div>
-      <div class="tabs dl-tabs" role="tablist">${d && d.menuId ? TABS.map(([k, l]) => { const c = k === 'extra' ? d.extraCount : 0; return `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-tab="${k}" role="tab" aria-selected="${st.tab === k}">${l}${c ? `<span class="dl-c">${U.num(c)}</span>` : ''}</button>`; }).join('') : ''}</div>
+      <div class="tabs dl-tabs" role="tablist">${tabsHtml}</div>`) + `
       <div id="mwsBody">${d ? '' : '<div class="muted small mws-pad">Đang tải…</div>'}</div><input type="file" id="mwsFile" accept=".xlsx" hidden></div>`;
     bindNav(el);
     el.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => go(el, f, b.dataset.wk === 'now' ? U.addDays(mondayOf(Store.ctx.date), 7) : U.addDays(st.week, +b.dataset.wk)));
@@ -283,13 +305,13 @@
     if (d.buildMode === 'MON') return dishGrid(el, f, box, d);
     const perm = Store.perm(f.id), edit = d.editable && perm.edit !== false, ws = warnSet(d);
     // TDM-3: lọc theo loại cảnh báo – ô không thuộc loại đang lọc mờ đi.
-    const hit = c => { const k = st.flag; if (!k) return true; if (k === 'NO_DISH') return !c.listDish.length; if (k === 'DUPLICATE') return c.repeat || c.dupMain; if (k === 'NO_RECIPE') return c.missingRecipe; if (k === 'FC_OVER') return ws.has(`FC_OVER|${c.day}|${c.mealType}`) || c.over; return false; };
+    const hit = c => { const k = st.flag; if (!k) return true; if (k === 'NO_DISH') return !c.listDish.length; if (k === 'DUPLICATE') return c.repeat || c.dupMain; if (k === 'REPEAT') return c.repeat; if (k === 'NO_RECIPE') return c.missingRecipe; if (k === 'FC_OVER') return ws.has(`FC_OVER|${c.day}|${c.mealType}`) || c.over; return false; };
     const cellTd = (m, day) => { const c = cellOf(d, m, day); if (isNs(d, day, m)) return `<td class="off"><div class="mws-cell off"><b class="small">Không phục vụ</b>${nsLink(d, edit, day, m)}</div></td>`; return `<td>${c ? cellHtml(c, clickable(c) && !(edit && locked(d, day) && !c.listDish.length), edit && !locked(d, day), hit(c)) : ''}${c ? nsLink(d, edit, day, m) : ''}</td>`; };
     // MENU-SET-6 (D-209 b): tuần đã qua chỉ xem – bấm ô xem món / công thức, không đổi món.
     const view = !d.isPast && (d.weekState === 'PUBLISHED' || d.weekState === 'APPROVED');
     const clickable = c => edit || c.listDish.length > 0 || (view && perm.add !== false && !locked(d, c.day));
     const capOf = m => (d.listCap || []).find(x => x.mealType === m) || {};
-    let h = warnBar(d) + `<div class="mws-desk table-wrap"><table class="mws-grid"><colgroup><col class="ml">${DOW.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${DOW.map((x, i) => `<th>${x} ${dm(d.listDate[i])}</th>`).join('')}</tr></thead><tbody>`;
+    let h = warnBar(d, f) + `<div class="mws-desk table-wrap"><table class="mws-grid"><colgroup><col class="ml">${DOW.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${DOW.map((x, i) => `<th>${x} ${dm(d.listDate[i])}</th>`).join('')}</tr></thead><tbody>`;
     MEALS.forEach(([m, l]) => {
       const cap = capOf(m);
       h += `<tr><th class="ml">${l}<div class="small muted">${cap.cap != null ? 'trần ' + vnd(cap.cap) : 'chưa đặt giá chuẩn'}</div></th>${DOW.map((_, i) => cellTd(m, i + 1)).join('')}</tr>`;
@@ -530,11 +552,19 @@
   const isoWeek = mon => { const t = new Date(U.addDays(mon, 3) + 'T00:00'), y = t.getFullYear(), j = U.addDays(y + '-01-04', 0), f = mondayOf(j); return [y, Math.round((new Date(mon + 'T00:00') - new Date(f + 'T00:00')) / 6048e5) + 1]; };
 
   // Thanh cảnh báo có lọc (D-224 h): bấm một loại → ô không thuộc loại đó mờ đi; bấm lại bỏ lọc.
-  function warnBar(d) {
+  function warnBar(d, f) {
     const cnt = k => (d.listWarn || []).filter(w => w.kind === k).length;
+    // KHT-FIX-1 (D-228 t): nhúng → một hàng, chỉ loại có số > 0; ô lặp menu thành nút lọc trong hàng; bữa quá nhiều menu → nút mở bước 3.
+    if (f && f.embed) {
+      const chip = (k, c, t, tip) => `<button type="button" class="chip ${c} ${st.flag === k ? 'active' : ''}" data-wf="${k}" aria-pressed="${st.flag === k}"${tip ? ` title="${esc(tip)}"` : ''}>${t}</button>`;
+      const items = WARN.filter(([k]) => cnt(k) > 0).map(([k, , c]) => chip(k, c, `${esc(warnLabel(d, k))}: <b>${U.num(cnt(k))}</b>`));
+      if (d.editable && d.repeatCells && d.buildMode !== 'MON') items.push(chip('REPEAT', 'orange', `Menu lặp: <b>${U.num(d.repeatCells)}</b>`, 'Menu món ăn chưa đủ menu cho 1 tuần không lặp – tạo thêm ở Menu món ăn hoặc chọn tay'));
+      if ((d.listOverSets || []).length) items.push(`<button type="button" class="chip orange" data-wfx="extra" title="${esc('Bữa có nhiều hơn ' + (d.maxSetsPerMeal || 3) + ' menu (gồm menu thêm theo khách): ' + d.listOverSets.join(' · '))}">Bữa quá ${U.num(d.maxSetsPerMeal || 3)} menu: <b>${U.num(d.listOverSets.length)}</b></button>`);
+      return items.length ? `<div class="mwd-bar mwd-emb" title="Bấm để lọc. Chỉ cảnh báo – riêng thiếu công thức khóa thì chưa gửi được."><span class="small muted">Cảnh báo:</span>${items.join('')}</div>` : '';
+    }
     return `<div class="mwd-bar">${WARN.map(([k, , c]) => { const n = cnt(k); return `<button type="button" class="chip ${n ? c : ''} ${st.flag === k ? 'active' : ''}" data-wf="${k}" aria-pressed="${st.flag === k}" ${n ? '' : 'disabled'}>${esc(warnLabel(d, k))}: <b>${U.num(n)}</b></button>`; }).join('')}<span class="small muted">Bấm để lọc. Chỉ cảnh báo – riêng thiếu công thức khóa thì chưa gửi được.</span></div>`;
   }
-  function bindWarnBar(el, f, box) { box.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { st.flag = st.flag === b.dataset.wf ? '' : b.dataset.wf; keepScroll(el, f); }); }
+  function bindWarnBar(el, f, box) { box.querySelectorAll('[data-wf]').forEach(b => b.onclick = () => { st.flag = st.flag === b.dataset.wf ? '' : b.dataset.wf; keepScroll(el, f); }); box.querySelectorAll('[data-wfx]').forEach(b => b.onclick = () => { location.hash = APP.href('menu-menu?week=' + st.week + '&tab=' + b.dataset.wfx); }); }
   // Vẽ lại giữ vị trí cuộn ngang của lưới và cuộn trang.
   function keepScroll(el, f) { const w = el.querySelector('.mwd-wrap, .mws-desk'), x = w ? w.scrollLeft : 0, y = window.scrollY; draw(el, f); const n = el.querySelector('.mwd-wrap, .mws-desk'); if (n) n.scrollLeft = x; window.scrollTo(0, y); }
 
@@ -555,7 +585,7 @@
     const view = !d.isPast && (d.weekState === 'PUBLISHED' || d.weekState === 'APPROVED') && perm.add !== false;
     st.want = st.want || {};
     const meals = MEALS.map(([m]) => (d.listMeal || []).find(x => x.mealType === m)).filter(Boolean);
-    let h = warnBar(d) + `<div class="table-wrap mwd-wrap"><table class="mwd-grid"><colgroup><col class="ml">${DOW.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${DOW.map((x, i) => `<th>${x} ${dm(d.listDate[i])}${locked(d, i + 1) ? '<div class="small muted">đã khóa</div>' : ''}</th>`).join('')}</tr></thead><tbody>`;
+    let h = warnBar(d, f) + `<div class="table-wrap mwd-wrap"><table class="mwd-grid"><colgroup><col class="ml">${DOW.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${DOW.map((x, i) => `<th>${x} ${dm(d.listDate[i])}${locked(d, i + 1) ? '<div class="small muted">đã khóa</div>' : ''}</th>`).join('')}</tr></thead><tbody>`;
     meals.forEach(meal => {
       const m = meal.mealType, opt = meal.listOption[0] || { listRow: [], listFcPct: [] };
       h += `<tr class="mwd-m"><td class="ml">${esc(mealName(m))}${meal.price ? `<div class="small muted">giá ${vnd(meal.price)}</div>` : ''}</td>${DOW.map((_, i) => { const day = i + 1, ns = isNs(d, day, m), fc = (opt.listFcPct || [])[i];
@@ -571,7 +601,7 @@
         h += `<tr><td class="ml"><div class="mwd-rl"><span>${esc(g.name || 'Món')}${num}${r.extra ? '<div class="small muted">dòng thêm</div>' : ''}</span>${btn}</div></td>${r.listCell.map((c, i) => {
           const day = i + 1; if (isNs(d, day, m)) return '<td class="off"></td>';
           const has = !!c.dishId, lk = locked(d, day), nr = c.flag === 'NO_RECIPE', dup = c.flag === 'DUPLICATE', whole = ws.has(`NO_DISH|${day}|${m}`);
-          const hit = { '': 1, EMPTY: !has && !r.extra && !whole, NO_DISH: whole && !r.extra, DUPLICATE: dup, NO_RECIPE: nr, FC_OVER: ws.has(`FC_OVER|${day}|${m}`), NO_SERVE: 0 }[st.flag || ''];
+          const hit = { '': 1, EMPTY: !has && !r.extra && !whole, NO_DISH: whole && !r.extra, DUPLICATE: dup, NO_RECIPE: nr, FC_OVER: ws.has(`FC_OVER|${day}|${m}`), NO_SERVE: 0, REPEAT: 0 }[st.flag || ''];
           const can = (edit && !lk) || (view && (has || !lk));
           const txt = has ? esc(c.dishName || '') : edit && !lk ? (r.extra ? '+ Thêm nếu cần' : '+ Chọn món') : view && !lk ? '+ Bổ sung' : r.extra ? '–' : 'Trống';
           return `<td><button type="button" class="mwd-c ${has ? (nr ? 'nr' : dup ? 'dup' : '') : r.extra ? 'opt' : 'e'} ${hit ? '' : 'dim'}" data-dc="${m}|${g.cat}|${r.slot}|${day}" ${can ? '' : 'disabled'}>${txt}${nr ? '<small>Thiếu công thức</small>' : dup ? '<small>Trùng trong tuần</small>' : ''}</button></td>`;

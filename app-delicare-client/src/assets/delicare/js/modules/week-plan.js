@@ -4,6 +4,10 @@
  *   Bước 1 = cả màn Thực đơn tuần (APP.SCREENS['menu-menu'] – tab Lịch tuần) · Bước 2 = cả màn Đăng ký suất tuần (APP.SCREENS['crm-order-week'])
  *   Bước 3 = tab Menu thêm theo khách của Thực đơn tuần + "Lấy menu riêng tuần trước cho tất cả khách"
  *   Bước 4 = Tổng hợp (khác biệt, cần chú ý, trình / duyệt hai cấp) · Theo khách hàng / Theo menu (tab Giá vốn & biên cũ) · Nguyên liệu (tab NL cũ) · Lịch sử duyệt.
+ * KHT-FIX-1 (D-228 p → t, mockup ke-hoach-tuan-gon): phần đầu một hàng = tên màn · ‹ chọn tuần › (ô chọn: tuần gần + "Xem danh sách tuần") ·
+ *   một nhãn tình trạng + hạn · nút (gồm nút của bước). Màn cũ nhận f.embed = {step, tab, lockAt, due} → KHÔNG vẽ phần trùng (tiêu đề tuần, nhãn,
+ *   hạn, dải tình trạng, tab Menu thêm / Giá vốn & biên ở bước 1); mở riêng thì giữ nguyên. Thanh bước một hàng ≤ 48 px, lý do khóa ngắn + câu đầy đủ khi bấm.
+ *   Địa chỉ cũ ?step=1&tab=extra → bước 3; tab=margin → bước 4 (Theo khách hàng).
  * URL giữ tuần / bước / tab / điểm giao (#/week-plan?week=…&step=…&t=…&loc=…). Link nội bộ của hai màn cũ (?week=, ?loc=, ?tab=) ở lại trong khung (móc APP.href khi đang ở màn này).
  * Máy chủ: WeekPlan/GetList · GetDetail · Submit · Recall · Decide · GetCopyAllSets · CopyAllSets. Doanh thu / lãi: máy chủ chỉ trả cho người có quyền (D-228 l). */
 (function () {
@@ -30,12 +34,14 @@
       if (m) {
         const q = new URLSearchParams(m[2] || ''), w = q.get('week');
         if (!w && !q.get('loc')) return baseHref(SID);
-        let step = m[1] === 'menu-menu' ? 1 : 2;
-        if (st.step === 3 && step === 1 && q.get('tab') === 'extra') step = 3;
-        if (st.step === 4 && ((step === 1 && q.get('tab') === 'margin') || (step === 2 && q.get('tab') === 'NL'))) step = 4;
+        let step = m[1] === 'menu-menu' ? 1 : 2, t = st.t;
+        // KHT-FIX-1.1: tab Menu thêm theo khách / Giá vốn & biên không còn ở bước 1 → luôn mở bước 3 / bước 4.
+        if (step === 1 && q.get('tab') === 'extra') step = 3;
+        if (step === 1 && q.get('tab') === 'margin') { step = 4; if (t !== 'kh' && t !== 'menu') t = 'kh'; }
+        if (st.step === 4 && step === 2 && q.get('tab') === 'NL') { step = 4; t = 'nl'; }
         q.delete('week');
         const rest = q.toString();
-        return baseHref(`${SID}?week=${w || st.week}&step=${step}${step === 4 ? '&t=' + st.t : ''}${rest ? '&' + rest : ''}`);
+        return baseHref(`${SID}?week=${w || st.week}&step=${step}${step === 4 ? '&t=' + t : ''}${rest ? '&' + rest : ''}`);
       }
     }
     return baseHref(id);
@@ -102,23 +108,69 @@
     return Store.query('WeekPlan/GetDetail', { WeekStart: key }).then(x => { if (st.week !== key) return; if (x.ok) { st.d = x.data; st.dKey = key; } else UI.toast(esc(x.message || 'Không tải được kế hoạch tuần'), 'err'); });
   }
 
+  // ------------------------------------------------------------ KHT-FIX-1 (D-228 p, q, r): hàng đầu + thanh 4 bước – mỗi thông tin một chỗ
+  const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const NAMES = ['Thực đơn tuần', 'Đăng ký suất', 'Menu riêng của khách', 'Duyệt kế hoạch'];
+  const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const dowOf = d => DOW[(new Date(U.day(d) + 'T00:00:00').getDay() + 6) % 7];
+  const isoWeekNo = mon => { const t = new Date(U.addDays(mon, 3) + 'T00:00:00'), y0 = new Date(t.getFullYear() + '-01-04T00:00:00'); const m0 = U.addDays(U.day(y0.toISOString()), -((y0.getDay() + 6) % 7)); return Math.round((new Date(mon + 'T00:00:00') - new Date(m0 + 'T00:00:00')) / 6048e5) + 1; };
+  // D-228 (u): hạn bước 1 là cả ngày (máy chủ báo nextDueAllDay) → "T4 03/03", không giờ; hạn khác (chốt tuần) giữ giờ "T6 05/03 20:00".
+  const dueText = it => !it || !it.nextDue ? '' : `${dowOf(it.nextDue)} ${dm(it.nextDue)}${it.nextDueAllDay ? '' : ' ' + String(it.nextDue).slice(11, 16)}`;
+  const curWeekNo = () => (st.d && st.d.item && st.d.item.weekNo) || isoWeekNo(st.week);
+
+  // Một nhãn tình trạng kèm hạn; việc tiếp theo (ai, làm gì) ở chữ rê chuột.
+  function stateTag() {
+    const it = st.d && st.d.item; if (!it) return '<span class="tag wp-tg gray">Đang tải…</span>';
+    const due = dueText(it), tip = it.nextWhat ? `Việc tiếp theo: ${it.nextWho ? it.nextWho + ' · ' : ''}${it.nextWhat}${due ? ' · hạn ' + due : ''}` : it.stateName;
+    return `<span class="tag wp-tg ${it.overdue ? 'red' : COLOR[it.state] || 'gray'}" title="${esc(tip || '')}">${esc(it.stateName || '')}${due ? ` · hạn ${esc(due)}${it.overdue ? ' – quá hạn' : ''}` : ''}</span>`;
+  }
+  function headHtml() {
+    return `<span class="wp-hd" data-wphd><span class="wp-wk"><button type="button" class="wp-wa" data-wpweek="-7" aria-label="Tuần trước" title="Tuần trước">‹</button><button type="button" class="wp-wn" data-wppick aria-haspopup="listbox" aria-expanded="${!!st.pick}">Tuần ${curWeekNo()} · ${range(st.week)} ▾</button><button type="button" class="wp-wa" data-wpweek="7" aria-label="Tuần sau" title="Tuần sau">›</button>${st.pick ? pickHtml() : ''}</span>${stateTag()}</span>`;
+  }
+  // Ô chọn tuần: các tuần gần đó kèm tình trạng + Xem danh sách tuần (danh sách tải khi mở lần đầu).
+  function pickHtml() {
+    const rows = st.list ? (st.list.listData || []).slice().sort((a, b) => String(a.weekStart).localeCompare(String(b.weekStart))) : null;
+    let near = [];
+    if (rows) { let i = rows.findIndex(r => iso(r.weekStart) >= st.week); if (i < 0) i = rows.length - 1; near = rows.slice(Math.max(0, i - 3), i + 4); }
+    return `<div class="wp-pop" role="listbox" aria-label="Chọn tuần">${!rows ? '<div class="small muted wp-pl">Đang tải các tuần…</div>' : near.map(r => `<button type="button" role="option" class="${iso(r.weekStart) === st.week ? 'on' : ''}" aria-selected="${iso(r.weekStart) === st.week}" data-wpgo="${iso(r.weekStart)}"><span>Tuần ${r.weekNo} · ${range(iso(r.weekStart))}</span>${UI.tag(r.stateName || '', COLOR[r.state] || 'gray')}</button>`).join('')}<button type="button" class="wp-all" data-wplist>Xem danh sách tuần</button></div>`;
+  }
   function stepBar() {
-    const d = st.d, it = d && d.item;
-    const steps = (d && d.listStep) || [1, 2, 3, 4].map(n => ({ no: n, name: ['Thực đơn tuần', 'Đăng ký suất', 'Menu riêng của khách', 'Duyệt kế hoạch'][n - 1], state: 'wait' }));
-    const head = it ? `<div class="wp-head"><div><b>Tuần ${it.weekNo} · ${range(iso(it.weekStart))}</b>${it.weekTag ? ' ' + UI.tag(it.weekTag, 'blue') : ''} ${UI.tag(it.stateName || '', COLOR[it.state] || 'gray')}</div>
-      <div class="small">${it.nextWhat ? `Việc tiếp theo: <b>${esc(it.nextWho || '')}</b> · ${esc(it.nextWhat)}${it.nextDue ? ` · hạn ${esc(dt(it.nextDue))}` : ''}` : ''}</div>
-      <div class="wp-nav"><button class="btn sm" data-wpweek="-7" title="Tuần trước">‹</button><button class="btn sm" data-wplist>Danh sách tuần</button><button class="btn sm" data-wpweek="7" title="Tuần sau">›</button></div></div>` : '';
-    return `<div class="card panel wp-steps" data-wpbar>${head}<div class="stepper wp-stepper">${steps.map(s => `<div class="step ${s.state === 'done' ? 'done' : ''} ${st.step === s.no ? 'current' : ''} ${s.state === 'lock' ? 'wp-lock' : ''}">
-      <a href="${baseHref(`${SID}?week=${st.week}&step=${s.no}`)}" data-wpstepgo="${s.no}" title="${esc(s.lockReason || s.summary || '')}"><div class="dot">${s.state === 'done' ? '✓' : s.no}</div><div class="lbl">${esc(s.name)}</div>
-      <small>${esc(s.lockReason ? '🔒 ' + s.lockReason : s.summary || '')}</small></a></div>`).join('')}</div></div>`;
+    const d = st.d;
+    const steps = (d && d.listStep) || NAMES.map((n, i) => ({ no: i + 1, name: n, state: 'wait' }));
+    return `<nav class="wp-gs" role="tablist" aria-label="Các bước" data-wpbar>${steps.map(s => {
+      const lock = s.state === 'lock', done = s.state === 'done', short = s.lockShort || s.summary || '', full = s.lockReason || s.summary || '';
+      return `<a role="tab" href="${baseHref(`${SID}?week=${st.week}&step=${s.no}`)}" data-wpstepgo="${s.no}" aria-selected="${st.step === s.no}" class="${st.step === s.no ? 'on' : ''} ${lock ? 'lk' : ''} ${done ? 'ok' : ''}" title="${esc(s.name + (full ? ': ' + full : ''))}"><i>${done ? '✓' : lock ? LOCK : s.no}</i><span><b>${esc(s.name)}</b><small>${esc(short) || '&nbsp;'}</small></span></a>`;
+    }).join('')}</nav>`;
+  }
+  // Nút của Kế hoạch tuần ở bước dùng tab màn cũ không có nút riêng (bước 3, bước 4 Theo khách / Theo menu / Nguyên liệu).
+  function stepButtons() {
+    const d = st.d; if (!d) return '';
+    if (st.step === 3) {
+      const lock = d.locks && d.locks.customerMenu;
+      return Store.perm('crm-order-week').edit !== false ? `<button class="btn primary" data-wpcopyall ${lock ? `disabled title="${esc(lock)}"` : ''}>${I('copy')} Lấy menu riêng tuần trước cho tất cả khách</button>` : '';
+    }
+    if (st.step === 4 && st.t !== 'tong' && st.t !== 'hist') return step4Buttons(d);
+    return '';
+  }
+  // Lý do khóa đầy đủ của bước đang mở (D-228 r: bấm vào bước thì thấy câu đầy đủ – điện thoại không cần rê chuột).
+  function lockNote() {
+    const s = st.d && (st.d.listStep || []).find(x => x.no === st.step);
+    return s && s.state === 'lock' && s.lockReason ? `<div class="notice warn wp-lock" data-wplock>${I('lock')}<div>${esc(s.lockReason)}</div></div>` : '';
   }
 
-  // Màn cũ vẽ lại nội dung (tải xong, bấm tab…) → gắn lại thanh 4 bước sau tiêu đề trang (chỉ khi vẫn ở đúng tuần / bước).
+  // Màn cũ vẽ lại (tải xong, bấm tab…) → gắn lại hàng đầu + thanh 4 bước ngay sau tiêu đề trang (MutationObserver chạy trước khi trình duyệt vẽ – không chớp, không nhảy).
   function mount(el, f) {
     const put = () => {
       if (el.querySelector('[data-wpbar]')) return;
-      const tmp = document.createElement('div'); tmp.innerHTML = stepBar() + (st.step === 3 ? step3Bar() : '') + (st.step === 4 && st.t !== 'tong' && st.t !== 'hist' ? step4Tabs() : '');
       const hd = el.querySelector('.page-heading');
+      if (hd) {
+        const t = hd.firstElementChild; t.classList.add('wp-title');
+        const h1 = t.querySelector('h1'); (h1 || t).insertAdjacentHTML(h1 ? 'afterend' : 'beforeend', headHtml());
+        const acts = hd.querySelector('.heading-actions'), extra = stepButtons();
+        if (acts && extra && !acts.querySelector('[data-wpcopyall], [data-wp4]')) { delete acts.dataset.rc; acts.insertAdjacentHTML('afterbegin', extra); }
+      }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = stepBar() + lockNote() + (st.step === 4 && st.t !== 'tong' && st.t !== 'hist' ? step4Tabs() : '');
       const nodes = [...tmp.children];
       if (hd) nodes.reverse().forEach(n => hd.after(n)); else nodes.reverse().forEach(n => el.prepend(n));
       bindBar(el, f);
@@ -129,20 +181,28 @@
     put();
     mo.observe(el, { childList: true, subtree: false });
   }
+  // Vẽ lại riêng hàng đầu (mở / đóng ô chọn tuần, danh sách tuần tải xong) – không đụng màn nhúng.
+  function redrawHead(el, f) {
+    const old = el.querySelector('[data-wphd]'); if (!old) return;
+    const tmp = document.createElement('span'); tmp.innerHTML = headHtml(); old.replaceWith(tmp.firstElementChild); bindBar(el, f);
+  }
 
   function bindBar(el, f) {
-    el.querySelectorAll('[data-wplist]').forEach(b => b.onclick = () => go(st.tab !== 'all' ? 'tab=' + st.tab : ''));
-    el.querySelectorAll('[data-wpweek]').forEach(b => b.onclick = () => go(`week=${U.addDays(st.week, Number(b.dataset.wpweek))}&step=${st.step}`));
+    el.querySelectorAll('[data-wplist]').forEach(b => b.onclick = () => { st.pick = false; go(st.tab !== 'all' ? 'tab=' + st.tab : ''); });
+    el.querySelectorAll('[data-wpweek]').forEach(b => b.onclick = () => { st.pick = false; go(`week=${U.addDays(st.week, Number(b.dataset.wpweek))}&step=${st.step}${st.step === 4 ? '&t=' + st.t : ''}`); });
+    el.querySelectorAll('[data-wpgo]').forEach(b => b.onclick = () => { st.pick = false; if (b.dataset.wpgo === st.week) return redrawHead(el, f); go(`week=${b.dataset.wpgo}&step=${st.step}${st.step === 4 ? '&t=' + st.t : ''}`); });
+    el.querySelectorAll('[data-wppick]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); st.pick = !st.pick; redrawHead(el, f);
+      if (st.pick && !st.list && !st.listBusy) loadList().then(() => { if (st.pick && el.isConnected) redrawHead(el, f); });
+      if (st.pick) { const p = el.querySelector('.wp-pop button'); if (p) p.focus(); }
+    });
     el.querySelectorAll('[data-wpcopyall]').forEach(b => b.onclick = () => copyAll(el, f));
     el.querySelectorAll('[data-wpt4] [data-wpt]').forEach(b => b.onclick = () => go(t4Link(b.dataset.wpt)));
+    el.querySelectorAll('[data-wp4]').forEach(b => b.onclick = () => act4(el, f, b.dataset.wp4));
   }
-
-  // Bước 3 (D-228 e): thanh hành động riêng – "Lấy menu riêng tuần trước cho tất cả khách" (xem trước → áp dụng từng điểm, lỗi một điểm không làm hỏng điểm khác).
-  function step3Bar() {
-    const d = st.d, lock = d && d.locks && d.locks.customerMenu, can = Store.perm('crm-order-week').edit !== false;
-    return `<div class="card panel wp-s3" data-wps3><div class="row-between"><div class="small">Thêm menu (tối đa 3 mỗi bữa), đổi menu cả khách, hoàn tác – làm ở bảng dưới (tab Menu thêm theo khách).</div>
-      ${can ? `<button class="btn" data-wpcopyall ${lock ? `disabled title="${esc(lock)}"` : ''}>${I('copy')} Lấy menu riêng tuần trước cho tất cả khách</button>` : ''}</div>${lock ? `<div class="small muted mt">🔒 ${esc(lock)}</div>` : ''}</div>`;
-  }
+  // Đóng ô chọn tuần khi bấm ra ngoài / Esc.
+  document.addEventListener('click', e => { if (st.pick && APP.current === SID && !e.target.closest('.wp-wk')) { st.pick = false; const el = document.querySelector('#content'); if (el) redrawHead(el, APP.FN[SID]); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.pick && APP.current === SID) { st.pick = false; const el = document.querySelector('#content'); if (el) { redrawHead(el, APP.FN[SID]); const b = el.querySelector('[data-wppick]'); if (b) b.focus(); } } });
 
   function copyAll(el, f) {
     Store.query('WeekPlan/GetCopyAllSets', { WeekStart: st.week }).then(x => {
@@ -262,7 +322,9 @@
   }
 
   // ------------------------------------------------------------ nhúng màn cũ
-  function embed(el, f, code, params) {
+  // KHT-FIX-1 (D-228 p): màn cũ nhận cờ embed = { step, tab } → KHÔNG vẽ phần đầu trang riêng (‹ Danh sách, ‹ › tuần, trạng thái, dải duyệt, hạn, ô chỉ số lớn);
+  // tab: màn cũ chỉ hiện đúng tab đó (bước 3 = Menu thêm theo khách, bước 4 = Giá vốn & biên / Nguyên liệu), không thanh tab, không nút riêng.
+  function embed(el, f, code, params, tab) {
     const fn = APP.SCREENS[code], meta = APP.FN[code];
     if (!fn || !meta || Store.perm(code).access === false) {
       el.innerHTML = APP.header(f, '', { noNote: true, noSub: true });
@@ -270,7 +332,7 @@
       el.insertAdjacentHTML('beforeend', `<div class="notice">${I('shield')}<div>Bạn chỉ xem được tình trạng bước này (chưa có quyền màn ${esc(meta ? meta.name : code)}).</div></div>`);
       return;
     }
-    fn(el, Object.assign({}, meta, { name: f.name, grp: f.grp }), params);
+    fn(el, Object.assign({}, meta, { name: f.name, grp: f.grp, embed: { step: st.step, tab: tab || null, lockAt: st.d && st.d.item ? st.d.item.weekLockAt : null, due: st.d && st.d.item ? st.d.item.nextDue : null } }), params);
     mount(el, f);
   }
 
@@ -291,9 +353,17 @@
       return listView(el, f);
     }
     const w = U.addDays(params.week, -((new Date(params.week + 'T00:00:00').getDay() + 6) % 7));
-    if (w !== st.week) { st.week = w; st.d = null; st.other = 0; }
+    if (w !== st.week) { st.week = w; st.d = null; st.other = 0; st.pick = false; }
+    // KHT-FIX-1.1: địa chỉ cũ tới tab Menu thêm theo khách / Giá vốn & biên của bước 1 → bước 3 / bước 4 (hai tab này không còn ở bước 1).
+    if (Number(params.step) === 1 && (params.tab === 'extra' || params.tab === 'margin')) {
+      history.replaceState(history.state, '', baseHref(`${SID}?week=${w}&step=${params.tab === 'extra' ? 3 : '4&t=kh'}`));
+      params = Object.assign({}, params, params.tab === 'extra' ? { step: '3' } : { step: '4', t: 'kh' }); delete params.tab;
+    }
     if (!st.d) {
+      // Khung chờ cùng chỗ với lúc vẽ xong (hàng đầu + thanh 4 bước) – không nhảy chỗ khi dữ liệu về.
+      st.step = Number(params.step) || st.step || 1;
       el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div class="card panel muted small">Đang tải…</div>';
+      mount(el, f);
       return loadDetail().then(() => { if (APP.current === SID && st.week === w && el.isConnected) APP.SCREENS[SID](el, f, params); });
     }
     // Mỗi vai trò mở thẳng bước của mình (D-228 – Việc của tôi, Phê duyệt, thông báo cũng truyền ?step=).
@@ -301,9 +371,9 @@
     if (st.step === 4) st.t = T4.some(t => t[0] === params.t) ? params.t : 'tong';
     if (st.step === 1) { if (!params.tab || !['grid', 'chg', 'hist'].includes(params.tab)) ensureTab('grid'); return embed(el, f, 'menu-menu', {}); }
     if (st.step === 2) return embed(el, f, 'crm-order-week', { week: st.week, loc: params.loc, tab: params.tab || 'ALL' });
-    if (st.step === 3) { ensureTab('extra'); return embed(el, f, 'menu-menu', {}); }
-    if (st.t === 'kh' || st.t === 'menu') { ensureTab('margin'); return embed(el, f, 'menu-menu', {}); }
-    if (st.t === 'nl') return embed(el, f, 'crm-order-week', { week: st.week, tab: 'NL' });
+    if (st.step === 3) { ensureTab('extra'); return embed(el, f, 'menu-menu', {}, 'extra'); }
+    if (st.t === 'kh' || st.t === 'menu') { ensureTab('margin'); return embed(el, f, 'menu-menu', {}, 'margin'); }
+    if (st.t === 'nl') return embed(el, f, 'crm-order-week', { week: st.week, tab: 'NL' }, 'NL');
     step4(el, f);
     mount(el, f);
   });

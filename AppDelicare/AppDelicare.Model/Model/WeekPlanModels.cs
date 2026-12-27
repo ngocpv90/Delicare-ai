@@ -70,6 +70,8 @@ namespace AppDelicare.Model.Model
         public string? Summary { get; set; }
         /// <summary>Lý do khóa (nút xám + lý do – D-228 b).</summary>
         public string? LockReason { get; set; }
+        /// <summary>KHT-FIX-1 (D-228 r): lý do khóa rút gọn trên thanh 4 bước ("Chờ bước 1", "Chưa bật"); câu đầy đủ ở <see cref="LockReason"/>.</summary>
+        public string? LockShort { get; set; }
     }
 
     public class WeekPlanDiffModel
