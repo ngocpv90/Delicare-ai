@@ -242,6 +242,15 @@ Nhánh `feat/KHT` (worktree `D:\Duan\Delicare\wt-kht`, tách từ `feat/MKT` 0c7
 - Chưa kiểm SQL Server 2022 thật (máy chưa có Docker) – task chỉ đổi giao diện.
 - Nút Đọc to của Trợ lý giờ nền xanh đặc khi bật (theo quy tắc chung D-226 c) – anh xem lại khi UAT nếu muốn giữ nền nhạt riêng cho nút này.
 
+## ▶ PERF-WASTE-1 – TĂNG TỐC HAO HỤT & NHÀ CUNG CẤP (anh báo 26/12: bấm vào tải rất lâu) – DONE
+
+- **Nguyên nhân:** `WasteReportService.BuildIssueVarianceAsync` (tab Lệch xuất kho, và tab Nguyên liệu qua `StagesAsync`) gọi `ProductionRules.MaterialsAsync` **riêng từng mẻ** – mỗi mẻ ~10 câu truy vấn; tháng 12 trên DB dev 549 mẻ ≈ 5.500 câu → ~3 giây mỗi lần (20.000 suất/ngày còn chậm hơn).
+- **Sửa:** `ProductionRules.MaterialsManyAsync` nạp công thức, nguyên liệu, đơn vị, phiếu Đã xuất, dòng xuất, mẻ cùng lệnh, dạng sơ chế (theo ngày) **một lần cho cả danh sách**, rồi tính từng mẻ bằng một hàm thuần `MaterialsOf`; `MaterialsAsync` (1 mẻ) gọi qua bản nhiều mẻ → mọi màn dùng chung một cách tính. Đổi thêm phiếu in sản xuất (vòng lặp mẻ) sang bản nạp chung.
+- **Số đo (API main cũ 5125 ↔ nhánh mới 5135, cùng DB dev, lần 2):** GetIssueVariance tháng 12 **3.043 → 82 ms**; GetDashboard **3.116 → 168 ms**; GetIssueVariance tuần 14–20/12 1.848 → 75 ms; tháng 11 436 → 52 ms. **Kết quả JSON khớp từng số** ở cả 6 lượt so (tháng 10 / 11 / 12, khoảng ngày).
+- **Kiểm tra:** test mới `PerfWaste1MaterialsManyTests` 2/2 (nhiều lệnh, nhiều ngày, phiếu ca chia theo suất, phiếu riêng mẻ, không lẫn phiếu giữa lệnh = tính lẻ từng mẻ); nhóm sản xuất / xuất kho / hao hụt / phiếu in 118/118; full-flow `--day 2027-03-02` **260/260**. Không đổi API, không đổi giao diện, không đổi DB.
+- **Quyết định tự chọn:** (1) nạp chung + hàm tính thuần dùng cho cả 1 mẻ ← **chọn** (một cách tính, số câu truy vấn không tăng theo số mẻ); (2) nhớ đệm kết quả 5 phút – nhanh lần 2 nhưng lần đầu vẫn 3 s và số liệu trễ; (3) viết SP SQL – nhanh nhưng nhân đôi quy tắc sơ chế / chia phiếu ca ở 2 nơi. Ghi chú phiếu riêng mẻ so khớp số mẻ không phân biệt hoa thường (như LIKE trên SQL Server).
+- **Chưa làm / còn rủi ro:** chưa kiểm SQL Server 2022 thật (máy chưa có Docker); chưa chụp màn (không đổi giao diện); GetOverview lần đầu không nhớ đệm vẫn ~0,4 s.
+
 ## ▶ MKT – ĐỔI MENU CHO CẢ KHÁCH MỘT LẦN + ĐƠN HÀNG THEO NGÀY CHẾ ĐỘ TUẦN (D-227) – TỰ CHẠY D-126
 
 Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare\wt-mkt`. Không push, không gộp `product` / `main`, không triển khai.

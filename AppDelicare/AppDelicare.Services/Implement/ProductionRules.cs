@@ -737,27 +737,89 @@ namespace AppDelicare.Services.Implement
         /// → lượng mua theo hao hụt 2 tầng (WasteRules – BIZ-1.1) – cùng công thức MRP. Số đã xuất = phiếu xuất Đã xuất của mẻ.
         /// </summary>
         public static async Task<List<ProductionMaterialModel>> MaterialsAsync(DatabaseContext db, ProductionOrder order, ProductionBatch batch, BusinessRulesOptions rules)
+            => (await MaterialsManyAsync(db, [(order, batch)], rules)).GetValueOrDefault(batch.Id) ?? [];
+
+        /// <summary>
+        /// PERF-WASTE-1: <see cref="MaterialsAsync"/> cho nhiều mẻ một lượt – nạp công thức, nguyên liệu, đơn vị, phiếu xuất, dòng xuất, mẻ cùng lệnh, dạng sơ chế
+        /// <b>một lần cho cả danh sách</b> (số câu truy vấn không tăng theo số mẻ), rồi tính từng mẻ bằng cùng một hàm <see cref="MaterialsOf"/>.
+        /// </summary>
+        public static async Task<Dictionary<Guid, List<ProductionMaterialModel>>> MaterialsManyAsync(DatabaseContext db, IReadOnlyCollection<(ProductionOrder Order, ProductionBatch Batch)> items, BusinessRulesOptions rules)
         {
-            var lines = ParseSnapshot(order.RecipeSnapshotJson);
-            var recipe = await db.Recipe.AsNoTracking().FirstOrDefaultAsync(r => r.Id == order.RecipeId);
-            decimal servings = recipe?.StandardOutputQty is > 0 ? recipe.StandardOutputQty.Value : rules.RecipeStandardServings;
-            decimal portions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m;
-            var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+            var result = new Dictionary<Guid, List<ProductionMaterialModel>>();
+            if (items.Count == 0)
+            {
+                return result;
+            }
+            var orders = items.Select(x => x.Order).GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First());
+            var snapshots = orders.Values.ToDictionary(o => o.Id, o => ParseSnapshot(o.RecipeSnapshotJson));
+            var recipeIds = orders.Values.Select(o => o.RecipeId).Distinct().ToList();
+            var servingsOf = await db.Recipe.AsNoTracking().Where(r => recipeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.StandardOutputQty);
+            var ingredientIds = snapshots.Values.SelectMany(l => l.Select(x => x.IngredientId)).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
-            var issuedIssues = await IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
-            var shares = await IssueSharesAsync(db, batch, issuedIssues);
             var countUnits = await CountUnitIdsAsync(db);
-            var issueIds = issuedIssues.Select(i => i.Id).ToList();
-            var issued = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
-            // SCB-2.4 (D-161 b): dòng trỏ mã sơ chế – Prep FULL xuất lô sơ chế (không áp % sơ chế), chế độ khác Kho xuất hàng thô của mã gốc (quy theo hao hụt sơ chế đo).
-            var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, rules, order.PlannedStartDate.Date);
+            var orderIds = orders.Keys.ToList();
+            // Phiếu Đã xuất của các lệnh – lọc theo mẻ trong bộ nhớ đúng điều kiện IssuesOf (Ghi chú chứa số mẻ, hoặc phiếu xuất ca).
+            var issues = await db.MaterialIssue.AsNoTracking()
+                .Where(i => !i.IsDeleted && orderIds.Contains(i.ProductionOrderId) && i.Status == MaterialIssueStatus.Issued && (i.Note != null || i.IssueKind == MaterialIssueKind.Shift)).ToListAsync();
+            var issueIds = issues.Select(i => i.Id).ToList();
+            var issuedLines = (await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync())
+                .ToLookup(l => l.MaterialIssueId);
+            // Mẻ chưa hủy của từng lệnh – tỷ lệ phiếu xuất ca (ShiftShareAsync).
+            var planned = (await db.ProductionBatch.AsNoTracking()
+                    .Where(b => orderIds.Contains(b.ProductionOrderId) && !b.IsDeleted && b.Status != ProductionBatchStatus.Cancelled)
+                    .Select(b => new { b.Id, b.ProductionOrderId, Qty = b.PlannedQuantity ?? b.PlannedQty ?? 0m }).ToListAsync())
+                .ToLookup(b => b.ProductionOrderId);
+            // Dạng sơ chế theo ngày kế hoạch của lệnh (LoadAsync tính riêng từng mã – gộp mã của cùng ngày cho kết quả như gọi lẻ).
             bool roll = PrepDemandRules.IssueRollsToRoot(rules);
-            var rootIds = prepForms.Values.Select(p => p.RootId).Where(id => !ingredients.ContainsKey(id)).Distinct().ToList();
+            var prepByDate = new Dictionary<DateTime, Dictionary<Guid, PrepDemandRules.PrepForm>>();
+            foreach (var g in orders.Values.GroupBy(o => o.PlannedStartDate.Date))
+            {
+                prepByDate[g.Key] = await PrepDemandRules.LoadAsync(db, g.SelectMany(o => snapshots[o.Id].Select(l => l.IngredientId)), rules, g.Key);
+            }
+            var rootIds = prepByDate.Values.SelectMany(p => p.Values.Select(x => x.RootId)).Where(id => !ingredients.ContainsKey(id)).Distinct().ToList();
             foreach (var root in await db.Ingredient.AsNoTracking().Where(i => rootIds.Contains(i.Id)).ToListAsync())
             {
                 ingredients[root.Id] = root;
             }
+            foreach (var (order, batch) in items)
+            {
+                string number = batch.BatchNumber ?? batch.BatchNo ?? batch.Id.ToString();
+                var mine = issues.Where(i => i.ProductionOrderId == batch.ProductionOrderId
+                    && ((i.Note != null && i.Note.Contains(number, StringComparison.OrdinalIgnoreCase)) || i.IssueKind == MaterialIssueKind.Shift)).ToList();
+                decimal? shift = null;
+                var shares = new Dictionary<Guid, decimal>();
+                foreach (var issue in mine)
+                {
+                    if (issue.IssueKind == MaterialIssueKind.Shift)
+                    {
+                        shift ??= ShiftShareOf(batch, [.. planned[batch.ProductionOrderId].Select(p => (p.Id, p.Qty))]);
+                        shares[issue.Id] = shift.Value;
+                    }
+                    else
+                    {
+                        shares[issue.Id] = 1m;
+                    }
+                }
+                var issued = mine.SelectMany(i => issuedLines[i.Id]).ToList();
+                decimal servings = servingsOf.GetValueOrDefault(order.RecipeId) is > 0 and { } so ? so : rules.RecipeStandardServings;
+                result[batch.Id] = MaterialsOf(snapshots[order.Id], servings, batch.PlannedQuantity ?? batch.PlannedQty ?? 0m, ingredients, units, countUnits, issued, shares,
+                    prepByDate[order.PlannedStartDate.Date], roll);
+            }
+            return result;
+        }
+
+        /// <summary>PERF-WASTE-1: tỷ lệ phiếu xuất ca của mẻ khi đã có sẵn danh sách mẻ chưa hủy của lệnh – cùng quy tắc <see cref="ShiftShareAsync"/>.</summary>
+        private static decimal ShiftShareOf(ProductionBatch batch, List<(Guid Id, decimal Qty)> planned)
+            => batch.Status == ProductionBatchStatus.Cancelled || !planned.Any(p => p.Id == batch.Id)
+                ? 0m
+                : ShiftShare(batch.PlannedQuantity ?? batch.PlannedQty ?? 0m, planned.Sum(p => p.Qty), planned.Count);
+
+        /// <summary>Tính nguyên liệu một mẻ từ dữ liệu đã nạp (không truy vấn DB).</summary>
+        private static List<ProductionMaterialModel> MaterialsOf(List<SnapshotLine> lines, decimal servings, decimal portions, Dictionary<Guid, Ingredient> ingredients,
+            Dictionary<Guid, string?> units, HashSet<Guid> countUnits, List<MaterialIssueLine> issued, Dictionary<Guid, decimal> shares,
+            Dictionary<Guid, PrepDemandRules.PrepForm> prepForms, bool roll)
+        {
             var needs = lines.Where(l => l.Quantity > 0).Select(l =>
             {
                 var (id, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity * portions / servings, l.WastePercent, l.CookPercent, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll);
@@ -1050,6 +1112,7 @@ namespace AppDelicare.Services.Implement
             var dishIds = batches.Select(b => b.DishId).Distinct().ToList();
             var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
             var result = new List<SheetBatch>();
+            var matsOf = await MaterialsManyAsync(db, [.. batches.Select(b => (orders.First(o => o.Id == b.ProductionOrderId), b))], rules); // PERF-WASTE-1
             foreach (var batch in batches.OrderBy(b => b.StartDate).ThenBy(b => b.BatchNumber))
             {
                 var order = orders.First(o => o.Id == batch.ProductionOrderId);
@@ -1062,7 +1125,7 @@ namespace AppDelicare.Services.Implement
                     ActualQuantity = batch.ActualQuantity ?? batch.ActualQty,
                     PlannedStart = batch.StartDate,
                     PlannedEnd = batch.EndDate,
-                    Materials = await MaterialsAsync(db, order, batch, rules),
+                    Materials = matsOf.GetValueOrDefault(batch.Id) ?? [],
                 });
             }
             return result;
