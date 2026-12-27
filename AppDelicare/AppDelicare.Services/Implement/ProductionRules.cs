@@ -26,6 +26,14 @@ namespace AppDelicare.Services.Implement
             public decimal? WastePercent { get; set; }
             /// <summary>BIZ-1.1: % hao hụt chế biến (RecipeLine.ExpectedWasteRate). Ảnh chụp cũ không có → 0.</summary>
             public decimal? ExpectedWasteRate { get; set; }
+            /// <summary>DLM-2 (D-230 d): tỷ lệ nở khi nấu (230 = 2,3 lần) – chỉ ghi khi có, ảnh chụp cũ không đổi.</summary>
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public decimal? YieldPercent { get; set; }
+            /// <summary>DLM-5 (D-230 r, x): định lượng theo công thức chuẩn khi <see cref="Quantity"/> đã cộng phần định lượng riêng đã duyệt.</summary>
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public decimal? StandardQuantity { get; set; }
+            [JsonIgnore]
+            public decimal? CookPercent => WasteRules.CookPct(ExpectedWasteRate, YieldPercent);
             public int? SequenceNo { get; set; }
             /// <summary>UI-6.51 (D-137): nhóm thay thế / % tối đa của dòng (ảnh chụp cũ không có → không thay thế).</summary>
             public string? SubstituteGroup { get; set; }
@@ -37,8 +45,8 @@ namespace AppDelicare.Services.Implement
         /// <summary>1 mẻ trong lịch: số phần, giờ bắt đầu / kết thúc kế hoạch.</summary>
         public readonly record struct ScheduledBatch(int Index, decimal Quantity, DateTime Start, DateTime End);
 
-        /// <summary>Suất 1 món của 1 dòng đơn: Quantity = suất tính, Even = phần chưa cộng dự phòng.</summary>
-        public readonly record struct LinePortion(Guid DishId, decimal Quantity, decimal Even);
+        /// <summary>Suất 1 món của 1 dòng đơn: Quantity = suất tính, Even = phần chưa cộng dự phòng; PerMeal = số phần món / suất ăn (MenuLine.PortionQty – DLM-5).</summary>
+        public readonly record struct LinePortion(Guid DishId, decimal Quantity, decimal Even, decimal PerMeal = 1m);
 
         /// <summary>
         /// ORD-OPT-1.6 (D-74 e) – suất từng món của 1 dòng đơn, MỘT chỗ cho MRP (Calculate / TopUp), kế hoạch SX (DishDemandsAsync), chia ca (SplitByShiftAsync).
@@ -76,14 +84,15 @@ namespace AppDelicare.Services.Implement
             foreach (var dish in option.GroupBy(m => m.DishId))
             {
                 // Số phần món / suất = MenuLine.PortionQty (trống / ≤ 0 = 1) – vd bánh mì 2 cái / suất → 2.000 suất LC1 = 4.000 cái.
-                decimal exact = line.Quantity * dish.Sum(m => m.PortionQty is > 0 ? m.PortionQty.Value : 1m);
-                result.Add(new LinePortion(dish.Key, exact * (1 + rate), exact));
+                decimal perMeal = dish.Sum(m => m.PortionQty is > 0 ? m.PortionQty.Value : 1m);
+                decimal exact = line.Quantity * perMeal;
+                result.Add(new LinePortion(dish.Key, exact * (1 + rate), exact, perMeal));
             }
             return result;
         }
 
         /// <summary>BE2.1: nhu cầu 1 món của 1 dòng đơn (đã quy ca – dòng chưa gán ca = ca mặc định).</summary>
-        public sealed record DishDemand(Guid OrderId, Guid OrderLineId, Guid ShiftId, Guid DishId, decimal Quantity, string? MealType = null, int OptionNo = 1);
+        public sealed record DishDemand(Guid OrderId, Guid OrderLineId, Guid ShiftId, Guid DishId, decimal Quantity, string? MealType = null, int OptionNo = 1, decimal PerMeal = 1m);
 
         /// <summary>
         /// TDM-1 (D-224 l, m) – MỘT hàm "món sau đổi" cho kế hoạch sản xuất, MRP / nhu cầu mua, chia ca, tin báo khách: món của 1 dòng đơn =
@@ -173,7 +182,7 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (var p in portions)
                 {
-                    demands.Add(new DishDemand(line.OrderId, line.Id, shiftId.Value, p.DishId, p.Quantity, OptionKey.Meal(line.MealType), OptionKey.Of(line, menuLines)));
+                    demands.Add(new DishDemand(line.OrderId, line.Id, shiftId.Value, p.DishId, p.Quantity, OptionKey.Meal(line.MealType), OptionKey.Of(line, menuLines), p.PerMeal));
                 }
             }
             if (changes.Count != 0)
@@ -484,7 +493,7 @@ namespace AppDelicare.Services.Implement
             if (lines.Count == 0)
             {
                 lines = await db.RecipeLine.AsNoTracking().Where(l => l.RecipeId == recipe.Id && !l.IsDeleted)
-                    .Select(l => new SnapshotLine { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
+                    .Select(l => new SnapshotLine { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent, SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
                     .ToListAsync();
             }
             // UI-6.51 (D-137): áp quyết định thay thế ĐÃ LƯU của ngày (đúng tỷ lệ đã mua) – chưa có quyết định → giữ nguyên.
@@ -751,7 +760,7 @@ namespace AppDelicare.Services.Implement
             }
             var needs = lines.Where(l => l.Quantity > 0).Select(l =>
             {
-                var (id, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity * portions / servings, l.WastePercent, l.ExpectedWasteRate, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll);
+                var (id, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity * portions / servings, l.WastePercent, l.CookPercent, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll);
                 var form = prepForms.GetValueOrDefault(l.IngredientId);
                 decimal? waste = form == null ? l.WastePercent ?? ingredients.GetValueOrDefault(l.IngredientId)?.StandardWastePercent ?? 0m : roll ? PrepDemandRules.LossPct(form, l.WastePercent) ?? 0m : 0m;
                 return (Line: l, Id: id, Gross: gross, Waste: waste ?? 0m);
@@ -761,7 +770,7 @@ namespace AppDelicare.Services.Implement
             {
                 var ingredient = ingredients.GetValueOrDefault(group.Key.IngredientId);
                 decimal waste = group.First().Waste;
-                decimal perServing = group.Sum(n => n.Line.Quantity) / servings;
+                decimal perServing = group.Sum(n => n.Line.StandardQuantity ?? n.Line.Quantity) / servings; // DLM-5: định lượng chuẩn 1 suất, số cần đã gồm phần riêng
                 var mineIssued = issued.Where(l => l.IngredientId == group.Key.IngredientId).ToList();
                 result.Add(new ProductionMaterialModel
                 {

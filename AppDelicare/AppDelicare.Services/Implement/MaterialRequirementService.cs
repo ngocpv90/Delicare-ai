@@ -233,9 +233,18 @@ namespace AppDelicare.Services.Implement
             public decimal? WastePercent { get; set; }
             /// <summary>BIZ-1.1: % hao hụt chế biến (RecipeLine.ExpectedWasteRate).</summary>
             public decimal? ExpectedWasteRate { get; set; }
+            /// <summary>DLM-2 (D-230 d): tỷ lệ nở khi nấu (ảnh chụp cũ không có → như trước).</summary>
+            public decimal? YieldPercent { get; set; }
+            public decimal? CookPercent => WasteRules.CookPct(ExpectedWasteRate, YieldPercent);
             /// <summary>UI-6.51 (D-137): nhóm thay thế / % tối đa (ảnh chụp cũ không có → không thay thế).</summary>
             public string? SubstituteGroup { get; set; }
             public decimal? MaxSharePct { get; set; }
+            /// <summary>DLM-5: bản sao với định lượng nhân hệ số (phần định lượng riêng đã duyệt).</summary>
+            public RecipeLineInput Times(decimal factor) => new()
+            {
+                IngredientId = IngredientId, Quantity = Quantity * factor, UnitId = UnitId, WastePercent = WastePercent, ExpectedWasteRate = ExpectedWasteRate, YieldPercent = YieldPercent,
+                SubstituteGroup = SubstituteGroup, MaxSharePct = MaxSharePct,
+            };
         }
 
         /// <summary>Kết quả tính của 1 nguyên liệu (trước khi ghi).</summary>
@@ -300,7 +309,7 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             var input = lines.Select(l => new PurchasePlan.SubstitutionRules.Line
             {
-                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate,
+                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent,
                 SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct,
             }).ToList();
             var pairs = PurchasePlan.SubstitutionRules.Pairs(input).ToList();
@@ -329,11 +338,11 @@ namespace AppDelicare.Services.Implement
                 var stdAfter = applied.First(l => !l.Substituted && l.IngredientId == std.IngredientId && l.SubstituteGroup == std.SubstituteGroup);
                 decimal per = servings > 0 ? portions / servings : 0m; // định lượng tinh của cả món (đơn vị dòng chuẩn)
                 c.SubstitutionUses.Add(new SubstitutionUse(dishId, std.IngredientId, sub.IngredientId, portions, c.StdOnlyPortions.GetValueOrDefault(dishId), eff, std.Quantity * per,
-                    WasteRules.Gross(stdAfter.Quantity * per, std.WastePercent, std.ExpectedWasteRate), moved == null ? 0m : WasteRules.Gross(moved.Quantity * per, moved.WastePercent, moved.ExpectedWasteRate), std.UnitId));
+                    WasteRules.Gross(stdAfter.Quantity * per, std.WastePercent, WasteRules.CookPct(std.ExpectedWasteRate, std.YieldPercent)), moved == null ? 0m : WasteRules.Gross(moved.Quantity * per, moved.WastePercent, WasteRules.CookPct(moved.ExpectedWasteRate, moved.YieldPercent)), std.UnitId));
             }
             return [.. applied.Where(l => l.Quantity > 0).Select(l => new RecipeLineInput
             {
-                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate,
+                IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent,
                 SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct,
             })];
         }
@@ -453,7 +462,7 @@ namespace AppDelicare.Services.Implement
         /// Trống = tính chính thức: chỉ đơn Đã chốt của ngày (A9).</param>
         private async Task<(Computation? Data, string? Error)> ComputeAsync(DateTime date, Guid? unitId, Guid? warehouseId, IReadOnlyDictionary<Guid, Guid>? extraIngredients = null,
             IReadOnlyCollection<Guid>? excludePurchaseRequestIds = null, (List<OrderLine> Lines, Dictionary<Guid, string> Labels)? demand = null,
-            IReadOnlyDictionary<Guid, Guid>? demandCustomers = null, DateTime? reservedFrom = null)
+            IReadOnlyDictionary<Guid, Guid>? demandCustomers = null, DateTime? reservedFrom = null, IReadOnlyDictionary<Guid, Guid?>? demandLocations = null)
         {
             var db = _unitOfWork.DbContext;
             // 2) Đơn đã chốt × thực đơn → món × suất.
@@ -520,7 +529,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var p in linePortions)
                 {
                     lineDemands.Add(new ProductionRules.DishDemand(line.OrderId, line.Id, line.ShiftId ?? Guid.Empty, p.DishId, p.Quantity,
-                        ProductionRules.OptionKey.Meal(line.MealType), ProductionRules.OptionKey.Of(line, menuLines)));
+                        ProductionRules.OptionKey.Meal(line.MealType), ProductionRules.OptionKey.Of(line, menuLines), p.PerMeal));
                     if (p.Quantity > p.Even)
                     {
                         bufferPortions[p.DishId] = bufferPortions.GetValueOrDefault(p.DishId) + p.Quantity - p.Even;
@@ -551,6 +560,12 @@ namespace AppDelicare.Services.Implement
                     c.StdOnlyPortions[g.Key] = std;
                 }
             }
+
+            // DLM-5 (D-230 k, r): yêu cầu định lượng riêng đã duyệt – chỉ đổi lượng nguyên liệu, số suất giữ nguyên. Đọc 1 lần / ngày, tắt công tắc → bỏ qua.
+            var special = await SpecialPortions.LoadAsync(db, _rules, date, lineDemands, demand != null
+                ? id => customerOf.TryGetValue(id, out var cu) ? (cu, demandLocations?.GetValueOrDefault(id)) : null
+                : SpecialPortions.OwnerOf(c.LockedOrders));
+            warnings.AddRange(special.Warnings);
 
             // 3) Món × công thức → nhu cầu theo nguyên liệu (đơn vị cơ sở).
             var dishIds = portions.Keys.ToList();
@@ -604,7 +619,7 @@ namespace AppDelicare.Services.Implement
                 {
                     model.RecipeSource = "Lines";
                     lines = await db.RecipeLine.AsNoTracking().Where(l => l.RecipeId == recipe.Id && !l.IsDeleted)
-                        .Select(l => new RecipeLineInput { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
+                        .Select(l => new RecipeLineInput { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
                         .ToListAsync();
                 }
                 if (!lockedRecipe)
@@ -614,6 +629,10 @@ namespace AppDelicare.Services.Implement
                 }
                 decimal servings = recipe.StandardOutputQty is > 0 ? recipe.StandardOutputQty.Value : _rules.RecipeStandardServings;
                 portionChecks.Add((dishId, dish?.Name ?? dishId.ToString(), model.RecipeVersion, servings, lines));
+                if (special.Factors(dishId, null, qty, servings, recipe.PortionSize, dish?.DefaultUnitId, [.. lines.Select(l => new DishPortionRules.Line(l.Quantity, l.UnitId))]) is { } factors)
+                {
+                    lines = [.. lines.Select((l, i) => l.Times(factors[i]))];
+                }
                 if (lines.Any(l => !string.IsNullOrWhiteSpace(l.SubstituteGroup)))
                 {
                     lines = await SubstituteAsync(c, date, dishId, qty, servings, lines);
@@ -666,7 +685,7 @@ namespace AppDelicare.Services.Implement
             // BIZ-1.1 (D-77 a): nhu cầu = định lượng tinh × suất ÷ suất chuẩn ÷ (1 − % chế biến) ÷ (1 − % sơ chế) – WasteRules (thay "× (1 + hao hụt %)" T14.1).
             foreach (var (dishId, qty, servings, line) in inputs)
             {
-                var (needId, gross) = PrepDemandRules.Need(line.IngredientId, line.Quantity * qty / servings, line.WastePercent, line.ExpectedWasteRate,
+                var (needId, gross) = PrepDemandRules.Need(line.IngredientId, line.Quantity * qty / servings, line.WastePercent, line.CookPercent,
                     ingredients.GetValueOrDefault(line.IngredientId), prepForms, rollToRoot: true);
                 var ingredient = ingredients.GetValueOrDefault(needId);
                 if (!items.TryGetValue(needId, out var item))

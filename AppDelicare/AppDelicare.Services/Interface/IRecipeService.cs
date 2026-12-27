@@ -37,5 +37,15 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<bool>> ApplyNow(RecipeApplyRequest request);
         /// <summary>CT-1: hoàn tác về bản trước (hậu kiểm bị từ chối) – không mở transaction.</summary>
         public Task<string?> UndoApplyCoreAsync(Guid recipeId, Guid actorUserId, string note);
+        /// <summary>DLM-2 (D-230): định lượng 1 suất – nguyên liệu, giá vốn, chi phí nguyên liệu trên giá bán theo số gam / số cái bất kỳ.</summary>
+        /// <summary>DLM-5, DLM-6: chi phí nguyên liệu 1 phần món – chuẩn và từng cỡ suất.</summary>
+        public Task<(decimal Standard, List<decimal> Costs)?> PortionCostsAsync(Guid dishId, DateTime date, IReadOnlyList<(decimal PerMeal, decimal? Size, decimal? StandardSize)> sizes);
+        public IResult<DishPortionConfigModel> GetPortionConfig();
+        public Task<IResult<DishPortionModel>> GetPortion(Guid dishId, decimal? size);
+        public Task<IResult<DishPortionModel>> PreviewPortion(DishPortionRequest request);
+        /// <summary>DLM-3: ghi định lượng vào bản nháp (tự tạo bản mới), trả mã bản nháp.</summary>
+        public Task<IResult<Guid>> SavePortion(DishPortionRequest request);
+        public Task<RecipeCostModel> CostLinesAsync(Guid recipeId, IReadOnlyList<RecipeLine> lines, decimal servings, decimal mealCount, DateTime day);
+        public Task<int> SyncServingSizesAsync(IReadOnlyCollection<Guid>? dishIds = null);
     }
 }

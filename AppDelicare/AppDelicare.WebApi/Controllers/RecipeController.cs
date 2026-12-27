@@ -277,5 +277,80 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>DLM-4 (D-230 h): giao diện hỏi công tắc định lượng 1 suất đang bật hay tắt (không có dữ liệu nghiệp vụ → không gắn quyền màn).</summary>
+        [Security.SkipPermission]
+        [HttpGet("GetPortionConfig")]
+        public IActionResult GetPortionConfig()
+        {
+            try
+            {
+                return Ok(_service.GetPortionConfig());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetPortionConfig: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DLM-2 (D-230 a–f): định lượng 1 suất của món – nguyên liệu chín / sống, giá vốn, chi phí nguyên liệu trên giá bán; số đang áp dụng cạnh số mới.</summary>
+        [HttpGet("GetPortion")]
+        public async Task<IActionResult> GetPortion(Guid dishId, decimal? size = null)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetPortion(dishId, size));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetPortion: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DLM-2: tính thử thay đổi chưa lưu (không ghi). JSON vì có danh sách dòng.</summary>
+        [Security.Permission("menu-recipe", PermissionAction.View)]
+        [HttpPost("PreviewPortion")]
+        public async Task<IActionResult> PreviewPortion([FromBody] DishPortionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.PreviewPortion(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PreviewPortion: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DLM-3 (D-230 f, g): ghi định lượng vào bản nháp, tự tạo bản mới. Quyền sửa công thức (bếp). JSON vì có danh sách dòng.</summary>
+        [Security.Permission("menu-recipe", PermissionAction.Edit)]
+        [HttpPost("SavePortion")]
+        public async Task<IActionResult> SavePortion([FromBody] DishPortionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SavePortion(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SavePortion: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

@@ -383,6 +383,11 @@ namespace AppDelicare.Services.Implement
                     warnings.Add(w);
                 }
 
+                // DLM-5 (D-230 k, r): phần định lượng riêng đã duyệt cộng vào ảnh chụp định lượng của lệnh; số suất của lệnh giữ nguyên.
+                var special = await SpecialPortions.LoadForProductionAsync(db, _rules, date);
+                var dishUnits = await special.DishUnitsAsync(db, dishIds);
+                warnings.AddRange(special.Warnings);
+
                 // 2) Mỗi ca: giờ xuất bếp riêng → lệnh SX (PH-) theo món + mẻ (ME-yyMMdd-<CA>-NN) lịch ngược riêng.
                 // Sinh mã đầu rồi cộng dần (sp_getapplock giữ tới khi commit); PH- cộng dần qua mọi ca, ME- theo từng ca.
                 string planNo = plan.PlanNumber ?? plan.PlanNo ?? string.Empty;
@@ -423,7 +428,7 @@ namespace AppDelicare.Services.Implement
                             PlannedStartDate = batches.Min(b => b.Start),
                             StartTime = batches.Min(b => b.Start),
                             EndTime = batches.Max(b => b.End),
-                            RecipeSnapshotJson = snapshot,
+                            RecipeSnapshotJson = special.Snapshot(planLine.DishId, shift.Id, quantity, recipe, dishUnits.GetValueOrDefault(planLine.DishId), snapshot, _rules),
                             Note = orderNote,
                         };
                         _unitOfWork.ProductionOrderRepository.Add(order);

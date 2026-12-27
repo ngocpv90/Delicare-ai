@@ -162,6 +162,7 @@ namespace AppDelicare.Services.Implement
             {
                 return ConstantHelper.Message.RecordNotFoundMessage;
             }
+            request.YieldPercent ??= exist.YieldPercent; // DLM-2: tỷ lệ nở khai ở tab Công thức – sửa dòng bằng form cũ không làm mất
             var update = _mapper.Map(request, exist);
             update.UomId = update.UnitId; // T45R: ghi song song cột cũ
             _unitOfWork.RecipeLineRepository.Update(update);
