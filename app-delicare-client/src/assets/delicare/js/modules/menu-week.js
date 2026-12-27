@@ -249,6 +249,8 @@
   function embedNotices(d, f) {
     const s = d.weekState, canEdit = Store.perm(f.id).edit !== false, out = [];
     if ((d.listAttention || []).length) out.push(`<div class="notice bad">${I('alert')}<div><b>Cần xem ngay:</b> ${d.listAttention.map(esc).join(' · ')}. Bếp sẽ không có món để nấu.</div></div>`);
+    // KHT-FIX-1.4 (A17): tuần đang chạy – giữ dải khóa ngày đã qua như màn cũ (không có trong hàng đầu Kế hoạch tuần).
+    if (d.editable && d.lockedDays > 0 && d.lockedDays < 7) out.push(`<div class="notice info">${I('lock')}<div>Tuần đang chạy: hôm nay và các ngày đã qua đã khóa – món của các ngày này đổi qua <b>Yêu cầu đổi món</b>.</div></div>`);
     if (d.actorCanApprove === false && s === 'SUBMITTED' && d.approveBlockReason && Store.canApprove(f.id)) out.push(`<div class="notice warn">${I('lock')}<div>${esc(d.approveBlockReason)}</div></div>`);
     if (s === 'SUBMITTED' && d.submitNote) out.push(`<div class="notice info">${I('help')}<div>Gửi duyệt ${hm(d.submittedAt)} ${dm(d.submittedAt)}${d.submittedBy ? ' – ' + esc(d.submittedBy) : ''} · ghi chú: “${esc(d.submitNote)}”</div></div>`);
     if (s === 'RETURNED') out.push(`<div class="notice warn">${I('alert')}<div><b>Trả lại ${hm(d.returnedAt)} ${d.returnedAt ? dm(d.returnedAt) : ''}${d.returnedBy ? ' – ' + esc(d.returnedBy) : ''}:</b> “${esc(d.returnReason || '')}”.${canEdit ? ' Sửa rồi gửi duyệt lại.' : ''}</div></div>`);

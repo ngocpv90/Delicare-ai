@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Services.Implement;
 using AppDelicare.Services.Interface;
@@ -20,10 +21,14 @@ namespace AppDelicare.Tests.Menu
 
         private sealed record Seed(InMemoryApiFactory F, Dictionary<string, Guid> Cat, Dictionary<string, List<Guid>> Dishes);
 
-        private static async Task<Seed> SeedAsync(bool on)
+        private static async Task<Seed> SeedAsync(bool on, string? delegateGroup = null)
         {
             var f = new InMemoryApiFactory();
             f.Settings["BusinessRules:WeekPlan:Enabled"] = on ? "true" : "false";
+            if (delegateGroup != null)
+            {
+                f.Settings["BusinessRules:WeekPlan:CeoDelegateGroups:0"] = delegateGroup;
+            }
             f.Clock.FixedNow = Week.AddDays(-7).AddHours(9);
             string k = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
             var cat = TdmWeekRulesTests.CatNames.ToDictionary(n => n, _ => Guid.NewGuid());
@@ -84,6 +89,53 @@ namespace AppDelicare.Tests.Menu
         }
 
         private static Task<JsonElement> WeekAsync(HttpClient c) => c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}").ContinueWith(t => t.Result.Ok());
+
+        /// <summary>
+        /// KHT-FIX-1.4 (c), D-228 (o): nhóm duyệt thay Tổng giám đốc (cấu hình) – trước 15:00 thứ Sáu không thấy trong hộp Phê duyệt; từ 15:00 thấy,
+        /// dòng + chi tiết gắn nhãn "Duyệt thay", duyệt được (công bố), Lịch sử ghi "Duyệt thay Tổng giám đốc". Không khai nhóm → như cũ (không thấy).
+        /// </summary>
+        [Fact]
+        public async Task Ceo_delegate_group_sees_request_in_inbox_with_delegate_label_from_friday_15h()
+        {
+            string grp = "KHT-PMO-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+            var s = await SeedAsync(on: true, delegateGroup: grp);
+            using (s.F)
+            {
+                Guid kd = await UserAsync(s.F, "SAL-SALES");
+                Guid coo = await UserAsync(s.F, "COO", Approve("week-plan-menu-l1"));
+                Guid pmo = await UserAsync(s.F, grp);
+                using var ck = s.F.CreateAuthorizedClient(kd);
+                using var co = s.F.CreateAuthorizedClient(coo);
+                using var cp = s.F.CreateAuthorizedClient(pmo);
+                Guid menuId = await SubmittedMenuAsync(ck);
+                var req = await s.F.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == menuId && a.BusinessType == WeekPlanRules.MenuBusinessType));
+                (await co.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
+
+                static IEnumerable<JsonElement> Rows(LegacyResult r) => r.ListData.EnumerateArray();
+                // Thứ Sáu tuần trước 14:59 – chưa tới giờ duyệt thay.
+                s.F.Clock.FixedNow = Week.AddDays(-3).AddHours(14).AddMinutes(59);
+                Rows(await cp.GetResultAsync("/api/ApprovalRequest/GetMyPending")).Should().NotContain(x => x.GetProperty("id").GetGuid() == req.Id);
+                (await cp.GetResultAsync($"/api/ApprovalRequest/GetDetail?id={req.Id}")).Fail();
+
+                // 15:00 – thấy, có nhãn Duyệt thay, duyệt được.
+                s.F.Clock.FixedNow = Week.AddDays(-3).AddHours(15);
+                var row = Rows(await cp.GetResultAsync("/api/ApprovalRequest/GetMyPending")).Single(x => x.GetProperty("id").GetGuid() == req.Id);
+                row.GetProperty("isDelegate").GetBoolean().Should().BeTrue();
+                row.GetProperty("stepNo").GetInt32().Should().Be(2);
+                var det = (await cp.GetResultAsync($"/api/ApprovalRequest/GetDetail?id={req.Id}")).Ok();
+                det.GetProperty("canDecide").GetBoolean().Should().BeTrue();
+                det.GetProperty("isDelegate").GetBoolean().Should().BeTrue();
+                // COO (không thuộc nhóm duyệt thay, không có quyền cấp 2) vẫn không thấy cấp 2.
+                Rows(await co.GetResultAsync("/api/ApprovalRequest/GetMyPending")).Should().NotContain(x => x.GetProperty("id").GetGuid() == req.Id);
+
+                // Có cảnh báo → hộp Phê duyệt bắt ghi chú đã xem (≥ 3 ký tự).
+                (await cp.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true))).Fail("cảnh báo");
+                (await cp.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true), ("Note", "Đã xem cảnh báo"))).Ok();
+                (await s.F.QueryAsync(db => db.Menu.Where(m => m.Id == menuId).Select(m => m.Status).SingleAsync())).Should().Be("Published");
+                (await s.F.QueryAsync(db => db.ApprovalDecision.AsNoTracking().Where(d => d.ApprovalRequestId == req.Id && d.DecidedBy == pmo).Select(d => d.Comment).SingleAsync()))
+                    .Should().Contain(ConstantHelper.Message.WeekPlanDelegateNote);
+            }
+        }
 
         [Fact]
         public async Task Menu_needs_coo_then_ceo_coo_does_not_publish_and_one_person_cannot_do_both()

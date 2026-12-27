@@ -136,7 +136,7 @@
       <div class="apr-line">
         <label class="apr-pick">${pick}</label>
         <div class="apr-what">
-          <div class="apr-type"><b>${esc(typeOf(i))}</b><span class="small muted">${esc(noOf(i))}</span><span class="apr-flag ${warn ? 'warn' : 'okf'}">${warn ? `⚠ ${fl.length} cảnh báo` : '✓ Bình thường'}</span></div>
+          <div class="apr-type"><b>${esc(typeOf(i))}</b><span class="small muted">${esc(noOf(i))}</span><span class="apr-flag ${warn ? 'warn' : 'okf'}">${warn ? `⚠ ${fl.length} cảnh báo` : '✓ Bình thường'}</span>${i.isDelegate ? '<span class="apr-flag warn" title="Anh/chị không có quyền duyệt cấp này – được duyệt thay theo nhóm duyệt thay (Lịch sử ghi «Duyệt thay»)">Duyệt thay</span>' : ''}</div>
           <div class="apr-title">${esc(s.title || i.title || '')}</div>
           <div class="small muted">${esc(i.requestedByName || '–')} · gửi ${esc(U.dt(i.requestedAt))} · cấp ${i.stepNo}/${i.stepCount}</div>
         </div>

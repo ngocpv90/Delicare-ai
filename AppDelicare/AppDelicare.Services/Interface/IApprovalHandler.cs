@@ -106,6 +106,9 @@ namespace AppDelicare.Services.Interface
         /// </summary>
         Task<(string? Note, string? Error)> DelegateAsync(Guid businessId, int stepNo, Guid actorUserId) => Task.FromResult<(string?, string?)>((null, null));
 
+        /// <summary>KHT-FIX-1.4 (c): loại có khai nhóm duyệt thay – hộp Phê duyệt hỏi <see cref="DelegateAsync"/> cho người không có quyền mục. Mặc định false (không tốn truy vấn).</summary>
+        bool MayDelegate => false;
+
         /// <summary>KHT (D-228 c): luôn cấm một người duyệt hai cấp của cùng yêu cầu (cả quản trị viên), không phụ thuộc ApprovalRequireDistinctApprovers. Mặc định false.</summary>
         bool RequireDistinctApprovers => false;
     }
