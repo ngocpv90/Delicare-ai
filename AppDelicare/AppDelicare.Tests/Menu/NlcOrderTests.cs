@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AppDelicare.Model.Entity;
+using AppDelicare.Services.Implement;
+using Microsoft.Extensions.DependencyInjection;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -160,6 +162,77 @@ namespace AppDelicare.Tests.Menu
                 next.GetProperty("listItem").EnumerateArray().Select(x => x.GetProperty("setId").GetGuid()).Should().Equal(s.SetC);
                 var meta = (await PostJson(c, "/api/Order/PreviewChangeMenu", new { customerId = s.Customer, weekStart = Monday.AddDays(7), mealType = "TRUA" })).Ok();
                 meta.GetProperty("listPrevious").EnumerateArray().Select(x => x.GetProperty("setId").GetGuid()).Should().OnlyContain(g => g == s.SetC);
+            }
+        }
+
+        [Fact]
+        public async Task Plan_snapshot_names_the_option_whose_dish_changed()
+        {
+            var s = await LcSeedAsync();
+            using var scope = s.F.Services.CreateScope();
+            var plan = scope.ServiceProvider.GetRequiredService<AppDelicare.Services.Interface.IWeekPlanService>();
+            var before = Newtonsoft.Json.JsonConvert.DeserializeObject<WeekPlanService.PlanSnap>((await plan.BuildPlanStateAsync(s.Week))!);
+            await s.F.SeedAsync(async db =>
+            {
+                var l = await db.MenuLine.FirstAsync(x => x.MenuId == s.Week && x.SequenceNo == 2 && x.DayOfWeek == 3 && x.DishId == s.DishB);
+                l.DishId = s.DishC;
+            });
+            var after = Newtonsoft.Json.JsonConvert.DeserializeObject<WeekPlanService.PlanSnap>((await plan.BuildPlanStateAsync(s.Week))!);
+
+            var diff = WeekPlanService.Diff(before, after);
+            diff.Should().ContainSingle(x => x.Kind == "Thực đơn", "D-229 n: chỉ lựa chọn bị đổi món").Which.Where.Should().Be("Menu phụ 1, Trưa T4");
+        }
+
+        [Fact]
+        public void Diff_on_lc_week_names_the_option_and_old_weeks_keep_the_old_label()
+        {
+            WeekPlanService.PlanSnap Snap(string dish, int? o) => new() { Menu = [new() { D = 3, M = "TRUA", O = o, Dishes = dish }] };
+            WeekPlanService.Diff(Snap("Cá kho", 3), Snap("Gà rang", 3)).Single().Where.Should().Be("Menu phụ 2, Trưa T4");
+            WeekPlanService.Diff(Snap("Cá kho", null), Snap("Gà rang", null)).Single().Where.Should().Be("Thứ Tư · Bữa trưa", "tuần cũ giữ nhãn cũ (D-229 o)");
+            Newtonsoft.Json.JsonConvert.SerializeObject(Snap("Cá kho", null)).Should().NotContain("\"O\"", "tuần cũ: ảnh chụp không đổi");
+        }
+
+        [Fact]
+        public async Task Lock_cooks_each_dish_for_the_portions_of_the_options_that_have_it()
+        {
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                await s.F.SeedAsync(async db =>
+                {
+                    foreach (var sh in await db.Shift.ToListAsync())
+                    {
+                        sh.StartTime ??= new TimeSpan(10, 30, 0);
+                    }
+                    Guid kg = Guid.NewGuid(), ing = Guid.NewGuid();
+                    db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-NLC6", Name = "kg" });
+                    db.Ingredient.Add(new Ingredient { Id = ing, Code = "NL-NLC6", Name = "NL NLC6", BaseUnitId = kg });
+                    foreach (var dish in new[] { s.DishA, s.DishB, s.Rice })
+                    {
+                        db.Recipe.Add(new Recipe { Id = Guid.NewGuid(), DishId = dish, VersionNo = 1, Status = "Locked", IsActive = true, StandardOutputQty = 100, EffectiveFrom = Monday.AddDays(-30),
+                            LockedAt = Monday.AddDays(-30), SnapshotJson = System.Text.Json.JsonSerializer.Serialize(new[] { new { IngredientId = ing, Quantity = 10m, UnitId = kg, SequenceNo = 1 } }) });
+                    }
+                });
+                using var c = await HundredAsync(s);
+                var meta = (await PostJson(c, "/api/Order/PreviewChangeMenu", new { customerId = s.Customer, weekStart = Monday, mealType = "TRUA" })).Ok();
+                Guid key = meta.GetProperty("listSet").EnumerateArray().First().GetProperty("setId").GetGuid();
+                var days = meta.GetProperty("listDay").EnumerateArray().ToList();
+                days[0].GetProperty("listLocationWithQty").EnumerateArray().Select(x => x.GetGuid()).Should().Contain(s.Loc[0], "D-229 h: điền sẵn các ngày có suất");
+                days[5].GetProperty("listLocationWithQty").GetArrayLength().Should().Be(0, "thứ Bảy không có suất → không điền sẵn");
+                (await PostJson(c, "/api/Order/ApplyChangeMenu", Body(s, key, 1, [s.Loc[0]], "PART", [new { deliveryLocationId = s.Loc[0], quantity = 20m }]))).Ok();
+
+                (await PostJson(c, "/api/Order/ConfirmWeekPoints", new { weekStart = Monday, listDeliveryLocationId = new[] { s.Loc[0], s.Loc[1] }, channel = "PHONE", fillSuggestion = false })).Ok();
+                s.F.Clock.FixedNow = Monday.AddDays(-1).AddHours(20).AddMinutes(5);
+                var lk = (await c.PostFormAsync("/api/Order/LockByMealDate", ("MealDate", Monday))).Ok();
+                lk.GetProperty("lockedCount").GetInt32().Should().Be(2);
+                var auto = lk.GetProperty("autoPlan");
+                auto.GetProperty("status").GetString().Should().Be("RELEASED", string.Join("; ", auto.GetProperty("listReason").EnumerateArray().Select(x => x.GetString())));
+
+                var planned = await s.F.QueryAsync(db => db.ProductionOrder.AsNoTracking()
+                    .Where(p => !p.IsDeleted && p.Status != "Cancelled" && db.ProductionPlan.Any(pl => pl.Id == p.ProductionPlanId && pl.ProductionDate == Monday && !pl.IsDeleted))
+                    .GroupBy(p => p.DishId).Select(g => new { g.Key, Qty = g.Sum(p => p.PlannedQty) }).ToDictionaryAsync(x => x.Key, x => x.Qty));
+                // Tính tay: 2 điểm × 100 = 200 suất; điểm 1 chuyển 20 sang Menu phụ 1 → menu chính 180 (món A), Menu phụ 1 20 (món B), cơm chép theo menu chính 200.
+                (planned.GetValueOrDefault(s.DishA), planned.GetValueOrDefault(s.DishB), planned.GetValueOrDefault(s.Rice)).Should().Be((180m, 20m, 200m), "D-229 f, AC 5: nấu đúng số suất của các lựa chọn có món đó");
             }
         }
     }

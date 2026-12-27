@@ -240,6 +240,7 @@ namespace AppDelicare.Services.Implement
                     MealDate = day.Date, DayName = ShortDay(day.Date), DefaultSetId = day.Default?.SetId, DefaultSetName = day.Default?.SetName,
                     DefaultDishText = day.Default?.DishText, SetId = want?.ToDefault == true ? null : want?.SetId, ToDefault = want?.ToDefault == true, Reason = day.Reason,
                     ListWeekOptionKey = [.. day.Options.Where(o => o.OptionNo != day.DefaultNo && o.SetId is { } k && WeekOptionOfKey(k) != null).Select(o => o.SetId!.Value)],
+                    ListLocationWithQty = [.. state.Points.Select(p => p.Id).Where(loc => CurrentOf(day, state.Orders.GetValueOrDefault((loc, day.Date))).Values.Sum() > 0)],
                 };
                 if (dm.SetId is { } sid)
                 {

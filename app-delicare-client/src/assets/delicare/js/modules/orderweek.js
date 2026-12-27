@@ -485,7 +485,7 @@
     const tip = m.lockReason || (changed ? `Gợi ý ${U.num(m.forecast)} → ${U.num(v)}` : has(m.quantity) ? (ST_VI[c.status] || '') + (c.orderNumber ? ' · ' + c.orderNumber : '') : 'Số gợi ý – chưa có đơn');
     // MKT-3: menu khác mặc định của ô – chữ cam dưới số (số suất khi không phải cả bữa; rê chuột: món).
     // NLC-4: tuần nhiều lựa chọn – giữ nguyên tên lựa chọn ("Menu phụ 1", "Lựa chọn 3", "Menu riêng 6").
-    const sets = (m.listSet || []).map(x => `<span class="ow-nx" title="${esc(x.dishText || x.name || '')}">${esc(String(x.name || '').replace(/^Menu\s+(?!phụ|riêng)/i, ''))}${Number(x.quantity) < v ? ' ' + U.num(x.quantity) : ''}</span>`).join('');
+    const sets = (m.listSet || []).map(x => `<span class="ow-nx" title="${esc((x.name ? x.name + ': ' : '') + (x.dishText || ''))}">${esc(String(x.name || '').replace(/^Menu\s+(phụ|riêng)\s*/i, (_, g) => g[0].toUpperCase() + g.slice(1) + ' ').replace(/^Menu\s+(?!Phụ|Riêng)/i, ''))}${Number(x.quantity) < v ? ' ' + U.num(x.quantity) : ''}</span>`).join('');
     return `<span class="ow3-v ${cls}${cl}"${attr} title="${esc(tip)}">${U.num(v)}</span>${changed ? `<span class="ow3-old">${U.num(m.forecast)}</span>` : ''}${sets}`;
   }
   // Ô tổng ngày của điểm giao nhiều bữa (chỉ xem) + ⏳ chờ duyệt sửa sau chốt + "+n" phát sinh.
@@ -497,7 +497,7 @@
   // MENU-SET-3: nhãn menu thêm (rê chuột: T2 Trưa: tên menu số suất) + ô vượt FC theo giá khách.
   function setTags(p) {
     const a = [];
-    if (p.extraSets > 0) a.push(`<span class="ow3-tag g ow4-mt" title="${esc((p.listExtraText || []).join('\n') || 'Có menu thêm')}">+${U.num(p.extraSets)} menu</span>`);
+    if (p.extraSets > 0) a.push(`<span class="ow3-tag g ow4-mt" title="${esc((p.listExtraText || []).join('\n') || 'Có menu thêm')}">${st.ov && st.ov.lcWeek ? 'Có đổi menu' : `+${U.num(p.extraSets)} menu`}</span>`);
     if (p.fcOverCells > 0) a.push(`<span class="ow3-tag ow4-mt" title="${U.num(p.fcOverCells)} ô có giá nguyên liệu suất vượt FC mục tiêu theo giá khách – chỉ cảnh báo">Vượt FC</span>`);
     return a.join('');
   }
@@ -919,7 +919,7 @@
         Object.keys(F.day).forEach(d => { const dm = r.data.listDay.find(x => U.day(x.mealDate) === d); if (!dm || dm.reason) delete F.day[d]; });
         // NLC-4 (D-229 h): tuần nhiều lựa chọn – điền sẵn menu phụ 1 (lựa chọn đầu danh sách) cho mọi ngày có lựa chọn đó, toàn bộ suất → thường chỉ Xem trước rồi Áp dụng.
         const w1 = r.data.lcWeek && (r.data.listSet || []).find(s => s.isWeekOption);
-        if (w1 && !Object.keys(F.day).length && !(preset && preset.day)) r.data.listDay.forEach(x => { if (!x.reason && (x.listWeekOptionKey || []).includes(w1.setId)) F.day[U.day(x.mealDate)] = w1.setId; });
+        if (w1 && !Object.keys(F.day).length && !(preset && preset.day)) r.data.listDay.forEach(x => { if (!x.reason && (x.listWeekOptionKey || []).includes(w1.setId) && ((x.listLocationWithQty || []).some(l => F.pts.has(l)) || !r.data.listDay.some(y => (y.listLocationWithQty || []).some(l => F.pts.has(l))))) F.day[U.day(x.mealDate)] = w1.setId; });
         if (w1 && !F.qk) F.qk = w1.setId;
         paint();
       });

@@ -62,6 +62,9 @@ namespace AppDelicare.Services.Implement
         {
             public int D { get; set; }
             public string M { get; set; } = "";
+            /// <summary>NLC-6 (D-229 n): số lựa chọn – chỉ tuần nhiều lựa chọn (tuần cũ để trống → ảnh chụp, so sánh y như trước).</summary>
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public int? O { get; set; }
             public string Dishes { get; set; } = "";
         }
 
@@ -116,15 +119,17 @@ namespace AppDelicare.Services.Implement
                     .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
                 return ch != null ? newNames.GetValueOrDefault(ch.RequestedDishId!.Value) ?? name ?? "?" : name ?? "?";
             }
+            // NLC-6 (D-229 n): tuần nhiều lựa chọn chụp theo từng lựa chọn → bảng so sánh nêu rõ "Menu phụ 2, Trưa T4".
+            bool lc = MenuService.IsLc(menu);
             var snap = new PlanSnap
             {
-                Menu = lines.GroupBy(l => new { l.DayOfWeek, M = l.MealType ?? "" })
+                Menu = lines.GroupBy(l => new { l.DayOfWeek, M = l.MealType ?? "", O = lc ? l.SequenceNo ?? 1 : (int?)null })
                     .Select(g => new SnapMenu
                     {
-                        D = g.Key.DayOfWeek ?? 0, M = g.Key.M,
+                        D = g.Key.DayOfWeek ?? 0, M = g.Key.M, O = g.Key.O,
                         Dishes = string.Join(" · ", g.OrderBy(x => x.SortOrder).ThenBy(x => x.DishId).Select(x => NameOf(x.DishId, x.Name, g.Key.DayOfWeek ?? 0, g.Key.M, x.SequenceNo ?? 1))),
                     })
-                    .OrderBy(x => x.D).ThenBy(x => x.M, StringComparer.Ordinal).ToList(),
+                    .OrderBy(x => x.D).ThenBy(x => x.M, StringComparer.Ordinal).ThenBy(x => x.O).ToList(),
             };
             overview ??= (await _orders.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
             foreach (var c in overview?.ListCustomer ?? [])
@@ -192,6 +197,11 @@ namespace AppDelicare.Services.Implement
 
         private static string DayName(int d) => d >= 1 && d <= 7 ? DayNames[d - 1] : d == 0 ? "Chủ nhật" : d.ToString(CultureInfo.InvariantCulture);
 
+        /// <summary>T2 … T7, CN (D-229 n: "Menu phụ 2, Trưa T4").</summary>
+        private static string DayShort(int d) => d >= 1 && d <= 6 ? "T" + (d + 1).ToString(CultureInfo.InvariantCulture) : "CN";
+
+        private static string Cap(string s) => s.Length == 0 ? s : s[..1] + s[1..].ToLowerInvariant();
+
         /// <summary>D-228 (f): bảng khác biệt giữa bản đã trình / đã duyệt và hiện tại – Thực đơn, Số suất, Menu của khách.</summary>
         public static List<WeekPlanDiffModel> Diff(PlanSnap? before, PlanSnap? after)
         {
@@ -200,14 +210,17 @@ namespace AppDelicare.Services.Implement
             {
                 return list;
             }
-            var bm = before.Menu.ToDictionary(x => (x.D, x.M));
-            var am = after.Menu.ToDictionary(x => (x.D, x.M));
-            foreach (var k in bm.Keys.Union(am.Keys).OrderBy(k => k.D).ThenBy(k => k.M, StringComparer.Ordinal))
+            var bm = before.Menu.ToDictionary(x => (x.D, x.M, x.O));
+            var am = after.Menu.ToDictionary(x => (x.D, x.M, x.O));
+            foreach (var k in bm.Keys.Union(am.Keys).OrderBy(k => k.D).ThenBy(k => k.M, StringComparer.Ordinal).ThenBy(k => k.O))
             {
                 string? b = bm.GetValueOrDefault(k)?.Dishes, a = am.GetValueOrDefault(k)?.Dishes;
                 if (!string.Equals(b, a, StringComparison.Ordinal))
                 {
-                    list.Add(new WeekPlanDiffModel { Kind = "Thực đơn", Where = $"{DayName(k.D)} · Bữa {MenuService.MealLabel(k.M).ToLowerInvariant()}", Before = b ?? "—", After = a ?? "—" });
+                    string where = k.O is int o
+                        ? $"{MenuService.OptionName(k.M, o)}, {Cap(MenuService.MealLabel(k.M))} {DayShort(k.D)}"
+                        : $"{DayName(k.D)} · Bữa {MenuService.MealLabel(k.M).ToLowerInvariant()}";
+                    list.Add(new WeekPlanDiffModel { Kind = "Thực đơn", Where = where, Before = b ?? "—", After = a ?? "—" });
                 }
             }
             var bc = before.Cells.GroupBy(x => (x.L, x.D, x.M)).ToDictionary(g => g.Key, g => g.First());

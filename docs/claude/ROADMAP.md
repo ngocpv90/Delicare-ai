@@ -118,7 +118,7 @@ Tệp dùng chung (`ConstantHelper`, `BusinessRulesOptions`, `catalog.js`, `util
 
 **Tự quyết, giới hạn:** như ★ NLC, thêm: không thêm bảng / cột ngoài phần DLM đã tạo; không sửa cách tính trong tệp của DLM, thấy sai thì sửa kèm test và ghi rõ trong PROGRESS.
 
-## ★ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229, anh giao 2026-12-27 09:58) · `ĐANG LÀM`
+## ★ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229, anh giao 2026-12-27 09:58) · `PARTIAL` (NLC-0…5 DONE, NLC-6 PARTIAL – xem PROGRESS)
 
 Đọc D-229 · D-228 · D-227 (a → i) · D-224 (a, e, f, g, h, l, m) · D-207 (f, h, i, j) · D-74 · D-169 (a, c). Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`: bước 1 và bước 2 bấm được; bước 3, 4 không đổi; số liệu minh họa.
 
@@ -144,7 +144,7 @@ Tệp dùng chung (`ConstantHelper`, `BusinessRulesOptions`, `catalog.js`, `util
 - `DONE` **NLC-3 Màn lập (bước 1):** bảng theo mockup, dùng cho cả Kế hoạch tuần và màn Thực đơn tuần mở riêng khi bật công tắc. Bỏ một lựa chọn đang có suất: hỏi trước, suất chuyển về menu chính. Đổi món, Đổi cả menu, Bổ sung món chọn được lựa chọn. Excel nhập, xuất và bản in theo đúng dạng tệp thật của anh (cột Món, Lựa chọn 1 … 5, các thứ).
 - `DONE` **NLC-4 Đăng ký suất và Đổi menu (bước 2, 3):** D-229 g, h, i. Mở rộng hộp Đổi menu D-227, không viết hộp thứ hai. Bước 3 chỉ còn menu ngoài các lựa chọn của tuần. Phiếu Excel, tin gửi khách ghi đúng tên lựa chọn khi điểm đó đã đổi.
 - `DONE` **NLC-5 Chép số tuần gần nhất:** D-229 k, l, m. **Một hàm chung** cho số gợi ý ban đêm và nút chép; đọc theo lô, không truy vấn từng tuần từng điểm. Số đã gửi khách, đã đăng ký không tự đổi. Rà `CopyPreviousSets` và nút Lấy menu riêng tuần trước (D-228 e): **không** được chép lựa chọn 1 – 5 của tuần cũ.
-- `TODO` **NLC-6 Duyệt, thử trọn luồng, tài liệu:** D-229 n. DB dev (SQL 2022): lập 5 lựa chọn sáng, 1 chính + 2 phụ trưa → duyệt hai cấp → đăng ký → đổi menu một khách, một điểm → chốt → mua → nấu → giao → đối soát; so số mua, số nấu với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, PROGRESS.
+- `PARTIAL` **NLC-6 Duyệt, thử trọn luồng, tài liệu:** D-229 n. DB dev (SQL 2022): lập 5 lựa chọn sáng, 1 chính + 2 phụ trưa → duyệt hai cấp → đăng ký → đổi menu một khách, một điểm → chốt → mua → nấu → giao → đối soát; so số mua, số nấu với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, PROGRESS.
 
 **AC:**
 1. Nhập đúng bữa sáng Thứ 2, Thứ 3 của tệp thật: 5 lựa chọn mỗi ngày; lựa chọn 1 và 4 của Thứ 3 chỉ có món chính và sữa, **không báo thiếu món**.

@@ -81,6 +81,8 @@ namespace AppDelicare.Model.Model
         public string? SetDishText { get; set; }
         /// <summary>NLC-4: khóa các lựa chọn của tuần có ở ngày đó (ngoài menu chính) – ô chọn chỉ cho chọn các lựa chọn này.</summary>
         public List<Guid> ListWeekOptionKey { get; set; } = [];
+        /// <summary>NLC-6 (D-229 h): điểm giao có suất bữa này ngày này – hộp đổi menu điền sẵn "các ngày có suất".</summary>
+        public List<Guid> ListLocationWithQty { get; set; } = [];
         public bool ToDefault { get; set; }
         public decimal? FcPct { get; set; }
         /// <summary>Lý do cả ngày không đổi được (đã chốt, Không phục vụ, chưa có món…); null = đổi được.</summary>
