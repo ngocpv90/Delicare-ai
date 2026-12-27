@@ -1,6 +1,53 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ UAT-MAIN – GỘP TOÀN BỘ NHÁNH VÀO MAIN + UAT TOÀN LUỒNG (anh giao 27/12/2026) – XONG, CÒN 2 KỊCH BẢN THIẾU DỮ LIỆU
+
+- **Gộp vào main:**
+  - `feat/KHT` (17015af4), `ghep/2026-11-17` (f705fd60).
+  - `feat/CICD-3-hermes-api-server`, `release/pilot`: gộp kiểu `-s ours`, vì thay đổi đã chép vào main và Hermes đã bỏ (D-214).
+  - **Không gộp** `origin/feat/GHEP-FE-mockup-shell`: chỉ có tệp nén dữ liệu DB dev 19 MB, gồm cả bảng User (mã băm mật khẩu), Person, Employee, Customer – trái CLAUDE.md §3.2.
+- **DB dev:** chạy `Deploy-Database.ps1` đầy đủ (migration `20261227_01_dish_portion_size.sql` của DLM + SP + seed). Chạy lại lần 2: 0 migration chờ. CHECK menu / quyền: 0 lệch.
+- **Kiểm:**
+  - `dotnet test` 1656 test: chạy chung, 196 test hết giờ chờ HTTP do máy tải; chạy lại theo nhóm 20 → 196/196 đạt.
+  - full-flow (seed-demo, ngày 2028-03-15): 260/260 đạt.
+  - Kịch bản theo vai:
+
+    | Kịch bản | Kết quả |
+    |---|---|
+    | home-flow | 43/43 |
+    | nlc-6-flow | 28/28 |
+    | mkt-5-flow | 32/32 |
+    | kht-7-flow (tuần 2027-08-02 / 08-09) | 36/36 |
+    | tdm-6-week | 13/13 |
+    | menu-set-week | 19/19 |
+    | mh-1-10-e2e | 46/46 |
+    | xnk-1-9-full (2028-04-26) | 114/115 – bước còn lại do kịch bản, đã sửa |
+    | gv-2 | 35/35 |
+    | kho-day | 21/23 – dữ liệu |
+    | kd-day | dừng ở 1/3 – DB dev không có đơn ngày mai của khách `uat.sal-sales` |
+
+  - `responsive-audit` 20 tài khoản × 62 màn × 4 cỡ: 428 lượt, 2 lỗi → đã sửa, kiểm lại 0.
+  - `net-audit --admin`: 165 lượt, tương phản / lệch / tràn / lỗi JS 0. Có 2 lượt "đổi cỡ": nút Quét tìm lô 36 / 44 px – đúng chuẩn nút, chỉ theo dõi.
+  - js-syntax 110 tệp: 0 lỗi. `ng build` xanh.
+- **Sửa:**
+  - UAT-MAIN-1 – công cụ:
+    - `browser.mjs` đọc `UAT_FE`.
+    - `xnk-1-9-full` tính hạn dùng theo khoảng cách tới ngày thử; tìm hàng chờ in tem theo mã `--key`.
+  - UAT-MAIN-2 – giao diện:
+    - Chuyến của tôi: hàng tab không xuống dòng ở 390.
+    - Trang có nút robot nổi có thêm khoảng trống dưới, để nút Duyệt cuối danh sách cuộn ra được.
+    - `responsive-audit` không tính nút robot che một nút khi cuộn ra được.
+- **Không phải lỗi:**
+  - Mặc định của kht-7-flow (tuần 2028-01-03) không có khách thử trong danh sách.
+  - Tuần 2027-06-16 đã có thực đơn chung.
+  - kho-day: không còn phiếu sơ chế chờ nhập; phiếu ca Trưa 26/12 trỏ lô đã hết – máy chủ chặn ghi sổ là đúng.
+- **Chưa làm / còn rủi ro:**
+  - kd-day chưa chạy trọn: cần dựng đơn ngày mai cho khách `uat.sal-sales`.
+  - Chưa kiểm SQL Server 2022 thật (máy chưa có Docker).
+  - Chưa chạy UAT khi bật `DishPortion:Enabled` trên DB dev (DLM tự kiểm trên DB thử riêng; test DLM xanh).
+  - Chưa push.
+
 ## ▶ YCD – YÊU CẦU ĐẶC BIỆT THEO ĐIỂM GIAO, TGĐ DUYỆT (D-230 phần B, C) – CHỜ DLM
 
 ### YCD-0 (PARTIAL – bảng đối chiếu xong, chưa gộp DLM)
