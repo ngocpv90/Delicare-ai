@@ -1,6 +1,35 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229) – TỰ CHẠY – ĐANG LÀM
+
+Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiếp mục đang `ĐANG LÀM`.
+
+| Mục | Trạng thái | Commit |
+|---|---|---|
+| NLC-0 Rà + bảng đối chiếu + test đỏ | DONE | f4015708 (chép D-229, mục ROADMAP, mockup) · NLC-0 |
+| NLC-1 Máy chủ lưu nhiều lựa chọn | ĐANG LÀM | |
+| NLC-2 Gợi ý + cảnh báo | TODO | |
+| NLC-3 Màn lập (bước 1) | TODO | |
+| NLC-4 Đăng ký suất + Đổi menu | TODO | |
+| NLC-5 Chép số tuần gần nhất | TODO | |
+| NLC-6 Duyệt, thử trọn luồng, tài liệu | TODO | |
+
+### NLC-0 (DONE)
+- Bảng Giữ / Sửa / Kiểm mọi chỗ đọc, ghi số lựa chọn: `docs/claude/NLC_DOI_CHIEU.md` (≈ 120 chỗ; 10 chỗ Sửa quan trọng nhất ở cuối báo cáo rà).
+- Test đỏ `AppDelicare.Tests/Menu/NlcOptionsTests.cs` (3 test, đều ĐỎ đúng lỗi trên code hiện tại):
+  - `Cleanup_at_zero_portions_keeps_week_options_1_to_5_and_removes_customer_menus_6_to_9` – LC3 từ menu soạn sẵn, 0 suất → bị xóa (0 dòng còn lại).
+  - `Setting_a_menu_for_one_option_keeps_the_other_options_of_the_cell` – đặt menu LC1 → LC2 (menu) và LC3 (nhập tay) mất.
+  - `Copy_after_kitchen_off_10_days_takes_each_weekday_from_the_latest_week_with_numbers` – bếp nghỉ từ thứ Tư: chép ra `200, 201, 0, 0, 0, 0, 0` (kỳ vọng `200, 201, 102 … 106`).
+- DB dev: món kèm sáng nằm lẫn trong "Món ăn sáng" và "Món phụ" → không tách theo nhóm món; chọn cách 1 (vị trí dòng) – bảng 3 cách trong `NLC_DOI_CHIEU.md`.
+
+### Quyết định tự chọn (NLC)
+1. **Lưu nhiều lựa chọn không thêm cột** – quy ước ở đầu `NLC_DOI_CHIEU.md`: dấu `[Kiểu lập] LC` + `[Lựa chọn] …` trong `Menu.Note`; vị trí dòng trong `SortOrder`; dòng theo menu chính / đồ uống cả ngày là dòng chép có dấu ở `MenuLine.Note`.
+   - Phương án khác: (2) chỉ lưu món tự khai của menu phụ, khi mua / nấu ghép với menu chính – phải sửa mọi chỗ tính số mua, nấu, giao (≈ 15 chỗ "Kiểm"), dễ sai; (3) thêm cột `MenuLine.RowCode` – trái giới hạn.
+   - Đổi lại: thay hàm ghi dòng chép bằng ghép lúc đọc trong `MenuOptionRules`.
+2. **Bỏ một lựa chọn không đánh số lại** các lựa chọn sau (Lựa chọn 4 vẫn là 4) – dòng đơn đã chốt giữ đúng số; tên hiện theo số. Phương án khác: đánh số lại cả dòng đơn (sửa dòng đơn đã chốt – rủi ro sai số); khóa không cho bỏ (trái D-229 d/mockup).
+3. **Món kèm sáng**: cách 1 ở trên.
+
 ## ▶ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u) – TỰ CHẠY – XONG
 
 Nhánh `feat/KHT` (worktree `wt-kht`). Nguồn: ROADMAP «★ KHT-FIX-1», DECISIONS D-228 (p → u), mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html` (chép sang nhánh – commit 7d14c0a2).

@@ -35,7 +35,7 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 
 **Giới hạn:** không thêm bảng / cột · không ẩn, không xóa hai mục menu cũ · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev, công tắc chỉ bật ở DB dev · không đọc, in, commit khóa · không đụng phiên khác.
 
-## ★ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229, anh giao 2026-12-27 09:58) · `TODO`
+## ★ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229, anh giao 2026-12-27 09:58) · `ĐANG LÀM`
 
 Đọc D-229 · D-228 · D-227 (a → i) · D-224 (a, e, f, g, h, l, m) · D-207 (f, h, i, j) · D-74 · D-169 (a, c). Mockup `docs/frontend-handoff/assets/thuc-don-nhieu-lua-chon/index.html`: bước 1 và bước 2 bấm được; bước 3, 4 không đổi; số liệu minh họa.
 
@@ -55,7 +55,7 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 | `menu-week.js` (Đổi món, Đổi cả menu, Bổ sung món) | Luôn gửi `optionNo: 1`; máy chủ đã nhận `OptionNo` | Thêm chọn lựa chọn |
 | `ProductionRules.LinePortions`, nhu cầu mua, phiếu giao, đối soát, Đơn hàng theo ngày, bảng tuần, `GetWeekMargin` | Đã tính theo `MenuOptionNo` | **Chỉ kiểm lại, không sửa** nếu đúng |
 
-- `TODO` **NLC-0 Rà và bảng đối chiếu:** chép D-229, mục này, mockup vào nhánh; kiểm số D-229 ở mọi nhánh. Bảng Giữ / Thêm / Sửa cho mọi chỗ đọc, ghi `MenuLine.SequenceNo`, `OrderLine.MenuOptionNo`, `SourceMenuId`. Test **đỏ trước** cho hai chỗ mất dữ liệu ở trên và nút chép khi bếp nghỉ. Kiểm trên DB dev: món kèm bữa sáng (trứng luộc, chả mỡ) đang thuộc nhóm món nào; không phân biệt được với món chính thì nêu 3 cách, ưu tiên cách không đổi cấu trúc và không sửa dữ liệu thật.
+- `DONE` **NLC-0 Rà và bảng đối chiếu:** chép D-229, mục này, mockup vào nhánh; kiểm số D-229 ở mọi nhánh. Bảng Giữ / Thêm / Sửa cho mọi chỗ đọc, ghi `MenuLine.SequenceNo`, `OrderLine.MenuOptionNo`, `SourceMenuId`. Test **đỏ trước** cho hai chỗ mất dữ liệu ở trên và nút chép khi bếp nghỉ. Kiểm trên DB dev: món kèm bữa sáng (trứng luộc, chả mỡ) đang thuộc nhóm món nào; không phân biệt được với món chính thì nêu 3 cách, ưu tiên cách không đổi cấu trúc và không sửa dữ liệu thật.
 - `TODO` **NLC-1 Máy chủ, lưu nhiều lựa chọn:** D-229 a, b, c, f, o. Kiểu lập mới đánh dấu như dấu kiểu lập đang có trong `Menu.Note`, không thêm cột. Mọi hàm đặt, xóa, gợi ý, chép chỉ chạm đúng lựa chọn được yêu cầu. Kế thừa menu chính → menu phụ và đồ uống cả ngày xử lý ở máy chủ, cùng giao dịch.
 - `TODO` **NLC-2 Gợi ý và cảnh báo:** D-229 e, tính FC, thiếu món, trùng món, thiếu công thức khóa cho mọi lựa chọn, cảnh báo ghi rõ lựa chọn nào.
 - `TODO` **NLC-3 Màn lập (bước 1):** bảng theo mockup, dùng cho cả Kế hoạch tuần và màn Thực đơn tuần mở riêng khi bật công tắc. Bỏ một lựa chọn đang có suất: hỏi trước, suất chuyển về menu chính. Đổi món, Đổi cả menu, Bổ sung món chọn được lựa chọn. Excel nhập, xuất và bản in theo đúng dạng tệp thật của anh (cột Món, Lựa chọn 1 … 5, các thứ).
