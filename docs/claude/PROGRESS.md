@@ -9,8 +9,8 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 |---|---|---|
 | NLC-0 Rà + bảng đối chiếu + test đỏ | DONE | f4015708 (chép D-229, mục ROADMAP, mockup) · NLC-0 |
 | NLC-1 Máy chủ lưu nhiều lựa chọn | DONE | NLC-1 |
-| NLC-2 Gợi ý + cảnh báo | ĐANG LÀM | |
-| NLC-3 Màn lập (bước 1) | TODO | |
+| NLC-2 Gợi ý + cảnh báo | DONE | NLC-2 |
+| NLC-3 Màn lập (bước 1) | ĐANG LÀM | |
 | NLC-4 Đăng ký suất + Đổi menu | TODO | |
 | NLC-5 Chép số tuần gần nhất | TODO | |
 | NLC-6 Duyệt, thử trọn luồng, tài liệu | TODO | |
@@ -30,6 +30,12 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 - API mới: `POST api/Menu/AddOption`, `POST api/Menu/RemoveOption` (form, quyền Sửa màn Thực đơn tuần).
 - Test: `NlcOptionsTests` 2 test đỏ NLC-0 → xanh (test chép số đỏ tới NLC-5); `NlcPlanTests` 2 test mới xanh (AC 4: menu phụ theo menu chính; AC 5: 100 + 20 suất → món chính A 100, B 20, canh / rau / cơm 120 – `ProductionRules.DishDemandsAsync` không sửa).
 - Menu + Sales + Approval: 307/310 xanh; đỏ: test chép số (NLC-5) + 2 test KHT tạo tuần SUGGEST khi bật công tắc → giờ là tuần LC, gợi ý LC làm ở NLC-2.
+
+### NLC-2 (DONE)
+- Máy chủ: `MenuService.OptionsSuggest.cs` – `LcSuggestAsync` (cả tuần / một bữa, chỉ ô trống / gợi ý lại); sáng, đêm: món chính không trùng nhau trong ngày giữa các lựa chọn, đồ uống cả ngày không lặp ngày liền trước, món kèm học từ tuần LC + menu bộ sáng / đêm (không học từ tuần cũ – món kèm ở tuần cũ không phân biệt được); trưa, tối: menu chính đủ 7 dòng, món chính tránh lặp trong tuần và tránh món chính T5–CN tuần trước ở T2–T4, menu phụ khác món chính menu chính; sau đó đồng bộ dòng chép (menu phụ theo menu chính, đồ uống cả ngày).
+- Cảnh báo (`FillWarningsAsync` nhánh LC): thiếu / lặp đồ uống cả ngày; ô trống, trùng món ghi "Sáng T3 · Lựa chọn 2: …"; FC, thiếu công thức khóa ghi tên lựa chọn.
+- Test mới `NlcPlanTests.Suggest_fills_every_option_without_same_day_main_repeats_and_only_touches_the_open_meal` (AC 3: gợi ý bữa Trưa không đổi một dòng nào của 3 bữa kia; chỉ điền ô trống không đổi ô đã có món; cảnh báo ghi tên lựa chọn).
+- 2 test `KhtWeekPlanTests` đỏ ở NLC-1 → xanh lại (không phải sửa kỳ vọng). Menu + Sales + Approval + Forecast + Production: 399/400 xanh, đỏ còn test chép số (NLC-5).
 
 ### Quyết định tự chọn (NLC)
 1. **Lưu nhiều lựa chọn không thêm cột** – quy ước ở đầu `NLC_DOI_CHIEU.md`: dấu `[Kiểu lập] LC` + `[Lựa chọn] …` trong `Menu.Note`; vị trí dòng trong `SortOrder`; dòng theo menu chính / đồ uống cả ngày là dòng chép có dấu ở `MenuLine.Note`.

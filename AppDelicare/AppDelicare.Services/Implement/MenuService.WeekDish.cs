@@ -524,7 +524,44 @@ namespace AppDelicare.Services.Implement
                     }
                 }
             }
-            if (model.BuildMode == ModeDish)
+            bool lc = model.BuildMode == ModeLc;
+            if (lc)
+            {
+                // NLC-2 (D-229 e): cảnh báo ghi rõ lựa chọn nào; món kèm trống không báo; sáng / đêm lặp giữa các ngày không báo (LcBuildMeals đã đặt cờ).
+                foreach (var meal in model.ListMeal)
+                {
+                    foreach (var cell in meal.DrinkRow?.ListCell ?? [])
+                    {
+                        if (cell.Flag == FlagEmpty && mealsWithLines.Contains(NoServeKey(cell.Day, meal.MealType)))
+                        {
+                            warn.Add(new MenuWeekWarnModel { Kind = WarnEmpty, Day = cell.Day, MealType = meal.MealType, Text = $"{MealName(meal.MealType)} {DowShort(cell.Day)}: chưa chọn đồ uống cả ngày" });
+                        }
+                        else if (cell.Flag == FlagDuplicate)
+                        {
+                            warn.Add(new MenuWeekWarnModel { Kind = WarnDuplicate, Day = cell.Day, MealType = meal.MealType, Text = $"{MealName(meal.MealType)} {DowShort(cell.Day)}: đồ uống {cell.DishName} lặp ngày liền trước" });
+                        }
+                    }
+                    foreach (var option in meal.ListOption)
+                    {
+                        foreach (var row in option.ListRow)
+                        {
+                            foreach (var cell in row.ListCell)
+                            {
+                                string where = $"{MealName(meal.MealType)} {DowShort(cell.Day)} · {option.Name}";
+                                if (cell.Flag == FlagEmpty)
+                                {
+                                    warn.Add(new MenuWeekWarnModel { Kind = WarnEmpty, Day = cell.Day, MealType = meal.MealType, Text = $"{where}: còn trống {row.CategoryName}" });
+                                }
+                                else if (cell.Flag == FlagDuplicate)
+                                {
+                                    warn.Add(new MenuWeekWarnModel { Kind = WarnDuplicate, Day = cell.Day, MealType = meal.MealType, Text = $"{where}: món chính {cell.DishName} trùng" });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else if (model.BuildMode == ModeDish)
             {
                 // Món trùng: một dòng mỗi món, kèm các bữa đang dùng (vd "Chuối: T2 Trưa, CN Tối").
                 var dups = model.ListMeal.SelectMany(meal => meal.ListOption.SelectMany(o => o.ListRow).SelectMany(r => r.ListCell.Where(c => c.Flag == FlagDuplicate).Select(c => (meal.MealType, c.Day, c.DishName))))
@@ -555,14 +592,20 @@ namespace AppDelicare.Services.Implement
             foreach (var f in model.ListFcOver)
             {
                 int day = MenuDayOf(f.Date);
-                warn.Add(new MenuWeekWarnModel { Kind = WarnFc, Day = day, MealType = f.MealType, Text = $"{MealName(f.MealType)} {DowShort(day)}: FC {ProductionRules.NumVi(f.FcPct)} % vượt {ProductionRules.NumVi(model.FcTargetPct)} %" });
+                string opt = lc ? " · " + OptionName(f.MealType, f.OptionNo) : string.Empty;
+                warn.Add(new MenuWeekWarnModel { Kind = WarnFc, Day = day, MealType = f.MealType, Text = $"{MealName(f.MealType)} {DowShort(day)}{opt}: FC {ProductionRules.NumVi(f.FcPct)} % vượt {ProductionRules.NumVi(model.FcTargetPct)} %" });
             }
             var info = await DishInfoAsync(lines.Select(l => l.DishId));
             model.ListMissingRecipe = [.. lines.Select(l => info.GetValueOrDefault(l.DishId)).Where(d => d is { HasRecipe: false }).Select(d => d!.Name ?? string.Empty).Distinct().OrderBy(n => n)];
             model.MissingRecipe = model.ListMissingRecipe.Count;
             foreach (string name in model.ListMissingRecipe)
             {
-                warn.Add(new MenuWeekWarnModel { Kind = WarnNoRecipe, Text = $"{name}: thiếu công thức khóa – phải khóa công thức trước khi gửi" });
+                // NLC-2: tuần nhiều lựa chọn – ghi chỗ dùng (bữa, thứ, lựa chọn).
+                string at = !lc ? string.Empty : " (" + string.Join(", ", model.ListMeal.SelectMany(m => m.ListOption.SelectMany(o => o.ListRow.SelectMany(r => r.ListCell)
+                        .Where(c => c.Flag == FlagNoRecipe && c.DishName == name && !c.Inherited).Select(c => $"{MealName(m.MealType)} {DowShort(c.Day)} · {o.Name}")))
+                    .Concat(model.ListMeal.SelectMany(m => (m.DrinkRow?.ListCell ?? []).Where(c => c.Flag == FlagNoRecipe && c.DishName == name).Select(c => $"{MealName(m.MealType)} {DowShort(c.Day)} · đồ uống")))
+                    .Distinct().Take(6)) + ")";
+                warn.Add(new MenuWeekWarnModel { Kind = WarnNoRecipe, Text = $"{name}{(at == " ()" ? string.Empty : at)}: thiếu công thức khóa – phải khóa công thức trước khi gửi" });
             }
             // Cần xem ngay: suất đã đặt vào bữa Không phục vụ / bữa chưa có món.
             var bad = warn.Where(w => w.Kind is WarnNoServe or WarnNoDish).Select(w => NoServeKey(w.Day, w.MealType)).ToHashSet(StringComparer.OrdinalIgnoreCase);
