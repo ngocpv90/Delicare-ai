@@ -9,7 +9,7 @@ import path from 'node:path';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export { sleep };
 
-export async function launch({ fe = 'http://localhost:4200', width = 1366, height = 900 } = {}) {
+export async function launch({ fe = process.env.UAT_FE || 'http://localhost:4200', width = 1366, height = 900 } = {}) {
   const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const port = 9300 + Math.floor(Math.random() * 300);
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-uatb-'));
