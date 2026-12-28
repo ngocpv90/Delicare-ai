@@ -327,14 +327,16 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// YCD-1 (W5, W6 – D-230 s): ô của phiếu có suất ở menu phải duyệt và nhiều hơn số đang có → phần tăng dồn vào menu chính của bữa, ghi lại thành yêu cầu
-        /// (một phần suất, đúng số trên phiếu). Sửa <paramref name="request"/>.ListCell tại chỗ; trả các dòng yêu cầu cần gửi.
+        /// (một phần suất, đúng số trên phiếu). Sửa <paramref name="request"/>.ListCell tại chỗ; trả các dòng yêu cầu cần gửi và tổng số suất đã dồn về menu chính
+        /// (U11 – báo đúng phần tăng, không phải tổng đích).
         /// </summary>
-        private List<MealSpecialRequestItemRequest> CellsToMenuRequests(OrderWeekSaveRequest request, OrderWeekModel week, DateTime monday)
+        private (List<MealSpecialRequestItemRequest> Items, decimal Extra) CellsToMenuRequests(OrderWeekSaveRequest request, OrderWeekModel week, DateTime monday)
         {
             var items = new List<MealSpecialRequestItemRequest>();
+            decimal moved = 0m;
             if (!MenuApprovalOn)
             {
-                return items;
+                return (items, moved);
             }
             var cells = request.ListCell ?? [];
             foreach (var c in cells.ToList())
@@ -357,6 +359,7 @@ namespace AppDelicare.Services.Implement
                     continue;
                 }
                 decimal extra = c.Quantity - have;
+                moved += extra;
                 var mainCell = cells.FirstOrDefault(x => x.MealDate.Date == c.MealDate.Date && x.ContractMealId == c.ContractMealId && x.MenuOptionNo == main.MenuOptionNo);
                 if (mainCell == null)
                 {
@@ -373,7 +376,7 @@ namespace AppDelicare.Services.Implement
                 });
             }
             request.ListCell = cells;
-            return items;
+            return (items, moved);
         }
 
         /// <summary>Yêu cầu đổi menu đang chờ / đã quyết của khách trong tuần (đọc cho bước 2, 3 và Đơn hàng theo ngày).</summary>

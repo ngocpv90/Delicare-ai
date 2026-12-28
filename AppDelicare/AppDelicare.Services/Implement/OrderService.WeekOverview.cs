@@ -548,6 +548,8 @@ namespace AppDelicare.Services.Implement
                     item.Updated = saved.Data.Updated;
                     item.ListError.AddRange(saved.Data.ListDay.Where(d => d.Action is WeekError or WeekSkipped or WeekApproval && d.Message != null).Select(d => $"{Day(d.MealDate)}: {d.Message}"));
                     item.Message = saved.ResponseMessage;
+                    // U11 (YCD-1 W5): báo ngay trong kết quả tải phiếu phần menu đã gửi Tổng giám đốc duyệt.
+                    item.ListWarning.AddRange(saved.Data.ListWarning);
                     item.Ok = item.Created + item.Updated > 0 || item.ListError.Count == 0;
                     if (item.Ok)
                     {

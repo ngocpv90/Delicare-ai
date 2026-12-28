@@ -368,7 +368,7 @@ namespace AppDelicare.Services.Implement
                     return Result<OrderWeekSaveModel>.Fail(error);
                 }
                 // YCD-1 (D-230 s): phiếu Excel của khách – suất menu phải duyệt nhận vào menu chính, phần đổi menu thành yêu cầu chờ Tổng giám đốc.
-                var menuRequests = string.IsNullOrWhiteSpace(request.MenuRequestReason) ? [] : CellsToMenuRequests(request, week!, monday);
+                var (menuRequests, menuMoved) = string.IsNullOrWhiteSpace(request.MenuRequestReason) ? ([], 0m) : CellsToMenuRequests(request, week!, monday);
                 cells = request.ListCell ?? [];
                 // FIX-E2E-1.4 (#51): xác nhận điểm mà cả tuần (ngày chưa khóa) 0 suất → bắt chọn lý do (ReferenceLists:OrderZeroWeekReason), ghi nhật ký điểm giao.
                 string? zeroReason = null;
@@ -496,7 +496,7 @@ namespace AppDelicare.Services.Implement
                     var (pending, submission, sendError) = await SubmitMenuRequestsAsync(request.CustomerId, request.MenuRequestReason, menuRequests);
                     result.PendingCount = pending;
                     result.SubmissionId = submission;
-                    result.ListWarning.Add(sendError ?? string.Format(ConstantHelper.Message.MenuChangeExcelPending, DeliveryRules.Num(menuRequests.Sum(i => i.Portions ?? 0m)), pending));
+                    result.ListWarning.Add(sendError ?? string.Format(ConstantHelper.Message.MenuChangeExcelPending, DeliveryRules.Num(menuMoved), pending));
                 }
                 (result.Week, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
                 if (zeroReason != null)

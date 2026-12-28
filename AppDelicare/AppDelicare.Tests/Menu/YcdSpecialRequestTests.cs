@@ -71,6 +71,31 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Customer_slip_moving_portions_to_side_menu_reports_only_the_moved_portions()
+        {
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                // KHT-ALL U11 (d): T2 điểm 1 đang 90 menu chính + 10 Menu phụ 1 (đã duyệt); phiếu khách ghi 70 / 30 → 20 suất tăng dồn về menu chính, chờ duyệt
+                // (yêu cầu đích 30 suất Menu phụ 1); thông báo nói đúng 20 suất (phần chuyển), không nói tổng đích 30; đơn vẫn 90 / 10.
+                await s.F.SeedAsync(async db =>
+                {
+                    var line = await (from l in db.OrderLine join o in db.Order on l.OrderId equals o.Id where o.DeliveryLocationId == s.Loc[0] && o.MealDate == Monday && l.MenuOptionNo == 1 select l).SingleAsync();
+                    line.Quantity = 90;
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = line.OrderId, ContractMealId = line.ContractMealId, MealType = line.MealType, Quantity = 10, MenuId = line.MenuId, MenuOptionNo = 2, ShiftId = line.ShiftId, UnitPrice = line.UnitPrice });
+                });
+                var cells = new[] { new { mealDate = Monday, contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 70m }, new { mealDate = Monday, contractMealId = s.MealTrua, menuOptionNo = 2, quantity = 30m } };
+                var sw = (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.Loc[0], weekStart = Monday, listCell = cells, menuRequestReason = "Theo phiếu khách gửi lại" })).Ok();
+                sw.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.StartsWith("Phiếu có 20 suất menu khác menu chính"));
+                var mon = await LinesAsync(s, s.Loc[0], Monday);
+                (mon.Qty(1), mon.Qty(2)).Should().Be((90m, 10m), "chờ duyệt → đơn giữ nguyên");
+                var req = await s.F.QueryAsync(db => db.MealSpecialRequest.AsNoTracking().SingleAsync());
+                (req.Status, req.TargetOptionNo, req.Portions).Should().Be(("PENDING", (int?)2, (decimal?)30m));
+            }
+        }
+
+        [Fact]
         public async Task Lunch_side_menu_needs_ceo_approval_and_moves_portions_only_when_approved()
         {
             var s = await LcSeedAsync();

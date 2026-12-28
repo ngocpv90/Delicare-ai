@@ -256,6 +256,7 @@ namespace AppDelicare.Model.Model
         public int Updated { get; set; }
         public string? Message { get; set; }
         public List<string> ListError { get; set; } = [];
+        public List<string> ListWarning { get; set; } = [];
     }
 
     public class OrderWeekSlipBatchResultModel
