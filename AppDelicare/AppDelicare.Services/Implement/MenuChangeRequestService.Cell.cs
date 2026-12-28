@@ -289,6 +289,19 @@ namespace AppDelicare.Services.Implement
                     // D-224 h: chỉ thiếu công thức khóa mới chặn – không tính được nguyên liệu cần mua.
                     return Result<MenuChangeDetailModel>.Fail(ConstantHelper.Message.MenuAddDishNoRecipe);
                 }
+                if (!request.AddDish && !swap)
+                {
+                    // KHT-ALL U26: cùng ô (thực đơn · ngày · bữa / lựa chọn · món gốc) đã có yêu cầu đổi món đang chờ duyệt → không cho gửi trùng (duyệt yêu cầu sau sẽ không đổi gì).
+                    string cellTag = MenuChangeScope.Tag(request.MealType!, request.OptionNo, true);
+                    string? pendingNo = await _unitOfWork.DbContext.MenuChangeRequest.AsNoTracking()
+                        .Where(r => !r.IsDeleted && r.MenuId == request.MenuId && r.MealDate == p!.MealDate && r.OriginalDishId == request.OriginalDishId
+                            && r.RequestStatus == MenuChangeStatus.Pending && r.Reason != null && r.Reason.StartsWith(cellTag))
+                        .Select(r => r.RequestNo).FirstOrDefaultAsync();
+                    if (pendingNo != null)
+                    {
+                        return Result<MenuChangeDetailModel>.Fail(string.Format(ConstantHelper.Message.MenuChangeCellPending, pendingNo));
+                    }
+                }
                 var actor = _currentActor.RequireActor();
                 // TDM-1 (D-224 l): nhãn bữa / lựa chọn / mọi suất – áp đúng ô, kể cả suất tăng sau khi đổi.
                 string swapTag = string.Empty;
