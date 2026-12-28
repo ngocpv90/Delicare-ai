@@ -33,6 +33,14 @@ namespace AppDelicare.Services.Implement
                               from c in cj.DefaultIfEmpty()
                               where ids.Contains(l.MenuId) && !l.IsDeleted && l.DayOfWeek == dayOfWeek
                               select new { l.MenuId, l.MealType, l.SequenceNo, l.SortOrder, l.DishId, d.Code, d.Name, l.SourceMenuId, l.PortionQty, d.StandardCost, Cat = c == null ? null : c.Name }).ToListAsync();
+            // KHT-ALL U19 (D-230 – U17): giá vốn chuẩn đang hiệu lực ĐÚNG ngày ăn (StandardCost có hiệu lực từ / đến; bản cũ hết hạn vẫn dùng cho ngày trước ngày áp dụng bản mới),
+            // không có dòng nào phủ ngày đó thì Dish.StandardCost như cũ.
+            var dishIds = rows.Select(r => r.DishId).Distinct().ToList();
+            DateTime d0 = day.Date;
+            var dated = (await db.StandardCost.AsNoTracking().Where(s => !s.IsDeleted && dishIds.Contains(s.DishId) && (s.EffectiveFrom == null || s.EffectiveFrom <= d0) && (s.EffectiveTo == null || s.EffectiveTo >= d0))
+                    .Select(s => new { s.DishId, s.EffectiveFrom, s.CreatedDate, s.CostPerServing, s.TotalCost }).ToListAsync())
+                .GroupBy(s => s.DishId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.EffectiveFrom).ThenByDescending(s => s.CreatedDate).Select(s => s.CostPerServing != 0 ? s.CostPerServing : s.TotalCost ?? 0m).First());
+            decimal CostOf(Guid dishId, decimal? standard) => dated.TryGetValue(dishId, out decimal c) ? c : standard ?? 0m;
             // MENU-SET-3/4: lựa chọn lấy từ menu nào (Danh sách menu) – tên / mã để in / đối soát / đăng ký suất hiện tên menu.
             var setIds = rows.Where(r => r.SourceMenuId != null).Select(r => r.SourceMenuId!.Value).Distinct().ToList();
             var sets = setIds.Count == 0 ? [] : await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToDictionaryAsync(m => m.Id);
@@ -52,7 +60,7 @@ namespace AppDelicare.Services.Implement
                     return new MenuOptionModel
                     {
                         OptionNo = o.Key, ListDish = dishes, DishText = string.Join(" · ", dishes.Select(d => d.DishName)), IsWeekOption = week, OptionName = optionName,
-                        SetId = setId, SetCode = set?.Code, SetName = week ? optionName : set?.Name ?? optionName, Cost = o.Sum(r => (r.StandardCost ?? 0m) * (r.PortionQty is > 0 ? r.PortionQty.Value : 1m)),
+                        SetId = setId, SetCode = set?.Code, SetName = week ? optionName : set?.Name ?? optionName, Cost = o.Sum(r => CostOf(r.DishId, r.StandardCost) * (r.PortionQty is > 0 ? r.PortionQty.Value : 1m)),
                     };
                 }).ToList();
             }

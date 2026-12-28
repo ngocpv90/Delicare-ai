@@ -184,6 +184,33 @@ namespace AppDelicare.Tests.Production
         }
 
         [Fact]
+        public async Task Week_margin_uses_the_standard_cost_in_force_on_each_meal_day()
+        {
+            // KHT-ALL U19 (U17): bản mới duyệt hôm nay, áp dụng từ thứ Tư → thứ Ba vẫn tính giá vốn bản cũ 30.000, thứ Tư 36.000.
+            var w = await SeedAsync();
+            using (w.F)
+            {
+                DateTime wed = Day.AddDays(1);
+                Guid order = Guid.NewGuid();
+                await w.F.SeedAsync(async db =>
+                {
+                    db.StandardCost.AddRange(
+                        new StandardCost { Id = Guid.NewGuid(), DishId = w.Dish, RecipeId = w.Recipe, TotalCost = 30000, CostPerServing = 30000, EffectiveFrom = Today.Date.AddDays(-30), EffectiveTo = Day, Status = "Inactive" },
+                        new StandardCost { Id = Guid.NewGuid(), DishId = w.Dish, RecipeId = w.Recipe, TotalCost = 36000, CostPerServing = 36000, EffectiveFrom = wed, Status = "Active" });
+                    (await db.Dish.SingleAsync(d => d.Id == w.Dish)).StandardCost = 36000;
+                    db.Order.Add(new Order { Id = order, OrderNumber = "DH-W" + order.ToString("N")[..4], OrderNo = "DH-W" + order.ToString("N")[..4], CustomerId = w.CustA, DeliveryLocationId = w.LocA, OrderDate = Today.Date, MealDate = wed, DeliveryDate = wed, Status = "Confirmed" });
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = order, MenuId = w.Menu, MealType = "TRUA", ShiftId = w.Shift, Quantity = 200, UnitPrice = 50000 });
+                });
+                using var c = w.F.CreateAuthorizedClient();
+                var d = (await c.GetResultAsync($"/api/Menu/GetWeekMargin?WeekStart={Today:yyyy-MM-dd}")).Ok();
+                var by = d.GetProperty("listByCustomer").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetGuid(), x => x.GetProperty("cost").GetDecimal());
+                by[w.CustA].Should().Be(200 * 30000m + 200 * 36000m);
+                by[w.CustB].Should().Be(800 * 30000m);
+                d.GetProperty("cost").GetDecimal().Should().Be(37_200_000m);
+            }
+        }
+
+        [Fact]
         public async Task Approved_request_adds_material_but_never_changes_portions()
         {
             var w = await SeedAsync();
