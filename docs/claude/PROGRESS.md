@@ -16,7 +16,7 @@
 
 **Sửa lỗi do UAT tìm ra (mỗi lỗi có test, chạy lại dòng liên quan):** U4, U5, U10, U11, U12, U15, U18, U19, U20, U21, U22, U25 (c52086f9 – giá chuẩn hiệu lực đúng ngày ăn), U26 (3ed9b915 – chặn gửi trùng yêu cầu đổi món), U28, U30; X: D-224 (n) (6564efb1, a7c12f6e – thứ Tư kiểm thực đơn đã công bố tuần sau), D-228 (s) (36179066 – dòng thông tin cùng hàng tab).
 
-**Đang làm:** X D-224 (n), D-228 (s) chạy lại – Đạt (X.12, X.14, X.15). Bảng đối chiếu yêu cầu: 87/91 có bằng chứng, 4 không áp dụng. **Lượt cuối U1 → U31** trên bản sao mới `AppDelicare_KHTFIN2`, mã ở commit 982834df: lần thử 1 bỏ (QĐ 56 – lỗi chờ của kịch bản U3, mất dòng U1 do chạy tay); lần thử 2: U1 → U9 Đạt 26/26 nhưng dừng ở U10 do kịch bản công bố tuần 27/09 thiếu tham số (QĐ 57); **lần thử 3** đang chạy từ đầu: U1 → U11 xong (U11 (b) lần đầu Không đạt do kịch bản chờ thiếu – chạy lại Đạt, QĐ 58); đang U12 → U16.
+**Đang làm:** X D-224 (n), D-228 (s) chạy lại – Đạt (X.12, X.14, X.15). Bảng đối chiếu yêu cầu: 87/91 có bằng chứng, 4 không áp dụng. **Lượt cuối U1 → U31** trên bản sao mới `AppDelicare_KHTFIN2`, mã ở commit 982834df: lần thử 1 bỏ (QĐ 56 – lỗi chờ của kịch bản U3, mất dòng U1 do chạy tay); lần thử 2: U1 → U9 Đạt 26/26 nhưng dừng ở U10 do kịch bản công bố tuần 27/09 thiếu tham số (QĐ 57); **lần thử 3** đang chạy từ đầu: U1 → U21 xong: Không đạt do KỊCH BẢN chờ thiếu ở U14 dòng 2 (QĐ 59), U21 tuần 11/10 (QĐ 60) – số nghiệp vụ các dòng còn lại khớp lượt KHTFIN (U19 63.000.000 / 130.821.070; U20 63.700.000 / 135.409.112,8); đang U22 → U31. Sau đó: gia cố kịch bản đã xong (thử lại khi phần tử chưa có) → **lần thử 4** trọn 31 dòng từ bản sao mới.
 
 **Bị chặn / chờ anh:** không. Quyết định tự chọn 1 → 55 ghi ở `UAT_KE_HOACH_TUAN.md` mục 4.
 
