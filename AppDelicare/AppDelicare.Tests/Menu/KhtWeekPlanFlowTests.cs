@@ -90,13 +90,27 @@ namespace AppDelicare.Tests.Menu
             (await db.Order.AsNoTracking().Where(o => o.DeliveryLocationId == s.Loc && o.MealDate >= Monday && o.MealDate < Monday.AddDays(7) && o.Status != "Cancelled")
                 .OrderBy(o => o.MealDate).Select(o => new { o.MealDate, o.Status, Q = o.TotalQuantity ?? 0m }).ToListAsync()).Select(o => (o.MealDate.Date, o.Status, o.Q)).ToList());
 
-        private static async Task<JobOutcome> RunCloseJobAsync(Scenario s, DateTime now)
+        private static async Task<JobOutcome> RunCloseJobAsync(Scenario s, DateTime now, INotificationService? capture = null)
         {
             s.F.Clock.FixedNow = now;
             using var scope = s.F.Services.CreateScope();
-            using var job = scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForSystem(Guid.NewGuid()), "OrderWeekClose");
-            var close = scope.ServiceProvider.GetServices<IScheduledJob>().OfType<OrderWeekCloseJob>().Single();
+            var sp = scope.ServiceProvider;
+            using var job = sp.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForSystem(Guid.NewGuid()), "OrderWeekClose");
+            var close = capture == null ? sp.GetServices<IScheduledJob>().OfType<OrderWeekCloseJob>().Single()
+                : new OrderWeekCloseJob(sp.GetRequiredService<AppDelicare.Data.Interface.IUnitOfWork>(), sp.GetRequiredService<IOrderService>(), sp.GetRequiredService<ICurrentActor>(), capture,
+                    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions>>());
             return await close.RunAsync(now, CancellationToken.None);
+        }
+
+        private sealed class CaptureNotifications : INotificationService
+        {
+            public readonly List<AppDelicare.Model.Model.NotificationRequest> Sent = [];
+
+            public Task<List<Guid>> EnqueueAsync(AppDelicare.Model.Model.NotificationRequest request, CancellationToken ct = default)
+            {
+                Sent.Add(request);
+                return Task.FromResult(new List<Guid> { Guid.NewGuid() });
+            }
         }
 
         [Fact]
@@ -184,9 +198,21 @@ namespace AppDelicare.Tests.Menu
             var c = s.F.CreateAuthorizedClient();
             (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer, listDeliveryLocationId = new[] { s.Loc } })).Ok();
 
-            var outcome = await RunCloseJobAsync(s, Monday.AddDays(-3).AddHours(20).AddMinutes(5));
+            Guid kd = Guid.NewGuid();
+            await s.F.SeedAsync(async db => (await db.Customer.SingleAsync(x => x.Id == s.Customer)).UserAssignId = kd);
+            var cap = new CaptureNotifications();
+            var outcome = await RunCloseJobAsync(s, Monday.AddDays(-3).AddHours(20).AddMinutes(5), cap);
             outcome.Message.Should().Contain("KẾ HOẠCH TUẦN CHƯA DUYỆT").And.Contain("đã báo đỏ");
             (await OrdersAsync(s)).Should().HaveCount(7).And.OnlyContain(o => o.Status == "Confirmed", "chưa duyệt kế hoạch vẫn tự xác nhận – đi mua / nấu / giao như cũ");
+            // U21: báo đỏ = MỘT tin mẫu riêng mức KHẨN; bấm tin mở Kế hoạch tuần › đúng tuần › bước 4 (hộp Thông báo đọc data.link).
+            var red = cap.Sent.Where(r => r.IdempotencyKey == $"WEEK_PLAN_CUTOFF:{Monday:yyyyMMdd}").ToList();
+            red.Should().ContainSingle().Which.Template.Should().Be("WEEK_PLAN_CUTOFF");
+            string payload = Newtonsoft.Json.JsonConvert.SerializeObject(new { template = red[0].Template, data = red[0].Data, level = "URGENT" });
+            AppDelicare.Services.Implement.Messaging.BotChannelService.DataLinkOf(payload).Should().Be($"#/week-plan?week={Monday:yyyy-MM-dd}&step=4");
+            AppDelicare.Services.Implement.Messaging.NotificationCatalog.Find("WEEK_PLAN_CUTOFF")!.Level.Should().Be("URGENT");
+            var auto = cap.Sent.Single(r => r.IdempotencyKey!.StartsWith("ORDER_WEEK_AUTO:"));
+            AppDelicare.Services.Implement.Messaging.BotChannelService.DataLinkOf(Newtonsoft.Json.JsonConvert.SerializeObject(new { data = auto.Data }))
+                .Should().Be($"#/week-plan?week={Monday:yyyy-MM-dd}&step=2", "bật Kế hoạch tuần – tin tự xác nhận mở bước 2, không mở màn cũ");
             var again = await RunCloseJobAsync(s, Monday.AddDays(-3).AddHours(21));
             again.Message.Should().Contain("đã ghi nhận chốt trước đó", "chạy lại không báo lần 2");
         }

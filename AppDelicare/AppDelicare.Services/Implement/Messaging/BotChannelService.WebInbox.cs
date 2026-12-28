@@ -61,6 +61,7 @@ namespace AppDelicare.Services.Implement.Messaging
                     IsRead = r.MessageStatus == MessagingCode.Outbound.Read,
                     // Nút của bot (callback) web không dùng – chỉ lấy link mở được (NOTIFY_WEB_CHANNEL §3).
                     Url = msg.Buttons.Select(b => b.Url).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)),
+                    Link = DataLinkOf(r.PayloadJson),
                 });
             }
             return Result<WebInboxModel>.Success(model, string.Empty);
@@ -114,6 +115,26 @@ namespace AppDelicare.Services.Implement.Messaging
             }
             int i = key.LastIndexOf(":W", StringComparison.Ordinal);
             return i > 0 ? key[..i] : key;
+        }
+
+        /// <summary>U21 (KHT-ALL): <c>data.link</c> nội bộ (bắt đầu bằng <c>#/</c>) – không nhận link ngoài.</summary>
+        public static string? DataLinkOf(string? payloadJson)
+        {
+            if (string.IsNullOrWhiteSpace(payloadJson))
+            {
+                return null;
+            }
+            try
+            {
+                using var doc = JsonDocument.Parse(payloadJson);
+                return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("data", out var d) && d.ValueKind == JsonValueKind.Object
+                    && d.TryGetProperty("link", out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { } s && s.StartsWith("#/", StringComparison.Ordinal) && s.Length <= 300
+                    ? s : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
 
         private static string? PayloadText(string? payloadJson, string key)

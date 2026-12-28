@@ -57,7 +57,9 @@ namespace AppDelicare.Services.Jobs
                             + string.Join("\n", list.Take(20).Select(x => "• " + x));
                         await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
                         {
-                            Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotDieuHanh, Data = new { text },
+                            // U21 (KHT-ALL): link mở đúng tuần – bật Kế hoạch tuần → bước 2, tắt → Đăng ký suất tuần.
+                            Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotDieuHanh,
+                            Data = new { text, link = WeekPlanRules.On(rules.Value) ? $"#/{WeekPlanRules.ScreenId}?week={monday:yyyy-MM-dd}&step=2" : $"#/crm-order-week?week={monday:yyyy-MM-dd}" },
                             IdempotencyKey = $"ORDER_WEEK_AUTO:{monday:yyyyMMdd}:{owner:N}",
                         });
                     }
@@ -103,15 +105,17 @@ namespace AppDelicare.Services.Jobs
                 users.UnionWith(await RecipientResolver.UsersWithApproveAsync(db, opt.MenuLevel2Screen, ct));
                 users.UnionWith(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true, ct));
             }
-            string text = published
-                ? $"🔴 Chốt tuần {monday:dd/MM}: kế hoạch tuần CHƯA được duyệt. Đơn vẫn tự xác nhận, vẫn chuyển mua hàng / nấu / giao như thường. Việc cần làm: COO / Tổng giám đốc mở Kế hoạch tuần › bước 4 để duyệt (số liệu sau chốt không phải trình lại)."
-                : $"🔴 Chốt tuần {monday:dd/MM}: thực đơn tuần CHƯA được Tổng giám đốc duyệt công bố – {draft.Count} điểm giao còn Nháp (chưa gửi khách được):\n"
-                  + string.Join("\n", draft.Take(20).Select(x => "• " + x))
-                  + "\nViệc cần làm để không mất suất nấu: (1) Tổng giám đốc duyệt công bố thực đơn ngay (dòng đơn tự gắn món); (2) Kinh doanh xác nhận thay khách các điểm trên ở Đăng ký suất tuần; số suất đã nhập giữ nguyên.";
+            // U21 (KHT-ALL): mẫu tin riêng mức KHẨN (đỏ) + link mở đúng tuần / bước (hộp Thông báo đọc data.link).
+            string title = published
+                ? $"Tuần {monday:dd/MM}: kế hoạch tuần CHƯA được duyệt. Đơn vẫn tự xác nhận, vẫn chuyển mua hàng / nấu / giao như thường."
+                : $"Tuần {monday:dd/MM}: thực đơn tuần CHƯA được Tổng giám đốc duyệt công bố – {draft.Count} điểm giao còn Nháp (chưa gửi khách được).";
+            string detail = published
+                ? "Việc cần làm: COO / Tổng giám đốc mở Kế hoạch tuần › bước 4 để duyệt (số liệu sau chốt không phải trình lại)."
+                : "Việc cần làm để không mất suất nấu: (1) Tổng giám đốc duyệt công bố thực đơn ngay (dòng đơn tự gắn món); (2) Kinh doanh xác nhận thay khách các điểm còn Nháp ở Kế hoạch tuần › bước 2; số suất đã nhập giữ nguyên.";
             await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
             {
-                Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotDieuHanh,
-                Data = new { text, link = $"#/week-plan?week={monday:yyyy-MM-dd}&step={(published ? 4 : 1)}" },
+                Template = NotificationCatalog.WeekPlanCutoff, UserIds = [.. users], BotCode = MessagingCode.BotDieuHanh,
+                Data = new { title, detail, lines = published ? new List<string>() : draft.Take(20).Select(x => "• " + x).ToList(), link = $"#/{WeekPlanRules.ScreenId}?week={monday:yyyy-MM-dd}&step={(published ? 4 : 1)}" },
                 IdempotencyKey = $"WEEK_PLAN_CUTOFF:{monday:yyyyMMdd}",
             });
             return published
