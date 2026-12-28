@@ -10,7 +10,9 @@
   const dn = d => DOW[(new Date(U.day(d) + 'T00:00:00').getDay() + 6) % 7];
   const pct = v => v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toLocaleString('vi-VN') + ' %';
   const money = v => (v >= 0 ? '+' : '−') + U.num(Math.abs(Math.round(v || 0))) + ' ₫';
-  const can = () => Store.isLive && Store.perm('week-plan-l2').edit !== false && Store.perm('week-plan-l2').access !== false;
+  // Quyền duyệt cấp Tổng giám đốc = mục menu Phê duyệt có MetaLink '#/wf-inbox?type=week-plan-l2' (CLAUDE.md 4.3) – tra đúng khóa đó (KHT-ALL U12).
+  const pm = () => Store.perm('wf-inbox?type=week-plan-l2');
+  const can = () => Store.isLive && pm().access === true && pm().edit === true;
   const TABLES = ['MealSpecialRequest', 'Order', 'OrderLine', 'ApprovalRequest'];
 
   function load(force) {

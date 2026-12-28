@@ -1,6 +1,8 @@
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
+using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Interface;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -166,6 +168,17 @@ namespace AppDelicare.Services.Implement
         /// MENU-SET-4 (D-207 j): giá vốn chuẩn / biên của tuần – theo menu (lựa chọn của dòng đơn; không chọn → LC1) và theo khách.
         /// Giá vốn = suất × giá NL / suất của lựa chọn (Σ Dish.StandardCost × PortionQty); doanh thu = suất × đơn giá dòng đơn. Không đổi giá bán / hợp đồng.
         /// </summary>
+        /// <summary>D-230 (t): chi phí nguyên liệu thêm của yêu cầu định lượng đã duyệt trong tuần, theo khách (MealSpecialRequest – cùng cách tính thẻ duyệt).</summary>
+        private async Task<Dictionary<Guid, decimal>> ApprovedPortionExtraAsync(DateTime monday)
+        {
+            if (!_rules.DishPortion.Enabled || _services.GetService(typeof(IMealSpecialRequestService)) is not IMealSpecialRequestService special)
+            {
+                return [];
+            }
+            var list = await special.GetList(new MealSpecialRequestSearchRequest { WeekStart = monday, Status = MealSpecialRequestStatus.Approved });
+            return (list.ListData ?? []).GroupBy(c => c.CustomerId).ToDictionary(g => g.Key, g => g.Sum(c => c.ExtraCost));
+        }
+
         public async Task<IResult<MenuWeekMarginModel>> GetWeekMargin(MenuWeekRequest request)
         {
             try
@@ -197,10 +210,12 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 decimal target = _rules.Menu.FcWarnPct;
-                MenuWeekMarginRowModel Row(Guid? id, string? code, string? name, string? note, IEnumerable<(decimal Qty, decimal Revenue, decimal Cost)> xs)
+                // D-230 (t) – KHT-ALL U12: định lượng riêng đã được Tổng giám đốc duyệt → phần nguyên liệu tăng tính vào đúng khách đó (cùng số với thẻ duyệt).
+                var extra = await ApprovedPortionExtraAsync(monday);
+                MenuWeekMarginRowModel Row(Guid? id, string? code, string? name, string? note, IEnumerable<(decimal Qty, decimal Revenue, decimal Cost)> xs, decimal add = 0m)
                 {
                     var list = xs.ToList();
-                    decimal rev = list.Sum(x => x.Revenue), cost = list.Sum(x => x.Cost);
+                    decimal rev = list.Sum(x => x.Revenue), cost = list.Sum(x => x.Cost) + add;
                     decimal? fc = rev > 0 ? Math.Round(cost / rev * 100m, 1) : null;
                     return new MenuWeekMarginRowModel
                     {
@@ -208,7 +223,7 @@ namespace AppDelicare.Services.Implement
                         MarginPct = rev > 0 ? Math.Round((rev - cost) / rev * 100m, 1) : null, FcPct = fc, FcOver = fc > target,
                     };
                 }
-                var total = Row(null, null, null, null, items.Select(x => (x.Qty, x.Revenue, x.Cost)));
+                var total = Row(null, null, null, null, items.Select(x => (x.Qty, x.Revenue, x.Cost)), extra.Values.Sum());
                 var model = new MenuWeekMarginModel
                 {
                     WeekStart = monday, Portions = total.Portions, Revenue = total.Revenue, Cost = total.Cost, MarginPct = total.MarginPct, FcPct = total.FcPct,
@@ -217,8 +232,9 @@ namespace AppDelicare.Services.Implement
                             g.Select(x => (x.Qty, x.Revenue, x.Cost))))
                         .OrderByDescending(r => r.Portions)],
                     ListByCustomer = [.. items.GroupBy(x => x.CustomerId).Select(g => Row(g.Key, g.First().CustomerCode, g.First().CustomerName,
-                            g.Any(x => x.Extra) ? $"{g.Where(x => x.Extra).Select(x => x.SetId).Distinct().Count()} menu thêm" : null,
-                            g.Select(x => (x.Qty, x.Revenue, x.Cost))))
+                            string.Join(" · ", new[] { g.Any(x => x.Extra) ? $"{g.Where(x => x.Extra).Select(x => x.SetId).Distinct().Count()} menu thêm" : null,
+                                extra.GetValueOrDefault(g.Key) is var e && e != 0m ? $"định lượng riêng {(e > 0 ? "+" : "−")}{ProductionRules.NumVi(Math.Abs(e))} ₫" : null }.Where(s => s != null)) is { Length: > 0 } n ? n : null,
+                            g.Select(x => (x.Qty, x.Revenue, x.Cost)), extra.GetValueOrDefault(g.Key)))
                         .OrderBy(r => r.MarginPct ?? 100m)],
                 };
                 // KHT-6 (D-228 l): bật Kế hoạch tuần → doanh thu / lãi chỉ trả cho CEO, COO, TP Kinh doanh, Kế toán (quyền week-plan-money) – chặn ở dữ liệu trả về.

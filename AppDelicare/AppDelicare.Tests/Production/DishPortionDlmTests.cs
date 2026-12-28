@@ -165,6 +165,25 @@ namespace AppDelicare.Tests.Production
         }
 
         [Fact]
+        public async Task Week_margin_puts_the_approved_extra_material_on_that_customer_only()
+        {
+            var w = await SeedAsync();
+            using (w.F)
+            {
+                using var c = w.F.CreateAuthorizedClient();
+                static Dictionary<Guid, (decimal Portions, decimal Cost)> ByCustomer(System.Text.Json.JsonElement d)
+                    => d.GetProperty("listByCustomer").EnumerateArray().ToDictionary(x => x.GetProperty("id").GetGuid(), x => (x.GetProperty("portions").GetDecimal(), x.GetProperty("cost").GetDecimal()));
+                var before = ByCustomer((await c.GetResultAsync($"/api/Menu/GetWeekMargin?WeekStart={Today:yyyy-MM-dd}")).Ok());
+                await RequestAsync(w, 350m);
+                var after = ByCustomer((await c.GetResultAsync($"/api/Menu/GetWeekMargin?WeekStart={Today:yyyy-MM-dd}")).Ok());
+                // KHT-ALL U12 (D-230 t): 200 suất × (583,33 − 500) g × 60 ₫/g = 1.000.000 ₫ chỉ ở khách A; số suất không đổi.
+                (after[w.CustA].Cost - before[w.CustA].Cost).Should().Be(1_000_000m);
+                after[w.CustB].Should().Be(before[w.CustB]);
+                (after[w.CustA].Portions, after[w.CustB].Portions).Should().Be((200m, 800m));
+            }
+        }
+
+        [Fact]
         public async Task Approved_request_adds_material_but_never_changes_portions()
         {
             var w = await SeedAsync();
