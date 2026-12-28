@@ -887,6 +887,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string WeekPlanDelegateNote = "Duyệt thay Tổng giám đốc";
             public static readonly string WeekPlanNothingToSubmit = "Kế hoạch tuần không thay đổi so với bản đã duyệt – không cần trình lại";
             public static readonly string WeekPlanAfterCutoff = "Đã qua mốc chốt tuần {0} – đổi món, tăng giảm suất theo đường đang chạy, không trình lại kế hoạch";
+            /// <summary>KHT-ALL U19: tiền kế hoạch tuần tính theo đơn thật, khác số đăng ký suất tuần.</summary>
+            public static readonly string WeekPlanMoneyPortions = "Doanh thu, tiền nguyên liệu tính theo {0} suất có đơn; đăng ký suất tuần có {1} suất{2} – kiểm lại đơn trước khi duyệt";
             public static readonly string WeekPlanPast = "Tuần đã qua – chỉ xem";
             public static readonly string MenuWeekBackupTooEarly = "Chỉ duyệt thay từ {0} (thứ Sáu tuần trước) – trước đó COO duyệt";
             public static readonly string MenuWeekNeedSeen = "Tuần còn {0} cảnh báo – đánh dấu “Tôi đã xem các cảnh báo” trước khi tiếp tục";

@@ -527,6 +527,7 @@ namespace AppDelicare.Services.Implement
                 it.Revenue = margin.Revenue > 0 ? margin.Revenue : it.Revenue;
                 it.FcPct = margin.FcPct;
                 it.Profit = it.Revenue - it.Cost;
+                it.MoneyPortions = margin.Portions;
             }
         }
 
@@ -814,6 +815,17 @@ namespace AppDelicare.Services.Implement
                 model.DiffBase = facts.PlanOpen != null ? "SUBMITTED" : "APPROVED";
             }
             model.ListWarn = Warnings(it, mi);
+            // KHT-ALL U19 (quyết định tự chọn 38): tiền tính theo mọi đơn thật; có đơn của khách không nằm trong đăng ký suất tuần (vd. khách ngừng hoạt động) → nêu rõ, không giấu.
+            if (it.MoneyPortions is { } mp && mp != it.Portions)
+            {
+                DateTime end = monday.AddDays(7);
+                var names = await (from o in _unitOfWork.DbContext.Order.AsNoTracking()
+                                   join c in _unitOfWork.DbContext.Customer.AsNoTracking() on o.CustomerId equals c.Id
+                                   where !o.IsDeleted && o.Status != OrderStatus.Cancelled && o.MealDate >= monday && o.MealDate < end && (c.IsDeleted || c.Status != "Active")
+                                   select c.DisplayName ?? c.Name).Distinct().Take(3).ToListAsync();
+                model.ListWarn.Add(string.Format(ConstantHelper.Message.WeekPlanMoneyPortions, ProductionRules.NumVi(mp), ProductionRules.NumVi(it.Portions),
+                    names.Count == 0 ? string.Empty : " (khách ngừng hoạt động: " + string.Join(", ", names) + ")"));
+            }
             model.ListHistory = await HistoryAsync(menu);
             // YCD-2: yêu cầu riêng của tuần (không tính Đã bỏ / Đã thay / Hết hạn).
             var sp = await _unitOfWork.DbContext.MealSpecialRequest.AsNoTracking()

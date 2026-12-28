@@ -56,6 +56,8 @@ namespace AppDelicare.Model.Model
         public decimal? Cost { get; set; }
         public decimal? FcPct { get; set; }
         public decimal? Profit { get; set; }
+        /// <summary>KHT-ALL U19: số suất có đơn thật mà tiền (doanh thu, nguyên liệu) đang tính – khác <see cref="Portions"/> (đăng ký suất tuần) thì có cảnh báo. Chỉ vai trò xem tiền.</summary>
+        public decimal? MoneyPortions { get; set; }
         public Guid? PlanRequestId { get; set; }
         public string? PlanRequestNo { get; set; }
         public int? PlanApprovalStep { get; set; }

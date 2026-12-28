@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
 using AppDelicare.Services.Interface;
 using AppDelicare.Services.Jobs;
 using AppDelicare.Tests.Integration;
@@ -96,6 +97,30 @@ namespace AppDelicare.Tests.Menu
             using var job = scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForSystem(Guid.NewGuid()), "OrderWeekClose");
             var close = scope.ServiceProvider.GetServices<IScheduledJob>().OfType<OrderWeekCloseJob>().Single();
             return await close.RunAsync(now, CancellationToken.None);
+        }
+
+        [Fact]
+        public async Task Money_counted_from_orders_of_an_inactive_customer_is_flagged_on_the_plan()
+        {
+            // KHT-ALL U19: khách ngừng hoạt động vẫn còn đơn trong tuần → tiền tính cả đơn đó, kế hoạch nêu rõ số suất lệch và tên khách.
+            var s = await SeedAsync("KHT19", published: true);
+            var c = s.F.CreateAuthorizedClient();
+            (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer, listDeliveryLocationId = new[] { s.Loc } })).Ok();
+            Guid old = Guid.NewGuid(), oldLoc = Guid.NewGuid(), order = Guid.NewGuid();
+            await s.F.SeedAsync(async db =>
+            {
+                Guid shift = (await db.Shift.FirstAsync(x => x.Code == "TRUA")).Id;
+                db.Customer.Add(new Customer { Id = old, Code = "KHT19-OLD", Name = "Khách cũ KHT19", CIF = "KHT19-OLD", CustomerType = "BUSINESS", DisplayName = "Khách cũ KHT19", Status = "Inactive" });
+                db.CustomerDeliveryLocation.Add(new CustomerDeliveryLocation { Id = oldLoc, CustomerId = old, Code = "KHT19-OLD-A", Name = "Xưởng cũ" });
+                db.Order.Add(new Order { Id = order, OrderNumber = "DH-KHT19-OLD", OrderNo = "DH-KHT19-OLD", CustomerId = old, DeliveryLocationId = oldLoc, OrderDate = Monday.AddDays(-14), MealDate = Monday.AddDays(2), DeliveryDate = Monday.AddDays(2), Status = "Locked" });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = order, MenuId = s.Menu, MealType = "TRUA", ShiftId = shift, Quantity = 100, UnitPrice = 40000 });
+            });
+            var item = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Monday:yyyy-MM-dd}")).Ok();
+            item.GetProperty("item").GetProperty("portions").GetDecimal().Should().Be(2100);
+            item.GetProperty("item").GetProperty("moneyPortions").GetDecimal().Should().Be(2200);
+            item.GetProperty("item").GetProperty("revenue").GetDecimal().Should().Be(2200 * 40000m);
+            item.GetProperty("listWarn").EnumerateArray().Select(w => w.GetString()).Should()
+                .Contain(string.Format(ConstantHelper.Message.WeekPlanMoneyPortions, "2.200", "2.100", " (khách ngừng hoạt động: Khách cũ KHT19)"));
         }
 
         [Fact]
