@@ -33,6 +33,8 @@ namespace AppDelicare.Model.Model
         /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần (Thứ 6 20:00 tuần trước; null = không cấu hình) + đã qua mốc chưa. Chỉ nhãn – không khóa sửa.</summary>
         public DateTime? WeekLockAt { get; set; }
         public bool WeekLocked { get; set; }
+        /// <summary>KHT-ALL U5 (D-228 d): công tắc Kế hoạch tuần bật và thực đơn tuần chưa được Tổng giám đốc duyệt công bố → lý do không gửi khách được (null = gửi được).</summary>
+        public string? SendBlock { get; set; }
         /// <summary>DKT-1.4 (D-169 h): tiến độ 4 bước – tuần lấy số gợi ý (thứ Hai), điểm đã gửi / đã xác nhận / chờ khách / khách sửa / chưa gửi / chưa có số.</summary>
         public DateTime? SuggestFrom { get; set; }
         public int SentPoints { get; set; }

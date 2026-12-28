@@ -1,3 +1,4 @@
+using AppDelicare.WebApi.Security;
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request;
@@ -209,8 +210,11 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>T46B.1: tải "Thực đơn gửi khách" (.xlsx) theo mẫu thật. Lỗi nghiệp vụ → JSON Result (responseCode 400). Quyền Xuất trên menu-menu.</summary>
+        /// <summary>T46B.1: tải "Thực đơn gửi khách" (.xlsx) theo mẫu thật. Lỗi nghiệp vụ → JSON Result (responseCode 400).
+        /// KHT-ALL U5: quyền Xem menu-menu (ai xem được thực đơn đã công bố thì in gửi khách được – nút in ở Thực đơn tuần / Kế hoạch tuần bước 3); trước đây
+        /// theo tên Export* cần cờ Xuất mà ma trận không vai nào có → mọi vai (trừ quản trị) bị 403. Máy chủ vẫn chặn khi thực đơn chưa công bố (D-228 d).</summary>
         [HttpGet("ExportForCustomer")]
+        [Permission("menu-menu", PermissionAction.View)]
         public async Task<IActionResult> ExportForCustomer(Guid id, string? project = null, Guid? customerId = null)
         {
             try

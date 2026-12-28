@@ -256,6 +256,7 @@ namespace AppDelicare.Services.Implement
                 model.NextCutoff = Enumerable.Range(0, 8).Select(i => CutoffOf(now.Date.AddDays(i))).First(c => c > now);
                 model.WeekLockAt = WeekLockOf(monday);
                 model.WeekLocked = model.WeekLockAt is { } wl && now >= wl;
+                model.SendBlock = await WeekPlanRules.CustomerMenuBlockAsync(db, _rules, monday, "gửi khách");
                 var menus = await db.Menu.AsNoTracking()
                     .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status == MenuStatus.Published
                         && (m.EffectiveFrom == null || m.EffectiveFrom < end) && (m.EffectiveTo == null || m.EffectiveTo >= monday))

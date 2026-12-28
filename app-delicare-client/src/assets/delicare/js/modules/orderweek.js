@@ -310,7 +310,8 @@
   function goWeek(el, f, wk) { st.week = wk; st.ov = null; st.data = null; st.dataKey = ''; st.hist = null; st.histKey = ''; st.sel = new Set(); draw(el, f); loadOv(el, f, true); }
 
   // Nút chính đổi theo bước (D-169 h giữ): còn điểm chưa gửi → gửi; khách mới → tab Chưa có số; khách sửa số / chờ khách → mở tab đó; xong → Đã xác nhận đủ.
-  const canSend = p => p.confirmState === 'UNSENT' && (p.hasSuggestion || rawTotal(p) > 0);
+  // KHT-ALL U5 (D-228 d): thực đơn tuần chưa được Tổng giám đốc duyệt công bố → không có nút Gửi khách (máy chủ cũng chặn); vẫn nhập, sửa số.
+  const canSend = p => p.confirmState === 'UNSENT' && !(st.ov && st.ov.sendBlock) && (p.hasSuggestion || rawTotal(p) > 0);
   // DKT-LATE (anh báo 18/12): khách báo muộn qua điện thoại / Zalo – KD xác nhận thay khách cả điểm Chưa gửi (máy chủ lấy gợi ý cho ngày trống); sau chốt tuần vẫn gửi / xác nhận theo giờ chốt từng ngày (D-169 b ④).
   // DKT-LATE-4: ngày đã qua 20:00 nhưng chưa tới 00:00, điểm chưa có đơn mà có gợi ý → xác nhận được (tạo đơn chờ lãnh đạo duyệt).
   const lateGap = p => (p.listCell || []).some(c => c.lateOpen && c.status === 'NONE' && Number(c.forecast) > 0);
@@ -400,6 +401,7 @@
     if (d.weekState === 'PAST') n.push(`<div class="notice info">${I('history')}<div><b>Tuần đã qua – chỉ xem để tra soát.</b> ${d.autoConfirmed ? 'Khi chốt tuần hệ thống tự xác nhận ' + d.autoConfirmed + ' điểm (khách không trả lời). ' : ''}Cột “Đã giao” lấy từ biên bản giao nhận; chênh lệch chi tiết xem ở <a href="${APP.href('crm-reconciliation?end=' + U.addDays(st.week, 6))}">Đối soát suất ăn</a>.</div></div>`);
     else if (d.weekState === 'NEW') n.push(`<div class="notice info">${I('help')}<div><div>Tuần chưa có số lưu. Ô xám nghiêng là <b>số gợi ý</b> theo từng khách × điểm giao × bữa (khách mới hiện “?”). Sửa số hoặc gửi khách thì số mới được lưu Nháp.</div></div></div>`);
     else if (d.weekState === 'CLOSED') n.push(`<div class="notice info">${I('lock')}<div><div>Đã chốt tuần${d.closedAt ? ' lúc <b>' + esc(stamp(d.closedAt)) + '</b>' : ''}${d.autoConfirmed ? ' (' + d.autoConfirmed + ' điểm hệ thống tự xác nhận vì khách không trả lời)' : ''}. Ô đã qua giờ chốt ngày (20:00 hôm trước) khóa – sửa ở ${dayLink} (cần Trưởng KD / COO duyệt).</div></div></div>`);
+    if (d.sendBlock) n.push(`<div class="notice warn">${I('lock')}<div>${esc(d.sendBlock)}</div></div>`);
     if (d.extraTotal > 0) n.push(`<div class="notice info">${I('plus')}<div><div>Tuần có <b>${U.num(d.extraTotal)}</b> suất đơn phát sinh (tạo ở ${dayLink}) – hiện riêng “+n” dưới ngày, không gộp vào số đăng ký với khách.</div></div></div>`);
     if (Store.perm(f.id).edit === false && d.weekState !== 'PAST') n.push(`<div class="notice info">${I('help')}<div><div>Tài khoản chỉ xem số đăng ký; người làm là NV kinh doanh phụ trách khách.</div></div></div>`);
     if (!E) { note.innerHTML = n.join(''); return; }

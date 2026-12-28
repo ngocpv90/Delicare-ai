@@ -403,11 +403,8 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, null);
             }
-            // KHT-ALL U4: dòng Lịch sử "Duyệt" (cấp COO) ghi cả người duyệt như các dấu khác.
-            string? who = await ActorDisplayAsync();
-            return (null, w.FcOverSummary != null
-                ? $"{ApproveMark}{_clock.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}{(who != null ? " · " + who : string.Empty)}] Duyệt với {w.FcOverSummary}"
-                : null);
+            // KHT-ALL U4: dòng Lịch sử "Duyệt" ghi cả người duyệt như các dấu khác (cùng hàm ghi dấu – tên có [ ] được thay bằng ( )).
+            return (null, w.FcOverSummary != null ? await MarkLineAsync(ApproveMark, $"Duyệt với {w.FcOverSummary}") : null);
         }
 
         /// <param name="edit">SCB-3.3b (D-162 h): sửa ô / chép / điền dòng – chặn sau giờ khóa thực đơn tuần; gửi duyệt (false) vẫn được.</param>

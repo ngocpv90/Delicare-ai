@@ -169,6 +169,14 @@ namespace AppDelicare.Tests.Menu
                 // KHT-ALL U4: Lịch sử có dòng COO duyệt cấp 1/2 kèm tên người duyệt.
                 w.GetProperty("listHistory").EnumerateArray().Should().Contain(h => h.GetProperty("action").GetString() == "Duyệt cấp 1/2" && !string.IsNullOrEmpty(h.GetProperty("by").GetString()));
 
+                // KHT-ALL U5: người chỉ có quyền Xem Thực đơn tuần – chưa công bố thì không tải được thực đơn gửi khách (lỗi nghiệp vụ, không phải 403).
+                Guid viewer = await UserAsync(s.F, "SAL", "#/menu-menu");
+                using var cv = s.F.CreateAuthorizedClient(viewer);
+                (await cv.GetResultAsync($"/api/Menu/ExportForCustomer?id={menuId}")).Fail("chưa được Tổng giám đốc duyệt công bố");
+                // … và bảng Đăng ký suất nhận lý do không gửi khách được (giao diện ẩn nút Gửi khách).
+                using var adm = s.F.CreateAuthorizedClient();
+                (await adm.GetResultAsync($"/api/Order/GetWeekOverview?WeekStart={Week:yyyy-MM-dd}")).Ok().GetProperty("sendBlock").GetString().Should().Contain("chưa được Tổng giám đốc duyệt công bố");
+
                 // COO (có cả quyền cấp 2) không duyệt tiếp cấp 2 – kể cả gọi thẳng API.
                 (await co.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Fail("cấp sau phải do người khác duyệt");
                 (await co.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true))).Fail("cấp sau phải do người khác duyệt");
@@ -176,6 +184,11 @@ namespace AppDelicare.Tests.Menu
                 // Tổng giám đốc duyệt → công bố.
                 (await cc.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
                 (await s.F.QueryAsync(db => db.Menu.Where(m => m.Id == menuId).Select(m => m.Status).SingleAsync())).Should().Be("Published");
+                // … sau công bố in được (trước đây 403 vì action Export* cần cờ Xuất mà không vai nào có).
+                var xl = await cv.GetAsync($"/api/Menu/ExportForCustomer?id={menuId}");
+                xl.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+                xl.Content.Headers.ContentType!.MediaType.Should().Contain("spreadsheet");
+                (await adm.GetResultAsync($"/api/Order/GetWeekOverview?WeekStart={Week:yyyy-MM-dd}")).Ok().GetProperty("sendBlock").ValueKind.Should().Be(JsonValueKind.Null);
             }
         }
 
