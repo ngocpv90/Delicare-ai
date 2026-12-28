@@ -739,7 +739,10 @@ namespace AppDelicare.Services.Implement
                 bool usable = row.BlockReason == null;
                 // KHO-3 (D-182 r): hàng đã nhận đang sơ chế / chờ nhập kho (Prep FULL) = "đang về" – không phải tồn bị chặn, không mua thêm.
                 bool intake = row.IsIntake;
-                decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : intake ? Math.Max(row.IntakeQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
+                // U22 (KHT-ALL): lô giữ chờ khai lại danh mục = hàng đã nhận chờ sơ chế (như Đang nhập – sơ chế) → tính "đang về", không đề xuất mua lại.
+                bool held = !usable && !intake && row.CatalogHeld;
+                decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : intake ? Math.Max(row.IntakeQuantity, 0) : held ? Math.Max(row.OnHandQuantity - row.InPrepQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
+                intake |= held;
                 if (rowForm != null)
                 {
                     quantity = WasteRules.Gross(quantity, PrepDemandRules.LossPct(rowForm, null), null); // tồn sơ chế → lượng thô tương đương

@@ -120,6 +120,8 @@ namespace AppDelicare.Model.Model
         /// <summary>KHO-3 (D-182 b): lượng "Đang nhập – sơ chế" (lô mã thô cần sơ chế khi FULL) – không khả dụng, không vào tồn hiển thị.</summary>
         public decimal IntakeQuantity { get; set; }
         public bool IsIntake { get; set; }
+        /// <summary>U22 (KHT-ALL): lô đã nhận nhưng giữ chờ khai lại danh mục (<c>[CHO_DANH_MUC]</c>, OnHold) – hàng đã về kho chờ sơ chế: kế hoạch mua tính là "đang về", không mua lại.</summary>
+        public bool CatalogHeld { get; set; }
         /// <summary>KHO-2.3 (D-164 k): lô chưa in tem (LabelPrintedAt null) – xuất vẫn được, có cảnh báo.</summary>
         public bool LabelPending { get; set; }
         public int? DaysToExpiry { get; set; }

@@ -174,6 +174,7 @@ namespace AppDelicare.Services.Implement
                     BlockReason = BlockReason(lot, today) ?? (b.MaterialLotId != null && lot == null ? "Không tìm thấy lô" : null),
                     UseFefo = policy?.UseFefo ?? true,
                     LabelPending = lot != null && lot.LabelPrintedAt == null,
+                    CatalogHeld = lot != null && !lot.IsDeleted && string.Equals(lot.Status, MaterialLotStatus.OnHold, StringComparison.OrdinalIgnoreCase) && ReceivingCatalogRules.IsHeld(lot),
                 });
             }
 
