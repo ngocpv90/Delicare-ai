@@ -414,8 +414,8 @@
       const who = (lb, v) => `${lb}: ${v}`;
       box.innerHTML = [`<span><b>${U.num(tot)}</b> suất · <b>${U.moneyShort(money)}</b>${chg ? ' · ' + esc(chg) : ''}</span>`,
         d.createdAt ? `<span title="${esc(who('Lập', nm(d.createdByName, d.createdBySystem, d.createdAt, '')))}">Lập <b>${esc(at(d.createdAt))}</b></span>` : '<span class="muted">Chưa lưu số – đang là số gợi ý</span>',
-        d.updatedAt ? `<span title="${esc(who('Sửa gần nhất', nm(d.updatedByName, false, d.updatedAt, '')) + (d.editorCount > 1 ? ' · ' + d.editorCount + ' người sửa' : ''))}">Sửa gần nhất <b>${esc(at(d.updatedAt))}</b></span>` : '',
-        lockAt && !sameDue ? `<span>${d.closedAt ? 'Đã chốt tuần' : 'Chốt tuần'} <b>${esc(dow(lockAt) + ' ' + at(lockAt))}</b></span>` : '',
+        d.updatedAt ? `<span title="${esc(who('Sửa gần nhất', nm(d.updatedByName, false, d.updatedAt, '')) + (d.editorCount > 1 ? ' · ' + d.editorCount + ' người sửa' : ''))}">Sửa <b>${esc(at(d.updatedAt))}</b></span>` : '',
+        lockAt && !sameDue ? `<span title="${d.closedAt ? 'Đã chốt tuần' : 'Hạn chốt tuần'}">${d.closedAt ? 'Đã chốt' : 'Chốt tuần'} <b>${esc(dow(lockAt) + ' ' + at(lockAt))}</b></span>` : '',
         n.length ? `<button type="button" class="mws-ib" data-ownote aria-expanded="${!!st.noteOpen}" aria-label="${n.length} ghi chú của tuần" title="Ghi chú của tuần">ⓘ ${n.length}</button>` : ''].filter(Boolean).join('');
       const nb = box.querySelector('[data-ownote]'); if (nb) nb.onclick = () => { st.noteOpen = !st.noteOpen; band(el, f); };
     }

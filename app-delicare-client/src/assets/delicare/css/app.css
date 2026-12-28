@@ -3378,6 +3378,10 @@ body:has(.tl-fl) .as-fab{display:none}
 .mws-meta{margin-left:auto;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;color:#616C78;padding:6px 0}
 .mws-meta b{color:#1F2937;font-weight:600}
 .mws-meta b.bad{color:#C2382D}
+@media (min-width:1200px){ /* D-228 s: dòng chữ cùng hàng tab ở máy tính – tab gọn; khung hẹp thì chữ gói tối đa 2 dòng nhỏ bên phải, không thêm hàng */
+  .mws-trow{flex-wrap:nowrap;gap:0 8px}.mws-trow>.tabs{flex:0 0 auto}.mws-trow>.tabs .tab{padding:10px 5px;font-size:13px}
+  .mws-meta{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:0 10px;font-size:12.5px;line-height:18px;padding:3px 0}.mws-meta>*{white-space:nowrap}.mws-meta .mws-ib{padding:0 6px;line-height:18px;min-height:0;height:20px}
+}
 .mws-ib{border:0;background:none;color:#2F6DB0;font:inherit;font-weight:600;cursor:pointer;min-height:32px;padding:0 4px;border-radius:6px}
 .mws-emb #mwsNote:not(:empty){padding:10px 16px 0}
 .mws-emb #mwsNote .notice{margin-bottom:8px}
