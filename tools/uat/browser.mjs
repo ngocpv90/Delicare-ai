@@ -108,6 +108,9 @@ export async function launch({ fe = process.env.UAT_FE || 'http://localhost:4200
   b.techText = async () => b.js(`(()=>{const t=(document.querySelector('#content')||document.body).innerText;
     const bad=t.match(/\\b(undefined|null|NaN|true|false|Invalid Date|\\[object Object\\]|Active|Inactive|Pending|Draft|Approved|Rejected|Cancelled|Submitted|Confirmed|Completed|In ?Progress|Error|Exception)\\b/g)||[];
     return [...new Set(bad)].slice(0,8)})()`);
-  b.close = () => { try { ws.close(); } catch { } chrome.kill(); };
+  // Dọn hồ sơ Chrome tạm (dc-uatb-*) cả khi script lỗi giữa chừng – trước đây để lại hàng nghìn thư mục làm đầy ổ C.
+  const cleanup = () => { try { chrome.kill(); } catch { } try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { } };
+  process.once('exit', cleanup);
+  b.close = () => { try { ws.close(); } catch { } cleanup(); };
   return b;
 }
