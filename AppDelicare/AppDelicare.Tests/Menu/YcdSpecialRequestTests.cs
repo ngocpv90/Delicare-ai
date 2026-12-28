@@ -58,6 +58,19 @@ namespace AppDelicare.Tests.Menu
             };
 
         [Fact]
+        public async Task Change_menu_dialog_says_menu_not_published_before_ceo_publishes()
+        {
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                await s.F.SeedAsync(async db => (await db.Menu.FirstAsync(m => m.Id == s.Week)).Status = "Draft");
+                // KHT-ALL U10: mở hộp Đổi menu khi thực đơn tuần chưa công bố → báo lý do ngay (không mở hộp "Chưa có món").
+                (await PostJson(c, "/api/Order/PreviewChangeMenu", new { customerId = s.Customer, weekStart = Monday, mealType = "TRUA" })).Fail("chưa được Tổng giám đốc duyệt công bố");
+            }
+        }
+
+        [Fact]
         public async Task Lunch_side_menu_needs_ceo_approval_and_moves_portions_only_when_approved()
         {
             var s = await LcSeedAsync();

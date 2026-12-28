@@ -631,6 +631,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-ALL U10: thực đơn tuần chưa công bố → báo đúng lý do ngay khi mở hộp (trước đây hộp mở với "Chưa có món" ở mọi ngày, chỉ Áp dụng mới báo).
+                if (await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart), "đổi menu của khách") is { } menuBlock)
+                {
+                    return Result<OrderMenuChangeModel>.Fail(menuBlock);
+                }
                 var (state, model, targets, error) = await PlanAsync(request, request.ListDay.Count == 0);
                 if (model == null)
                 {
