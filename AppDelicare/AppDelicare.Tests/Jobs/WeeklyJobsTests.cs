@@ -93,6 +93,9 @@ namespace AppDelicare.Tests.Jobs
             int Sent() => factory.QueryAsync(db => db.OutboundMessage.CountAsync(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("MENU_PUBLISHED_CHECK:20340313"))).GetAwaiter().GetResult();
             int n = Sent();
             n.Should().BeGreaterThan(0, first.Message + " – có người nhận nhóm COO");
+            string payload = await factory.QueryAsync(db => db.OutboundMessage.Where(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("MENU_PUBLISHED_CHECK:20340313")).Select(m => m.PayloadJson!).FirstAsync());
+            payload = System.Text.RegularExpressions.Regex.Unescape(payload);
+            payload.Should().Contain("Trưa: Món chưa khóa " + key).And.NotContain("TRƯA").And.NotContain("Chưa có thực đơn chung", "tiêu đề mẫu không mâu thuẫn với tin đã công bố");
             var second = await RunAsync("MenuWeekReminder", new DateTime(2034, 3, 8, 9, 5, 0));
             Sent().Should().Be(n, "chạy lại cùng tuần không gửi trùng");
         }

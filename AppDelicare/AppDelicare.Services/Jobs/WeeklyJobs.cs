@@ -78,6 +78,9 @@ namespace AppDelicare.Services.Jobs
             return new JobOutcome(JobRunStatus.Succeeded, sent, monday, $"Chưa có thực đơn chung tuần {monday:dd/MM} – {sent} tin");
         }
         /// <summary>D-224 n: thực đơn tuần sau đã công bố – món mất công thức khóa (không tính được nguyên liệu cần mua) hoặc bữa FC vượt mục tiêu → một tin cho Kinh doanh, Bếp trưởng, COO.</summary>
+        private static readonly System.Globalization.CultureInfo Vi = new("vi-VN");
+        /// <summary>Tên bữa trong tin: “TRƯA” → “Trưa” (danh mục có thể lưu chữ hoa).</summary>
+        private static string Meal(string? s) => string.IsNullOrEmpty(s) ? string.Empty : s == s.ToUpper(Vi) ? char.ToUpper(s[0], Vi) + s[1..].ToLower(Vi) : s;
         private async Task<JobOutcome> CheckPublishedAsync(DateTime monday, DateTime sunday, CancellationToken cancellationToken)
         {
             var w = (await menuService.GetWeek(new MenuWeekRequest { WeekStart = monday })).Data;
@@ -86,9 +89,9 @@ namespace AppDelicare.Services.Jobs
                 return new JobOutcome(JobRunStatus.Succeeded, 0, monday, "Đã có thực đơn chung tuần sau");
             }
             var noRecipe = w.ListMeal.SelectMany(m => m.ListOption.SelectMany(o => o.ListRow.SelectMany(r => r.ListCell.Where(c => c.Flag == AppDelicare.Services.Implement.MenuService.FlagNoRecipe)
-                .Select(c => $"{WeekRules.DayLabel(monday.AddDays(c.Day - 1))} · {m.MealName ?? m.MealType}{(m.ListOption.Count > 1 ? " / lựa chọn " + o.OptionNo : string.Empty)}: {c.DishName} – chưa có công thức khóa"))))
+                .Select(c => $"{WeekRules.DayLabel(monday.AddDays(c.Day - 1))} · {Meal(m.MealName ?? m.MealType)}{(m.ListOption.Count > 1 ? " / lựa chọn " + o.OptionNo : string.Empty)}: {c.DishName} – chưa có công thức khóa"))))
                 .Distinct().ToList();
-            var fcOver = w.ListFcOver.Select(x => $"{WeekRules.DayLabel(x.Date)} · {x.MealName ?? x.MealType}{(x.OptionNo > 1 ? " / lựa chọn " + x.OptionNo : string.Empty)}: FC {x.FcPct:0.#} %").ToList();
+            var fcOver = w.ListFcOver.Select(x => $"{WeekRules.DayLabel(x.Date)} · {Meal(x.MealName ?? x.MealType)}{(x.OptionNo > 1 ? " / lựa chọn " + x.OptionNo : string.Empty)}: FC {x.FcPct.ToString("0.#", Vi)} %").ToList();
             if (noRecipe.Count == 0 && fcOver.Count == 0)
             {
                 return new JobOutcome(JobRunStatus.Succeeded, 0, monday, $"Đã có thực đơn chung tuần sau – không có món chưa có công thức khóa, không bữa FC vượt");
