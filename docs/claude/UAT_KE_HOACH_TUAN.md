@@ -168,9 +168,60 @@ Tổng 149 dòng · Không đạt / chưa chạy 4
 | X.14 | admin (adm-job › Chạy ngay, đồng hồ 06/10/2027 09:10) | D-224 (n) – chạy lại job cùng tuần 11/10 (commit a7c12f6e); bộ hẹn giờ của Job cũng chạy lại 2 lần trong ngày | không gửi trùng: vẫn 10 tin MENU_PUBLISHED_CHECK:20271011 (10 người × 1) | Chạy ngay: "NU-271011-001: 0 món chưa có công thức khóa, 1 bữa FC vượt – 0 tin"; DB còn 10 tin; Job hẹn giờ khởi động lại 2 lần: không chạy lại trong ngày | job-fin.log, truy vấn OutboundMessage IdempotencyKey MENU_PUBLISHED_CHECK:20271011% | Đạt |
 | X.15 | admin (Chạy ngay, đồng hồ 13/10/2027) → uat.sal-sales, uat.ops-kit-head, uat.coo, uat.ops-kit | D-224 (n) lượt 2 sau sửa chữ (commit a7c12f6e) – thứ Tư 13/10, tuần sau 18/10 đã công bố NU-271018-001 | 10 tin; 3 vai mỗi người 1 tin đầu "Thực đơn chung tuần sau", dòng "T2 18/10 · Trưa: FC 178,3 %"; bấm → #/week-plan?week=2027-10-18&step=1; uat.ops-kit 0 tin | Job: "NU-271018-001: 0 món chưa có công thức khóa, 1 bữa FC vượt – 10 tin"; 3 vai mỗi người 1 tin "🍱 Thực đơn chung tuần sau ⚠ Thực đơn tuần 18/10 – 24/10 (NU-271018-001) đã công bố … T2 18/10 · Trưa: FC 178,3 %"; bấm mở #/quan-tri/week-plan?week=2027-10-18&step=1; uat.ops-kit 0 tin. Trường hợp món chưa có công thức khóa: dữ liệu bản sao không có món như vậy → kiểm bằng test WeeklyJobsTests.Wednesday_check_of_published_next_week_reports_dish_without_locked_recipe_once | uatfin/x-n224-run2.log, uatfin/shots/x-n224-*-chuong.png, *-mo.png | Đạt |
 
-## 3. Lượt cuối – trọn 31 dòng một lượt trên cùng một commit
+## 3. Lượt cuối – trọn 31 dòng một lượt trên cùng một commit (AppDelicare_KHTFIN2)
 
-**Chưa chạy.**
+Tổng 26 dòng · Không đạt / chưa chạy 22
+
+| Dòng | Vai | Thao tác | Mong đợi (tính tay) | Thực tế | Bằng chứng | Kết quả |
+|---|---|---|---|---|---|---|
+| U1.1 | uat.sal-sales | Lập tuần 2027-09-06 – Gợi ý cả tuần (nút "Tạo tuần 06/09") | tạo bản nháp, mở bước 1 | #/quan-tri/week-plan?week=2027-09-06&step=1&tab=grid · › Kế hoạch kinh doanh › Kế hoạch tuần Kế hoạch tuần? ‹ Tuần 36 · 06/09 – 12/09 ▾ › Đang lập thực đơn · hạn T4 01/09 Gửi duyệt ⋯ 1 Thực đơn tuần Nháp 2 Đăng ký suất 0/0 điểm giao đã chốt · 0 suất Khách hàng và món ăn Chờ  | shots/u1-create.png | Đạt |
+| U1.2 | uat.sal-sales | Thêm lựa chọn: Đêm lên 5, Tối menu chính + 2 menu phụ (nút Thêm lựa chọn / Thêm menu phụ) | Sáng 5 · Trưa Menu chính/Menu phụ 1/Menu phụ 2 · Tối Menu chính/Menu phụ 1/Menu phụ 2 · Đêm 5 | SANG Lựa chọn 1/Lựa chọn 2/Lựa chọn 3/Lựa chọn 4/Lựa chọn 5 · TRUA Menu chính/Menu phụ 1/Menu phụ 2 · TOI Menu chính/Menu phụ 1/Menu phụ 2 · DEM Lựa chọn 1/Lựa chọn 2/Lựa chọn 3/Lựa chọn 4/Lựa chọn 5 | shots/u1-options.png | Đạt |
+| U1.3 | uat.sal-sales | Gợi ý cả tuần (hộp "Gợi ý cả tuần, đủ bốn bữa", Chỉ điền ô trống) | lựa chọn mới thêm được điền món; lựa chọn cũ giữ nguyên | bấm được · số ô có món từng lựa chọn TOI:49/28/28 DEM:14/14/14/7/7 · Sáng giữ nguyên: true | shots/u1-suggest-week.png | Đạt |
+| U1.4 | uat.sal-sales | Gợi ý bữa trưa (hộp "Gợi ý bữa trưa cả tuần", Gợi ý lại toàn bộ) | chỉ bữa Trưa đổi; Sáng, Tối, Đêm giữ nguyên | Trưa đổi · SANG giữ nguyên, TOI giữ nguyên, DEM giữ nguyên | shots/u1-suggest-trua.png | Đạt |
+| U1.5 | uat.sal-sales | Cảnh báo khi có lựa chọn thiếu món kèm | không có cảnh báo thiếu món kèm | ô món kèm trống (sáng, đêm): 14 · loại cảnh báo: FC_OVER · cảnh báo "trống" nhắc món kèm: 0 | Menu/GetWeek listWarn | Đạt |
+| U2.1 | uat.sal-sales | Mở tuần đã qua 2026-12-21, bước 1 (trạng thái EXPIRED) | xem được món; không có Thêm lựa chọn / Gợi ý / Gửi duyệt; ô món không bấm được | ô lịch 28, có món: true, chữ "Bấm ô để xem": true, chữ sửa (Chọn menu / + Chọn món / Gửi duyệt): false · ô sửa được 0 · Thêm lựa chọn false · Gợi ý false · nút đầu trang: không | shots/u2-past.png | Đạt |
+| U2.2 | uat.sal-sales | Tuần đã qua, bước 2 Đăng ký suất | không có ô nhập số sửa được | ô nhập sửa được: 0 | shots/u2-past-step2.png | Đạt |
+| U2.3 | uat.sal-sales | Hộp Lập kế hoạch tuần: chọn tuần đã qua | tuần đã qua bị khóa, không lùi năm | nút năm trước khóa: true · tuần trước hôm nay: 2026-11-30:khóa 2026-12-07:khóa 2026-12-14:khóa 2026-12-21:khóa | shots/u2-create.png | Đạt |
+| U2.4 | uat.sal-sales | Gọi thẳng API ghi tuần đã qua (SaveCell, SetCell, CreateWeek, AddOption) | mọi lệnh bị từ chối | 400 Thực đơn không còn ở Nháp – chỉ đọc; đổi món sau công bố qua Yêu cầu đổi món \| 400 Thực đơn không còn ở Nháp – chỉ đọc; đổi món sau công bố qua Yêu cầu đổi món \| 400 Tuần 21/12/2026 đã qua – không lập thực đơn cho tuần đã qua \| 400 Thực đơn không còn ở Nháp – chỉ đọc; đổi món sau công bố qua Yêu cầu đổi món | API 5141 | Đạt |
+| U3.1 | uat.sal-sales | Menu phụ 2 Trưa T3: bấm ô Món canh (đang "Như menu chính"), chọn canh riêng | Menu phụ 2 có canh riêng khác menu chính | menu chính: Canh bầu · menu phụ 2: Canh bắp cải thịt băm (riêng: true) | shots/u3-own.png | Đạt |
+| U3.2 | uat.sal-sales | Sửa canh menu chính Trưa T3 | menu chính đổi; Menu phụ 1 (theo menu chính) đổi theo; Menu phụ 2 giữ canh riêng Canh bắp cải thịt băm | menu chính: Canh bầu → Canh bí xanh thịt băm · Menu phụ 1: Canh bầu → Canh bí xanh thịt băm (theo menu chính) · Menu phụ 2: Canh bắp cải thịt băm · DB phụ 1: Canh bí xanh thịt băm [Theo menu chính] · DB phụ 2: Canh bắp cải thịt băm  | shots/u3-main.png | Đạt |
+| U4.1 | uat.sal-sales | Bấm Gửi duyệt (tích "đã xem cảnh báo") | SUBMITTED cấp 1 (chờ COO) | ok → SUBMITTED cấp 1 ·  | shots/u4-submit.png | Đạt |
+| U4.2 | uat.ceo | TGĐ mở tuần khi COO chưa duyệt; thử bấm / gọi API Duyệt | không duyệt được (nút khóa hoặc ẩn; API từ chối); vẫn SUBMITTED cấp 1 | giao diện: nút khóa: Bạn không có quyền duyệt cấp 1/2 đang chờ – nếu bạn duyệt cấp sau, chờ cấp 1 duyệt xong · API: 400 Bạn không có quyền duyệt cấp 1/2 đang chờ – nếu bạn duyệt cấp sau, chờ cấp 1 duyệt xong · SUBMITTED cấp 1 | shots/u4-ceo-early.png | Đạt |
+| U4.3 | uat.coo | COO bấm Trả lại… (thử bỏ trống lý do, rồi nhập lý do) | bỏ trống bị chặn; nhập lý do → RETURNED | bỏ trống bị chặn: true · ok → RETURNED | shots/u4-return.png | Đạt |
+| U4.4 | uat.sal-sales | Người lập xem lý do trả lại | lý do hiện ở Việc của tôi / thông báo / trên màn | Việc của tôi: Sửa thực đơn tuần 06/09 – COO trả lại · Lý do: [Cấp 1/2] [UAT U4] Trưa T5 trùng món tuần trước, đổi món chính 1 · (UAT) Lê Văn Cường (uat.coo) · 22:21 28/12 · thông báo: 1 tin bot (người lập có liên kết bot mới nhận) · trên màn: true | shots/u4-reason.png | Đạt |
+| U4.5 | uat.sal-sales | Sửa món chính 1 Trưa T5, bấm Gửi duyệt lại | món đổi; SUBMITTED cấp 1 | món đổi: true · ok → SUBMITTED cấp 1 | shots/u4-resubmit.png | Đạt |
+| U4.6 | uat.coo | COO bấm Duyệt & công bố (cấp 1) | chuyển TGĐ (SUBMITTED cấp 2), CHƯA công bố | ok → SUBMITTED cấp 2 · dòng đơn đã gắn thực đơn: 0 | shots/u4-coo.png | Đạt |
+| U4.7 | uat.ceo | TGĐ bấm Duyệt & công bố (cấp cuối) | PUBLISHED | ok → PUBLISHED | shots/u4-ceo.png | Đạt |
+| U4.8 | uat.sal-sales | Tab Lịch sử của thực đơn | gửi → trả lại (lý do) → gửi lại → COO duyệt → TGĐ duyệt công bố | Gợi ý cả tuần: (UAT) Lý Thị Ngọc (uat.sal-sales) → Gợi ý cả tuần: (UAT) Lý Thị Ngọc (uat.sal-sales) → Gợi ý cả tuần: (UAT) Lý Thị Ngọc (uat.sal-sales) → Gửi duyệt: (UAT) Lý Thị Ngọc (uat.sal-sales) → Trả lại: (UAT) Lê Văn Cường (uat.coo) → Gửi duyệt: (UAT) Lý Thị Ngọc (uat.sal-sales) → Duyệt cấp 1/2: (UAT) Lê Văn Cường (uat.coo) → Duyệt: (UAT) Nguyễn Văn An (uat.ceo) → Duyệt & công bố: (UAT) Nguyễn Văn An (uat.ceo) | Menu/GetWeek listHistory | Đạt |
+| U5.1 | uat.sal-sales | Thực đơn SUBMITTED cấp 2: bước 2 tìm nút Gửi khách | không gửi được (nút khóa / báo thực đơn chưa công bố), không đơn nào chuyển trạng thái gửi | nút: không có · bấm được: false · dòng báo: Chưa gửi khách được: thực đơn tuần 30/08 – 05/09 chưa được Tổng giám đốc duyệt công bố. Vẫn nhập, sửa, chép số suất và xác nhận thay khách được · đơn đã gửi / chờ khách của khách thử: 0 | shots/u5-step2.png | Đạt |
+| U5.2 | uat.sal-sales | Bước 3: biểu tượng in thực đơn gửi khách | không có khi chưa công bố | số nút in: 0 | shots/u5-step3.png | Đạt |
+| U5.3 | uat.sal-sales / uat.ceo | Gọi thẳng API: Order/SendWeek (KD, TGĐ), Order/ExportWeekSlip, Menu/ExportForCustomer | tất cả bị từ chối "chưa công bố" | SendWeek KD: 400 Chưa gửi khách được: thực đơn tuần 30/08 – 05/09 chưa được Tổng giám đốc duyệt công bố. Vẫn nhập, sửa, chép số \| ExportWeekSlip: 400 Chưa tải phiếu gửi khách được: thực đơn tuần 30/08 – 05/09 chưa được Tổng giám đốc duyệt công bố. Vẫn nhập, sử \| ExportForCustomer: 400 Chưa tải thực đơn gửi khách được: thực đơn tuần 30/08 – 05/09 chưa được Tổng giám đốc duyệt công bố. Vẫn nhập, \| SendWeek TGĐ: 403  | API 5141 | Đạt |
+| U6.1 | uat.sal-sales | Thực đơn SUBMITTED cấp 2 (chưa duyệt đủ): bước 2, ô Trưa T2 điểm Nhà ăn A gõ 150, Enter | lưu được: 150 suất Trưa T2 Nhà ăn A (khách Thử Luồng 4) | ô 127\|0\|0 · trước 0 → sau 150 · 30/08/2027: Không có thực đơn được gán cho khách / điểm giao / loại suất / ngày này (TRUA) | shots/u6-entry.png | Đạt |
+| U7.1 | admin (job) · uat.sal-sales | Đồng hồ giả 15/09/2027 22:00: Job tự động › "Tự tạo số gợi ý đăng ký suất" › Chạy ngay; KD mở Kế hoạch tuần 20/09 bước 2, mở hết khách Thử Luồng 4 | mọi điểm có số của tuần gần nhất có số (tính tay theo D-229 k, l, m từ dữ liệu đơn thô – calc.mjs); điểm mới chưa có lịch sử hiện "?" | Nhà ăn A Tối: mong đợi –/–/–/–/–/80/– · thực tế –/–/–/–/–/80/– · Nhà ăn A Trưa: mong đợi 560/560/560/560/560/125/60 · thực tế 560/560/560/560/560/125/60 · Xưởng 2 Trưa: mong đợi 120/120/120/120/120/120/120 · thực tế 120/120/120/120/120/120/120 · Xưởng 2 Tối: mong đợi 60/60/60/60/60/60/60 · thực tế 60/60/60/60/60/60/60 · Xưởng 3 Trưa: mong đợi 100/100/100/100/100/–/– · thực tế 100/100/100/100/100/–/– · Xưởng 4 Trưa: mong đợi 100/100/100/100/100/–/– · thực tế 100/100/100/100/100/–/– · Xưởng 5 (chưa có đơn nào): toàn "?" | shots/u7-job.png, shots/u7-step2-1440.png | Đạt |
+| U8.1 | uat.sal-sales | Bếp nghỉ 10 ngày (10/09 → 19/09 Nhà ăn A không suất nào; tuần nguồn 06/09: T2–T5 400 menu chính + 160 Menu phụ 1, T6 03/09 như vậy); mở tuần 20/09 | 400 + 160 = 560 suất ở MENU CHÍNH T2 → T6 (T6 lấy 03/09 vì 10/09 bếp nghỉ); lưới điểm chỉ 1 hàng Trưa (menu chính); không yêu cầu đổi menu / định lượng nào sang tuần mới | bước 2 Nhà ăn A Trưa T2–T6: 560/560/560/560/560 · lưới GetWeek hàng Trưa: 1 hàng, hàng mặc định = menu chính (tuần 20/09 chưa lập thực đơn chung) · Forecast (job) T2–T6: 560/560/560/560/560 · yêu cầu đặc biệt tuần 20/09: 0 | shots/u7-step2-1440.png; Forecast Published 5 dòng | Đạt |
+| U9.1 | uat.sal-sales | Tuần 15/11 và 22/11: Nhà ăn A Tối T2–T6 80, T7 không ăn (Xưởng 2 ăn Tối T7 20 → bếp mở T7); KH tuần 29/11 bước 2 › điểm Nhà ăn A › "Chép số tuần gần nhất" | Tối: 80/80/80/80/80/–/– (T7 trống – trống ở 2 tuần gần nhất có số; CN trống – không có Tối CN nào) | Tối sau chép: 80/80/80/80/80/–/– · Chép số tuần gần nhất: điền 12 ô trống – bấm "Lưu nháp các ô đã điền" | shots/u9-copy.png | Đạt |
+| U10 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U11 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U12 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U13 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U14 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U15 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U16 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U17 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U18 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U19 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U20 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U21 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U22 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U23 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U24 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U25 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U26 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U27 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U28 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U29 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U30 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+| U31 | – | CHƯA CHẠY | | | | **Chưa chạy** |
 
 ## 4. Quyết định tự chọn
 
