@@ -401,7 +401,8 @@
     if (d.weekState === 'PAST') n.push(`<div class="notice info">${I('history')}<div><b>Tuần đã qua – chỉ xem để tra soát.</b> ${d.autoConfirmed ? 'Khi chốt tuần hệ thống tự xác nhận ' + d.autoConfirmed + ' điểm (khách không trả lời). ' : ''}Cột “Đã giao” lấy từ biên bản giao nhận; chênh lệch chi tiết xem ở <a href="${APP.href('crm-reconciliation?end=' + U.addDays(st.week, 6))}">Đối soát suất ăn</a>.</div></div>`);
     else if (d.weekState === 'NEW') n.push(`<div class="notice info">${I('help')}<div><div>Tuần chưa có số lưu. Ô xám nghiêng là <b>số gợi ý</b> theo từng khách × điểm giao × bữa (khách mới hiện “?”). Sửa số hoặc gửi khách thì số mới được lưu Nháp.</div></div></div>`);
     else if (d.weekState === 'CLOSED') n.push(`<div class="notice info">${I('lock')}<div><div>Đã chốt tuần${d.closedAt ? ' lúc <b>' + esc(stamp(d.closedAt)) + '</b>' : ''}${d.autoConfirmed ? ' (' + d.autoConfirmed + ' điểm hệ thống tự xác nhận vì khách không trả lời)' : ''}. Ô đã qua giờ chốt ngày (20:00 hôm trước) khóa – sửa ở ${dayLink} (cần Trưởng KD / COO duyệt).</div></div></div>`);
-    if (d.sendBlock) n.push(`<div class="notice warn">${I('lock')}<div>${esc(d.sendBlock)}</div></div>`);
+    const sendNote = d.sendBlock ? `<div class="notice warn">${I('lock')}<div>${esc(d.sendBlock)}</div></div>` : '';
+    if (sendNote && !E) n.push(sendNote);
     if (d.extraTotal > 0) n.push(`<div class="notice info">${I('plus')}<div><div>Tuần có <b>${U.num(d.extraTotal)}</b> suất đơn phát sinh (tạo ở ${dayLink}) – hiện riêng “+n” dưới ngày, không gộp vào số đăng ký với khách.</div></div></div>`);
     if (Store.perm(f.id).edit === false && d.weekState !== 'PAST') n.push(`<div class="notice info">${I('help')}<div><div>Tài khoản chỉ xem số đăng ký; người làm là NV kinh doanh phụ trách khách.</div></div></div>`);
     if (!E) { note.innerHTML = n.join(''); return; }
@@ -418,7 +419,8 @@
         n.length ? `<button type="button" class="mws-ib" data-ownote aria-expanded="${!!st.noteOpen}" aria-label="${n.length} ghi chú của tuần" title="Ghi chú của tuần">ⓘ ${n.length}</button>` : ''].filter(Boolean).join('');
       const nb = box.querySelector('[data-ownote]'); if (nb) nb.onclick = () => { st.noteOpen = !st.noteOpen; band(el, f); };
     }
-    note.innerHTML = st.noteOpen ? n.join('') : '';
+    // U5 (YCD/KHT): lý do chặn gửi khách luôn hiện, không gom vào nút ⓘ.
+    note.innerHTML = sendNote + (st.noteOpen ? n.join('') : '');
   }
   function head(el, f) {
     const d = st.ov;
