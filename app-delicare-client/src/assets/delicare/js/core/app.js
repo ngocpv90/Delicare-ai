@@ -24,6 +24,9 @@
   // MENU-4.6: adm-reference = màn chỉ xem danh mục thật (modules/admin.js) – không ẩn nữa. MENU-4 (D-75 e): adm-person ẩn (trùng Tài khoản).
   // UI-6.33 (D-114): Bộ kiểm tra ATTP là tab của Kiểm tra theo ca / mẻ – mục DB giữ (quyền riêng), không lên sidebar.
   const HIDDEN_LIVE = new Set(['scm-adjustment', 'dbx-explorer', 'dbx-gap', 'adm-person', 'qc-checklist']);
+  // KHT-GO-2 (D-228 v): bật Kế hoạch tuần → Thực đơn tuần, Đăng ký suất tuần không lên menu (dòng menu + quyền giữ – bước 1, 2 vẫn dùng), địa chỉ cũ mở Kế hoạch tuần.
+  // Công tắc tắt → hai mục hiện lại, địa chỉ cũ mở màn cũ (máy chủ báo qua User/GetCurrent.weekPlanOn – một lần khởi động là đổi).
+  const WP_OLD = new Set(['menu-menu', 'crm-order-week']);
   // MENU-4.2: màn ẩn (bảng con / chưa làm / trùng) → màn cha; [màn cha, bảng con, cột trỏ về chứng từ cha] để mở đúng bản ghi cha khi link có ?id=.
   const PARENT_OF = {
     'crm-contract-meal': ['crm-contract', 'ContractMeal', 'ContractId'], 'crm-order-line': ['crm-order', 'OrderLine', 'OrderId'],
@@ -48,6 +51,20 @@
   const KEEP_ID = new Set(['crm-customer-360', 'scm-supplier-360', 'adm-employee-360']);
   // UI-6 (D-80): trang chi tiết toàn màn (#/<screen>-detail?id=) thêm vào KEEP_ID qua APP.keepId (modules/detail-page.js).
   const APP = { FN, SCREENS, current: null, params: {} };
+  APP.weekPlanOn = () => !!(Store.isLive && window.DC_HOST && DC_HOST.user && DC_HOST.user.weekPlanOn);
+  // Địa chỉ cũ → bước tương ứng: Thực đơn tuần = bước 1 (tab Giá vốn & biên = bước 4 Theo menu); Đăng ký suất tuần = bước 2 (tab Nguyên liệu = bước 4 Nguyên liệu).
+  APP.weekPlanLink = (id, p) => {
+    const q = Object.assign({}, p || {}), week = q.week, out = [];
+    if (week) out.push('week=' + encodeURIComponent(week));
+    if (id === 'menu-menu') {
+      if (q.tab === 'margin') out.push('step=4', 't=menu', 'tab=margin');
+      else if (week || q.tab) { out.push('step=1'); if (q.tab) out.push('tab=' + encodeURIComponent(q.tab)); }
+    } else {
+      if (q.tab === 'NL') out.push('step=4', 't=nl', 'tab=NL');
+      else if (week || q.loc) { out.push('step=2'); if (q.loc) out.push('loc=' + encodeURIComponent(q.loc)); if (q.tab && q.tab !== 'ALL') out.push('tab=' + encodeURIComponent(q.tab)); }
+    }
+    return 'week-plan' + (out.length ? '?' + out.join('&') : '');
+  };
   APP.MENU6 = { tabs: MENU6_TABS, catalog: new Set(CATALOG_CARDS), old: MENU6_OLD };
   // NET-2 (ROADMAP NET-2, bảng "Phủ hết menu"): nhóm bố cục theo màn THẬT (mã cũ tự chuyển hướng về các màn này).
   //  A hiện trường (mẫu Việc kho hôm nay) · B kế hoạch (mẫu Đăng ký suất tuần) · K kế toán = bảng riêng NET-1.6, đầu trang theo B · C điều hành (mẫu Trang chủ).
@@ -155,7 +172,7 @@
     // MENU-5 (D-79): #/bot-van-hanh, #/bot-dieu-hanh là quyền VÀO BOT (D-62) – không phải màn hình, không lên sidebar.
     // APR-1.1 (D-81 a): mọi mục "Phê duyệt › …" (wf-inbox?type=…) và "Hộp phê duyệt" cũ KHÔNG lên sidebar / tìm kiếm (DB giữ – là quyền duyệt);
     // thay bằng 1 mục "Phê duyệt" (màn tổng) trong nhóm Điều hành dưới Bảng điều hành (D-93) cho người có quyền duyệt / xem hộp chung / đã gửi yêu cầu.
-    const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id) || MY.has(id) || id === 'wf-task'; }; // MENU-7 (D-212 a, e): Trang chủ không còn là mục menu (về bằng logo / ⌂), Giao việc = nút trên Trang chủ – dòng + quyền giữ // MENU-6 (mockup gom-menu: Giao việc theo danh sách HOME-1.0): mục Giao việc chỉ cho người được giao việc (Thêm wf-task) – người khác xem việc của mình ở Trang chủ ④ / link // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
+    const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id) || (WP_OLD.has(id) && APP.weekPlanOn()))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id) || MY.has(id) || id === 'wf-task'; }; // MENU-7 (D-212 a, e): Trang chủ không còn là mục menu (về bằng logo / ⌂), Giao việc = nút trên Trang chủ – dòng + quyền giữ // MENU-6 (mockup gom-menu: Giao việc theo danh sách HOME-1.0): mục Giao việc chỉ cho người được giao việc (Thêm wf-task) – người khác xem việc của mình ở Trang chủ ④ / link // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
     // MH-1.6 (D-217 c): mục Đơn mua hàng (#/scm-po) của vai không có quyền Mua hàng → mục "Mua hàng" (chế độ chỉ xem đơn mua – Store.perm poOnly).
     const hasBuy = menu.some(g => g.items.some(i => i.link === 'scm-purchase'));
     const poItem = i => (i.link === 'scm-po' && !hasBuy ? Object.assign({}, i, { link: 'scm-purchase', name: (FN['scm-purchase'] && FN['scm-purchase'].fn) || 'Mua hàng' }) : i);
@@ -594,6 +611,8 @@
     if (id === 'hr-my' && FN.home) { location.replace(APP.href('home' + (params.tab ? '?tab=' + encodeURIComponent(params.tab) : ''))); return; }
     // PM-1 (D-180): Kế hoạch mua / Đề nghị mua / 4 mục duyệt mua cũ → màn Mua hàng / Phê duyệt › Phiếu mua (modules/purchase-slip.js).
     if (Store.isLive && APP.purchaseRedirect) { const to = APP.purchaseRedirect(id); if (to) { location.replace(APP.href(to)); return; } }
+    // KHT-GO-2 (D-228 v): Thực đơn tuần / Đăng ký suất tuần → Kế hoạch tuần đúng tuần, đúng bước (?id= mở một thực đơn cụ thể – giữ màn cũ).
+    if (WP_OLD.has(id) && APP.weekPlanOn() && !params.id) { location.replace(APP.href(APP.weekPlanLink(id, params))); return; }
     // UI-6.27 (D-108): Giá thành chuẩn / thực tế → Giá vốn & lãi gộp tab Theo món.
     if (Store.isLive && (id === 'cost-standard' || id === 'cost-actual')) { location.replace(APP.href('cost-meal?tab=dish')); return; }
     // UI-6.28 (D-109): Chỉ số theo tháng → Chỉ số kinh doanh chế độ tháng.

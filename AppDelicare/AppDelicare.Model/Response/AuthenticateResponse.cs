@@ -13,5 +13,7 @@ namespace AppDelicare.Model.Response
         public Guid? PrimaryGroupId { get; set; }
         public string? PrimaryGroupName { get; set; }
         public string? HomeScreen { get; set; }
+        /// <summary>KHT-GO-2 (D-228 v): công tắc Kế hoạch tuần (trường thêm).</summary>
+        public bool WeekPlanOn { get; set; }
     }
 }

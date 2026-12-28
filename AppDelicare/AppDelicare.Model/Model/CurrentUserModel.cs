@@ -14,5 +14,7 @@ namespace AppDelicare.Model.Model
         public Guid? PrimaryGroupId { get; set; }
         public string? PrimaryGroupName { get; set; }
         public string? HomeScreen { get; set; }
+        /// <summary>KHT-GO-2 (D-228 v): công tắc <c>BusinessRules:WeekPlan:Enabled</c> – bật thì hai màn cũ không lên menu, địa chỉ cũ mở Kế hoạch tuần.</summary>
+        public bool WeekPlanOn { get; set; }
     }
 }

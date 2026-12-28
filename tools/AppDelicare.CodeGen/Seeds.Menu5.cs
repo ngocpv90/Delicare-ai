@@ -232,10 +232,12 @@ public static partial class Seeds
     /// </summary>
     public static readonly (string Role, string Link, string Flags)[] WeekPlanRights =
     [
-        ("SAL-SALES", "week-plan", "1110000"), ("SAL-HEAD", "week-plan", "1110000"),
+        ("SAL-SALES", "week-plan", "1110010"), ("SAL-HEAD", "week-plan", "1110010"), // KHT-GO-3: Xuất danh sách – như quyền Xuất của Đăng ký suất tuần
         ("CEO", "week-plan", "1000000"), ("CEO-PMO", "week-plan", "1000000"), ("COO", "week-plan", "1000000"), ("OPS-KIT-HEAD", "week-plan", "1000000"), ("OPS-KIT", "week-plan", "1000000"),
         ("OPS-SCM-HEAD", "week-plan", "1000000"), ("OPS-LOG", "week-plan", "1000000"), ("QA", "week-plan", "1000000"), ("FIN-IT", "week-plan", "1000000"),
         ("FIN-ACC", "week-plan", "1000000"), ("FIN-ACC-HEAD", "week-plan", "1000000"),
+        // KHT-GO-1 (D-228 v): các vai đang có quyền ở Thực đơn tuần / Đăng ký suất tuần mà chưa có dòng Kế hoạch tuần – chỉ Xem (từng bước theo quyền màn cũ, không xem tiền).
+        ("OPS-PLAN", "week-plan", "1000000"), ("OPS-SCM", "week-plan", "1000000"), ("OPS-POS", "week-plan", "1000000"), ("SAL-CON", "week-plan", "1000010"), ("SAL-CS", "week-plan", "1000000"),
         ("CEO", "week-plan-money", "1000000"), ("COO", "week-plan-money", "1000000"), ("SAL-HEAD", "week-plan-money", "1000000"),
         ("FIN-ACC", "week-plan-money", "1000000"), ("FIN-ACC-HEAD", "week-plan-money", "1000000"),
     ];

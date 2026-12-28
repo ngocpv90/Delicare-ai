@@ -298,6 +298,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PLAN', N'#/scm-purchase'),
     (N'AGENT_PLAN', N'#/sys-catalog'),
     (N'AGENT_PLAN', N'#/user-guide'),
+    (N'AGENT_PLAN', N'#/week-plan'),
     (N'AGENT_PLAN', N'#/wf-task'),
     (N'AGENT_PROC', N'#/ai-tasks'),
     (N'AGENT_PROC', N'#/dash-waste'),
@@ -339,6 +340,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PROC', N'#/scm-warehouse'),
     (N'AGENT_PROC', N'#/sys-catalog'),
     (N'AGENT_PROC', N'#/user-guide'),
+    (N'AGENT_PROC', N'#/week-plan'),
     (N'AGENT_PROC', N'#/wf-task'),
     (N'AGENT_WH', N'#/ai-tasks'),
     (N'AGENT_WH', N'#/dash-waste'),
@@ -463,10 +465,10 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/menu-set'),
     (N'AGENT_QA', N'#/prod-batch'),
     (N'AGENT_QA', N'#/prod-book'),
-    (N'AGENT_QA', N'#/prod-output'),
-    (N'AGENT_QA', N'#/prod-plan'),
-    (N'AGENT_QA', N'#/qc-book');
+    (N'AGENT_QA', N'#/prod-output');
 INSERT INTO @R VALUES
+    (N'AGENT_QA', N'#/prod-plan'),
+    (N'AGENT_QA', N'#/qc-book'),
     (N'AGENT_QA', N'#/qc-checklist'),
     (N'AGENT_QA', N'#/qc-checklist-result'),
     (N'AGENT_QA', N'#/qc-cleaning'),
@@ -683,6 +685,7 @@ INSERT INTO @R VALUES
     (N'AGENT_CSKH', N'#/sal-retail-order'),
     (N'AGENT_CSKH', N'#/sal-retail-product'),
     (N'AGENT_CSKH', N'#/user-guide'),
+    (N'AGENT_CSKH', N'#/week-plan'),
     (N'AGENT_CSKH', N'#/wf-task');
 
 INSERT INTO [dbo].[UserRole] (Id, UserGroupId, ObjectMenuId, AllowAccess, AllowAdd, AllowEdit, AllowDelete, AllowPrint, AllowExport, AllowImport, CreatedDate, CreatedBy, IsDeleted)

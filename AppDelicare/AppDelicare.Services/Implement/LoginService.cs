@@ -154,6 +154,8 @@ namespace AppDelicare.Services.Implement
                 // ROLE-MULTI-1.4 (D-163 k): vai trò chính + trang đầu (trường thêm).
                 var (primary, primaryName, home) = await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IUserService>(_services).HomeOfAsync(id);
                 jwtObject.PrimaryGroupId = primary; jwtObject.PrimaryGroupName = primaryName; jwtObject.HomeScreen = home;
+                // KHT-GO-2 (D-228 v): trường thêm – công tắc Kế hoạch tuần cho giao diện.
+                jwtObject.WeekPlanOn = (_services.GetService(typeof(IOptions<AppDelicare.Model.Option.BusinessRulesOptions>)) as IOptions<AppDelicare.Model.Option.BusinessRulesOptions>)?.Value.WeekPlan.Enabled == true;
             }
             LocationTracking insertLocationTracking = new()
             {

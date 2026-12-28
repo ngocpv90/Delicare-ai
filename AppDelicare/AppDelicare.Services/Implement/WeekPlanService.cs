@@ -520,6 +520,75 @@ namespace AppDelicare.Services.Implement
 
         // ------------------------------------------------------------------ danh sách / chi tiết
 
+        /// <summary>
+        /// KHT-GO-3 (D-228 v): xuất danh sách Kế hoạch tuần (.xlsx) – cùng số với màn (GetList) + "Đã phục vụ" theo biên bản giao (Order/GetWeeks, có lọc Kinh doanh phụ trách).
+        /// Lọc người phụ trách → suất / điểm / đã phục vụ là của khách người đó; cột tiền chỉ khi có quyền xem tiền (D-228 l) và không lọc người phụ trách.
+        /// </summary>
+        public async Task<IResult<byte[]>> ExportList(WeekPlanListRequest request, Guid? ownerId)
+        {
+            try
+            {
+                var list = (await GetList(request)).Data;
+                if (list == null)
+                {
+                    return Result<byte[]>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
+                }
+                var orders = (await _orders.GetWeeks(new OrderWeekListRequest { PageSize = 500, OwnerId = ownerId, Year = request.Year })).Data?.ListData ?? [];
+                var byWeek = orders.GroupBy(o => o.WeekStart.Date).ToDictionary(g => g.Key, g => g.First());
+                var rows = list.ListData.Where(r => request.Year == null || r.WeekStart.Year == request.Year || r.WeekStart.AddDays(6).Year == request.Year)
+                    .Where(r => ownerId == null || byWeek.ContainsKey(r.WeekStart.Date)).OrderByDescending(r => r.WeekStart).ToList();
+                bool money = list.CanSeeMoney && ownerId == null;
+                using var wb = new ClosedXML.Excel.XLWorkbook();
+                var ws = wb.Worksheets.Add("Ke hoach tuan");
+                var head = new List<string> { "Tuần", "Từ ngày", "Đến ngày", "Tình trạng", "Việc tiếp theo", "Suất", "Điểm giao", "Điểm đã chốt", "Đã phục vụ", "Chênh lệch" };
+                if (money)
+                {
+                    head.AddRange(["Doanh thu", "FC (%)", "Lãi sau nguyên liệu"]);
+                }
+                for (int i = 0; i < head.Count; i++)
+                {
+                    ws.Cell(1, i + 1).Value = head[i];
+                }
+                ws.Range(1, 1, 1, head.Count).Style.Font.SetBold().Font.SetFontColor(ClosedXML.Excel.XLColor.White).Fill.SetBackgroundColor(ClosedXML.Excel.XLColor.FromHtml("#91AF42"));
+                int r = 2;
+                foreach (var w in rows)
+                {
+                    var o = byWeek.GetValueOrDefault(w.WeekStart.Date);
+                    decimal portions = ownerId == null ? w.Portions : o?.TotalWeek ?? 0;
+                    ws.Cell(r, 1).Value = $"Tuần {w.WeekNo}";
+                    ws.Cell(r, 2).Value = w.WeekStart.Date; ws.Cell(r, 2).Style.DateFormat.Format = "dd/MM/yyyy";
+                    ws.Cell(r, 3).Value = w.WeekStart.Date.AddDays(6); ws.Cell(r, 3).Style.DateFormat.Format = "dd/MM/yyyy";
+                    ws.Cell(r, 4).Value = w.StateName ?? string.Empty;
+                    ws.Cell(r, 5).Value = string.Join(" ", new[] { w.NextWho, w.NextWhat }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    ws.Cell(r, 6).Value = portions;
+                    ws.Cell(r, 7).Value = ownerId == null ? w.Points : o?.PointCount ?? 0;
+                    ws.Cell(r, 8).Value = ownerId == null ? w.ConfirmedPoints : o?.ConfirmedPoints ?? 0;
+                    if (o?.DeliveredTotal is { } dv)
+                    {
+                        ws.Cell(r, 9).Value = dv;
+                        ws.Cell(r, 10).Value = dv - (o?.TotalWeek ?? portions);
+                    }
+                    if (money)
+                    {
+                        if (w.Revenue is { } rev) ws.Cell(r, 11).Value = rev;
+                        if (w.FcPct is { } fc) ws.Cell(r, 12).Value = fc;
+                        if (w.Profit is { } pf) ws.Cell(r, 13).Value = pf;
+                    }
+                    r++;
+                }
+                ws.Range(2, 6, Math.Max(2, r - 1), head.Count).Style.NumberFormat.Format = "#,##0";
+                ws.Columns().AdjustToContents();
+                using var stream = new MemoryStream();
+                wb.SaveAs(stream);
+                return Result<byte[]>.Success(stream.ToArray(), ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportList: ", ex.ToString()));
+                throw;
+            }
+        }
+
         public async Task<IResult<WeekPlanListModel>> GetList(WeekPlanListRequest request)
         {
             try

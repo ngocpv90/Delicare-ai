@@ -31,6 +31,26 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KHT-GO-3 (D-228 v): xuất danh sách Kế hoạch tuần (.xlsx). Lỗi nghiệp vụ → JSON Result. Quyền Xuất trên week-plan (quy ước Export*).</summary>
+        [HttpGet("ExportList")]
+        public async Task<IActionResult> ExportList([FromQuery] WeekPlanListRequest request, Guid? ownerId)
+        {
+            try
+            {
+                var result = await _service.ExportList(request ?? new WeekPlanListRequest(), ownerId);
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Ke_hoach_tuan_{request?.Year?.ToString() ?? "tat_ca"}.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportList: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetDetail")]
         public async Task<IActionResult> GetDetail([FromQuery] WeekPlanWeekRequest request)
         {

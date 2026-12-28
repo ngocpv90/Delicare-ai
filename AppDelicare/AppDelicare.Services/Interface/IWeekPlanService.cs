@@ -11,6 +11,7 @@ namespace AppDelicare.Services.Interface
     public interface IWeekPlanService
     {
         public Task<IResult<WeekPlanListModel>> GetList(WeekPlanListRequest request);
+        public Task<IResult<byte[]>> ExportList(WeekPlanListRequest request, Guid? ownerId);
         public Task<IResult<WeekPlanDetailModel>> GetDetail(WeekPlanWeekRequest request);
         public Task<IResult<bool>> Submit(WeekPlanSubmitRequest request);
         public Task<IResult<bool>> Recall(WeekPlanRecallRequest request);

@@ -65,6 +65,27 @@
     });
   }
 
+  // KHT-GO-3: số theo Kinh doanh phụ trách (Order/GetWeeks OwnerId) – không lọc thì số của Kế hoạch tuần.
+  function loadOwnerWeeks() {
+    const key = st.owner || ''; st.owBusy = key;
+    return Store.query('Order/GetWeeks', { PageSize: 500, OwnerId: st.owner || null, BranchId: Store.ctx.branch }).then(x => {
+      st.owBusy = null;
+      if (!x.ok || !x.data) { st.ow = { key, map: {} }; return; }
+      const map = {}; (x.data.listData || []).forEach(w => { map[iso(w.weekStart)] = w; });
+      st.ow = { key, map }; if (!st.owners) st.owners = x.data.listOwner || [];
+    });
+  }
+  function qtyOf(r) {
+    const o = st.owner && st.ow && st.ow.key === st.owner ? st.ow.map[r.Id] : null;
+    return o ? { portions: o.totalWeek, points: o.pointCount, confirmed: o.confirmedPoints } : { portions: r.portions, points: r.points, confirmed: r.confirmedPoints };
+  }
+  // Đối chiếu suất đã phục vụ (biên bản giao) với suất kế hoạch – như cột Đã giao của Đăng ký suất tuần cũ.
+  function servedCell(o, plan) {
+    if (!o || o.deliveredTotal === null || o.deliveredTotal === undefined) return '<span class="muted">–</span>';
+    const dv = Number(o.deliveredTotal), diff = dv - Number(o.totalWeek || plan || 0);
+    return `${U.num(dv)}<div class="small ${diff < 0 ? 'red-text' : 'muted'}">${diff === 0 ? 'Khớp' : (diff > 0 ? '+' : '') + U.num(diff) + ' suất'}</div>`;
+  }
+
   function actionBtn(r) {
     const lbl = r.action === 'APPROVE' ? 'Duyệt' : r.action === 'DO' ? 'Làm tiếp' : 'Xem';
     const cls = r.action === 'APPROVE' ? 'orange' : r.action === 'DO' ? 'primary' : '';
@@ -84,12 +105,16 @@
     if (el._wpmo) { el._wpmo.disconnect(); el._wpmo = null; }
     const d = st.list, money2 = d && d.canSeeMoney;
     const newBtn = Store.perm('menu-menu').add !== false && APP.menuWeekCreate ? `<button class="btn primary" id="wpNew">${I('plus')} Lập kế hoạch tuần</button>` : '';
-    let h = APP.header(f, newBtn, { noNote: true, noSub: true });
+    // KHT-GO-3 (D-228 v): Xuất Excel danh sách (cùng số với màn; lọc Kinh doanh phụ trách → số của khách người đó).
+    const expBtn = Store.perm(SID).exp !== false ? `<button class="btn" id="wpExp">${I('down')} Xuất Excel</button>` : '';
+    let h = APP.header(f, newBtn + expBtn, { noNote: true, noSub: true });
     if (d && !d.enabled) h += `<div class="notice warn">${I('alert')}<div>Kế hoạch tuần đang <b>tắt</b> – thực đơn và đăng ký suất chạy theo luật cũ (một cấp duyệt). Màn này chỉ để xem tình trạng.</div></div>`;
     h += '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="wpBody"></div></div>';
     el.innerHTML = h;
     const nb = el.querySelector('#wpNew');
     if (nb) nb.onclick = () => APP.menuWeekCreate(el, APP.FN['menu-menu'], d && d.nextWeek ? iso(d.nextWeek) : null);
+    const eb = el.querySelector('#wpExp');
+    if (eb) eb.onclick = () => Store.download('WeekPlan/ExportList', { Year: st.year || new Date().getFullYear(), ownerId: st.owner || null });
     const body = el.querySelector('#wpBody');
     if (!d) {
       body.innerHTML = UI.listLoading('Đang tải danh sách tuần…');
@@ -102,14 +127,19 @@
     const years = [...new Set(all.flatMap(r => [r.Id.slice(0, 4), sun(r).slice(0, 4)]).concat(yearNow))].sort().reverse();
     // Năm: ô chọn MỘT năm (anh 28/12), luôn có giá trị – mặc định năm nay; tuần vắt hai năm hiện ở cả hai năm.
     if (!st.year || !years.includes(st.year)) st.year = yearNow;
-    const rows = () => all.filter(r => r.Id.slice(0, 4) === st.year || sun(r).slice(0, 4) === st.year);
+    // KHT-GO-3: Kinh doanh phụ trách + Đã phục vụ (Order/GetWeeks – cùng hàm danh sách Đăng ký suất tuần cũ); tìm theo tên món (Menu/GetWeeks – Match, D-209 a).
+    if ((!st.ow || st.ow.key !== (st.owner || '')) && st.owBusy !== (st.owner || '')) loadOwnerWeeks().then(() => { if (APP.current === SID && !st.week && el.isConnected) listView(el, f); });
+    const ow = st.ow && st.ow.key === (st.owner || '') ? st.ow.map : null;
+    const rows = () => all.filter(r => (r.Id.slice(0, 4) === st.year || sun(r).slice(0, 4) === st.year) && (!st.owner || !ow || ow[r.Id]));
+    const ownerOpts = st.owners || [];
     const stateName = {}; all.forEach(r => { if (r.stateName) stateName[r.state] = r.stateName; });
     const cols = [
       { k: 'wk', label: 'Tuần', text: r => `Tuần ${r.weekNo} ${range(r.Id)} ${r.weekTag || ''}`, sortv: r => r.Id,
         render: r => `<b>Tuần ${r.weekNo}</b> · ${range(r.Id)}${r.weekTag ? ` ${UI.tag(r.weekTag, r.weekTag === 'Tuần này' ? 'green' : 'blue')}` : ''}` },
       { k: 'st', label: 'Tình trạng', text: r => r.stateName || '', sortv: r => STATE_ORDER.indexOf(r.state), render: r => UI.tag(r.stateName || '', COLOR[r.state] || 'gray') },
       { k: 'nx', label: 'Việc tiếp theo', text: r => `${r.nextWho || ''} ${r.nextWhat || ''}`, sortv: r => (r.nextDue || '9'), render: nextCell },
-      { k: 'qty', label: 'Suất', num: true, text: () => '', sortv: r => r.portions || 0, render: r => `${r.portions ? U.num(r.portions) : '–'}${r.points ? `<div class="small muted">${r.confirmedPoints}/${r.points} điểm đã chốt</div>` : ''}` },
+      { k: 'qty', label: 'Suất', num: true, text: () => '', sortv: r => qtyOf(r).portions || 0, render: r => { const q = qtyOf(r); return `${q.portions ? U.num(q.portions) : '–'}${q.points ? `<div class="small muted">${q.confirmed}/${q.points} điểm đã chốt</div>` : ''}`; } },
+      { k: 'dv', label: 'Đã phục vụ', num: true, text: () => '', sortv: r => (ow && ow[r.Id] && ow[r.Id].deliveredTotal) ?? -1, render: r => servedCell(ow && ow[r.Id], qtyOf(r).portions) },
     ].concat(money2 ? [
       { k: 'rev', label: 'Doanh thu', num: true, text: () => '', sortv: r => r.revenue ?? -1, render: r => money(r.revenue) },
       { k: 'fc', label: 'FC', num: true, text: () => '', sortv: r => r.fcPct ?? -1, render: r => pct(r.fcPct) },
@@ -120,15 +150,20 @@
     tbl = UI.table(body, {
       rows, navKey: SID, sort: 'wk', dir: -1,
       list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm tuần, ngày, tình trạng, việc tiếp theo…', tabsEl: el.querySelector('[data-dltabs]'), tabs,
-        get pre() { return `<select class="select wp-year" data-wpyear aria-label="Năm">${years.map(y => `<option value="${y}" ${y === st.year ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>`; },
+        get pre() { return `<select class="select wp-year" data-wpyear aria-label="Năm">${years.map(y => `<option value="${y}" ${y === st.year ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>${ownerOpts.length ? `<select class="select wp-year" data-wpowner aria-label="Kinh doanh phụ trách"><option value="">Mọi Kinh doanh phụ trách</option>${ownerOpts.map(o => `<option value="${o.id}" ${o.id === st.owner ? 'selected' : ''}>${esc(o.name || '')} (${o.customerCount} khách)</option>`).join('')}</select>` : ''}`; },
         filters: [{ k: 'mo', label: 'Tháng', get: r => [r.Id.slice(5, 7), sun(r).slice(5, 7)], order: MONTHS, fmt: v => 'Tháng ' + (+v) },
           { k: 'ws', label: 'Tình trạng', get: r => r.state, order: STATE_ORDER, fmt: v => stateName[v] || v }],
-        searchText: r => [U.date(r.Id), U.date(sun(r)), r.menuCode || '', r.planRequestNo || ''].join(' ') },
+        searchText: r => [U.date(r.Id), U.date(sun(r)), r.menuCode || '', r.planRequestNo || '', st.dish && st.dish.q === (tbl && tbl.state.q) ? st.dish.hit[r.Id] || '' : ''].join(' ') },
       cols,
       actions: actionBtn,
       onRow: id => { const r = all.find(x => x.Id === id); if (r) go(`week=${id}&step=${r.actionStep}`); },
       after: tb => {
         const ys = tb.querySelector('[data-wpyear]'); if (ys) ys.onchange = () => { st.year = ys.value; tbl.state.page = 1; tbl.render(); };
+        const os = tb.querySelector('[data-wpowner]'); if (os) os.onchange = () => { st.owner = os.value || ''; tbl.state.page = 1; listView(el, f); };
+        // Tìm theo tên món: hỏi máy chủ (Menu/GetWeeks tìm cả món trong thực đơn) khi gõ từ 2 ký tự, ghép chữ khớp vào ô tìm của dòng.
+        const q = String(tbl.state.q || '').trim();
+        if (q.length >= 2 && (!st.dish || st.dish.q !== tbl.state.q)) { clearTimeout(st.dishT); const qq = tbl.state.q; st.dishT = setTimeout(() => Store.query('Menu/GetWeeks', { SearchText: q, Tab: 'all', PageSize: 500 }).then(x => {
+          if (!x.ok || tbl.state.q !== qq) return; const hit = {}; ((x.data && x.data.listData) || []).forEach(w => { if (w.match) hit[iso(w.weekStart)] = w.match + ' ' + q; }); st.dish = { q: qq, hit }; tbl.render(); }), 350); }
         tb.querySelectorAll('[data-wpopen]').forEach(b => b.onclick = e => { e.stopPropagation(); go(`week=${b.dataset.wpopen}&step=${b.dataset.wpstep}`); });
         const t = ready ? tbl.state.tab : st.tab;
         if (t !== st.tab) {
