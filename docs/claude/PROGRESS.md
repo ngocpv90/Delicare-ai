@@ -1,6 +1,32 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ KHT-ALL – ALL-1 → ALL-6 (DLM, YCD, KHT-GO, UAT U1 → U31, lên thật) – TỰ CHẠY D-126 – ĐANG LÀM (PARTIAL)
+
+**Tình trạng 28/12/2026 (cập nhật sau mỗi mục):**
+
+| Mục | Tình trạng | Ghi chú |
+|---|---|---|
+| ALL-1 Gộp feat/DLM | XONG | 35d11bd9 (phiên 2 đã commit hết); gộp thêm main (7f75958a) và KHT-LIST-1 (5ced789d) |
+| ALL-2 DLM-0 → DLM-7 | XONG mã + UAT | Migration duy nhất `20261227_01` (Recipe.PortionSize + bảng MealSpecialRequest – D-230 y); Excel cho bếp `docs/dlm/DLM0_BEP_XAC_NHAN_DINH_LUONG.xlsx` (chờ bếp xác nhận cân chín / cân sống) |
+| ALL-3 YCD-0 → YCD-6 | XONG mã + UAT | e314b661, 5293f380, 0fbfcfd6, 0ed9928f…; điểm chờ #5, #8, #20, #35 làm theo đề xuất đã ghi |
+| ALL-4 KHT-GO-1 → 4 | XONG | dc3a0f76, 1f0b813f (công tắc tắt → menu như product, U30) |
+| ALL-5 UAT U1 → U31 | Lượt KHTFIN: chạy đủ 31 mục (147 dòng, gồm 13 dòng X); **lượt cuối trọn 31 dòng một commit: CHƯA CHẠY** | Kết quả từng dòng: `docs/claude/UAT_KE_HOACH_TUAN.md` (sinh lại sau mỗi dòng) |
+| ALL-6 Lên thật | XONG tài liệu | 912975a1 – `docs/claude/LEN_THAT_KHT.md`, công tắc `WEEKPLAN_ENABLED` / `DISHPORTION_ENABLED` trong compose (mặc định tắt) |
+
+**Sửa lỗi do UAT tìm ra (mỗi lỗi có test, chạy lại dòng liên quan):** U4, U5, U10, U11, U12, U15, U18, U19, U20, U21, U22, U25 (c52086f9 – giá chuẩn hiệu lực đúng ngày ăn), U26 (3ed9b915 – chặn gửi trùng yêu cầu đổi món), U28, U30; X: D-224 (n) (6564efb1, a7c12f6e – thứ Tư kiểm thực đơn đã công bố tuần sau), D-228 (s) (36179066 – dòng thông tin cùng hàng tab).
+
+**Đang làm:** chạy lại X D-224 (n) sau sửa chữ tin (a7c12f6e) → rồi lượt cuối U1 → U31 trên bản sao mới `AppDelicare_KHTFIN2` ở commit cuối.
+
+**Bị chặn / chờ anh:** không. Quyết định tự chọn 1 → 55 ghi ở `UAT_KE_HOACH_TUAN.md` mục 4.
+
+**Chưa làm / còn rủi ro:**
+- Lượt cuối trọn 31 dòng trên cùng một commit – chưa chạy → **chưa ghi DONE**.
+- Bảng đối chiếu D-224, D-227 → D-230 → mã → bằng chứng: bản nháp 91 dòng, đang bổ sung bằng chứng X.
+- Kiểm cuối: `dotnet test` toàn bộ, full-flow bật / tắt công tắc, `ng build`, responsive-audit màn đã sửa.
+- API Catalog cột J–M chưa cập nhật (không dùng được Python).
+- Dữ liệu thử lạc trên bản sao KHTFIN (không phải DB dev): Forecast `[UAT-X]` 19/10, tuần 06/12/2027 COO trả lại.
+
 ## ▶ KHT-LIST-1 – KẾ HOẠCH TUẦN: TÌM, LỌC NĂM / THÁNG, PHÂN TRANG (anh giao 28/12/2026) – DONE
 
 **Yêu cầu:** màn Kế hoạch tuần thêm phân trang, ô tìm, lọc theo năm / tháng, mặc định năm hiện tại; bộ lọc giống màn Thực đơn tuần.
