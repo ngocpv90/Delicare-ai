@@ -16,7 +16,7 @@
 
 **Sửa lỗi do UAT tìm ra (mỗi lỗi có test, chạy lại dòng liên quan):** U4, U5, U10, U11, U12, U15, U18, U19, U20, U21, U22, U25 (c52086f9 – giá chuẩn hiệu lực đúng ngày ăn), U26 (3ed9b915 – chặn gửi trùng yêu cầu đổi món), U28, U30; X: D-224 (n) (6564efb1, a7c12f6e – thứ Tư kiểm thực đơn đã công bố tuần sau), D-228 (s) (36179066 – dòng thông tin cùng hàng tab).
 
-**Đang làm:** X D-224 (n), D-228 (s) chạy lại – Đạt (X.12, X.14, X.15). Bảng đối chiếu yêu cầu: 87/91 có bằng chứng, 4 không áp dụng. **Lượt cuối U1 → U31** trên bản sao mới `AppDelicare_KHTFIN2`, mã ở commit 982834df: lần thử 1 bỏ (QĐ 56 – lỗi chờ của kịch bản U3, mất dòng U1 do chạy tay), đang chạy lại từ đầu (stage02 = U1 → U9).
+**Đang làm:** X D-224 (n), D-228 (s) chạy lại – Đạt (X.12, X.14, X.15). Bảng đối chiếu yêu cầu: 87/91 có bằng chứng, 4 không áp dụng. **Lượt cuối U1 → U31** trên bản sao mới `AppDelicare_KHTFIN2`, mã ở commit 982834df: lần thử 1 bỏ (QĐ 56 – lỗi chờ của kịch bản U3, mất dòng U1 do chạy tay); lần thử 2: U1 → U9 Đạt 26/26 nhưng dừng ở U10 do kịch bản công bố tuần 27/09 thiếu tham số (QĐ 57); **lần thử 3** đang chạy từ đầu.
 
 **Bị chặn / chờ anh:** không. Quyết định tự chọn 1 → 55 ghi ở `UAT_KE_HOACH_TUAN.md` mục 4.
 
