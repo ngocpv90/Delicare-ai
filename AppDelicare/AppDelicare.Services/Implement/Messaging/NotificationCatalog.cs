@@ -174,7 +174,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(ComplaintSla, X, Urgent, "Phản ánh sắp quá hạn – CSKH, TP KD"),
             new(ContainerLoss, X, Digest, "Thất thoát hộp khay vượt ngưỡng – kế toán"),
             new(OrdersUnconfirmed, D, Urgent, "18:00 thẻ việc Kinh doanh (Việc của tôi) – NV KD phụ trách; khách chưa có NV → người Thêm đơn hàng (KD-1.8)"),
-            new(MenuMissing, X, Urgent, "Thứ Tư 09:00 chưa có thực đơn chung tuần sau – Kế hoạch, COO"),
+            new(MenuMissing, X, Urgent, "Thứ Tư 09:00 chưa có thực đơn chung tuần sau – Kế hoạch, COO; đã công bố mà còn món chưa có công thức khóa / bữa FC vượt (D-224 n) – Kinh doanh, Bếp trưởng, COO"),
             new(WeekPlanCutoff, X, Urgent, "Thứ Sáu 20:00 chốt tuần mà kế hoạch tuần chưa duyệt / thực đơn chưa công bố – COO, Tổng giám đốc (+ người lập thực đơn)"),
             new(OrderWeekMissing, D, Normal, "Thứ Sáu 16:00 khách chưa đăng ký suất tuần sau – NV KD"),
             new(FoodCostOver, X, Urgent, "Giá NCC đổi → thực đơn vượt FC % – Kế hoạch, COO"),
