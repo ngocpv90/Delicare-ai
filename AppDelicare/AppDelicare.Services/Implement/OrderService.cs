@@ -512,6 +512,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return (null, null, optionError);
                 }
+                // YCD-1 (D-230 m, s): đơn mới có suất ở menu phải Tổng giám đốc duyệt → chặn (gửi yêu cầu qua Đổi menu).
+                if (await NewLineApprovalErrorAsync(menu?.MenuId, meal.MealType, day, optionNo, l.Quantity) is { } needCeo)
+                {
+                    return (null, null, needCeo);
+                }
                 // ORD-OPT-1.3: không trùng (loại suất của hợp đồng, ca, lựa chọn) trong một đơn.
                 if (lines.Any(x => x.ContractMealId == meal.Id && x.ShiftId == shiftId && x.MenuOptionNo == optionNo))
                 {
@@ -587,6 +592,19 @@ namespace AppDelicare.Services.Implement
             if (await NoServeErrorAsync(order.MealDate.Date, changes.Select(c => (lines.First(l => l.Id == c.Id).MealType, c.Quantity))) is { } noServe)
             {
                 return noServe;
+            }
+            // YCD-1 (D-230 m, s): tăng suất ở menu phải Tổng giám đốc duyệt → chặn (trừ suất thêm của bữa đã đổi toàn bộ – D-227 c).
+            if (MenuApprovalOn && changes.Count > 0)
+            {
+                foreach (var meal in lines.GroupBy(l => l.ContractMealId))
+                {
+                    var rows = meal.Select(l => (Option: l.MenuOptionNo ?? 1, Before: l.Quantity, After: changes.FirstOrDefault(c => c.Id == l.Id)?.Quantity ?? l.Quantity)).ToList();
+                    var first = meal.First();
+                    if (await MenuApprovalErrorAsync(first.MenuId, first.MealType, order.MealDate.Date, rows) is { } needCeo)
+                    {
+                        return needCeo;
+                    }
+                }
             }
             var removed = new List<OrderLine>();
             foreach (var line in lines)
@@ -1266,6 +1284,11 @@ namespace AppDelicare.Services.Implement
             if (optionError != null)
             {
                 return (null, optionError);
+            }
+            // YCD-1 (D-230 m, s): thêm dòng menu phải Tổng giám đốc duyệt → chặn.
+            if (await NewLineApprovalErrorAsync(menu?.MenuId, meal.MealType, order.MealDate.Date, optionNo, input.Quantity) is { } needCeo)
+            {
+                return (null, needCeo);
             }
             if (existing.Any(l => l.ContractMealId == meal.Id && l.ShiftId == shiftId && l.MenuOptionNo == optionNo))
             {

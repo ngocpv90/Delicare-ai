@@ -480,8 +480,13 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var (_, model, _, error) = await PlanAsync(request, request.ListDay.Count == 0);
-                return model == null ? Result<OrderMenuChangeModel>.Fail(error!) : Result<OrderMenuChangeModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+                var (state, model, targets, error) = await PlanAsync(request, request.ListDay.Count == 0);
+                if (model == null)
+                {
+                    return Result<OrderMenuChangeModel>.Fail(error!);
+                }
+                MarkApproval(state!, model, targets);
+                return Result<OrderMenuChangeModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {
@@ -507,9 +512,25 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderMenuChangeModel>.Fail(error!);
                 }
-                // YCD-1 (D-230 phần C): chỗ chèn bước Tổng giám đốc duyệt – yêu cầu cần duyệt thì lưu yêu cầu, trả "chờ duyệt", chưa gọi việc 2.
+                // YCD-1 (D-230 k → q, s): ô phải xin Tổng giám đốc duyệt → gửi yêu cầu (đơn chưa đổi); ô dùng ngay (Sáng / Đêm đổi lựa chọn, về menu chính) → áp luôn.
+                var (now, pending, submission, splitError) = await SplitForApprovalAsync(state!, model, targets, request.Reason);
+                if (splitError != null)
+                {
+                    return Result<OrderMenuChangeModel>.Fail(splitError);
+                }
+                model.PendingCount = pending;
+                model.SubmissionId = submission;
+                if (now.Count == 0)
+                {
+                    return Result<OrderMenuChangeModel>.Success(model, string.Format(ConstantHelper.Message.MenuChangeSent, pending));
+                }
                 // Việc 2 – áp dụng.
-                return await ApplyMenuChangePlanAsync(state!, model, targets);
+                var applied = await ApplyMenuChangePlanAsync(state!, model, now);
+                if (pending > 0 && applied.ResponseCode == (int)HttpStatusCode.OK)
+                {
+                    applied.ResponseMessage = applied.ResponseMessage + " " + string.Format(ConstantHelper.Message.MenuChangeSent, pending);
+                }
+                return applied;
             }
             catch (Exception ex)
             {
@@ -564,6 +585,7 @@ namespace AppDelicare.Services.Implement
         public async Task<IResult<OrderMenuChangeModel>> UndoChangeMenu(Guid batchId)
         {
             await MenuChangeLock.WaitAsync();
+            using var bypass = AllowMenuWithoutApproval(); // YCD-1: trả đúng menu trước khi đổi – không phải xin duyệt lại
             try
             {
                 var db = _unitOfWork.DbContext;
@@ -657,7 +679,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var r in rows.Where(r => r.Action == MenuChangeApply && !undone.Contains(r.Id) && r.Changes != null).OrderByDescending(r => r.CreatedDate))
                 {
                     var b = JsonSerializer.Deserialize<MenuChangeBatch>(r.Changes!);
-                    if (b == null || b.WeekStart.Date != monday || list.Any(x => x.CustomerId == b.CustomerId))
+                    if (b == null || b.WeekStart.Date != monday || b.SpecialRequestId != null || list.Any(x => x.CustomerId == b.CustomerId))
                     {
                         continue;
                     }
@@ -809,6 +831,8 @@ namespace AppDelicare.Services.Implement
             public string MealType { get; set; } = string.Empty;
             public List<Guid> Confirmed { get; set; } = [];
             public Guid? UndoOf { get; set; }
+            /// <summary>YCD-1: lần đổi do áp yêu cầu đã được Tổng giám đốc duyệt – hoàn tác qua yêu cầu (Hoàn tác / Bỏ yêu cầu), không qua dải Hoàn tác.</summary>
+            public Guid? SpecialRequestId { get; set; }
             public List<MenuChangeBatchCell> Cells { get; set; } = [];
         }
 
@@ -826,12 +850,12 @@ namespace AppDelicare.Services.Implement
             public decimal Quantity { get; set; }
         }
 
-        private async Task<Guid> RecordMenuChangeAsync(MkState state, string action, List<MkTarget> cells, List<Guid> confirmed, Guid? undoOf)
+        private async Task<Guid> RecordMenuChangeAsync(MkState state, string action, List<MkTarget> cells, List<Guid> confirmed, Guid? undoOf, Guid? specialRequestId = null)
         {
             var actor = _services.GetService(typeof(ICurrentActor)) as ICurrentActor;
             var batch = new MenuChangeBatch
             {
-                CustomerId = state.CustomerId, CustomerName = state.CustomerName, WeekStart = state.Monday, MealType = state.Meal, Confirmed = confirmed, UndoOf = undoOf,
+                CustomerId = state.CustomerId, CustomerName = state.CustomerName, WeekStart = state.Monday, MealType = state.Meal, Confirmed = confirmed, UndoOf = undoOf, SpecialRequestId = specialRequestId,
                 Cells = [.. cells.Select(t => new MenuChangeBatchCell
                 {
                     Loc = t.Loc, Day = t.Day,

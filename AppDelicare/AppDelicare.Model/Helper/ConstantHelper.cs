@@ -1952,6 +1952,15 @@ namespace AppDelicare.Model.Helper
             public static readonly string SpecialRequestNewer = "Đã có yêu cầu mới hơn cho món này";
             public static readonly string SpecialRequestExpired = "Quá hạn, tính theo định lượng chuẩn";
             public static readonly string SpecialRequestSent = "Đã gửi Tổng giám đốc duyệt";
+            // YCD-1 (D-230 k → q, s): đổi menu phải Tổng giám đốc duyệt – kiểm ở máy chủ cho mọi đường ghi.
+            public static readonly string MenuChangeNeedsCeo = "{0} {1}: chuyển suất sang {2} phải được Tổng giám đốc duyệt. Dùng nút Đổi menu để gửi yêu cầu kèm lý do";
+            public static readonly string MenuSetReasonRequired = "Đổi menu này phải được Tổng giám đốc duyệt – vui lòng ghi lý do";
+            public static readonly string MenuChangeNoTarget = "Chưa chọn menu đổi sang";
+            public static readonly string MenuChangeApprovedNote = "Đổi menu theo yêu cầu Tổng giám đốc đã duyệt";
+            public static readonly string MenuChangeSent = "Đã gửi {0} ô chờ Tổng giám đốc duyệt – đơn và số mua chưa đổi tới khi được duyệt.";
+            public static readonly string MenuChangeExcelPending = "Phiếu có {0} suất menu khác menu chính ({1}): đã nhận vào menu chính và gửi Tổng giám đốc duyệt phần đổi menu.";
+            public static readonly string MenuChangeExcelReason = "Khách đăng ký menu khác trên phiếu Excel";
+            public static readonly string MenuChangeCopyReason = "Như tuần trước";
             public static readonly string SpecialRequestApproved = "Đã duyệt";
             public static readonly string SpecialRequestRejected = "Đã trả lời không duyệt";
             public static readonly string SpecialRequestWithdrawn = "Đã bỏ yêu cầu";

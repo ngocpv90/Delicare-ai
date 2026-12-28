@@ -20,6 +20,8 @@ namespace AppDelicare.Model.Model
         public List<Guid> ListLocationId { get; set; } = [];
         /// <summary>D-227 d: điểm đã có menu riêng giữ nguyên, trừ khi tích Ghi đè.</summary>
         public bool Overwrite { get; set; }
+        /// <summary>YCD-1 (D-230 k): lý do bắt buộc khi có ô phải xin Tổng giám đốc duyệt (Trưa, Tối sang menu phụ; menu ngoài thực đơn).</summary>
+        public string? Reason { get; set; }
     }
 
     public class OrderMenuChangeDayRequest
@@ -64,6 +66,10 @@ namespace AppDelicare.Model.Model
         /// <summary>Hộp đổi menu (gọi không có ngày): menu chọn được (FC theo giá khách) + menu khách ăn tuần trước từng ngày (nút Lấy menu tuần trước).</summary>
         public List<MenuWeekSetOptionModel> ListSet { get; set; } = [];
         public List<OrderMenuChangeDayRequest> ListPrevious { get; set; } = [];
+        /// <summary>YCD-1: số ô phải xin Tổng giám đốc duyệt (Xem trước) · số ô đã gửi chờ duyệt (Áp dụng) · mã lần gửi.</summary>
+        public int NeedApprovalCount { get; set; }
+        public int PendingCount { get; set; }
+        public Guid? SubmissionId { get; set; }
     }
 
     public class OrderMenuChangeDayModel
@@ -121,6 +127,9 @@ namespace AppDelicare.Model.Model
         /// <summary>Áp dụng: đã ghi / lỗi khi ghi.</summary>
         public bool Applied { get; set; }
         public string? Error { get; set; }
+        /// <summary>YCD-1: ô phải xin Tổng giám đốc duyệt (Xem trước) / đã gửi chờ duyệt (Áp dụng) – đơn chưa đổi.</summary>
+        public bool NeedApproval { get; set; }
+        public bool Pending { get; set; }
     }
 
     /// <summary>Lần đổi menu gần nhất còn hoàn tác được của (khách, tuần) – dải "Đã đổi menu n ô… Hoàn tác".</summary>

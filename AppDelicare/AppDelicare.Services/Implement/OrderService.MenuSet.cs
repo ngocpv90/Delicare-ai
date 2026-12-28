@@ -121,6 +121,11 @@ namespace AppDelicare.Services.Implement
                     return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderSetNoMenu, Day(date)));
                 }
                 string meal = def.MealType!;
+                // YCD-1 (D-230 m, s): thêm / tăng menu phải Tổng giám đốc duyệt → gửi yêu cầu, đơn chưa đổi.
+                if (await WeekSetAsRequestAsync(request, week, idx, group, def, menu.MenuId, meal) is { } asRequest)
+                {
+                    return asRequest;
+                }
                 int optionNo;
                 decimal current;
                 string? setName;
@@ -382,8 +387,10 @@ namespace AppDelicare.Services.Implement
                     {
                         CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, MealDate = item.MealDate,
                         ContractMealId = item.ContractMealId, ShiftId = item.ShiftId, SetId = item.SetId, Quantity = item.Quantity,
+                        Reason = string.IsNullOrWhiteSpace(request.Reason) ? ConstantHelper.Message.MenuChangeCopyReason : request.Reason,
                     });
                     item.Copied = saved.ResponseCode == (int)HttpStatusCode.OK;
+                    model.PendingCount += saved.Data?.PendingCount ?? 0;
                     if (!item.Copied)
                     {
                         item.CanCopy = false;
@@ -392,7 +399,8 @@ namespace AppDelicare.Services.Implement
                 }
                 model.CopiedCount = model.ListItem.Count(x => x.Copied);
                 model.CanCopyCount = model.CopiedCount;
-                return Result<OrderWeekCopySetModel>.Success(model, string.Format(ConstantHelper.Message.OrderCopySetDone, model.CopiedCount, model.ListItem.Count));
+                string copied = string.Format(ConstantHelper.Message.OrderCopySetDone, model.CopiedCount, model.ListItem.Count);
+                return Result<OrderWeekCopySetModel>.Success(model, model.PendingCount > 0 ? copied + " " + string.Format(ConstantHelper.Message.MenuChangeSent, model.PendingCount) : copied);
             }
             catch (Exception ex)
             {

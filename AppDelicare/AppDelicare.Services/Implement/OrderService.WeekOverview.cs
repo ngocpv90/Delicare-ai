@@ -534,7 +534,7 @@ namespace AppDelicare.Services.Implement
                     }
                     var saved = await SaveWeek(new OrderWeekSaveRequest
                     {
-                        CustomerId = customerId, DeliveryLocationId = locationId, WeekStart = week, Confirm = false, Note = ConstantHelper.Message.OrderSlipNote,
+                        CustomerId = customerId, DeliveryLocationId = locationId, WeekStart = week, Confirm = false, Note = ConstantHelper.Message.OrderSlipNote, MenuRequestReason = ConstantHelper.Message.MenuChangeExcelReason,
                         ListCell = read.Data.ListCell.Select(c => new OrderWeekCellRequest { MealDate = c.MealDate, ContractMealId = c.ContractMealId, ShiftId = c.ShiftId, MenuOptionNo = c.MenuOptionNo, Quantity = c.Quantity }).ToList(),
                     });
                     if (saved.ResponseCode != (int)HttpStatusCode.OK || saved.Data == null)

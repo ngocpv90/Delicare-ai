@@ -120,6 +120,9 @@ namespace AppDelicare.Model.Model
         public List<OrderWeekSaveDayModel> ListDay { get; set; } = [];
         public List<string> ListWarning { get; set; } = [];
         public OrderWeekModel? Week { get; set; }
+        /// <summary>YCD-1: số ô đã gửi chờ Tổng giám đốc duyệt (đơn chưa đổi) · mã lần gửi.</summary>
+        public int PendingCount { get; set; }
+        public Guid? SubmissionId { get; set; }
     }
 
     public class OrderWeekSaveDayModel
@@ -178,6 +181,8 @@ namespace AppDelicare.Model.Model
         public DateTime PreviousWeekStart { get; set; }
         public int CanCopyCount { get; set; }
         public int CopiedCount { get; set; }
+        /// <summary>YCD-1 (D-230 l): số menu đã thành yêu cầu chờ Tổng giám đốc duyệt.</summary>
+        public int PendingCount { get; set; }
         public List<OrderWeekCopySetItemModel> ListItem { get; set; } = [];
     }
 }

@@ -36,6 +36,11 @@ namespace AppDelicare.Services.Interface
         public string ChangeWindowOf(DateTime mealDate);
         /// <summary>Nội bộ (duyệt ORDER_DEVIATION): ghi số suất mới, chạy trong transaction của người gọi; trả lỗi hoặc null.</summary>
         public Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<AppDelicare.Model.Request.Custom.OrderLineQuantityRequest> changes);
+        /// <summary>YCD-1 (D-230 m): đổi menu theo yêu cầu đặc biệt – kiểm, áp khi Tổng giám đốc duyệt, trả lại (chạy trong giao dịch của người gọi).</summary>
+        public Task<string?> ValidateSpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
+        public Task<string?> ApplySpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
+        public Task<string?> RevertSpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
+        public Task<List<AppDelicare.Model.Entity.MealSpecialRequest>> MenuRequestsOfWeekAsync(Guid? customerId, DateTime weekStart);
         /// <summary>Nội bộ: nội dung được duyệt của ORDER_DEVIATION (trạng thái + số suất từng dòng).</summary>
         public Task<string?> BuildDeviationStateAsync(Guid orderId);
         /// <summary>BE2.2 (BUSINESS_RULES §2): xin sửa đơn sau giờ chốt – tạo yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF kèm đề xuất.</summary>

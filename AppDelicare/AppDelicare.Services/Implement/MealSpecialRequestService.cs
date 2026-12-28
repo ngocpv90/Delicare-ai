@@ -98,11 +98,13 @@ namespace AppDelicare.Services.Implement
         private async Task<(List<MealSpecialRequest> Rows, Dictionary<DateTime, DayData> Days, string? Error)> BuildAsync(MealSpecialRequestCreateRequest request, bool needReason)
         {
             (List<MealSpecialRequest>, Dictionary<DateTime, DayData>, string?) Fail(string m) => ([], [], m);
-            if (!_rules.DishPortion.Enabled)
-            {
-                return Fail(ConstantHelper.Message.DishPortionOff);
-            }
             string type = Meal(request.RequestType);
+            // YCD-1 (sửa phần DLM, ghi PROGRESS): đổi định lượng theo công tắc định lượng (D-230 h); đổi menu theo công tắc Kế hoạch tuần (D-230 cuối) –
+            // lên thật với định lượng còn tắt thì đổi menu vẫn phải qua Tổng giám đốc.
+            if (type == MealSpecialRequestType.Menu ? !_rules.WeekPlan.Enabled : !_rules.DishPortion.Enabled)
+            {
+                return Fail(type == MealSpecialRequestType.Menu ? ConstantHelper.Message.SpecialRequestMenuOff : ConstantHelper.Message.DishPortionOff);
+            }
             string reason = (request.Reason ?? string.Empty).Trim();
             if (type is not (MealSpecialRequestType.Portion or MealSpecialRequestType.Menu))
             {
@@ -389,7 +391,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>Khuôn chung: khóa theo khách, đọc lại, làm từng dòng, dòng không làm được thì bỏ qua kèm lý do; không dòng nào được → báo lỗi, không ghi.</summary>
         private async Task<IResult<MealSpecialRequestResultModel>> RunAsync(MealSpecialRequestActionRequest request, string action, Func<MealSpecialRequest, DayData, Task<string?>> work, string done)
         {
-            if (!_rules.DishPortion.Enabled)
+            if (!_rules.DishPortion.Enabled && !_rules.WeekPlan.Enabled)
             {
                 return Result<MealSpecialRequestResultModel>.Fail(ConstantHelper.Message.DishPortionOff);
             }
@@ -414,6 +416,11 @@ namespace AppDelicare.Services.Implement
                 var result = new MealSpecialRequestResultModel { SubmissionId = request.SubmissionId };
                 foreach (var r in rows)
                 {
+                    if (!TypeOn(r.RequestType))
+                    {
+                        result.ListSkipped.Add(r.RequestType == MealSpecialRequestType.Menu ? ConstantHelper.Message.SpecialRequestMenuOff : ConstantHelper.Message.DishPortionOff);
+                        continue;
+                    }
                     if (await work(r, days[r.MealDate.Date]) is { } skipped)
                     {
                         result.ListSkipped.Add(skipped);
@@ -440,9 +447,11 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        private bool TypeOn(string? type) => type == MealSpecialRequestType.Menu ? _rules.WeekPlan.Enabled : _rules.DishPortion.Enabled;
+
         public async Task<List<MealSpecialRequest>> ExpireAsync()
         {
-            if (!_rules.DishPortion.Enabled)
+            if (!_rules.DishPortion.Enabled && !_rules.WeekPlan.Enabled)
             {
                 return [];
             }

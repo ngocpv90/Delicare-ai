@@ -6,6 +6,8 @@ namespace AppDelicare.Model.Option
         public const string Section = "BusinessRules";
 
         public string TimeZone { get; set; } = "Asia/Ho_Chi_Minh";
+        /// <summary>KHT-ALL (UAT): giờ giả cho bản thử, dạng "yyyy-MM-dd HH:mm" giờ Việt Nam; đồng hồ chạy tiếp từ mốc này. Trống = giờ thật. Bị bỏ qua khi môi trường là Production.</summary>
+        public string? TestClockNow { get; set; }
         /// <summary>BE2.6 (T21): quy tắc nhân sự – section <c>BusinessRules:Hr</c> (PROPOSED – D-55).</summary>
         public HrRulesOptions Hr { get; set; } = new();
         /// <summary>BE2.7: giới hạn API dùng chung (xuất danh sách, in hàng loạt, lịch sử) – section <c>BusinessRules:Common</c> (PROPOSED – D-56).</summary>
