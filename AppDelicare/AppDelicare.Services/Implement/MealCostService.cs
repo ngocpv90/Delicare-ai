@@ -270,7 +270,7 @@ namespace AppDelicare.Services.Implement
                         await AddSpecialAsync(key, costed.Sum(o => stored[o.Id].MaterialCost), demand);
                         continue;
                     }
-                    decimal? standard = await CostingRules.StandardPerPortionAsync(db, key.DishId);
+                    decimal? standard = await CostingRules.StandardPerPortionAsync(db, key.DishId, day);
                     string dishName = dishes.GetValueOrDefault(key.DishId) ?? key.DishId.ToString();
                     warnings.Add(standard != null
                         ? string.Format(ConstantHelper.Message.MealCostUseStandard, dishName, shifts.GetValueOrDefault(key.ShiftId))

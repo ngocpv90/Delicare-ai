@@ -211,6 +211,29 @@ namespace AppDelicare.Tests.Production
         }
 
         [Fact]
+        public async Task Provisional_meal_cost_uses_the_standard_cost_in_force_on_the_meal_day()
+        {
+            // KHT-ALL U25 (U17): giá vốn tạm tính theo giá chuẩn (Giá vốn & lãi gộp) lấy bản có hiệu lực ĐÚNG ngày ăn – thứ Ba 30.000 (bản cũ đã hết hạn), thứ Tư 36.000;
+            // không truyền ngày thì như cũ (bản đang hiệu lực mới nhất).
+            var w = await SeedAsync();
+            using (w.F)
+            {
+                DateTime wed = Day.AddDays(1);
+                await w.F.SeedAsync(async db =>
+                {
+                    db.StandardCost.AddRange(
+                        new StandardCost { Id = Guid.NewGuid(), DishId = w.Dish, RecipeId = w.Recipe, TotalCost = 30000, CostPerServing = 30000, EffectiveFrom = Today.Date.AddDays(-30), EffectiveTo = Day, Status = "Inactive" },
+                        new StandardCost { Id = Guid.NewGuid(), DishId = w.Dish, RecipeId = w.Recipe, TotalCost = 36000, CostPerServing = 36000, EffectiveFrom = wed, Status = "Active" });
+                    (await db.Dish.SingleAsync(d => d.Id == w.Dish)).StandardCost = 36000;
+                    await Task.CompletedTask;
+                });
+                (await w.F.QueryAsync(db => CostingRules.StandardPerPortionAsync(db, w.Dish, Day))).Should().Be(30000m);
+                (await w.F.QueryAsync(db => CostingRules.StandardPerPortionAsync(db, w.Dish, wed))).Should().Be(36000m);
+                (await w.F.QueryAsync(db => CostingRules.StandardPerPortionAsync(db, w.Dish))).Should().Be(36000m);
+            }
+        }
+
+        [Fact]
         public async Task Approved_request_adds_material_but_never_changes_portions()
         {
             var w = await SeedAsync();
