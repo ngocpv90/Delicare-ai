@@ -167,10 +167,22 @@ namespace AppDelicare.Services.Implement
             var rows = await db.MealSpecialRequest.AsNoTracking()
                 .Where(r => !r.IsDeleted && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Portion && r.DishId != null
                     && (r.Status == MealSpecialRequestStatus.Pending || r.Status == MealSpecialRequestStatus.Approved))
-                .Select(r => new { r.Status, r.MealType, r.DishId, r.StandardSize, r.RequestedSize, r.UnitId, r.Portions, r.CustomerId }).ToListAsync();
+                .Select(r => new { r.Status, r.MealType, r.DishId, r.StandardSize, r.RequestedSize, r.UnitId, r.Portions, r.CustomerId, r.DeliveryLocationId, r.MealDate }).ToListAsync();
             if (rows.Count == 0)
             {
                 return [];
+            }
+            // KHT-ALL U12: yêu cầu cả bữa của điểm (Portions trống) = số suất đơn của điểm, ngày, bữa đó – không phải 0.
+            var whole = rows.Where(r => r.Portions == null).ToList();
+            var dates = whole.Select(r => r.MealDate.Date).Distinct().ToList();
+            var meals = whole.Count == 0 ? [] : await (from o in db.Order.AsNoTracking()
+                                                        join l in db.OrderLine.AsNoTracking() on o.Id equals l.OrderId
+                                                        where !o.IsDeleted && !l.IsDeleted && o.Status != OrderStatus.Cancelled && dates.Contains(o.MealDate) && l.MealType != null
+                                                        select new { o.CustomerId, o.DeliveryLocationId, o.MealDate, l.MealType, l.Quantity }).ToListAsync();
+            decimal MealsOf(Guid customer, Guid? location, DateTime date, string? meal, decimal? portions)
+            {
+                decimal all = meals.Where(m => m.CustomerId == customer && m.DeliveryLocationId == location && m.MealDate.Date == date.Date && string.Equals(m.MealType, meal, StringComparison.OrdinalIgnoreCase)).Sum(m => m.Quantity);
+                return portions is { } p ? p : all;
             }
             var dishIds = rows.Select(r => r.DishId!.Value).Distinct().ToList();
             var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
@@ -185,7 +197,7 @@ namespace AppDelicare.Services.Implement
                     DishName = dishes.GetValueOrDefault(g.Key.Dish),
                     StandardText = g.Key.StandardSize is { } s ? DishPortionRules.Text(s, Unit(g.Key.UnitId)) : "chuẩn",
                     SizeText = g.Key.RequestedSize is { } z ? DishPortionRules.Text(z, Unit(g.Key.UnitId)) : null,
-                    Portions = g.Sum(r => r.Portions ?? 0), Customers = g.Select(r => r.CustomerId).Distinct().Count(),
+                    Portions = g.Sum(r => MealsOf(r.CustomerId, r.DeliveryLocationId, r.MealDate, r.MealType, r.Portions)), Customers = g.Select(r => r.CustomerId).Distinct().Count(),
                 })
                 .OrderBy(p => p.MealType).ThenBy(p => p.DishName)];
         }

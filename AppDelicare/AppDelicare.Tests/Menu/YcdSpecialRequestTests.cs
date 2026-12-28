@@ -96,6 +96,29 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Plan_summary_counts_whole_point_portion_request_with_the_point_meals()
+        {
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                // KHT-ALL U12 / U23: yêu cầu 350 g cả bữa của điểm 1 (Portions trống) → dòng "Định lượng khác chuẩn" ghi 100 suất (đơn của điểm), không phải 0.
+                await s.F.SeedAsync(db =>
+                {
+                    db.MealSpecialRequest.Add(new MealSpecialRequest
+                    {
+                        Id = Guid.NewGuid(), SubmissionId = Guid.NewGuid(), RequestType = "PORTION", WeekStart = Monday, MealDate = Monday, MealType = "TRUA", CustomerId = s.Customer, DeliveryLocationId = s.Loc[0],
+                        DishId = s.DishB, StandardSize = 300, RequestedSize = 350, Reason = "Làm ca nặng", Status = "APPROVED", DecidedAt = Monday.AddDays(-2),
+                    });
+                    return Task.CompletedTask;
+                });
+                var d = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Monday:yyyy-MM-dd}")).Ok();
+                var line = d.GetProperty("listPortion").EnumerateArray().Single();
+                (line.GetProperty("portions").GetDecimal(), line.GetProperty("sizeText").GetString()).Should().Be((100m, "350 g"));
+            }
+        }
+
+        [Fact]
         public async Task Lunch_side_menu_needs_ceo_approval_and_moves_portions_only_when_approved()
         {
             var s = await LcSeedAsync();
