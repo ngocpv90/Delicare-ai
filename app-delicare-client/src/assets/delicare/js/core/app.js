@@ -27,6 +27,7 @@
   // KHT-GO-2 (D-228 v): bật Kế hoạch tuần → Thực đơn tuần, Đăng ký suất tuần không lên menu (dòng menu + quyền giữ – bước 1, 2 vẫn dùng), địa chỉ cũ mở Kế hoạch tuần.
   // Công tắc tắt → hai mục hiện lại, địa chỉ cũ mở màn cũ (máy chủ báo qua User/GetCurrent.weekPlanOn – một lần khởi động là đổi).
   const WP_OLD = new Set(['menu-menu', 'crm-order-week']);
+  // KHT-ALL U30 (QĐ tự chọn 49): công tắc tắt = quay lui → menu như product: Kế hoạch tuần không lên menu (dòng + quyền giữ; #/week-plan vẫn mở màn xem tình trạng cho liên kết tin cũ).
   // MENU-4.2: màn ẩn (bảng con / chưa làm / trùng) → màn cha; [màn cha, bảng con, cột trỏ về chứng từ cha] để mở đúng bản ghi cha khi link có ?id=.
   const PARENT_OF = {
     'crm-contract-meal': ['crm-contract', 'ContractMeal', 'ContractId'], 'crm-order-line': ['crm-order', 'OrderLine', 'OrderId'],
@@ -175,7 +176,7 @@
     // MENU-5 (D-79): #/bot-van-hanh, #/bot-dieu-hanh là quyền VÀO BOT (D-62) – không phải màn hình, không lên sidebar.
     // APR-1.1 (D-81 a): mọi mục "Phê duyệt › …" (wf-inbox?type=…) và "Hộp phê duyệt" cũ KHÔNG lên sidebar / tìm kiếm (DB giữ – là quyền duyệt);
     // thay bằng 1 mục "Phê duyệt" (màn tổng) trong nhóm Điều hành dưới Bảng điều hành (D-93) cho người có quyền duyệt / xem hộp chung / đã gửi yêu cầu.
-    const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id) || (WP_OLD.has(id) && APP.weekPlanOn()))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id) || MY.has(id) || id === 'wf-task'; }; // MENU-7 (D-212 a, e): Trang chủ không còn là mục menu (về bằng logo / ⌂), Giao việc = nút trên Trang chủ – dòng + quyền giữ // MENU-6 (mockup gom-menu: Giao việc theo danh sách HOME-1.0): mục Giao việc chỉ cho người được giao việc (Thêm wf-task) – người khác xem việc của mình ở Trang chủ ④ / link // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
+    const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id) || (WP_OLD.has(id) && APP.weekPlanOn()) || (id === 'week-plan' && Store.isLive && !APP.weekPlanOn()))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id) || MY.has(id) || id === 'wf-task'; }; // MENU-7 (D-212 a, e): Trang chủ không còn là mục menu (về bằng logo / ⌂), Giao việc = nút trên Trang chủ – dòng + quyền giữ // MENU-6 (mockup gom-menu: Giao việc theo danh sách HOME-1.0): mục Giao việc chỉ cho người được giao việc (Thêm wf-task) – người khác xem việc của mình ở Trang chủ ④ / link // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
     // MH-1.6 (D-217 c): mục Đơn mua hàng (#/scm-po) của vai không có quyền Mua hàng → mục "Mua hàng" (chế độ chỉ xem đơn mua – Store.perm poOnly).
     const hasBuy = menu.some(g => g.items.some(i => i.link === 'scm-purchase'));
     const poItem = i => (i.link === 'scm-po' && !hasBuy ? Object.assign({}, i, { link: 'scm-purchase', name: (FN['scm-purchase'] && FN['scm-purchase'].fn) || 'Mua hàng' }) : i);
