@@ -1,9 +1,9 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
-## ▶ KHT-ALL – ALL-1 → ALL-6 (DLM, YCD, KHT-GO, UAT U1 → U31, lên thật) – TỰ CHẠY D-126 – ĐANG LÀM (PARTIAL)
+## ▶ KHT-ALL – ALL-1 → ALL-6 (DLM, YCD, KHT-GO, UAT U1 → U31, lên thật) – TỰ CHẠY D-126 – DONE (29/12/2026)
 
-**Tình trạng 28/12/2026 (cập nhật sau mỗi mục):**
+**Tình trạng 29/12/2026 (cập nhật sau mỗi mục):**
 
 | Mục | Tình trạng | Ghi chú |
 |---|---|---|
@@ -11,21 +11,28 @@
 | ALL-2 DLM-0 → DLM-7 | XONG mã + UAT | Migration duy nhất `20261227_01` (Recipe.PortionSize + bảng MealSpecialRequest – D-230 y); Excel cho bếp `docs/dlm/DLM0_BEP_XAC_NHAN_DINH_LUONG.xlsx` (chờ bếp xác nhận cân chín / cân sống) |
 | ALL-3 YCD-0 → YCD-6 | XONG mã + UAT | e314b661, 5293f380, 0fbfcfd6, 0ed9928f…; điểm chờ #5, #8, #20, #35 làm theo đề xuất đã ghi |
 | ALL-4 KHT-GO-1 → 4 | XONG | dc3a0f76, 1f0b813f (công tắc tắt → menu như product, U30) |
-| ALL-5 UAT U1 → U31 | Lượt KHTFIN: chạy đủ 31 mục (147 dòng, gồm 13 dòng X); **lượt cuối trọn 31 dòng một commit: CHƯA CHẠY** | Kết quả từng dòng: `docs/claude/UAT_KE_HOACH_TUAN.md` (sinh lại sau mỗi dòng) |
+| ALL-5 UAT U1 → U31 | XONG | Lượt cuối = lần thử 5 (bản build b1cd96ef, mã = da79fa34, DB AppDelicare_KHTFIN3): **133 Đạt, 0 Không đạt, 0 Chưa chạy**, trọn 31 dòng một lượt. Kết quả từng dòng: `docs/claude/UAT_KE_HOACH_TUAN.md` mục 2 |
 | ALL-6 Lên thật | XONG tài liệu | 912975a1 – `docs/claude/LEN_THAT_KHT.md`, công tắc `WEEKPLAN_ENABLED` / `DISHPORTION_ENABLED` trong compose (mặc định tắt) |
 
 **Sửa lỗi do UAT tìm ra (mỗi lỗi có test, chạy lại dòng liên quan):** U4, U5, U10, U11, U12, U15, U18, U19, U20, U21, U22, U25 (c52086f9 – giá chuẩn hiệu lực đúng ngày ăn), U26 (3ed9b915 – chặn gửi trùng yêu cầu đổi món), U28, U30; X: D-224 (n) (6564efb1, a7c12f6e – thứ Tư kiểm thực đơn đã công bố tuần sau), D-228 (s) (36179066 – dòng thông tin cùng hàng tab).
 
-**Đang làm:** kiểm cuối (dotnet test, ng build, full-flow bật / tắt, responsive-audit) trên commit cuối. **Lượt cuối U1 → U31 = lần thử 5 – XONG: 133 Đạt, 0 Không đạt**, trọn 31 dòng một lượt trên cùng bản build b1cd96ef (mã = da79fa34; commit sau chỉ tài liệu), bản sao , kịch bản `uatfin3`. Lịch sử: lần thử 1 bỏ (QĐ 56), lần 2 dừng U10 (QĐ 57), lần 3 xong 130 Đạt / 5 Không đạt (4 do kịch bản – QĐ 59, 60, 61, 63; 1 do ứng dụng U30 – QĐ 64, sửa 85c00ce4), lần 4 dừng U16 (U13 d lỗi ứng dụng – QĐ 65, sửa da79fa34), lần 5 trọn vẹn. Chi tiết từng dòng: `UAT_KE_HOACH_TUAN.md` mục 2.
+**Đang làm:** không – KHT-ALL xong, chờ anh ra lệnh gộp / triển khai. **Lượt cuối U1 → U31 = lần thử 5: 133 Đạt, 0 Không đạt**, bản build b1cd96ef (mã = da79fa34), bản sao AppDelicare_KHTFIN3. Lịch sử: lần 1 bỏ (QĐ 56), lần 2 dừng U10 (QĐ 57), lần 3 130 Đạt / 5 Không đạt (4 do kịch bản – QĐ 59, 60, 61, 63; 1 do ứng dụng U30 – QĐ 64, sửa 85c00ce4), lần 4 dừng U16 (U13 d do ứng dụng – QĐ 65, sửa da79fa34), lần 5 trọn vẹn.
 
-**Bị chặn / chờ anh:** không. Quyết định tự chọn 1 → 55 ghi ở `UAT_KE_HOACH_TUAN.md` mục 4.
+**Kiểm cuối trên commit cuối (mã = da79fa34):**
+- `dotnet test`: 1.681 test – lượt đầy đủ 1.492 đạt + 138 lỗi do máy tải (136 hết giờ HttpClient 100 s, 2 giới hạn 429 phụ thuộc thời gian) → chạy lại riêng 4 lượt **150/150 đạt**; 51 bỏ qua (test SQL Server có điều kiện, như trước).
+- `ng build` sạch; kiểm cú pháp js engine 0 lỗi.
+- full-flow `seed-demo` trên KHTFIN3: **260/260 bật** (2028-03-16), **260/260 tắt** (2028-03-17); ngày 2028-03-15 đã có dữ liệu lượt trước → 170/260 do luật chặn đúng (QĐ 66).
+- responsive-audit (FE 4291 → API 5141, công tắc bật): 60 lượt (10 màn) + 108 lượt (Kế hoạch tuần bước 1 → 4 × 4 vai, Chia suất & đóng gói) – **0 lượt lỗi**.
+- CHECK_menu_permission: KHTFIN3 = 0; DB dev AppDelicare 7 → 0 sau seed hội tụ (QĐ 67, chạy lần 2 = 0).
+
+**Bị chặn / chờ anh:** không. Quyết định tự chọn 1 → 67 ghi ở `UAT_KE_HOACH_TUAN.md` mục 6.
 
 **Chưa làm / còn rủi ro:**
-- Lượt cuối trọn 31 dòng: XONG (lần thử 5, 133/133 Đạt). Còn kiểm cuối trên commit cuối.
-- Bảng đối chiếu D-224, D-227 → D-230 → mã → bằng chứng: bản nháp 91 dòng, đang bổ sung bằng chứng X.
-- Kiểm cuối: `dotnet test` toàn bộ, full-flow bật / tắt công tắc, `ng build`, responsive-audit màn đã sửa.
+- Bảng đối chiếu D-224, D-227 → D-230 → mã → bằng chứng: 91 dòng, 87 có bằng chứng, 4 không áp dụng (`UAT_KE_HOACH_TUAN.md` mục 7).
+- Bếp chưa xác nhận cân chín / cân sống (Excel `docs/dlm/DLM0_BEP_XAC_NHAN_DINH_LUONG.xlsx`) → giữ `DishPortion:Enabled = false` khi lên thật tới khi bếp xác nhận.
+- Chưa kiểm trên SQL Server 2022 thật (Docker) – bắt buộc trước khi gộp main (D-61).
 - API Catalog cột J–M chưa cập nhật (không dùng được Python).
-- Dữ liệu thử lạc trên bản sao KHTFIN (không phải DB dev): Forecast `[UAT-X]` 19/10, tuần 06/12/2027 COO trả lại.
+- Dữ liệu thử lạc chỉ trên bản sao (không phải DB dev): KHTFIN – Forecast [UAT-X] 19/10, tuần 06/12/2027 COO trả lại; KHTFIN2 / KHTFIN3 – dữ liệu [UAT-E2E] / [DEMO] của các lần thử. Có thể xóa 3 bản sao khi anh không cần đối chiếu nữa.
 
 ## ▶ KHT-LIST-1 – KẾ HOẠCH TUẦN: TÌM, LỌC NĂM / THÁNG, PHÂN TRANG (anh giao 28/12/2026) – DONE
 

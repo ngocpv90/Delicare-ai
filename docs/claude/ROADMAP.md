@@ -36,7 +36,7 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 
 **Giới hạn:** không thêm bảng / cột · không ẩn, không xóa hai mục menu cũ · không push, không gộp `product` / `main`, không triển khai · chỉ DB dev, công tắc chỉ bật ở DB dev · không đọc, in, commit khóa · không đụng phiên khác.
 
-## ★ KHT-ALL – LÀM NỐT VÀ UAT TOÀN BỘ KẾ HOẠCH TUẦN, MỘT PHIÊN (D-228 → D-230, anh giao 2026-12-28 10:54) · `TODO`
+## ★ KHT-ALL – LÀM NỐT VÀ UAT TOÀN BỘ KẾ HOẠCH TUẦN, MỘT PHIÊN (D-228 → D-230, anh giao 2026-12-28 10:54) · `DONE` (29/12/2026 – UAT U1 → U31 lần thử 5: 133/133 Đạt, `UAT_KE_HOACH_TUAN.md`)
 
 **Thứ tự:** ALL-1 tiếp nhận DLM đang dở từ `feat/DLM` (phiên kia đã dừng và commit), gộp vào `feat/KHT` · ALL-2 làm nốt DLM-0 → DLM-7 · ALL-3 YCD-0 → YCD-6 · ALL-4 KHT-GO-1 → KHT-GO-4 · ALL-5 **UAT nghiệp vụ** theo bảng dưới · ALL-6 KHT-GO-5 và báo cáo. AC của từng mục giữ nguyên. Xong mục nào ghi PROGRESS mục đó.
 
@@ -89,7 +89,7 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 
 **Tự quyết, giới hạn:** như ★ NLC, trừ một bảng, một cột đã duyệt ở D-230 (y).
 
-## ★ KHT-GO – BẬT KẾ HOẠCH TUẦN, ẨN HAI MÀN CŨ, SẴN SÀNG CHẠY THẬT (D-228 v, anh giao 2026-12-28 10:50) · `TODO`
+## ★ KHT-GO – BẬT KẾ HOẠCH TUẦN, ẨN HAI MÀN CŨ, SẴN SÀNG CHẠY THẬT (D-228 v, anh giao 2026-12-28 10:50) · `DONE` (29/12/2026 – UAT U1 → U31 lần thử 5: 133/133 Đạt, `UAT_KE_HOACH_TUAN.md`)
 
 Đọc D-228 (gồm v) · D-229 · `KHT_DOI_CHIEU.md` · PROGRESS mục KHT, NLC. Phạm vi: phần **đã xong** (4 bước, duyệt hai cấp, nhiều lựa chọn, chép số tuần gần nhất). Định lượng (DLM) và yêu cầu đặc biệt (YCD) đưa vào sau, không chờ.
 
@@ -98,11 +98,11 @@ Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghi
 - Việc của tôi, thông báo, bot vẫn mở màn cũ (QĐ4 của KHT).
 - Giao hàng, đối soát của tuần nhiều lựa chọn chưa chạy trên DB dev (NLC-6 PARTIAL).
 
-- `TODO` **KHT-GO-1 Quyền:** thêm quyền Kế hoạch tuần cho mọi vai đang có quyền ở một trong hai màn cũ; quyền từng bước theo đúng quyền màn cũ; doanh thu, lãi vẫn theo D-228 (l). Rà lại cả nhóm ngoài 5 vai trên.
-- `TODO` **KHT-GO-2 Ẩn và chuyển hướng:** ẩn hai mục khỏi menu theo cơ chế mục ẩn sẵn có (giữ dòng menu và quyền, không xóa, không làm mất người nhận thông báo). Kèm script hiện lại. Địa chỉ cũ, tìm kiếm, yêu thích, thông báo, Việc của tôi, bot, trang chủ điện thoại mở đúng tuần, đúng bước. Công tắc tắt thì hai mục hiện lại, địa chỉ cũ mở màn cũ.
-- `TODO` **KHT-GO-3 Đủ việc của danh sách cũ:** trong Kế hoạch tuần phải làm được: tìm tuần theo tên món, lọc theo Kinh doanh phụ trách, xuất Excel, in thực đơn gửi khách, đối chiếu suất đã phục vụ. Thiếu gì thì bổ sung bằng hàm sẵn có.
-- `TODO` **KHT-GO-4 Thử như chạy thật:** trên **bản sao DB** gần nhất, đủ vai: các tuần đang chạy và đã công bố trước khi bật vẫn mua, nấu, giao, đối soát bình thường; một tuần nhiều lựa chọn đi hết tới giao và đối soát; đo tốc độ. Chạy nốt các dòng chưa thử, thử gián tiếp trong bảng đối chiếu.
-- `TODO` **KHT-GO-5 Bàn giao thử và kế hoạch lên thật:** dựng bản thử đã bật cho anh, ghi địa chỉ. Viết `docs/claude/LEN_THAT_KHT.md`: danh sách commit so với `product` (gồm MKT), script chạy theo thứ tự, bước sao lưu, bước bật, bước kiểm sau bật, **bước quay lui**. Dừng chờ anh.
+- `DONE` **KHT-GO-1 Quyền:** thêm quyền Kế hoạch tuần cho mọi vai đang có quyền ở một trong hai màn cũ; quyền từng bước theo đúng quyền màn cũ; doanh thu, lãi vẫn theo D-228 (l). Rà lại cả nhóm ngoài 5 vai trên.
+- `DONE` **KHT-GO-2 Ẩn và chuyển hướng:** ẩn hai mục khỏi menu theo cơ chế mục ẩn sẵn có (giữ dòng menu và quyền, không xóa, không làm mất người nhận thông báo). Kèm script hiện lại. Địa chỉ cũ, tìm kiếm, yêu thích, thông báo, Việc của tôi, bot, trang chủ điện thoại mở đúng tuần, đúng bước. Công tắc tắt thì hai mục hiện lại, địa chỉ cũ mở màn cũ.
+- `DONE` **KHT-GO-3 Đủ việc của danh sách cũ:** trong Kế hoạch tuần phải làm được: tìm tuần theo tên món, lọc theo Kinh doanh phụ trách, xuất Excel, in thực đơn gửi khách, đối chiếu suất đã phục vụ. Thiếu gì thì bổ sung bằng hàm sẵn có.
+- `DONE` **KHT-GO-4 Thử như chạy thật:** trên **bản sao DB** gần nhất, đủ vai: các tuần đang chạy và đã công bố trước khi bật vẫn mua, nấu, giao, đối soát bình thường; một tuần nhiều lựa chọn đi hết tới giao và đối soát; đo tốc độ. Chạy nốt các dòng chưa thử, thử gián tiếp trong bảng đối chiếu.
+- `DONE` **KHT-GO-5 Bàn giao thử và kế hoạch lên thật:** dựng bản thử đã bật cho anh, ghi địa chỉ. Viết `docs/claude/LEN_THAT_KHT.md`: danh sách commit so với `product` (gồm MKT), script chạy theo thứ tự, bước sao lưu, bước bật, bước kiểm sau bật, **bước quay lui**. Dừng chờ anh.
 
 **AC:** (1) mọi vai có quyền ở màn cũ vào được đúng phần tương ứng, không vai nào thêm quyền sửa hay thấy tiền ngoài (l); (2) menu không còn hai mục cũ, 0 liên kết chết, 0 liên kết về màn cũ khi bật; (3) số người nhận từng loại thông báo trước và sau khi ẩn bằng nhau; (4) 5 việc ở KHT-GO-3 làm được; (5) số mua, nấu, giao, đối soát các tuần đã công bố trước khi bật không đổi; (6) tắt công tắc: trở lại đúng như trước trong một lần khởi động; (7) `dotnet test`, full-flow (bật và tắt), `ng build`, `responsive-audit`, `net-audit` xanh; 320 → 1920 trang không tràn ngang.
 
@@ -159,7 +159,7 @@ Tệp dùng chung (`ConstantHelper`, `BusinessRulesOptions`, `catalog.js`, `util
 
 **Giới hạn:** chỉ một bảng, một cột đã duyệt (cần thêm → GAP PROPOSED) · không tự sửa số liệu công thức thật · không push, không gộp, không triển khai · chỉ DB dev · **dùng DB dev riêng (chép ra tên khác) khi chạy migration và full-flow, để không đụng DB phiên 1 đang thử** · không đọc, in, commit khóa · không đụng phiên khác.
 
-## ★ YCD – YÊU CẦU ĐẶC BIỆT THEO TUẦN: TĂNG ĐỊNH LƯỢNG, ĐỔI MENU, TỔNG GIÁM ĐỐC DUYỆT (D-230 phần B, C; anh giao 2026-12-27 12:17) · `TODO` · PHIÊN 1
+## ★ YCD – YÊU CẦU ĐẶC BIỆT THEO TUẦN: TĂNG ĐỊNH LƯỢNG, ĐỔI MENU, TỔNG GIÁM ĐỐC DUYỆT (D-230 phần B, C; anh giao 2026-12-27 12:17) · `DONE` (29/12/2026 – UAT U1 → U31 lần thử 5: 133/133 Đạt, `UAT_KE_HOACH_TUAN.md`)
 
 Đọc D-230 · D-229 · D-228 · D-227 · D-207 (f) · `docs/claude/BAN_GIAO_DLM.md`. Mockup `docs/frontend-handoff/assets/dinh-luong-mon/index.html`: nút **Yêu cầu (Kinh doanh)**, **Duyệt (Tổng giám đốc)**, **Kế hoạch tuần**. Bước 4 lấy mockup `ke-hoach-tuan` làm gốc.
 
@@ -167,13 +167,13 @@ Tệp dùng chung (`ConstantHelper`, `BusinessRulesOptions`, `catalog.js`, `util
 
 **Lưu ý cho NLC đang làm:** NLC-4 làm đủ D-229 (g, h, i), nhưng **không** thiết kế lại bước 3; bước 3 làm ở YCD-2. Đổi menu Trưa, Tối ở NLC vẫn áp dụng ngay; phần duyệt thêm ở YCD-1. Hộp đổi menu viết sao cho tách được "gửi" và "áp dụng".
 
-- `PARTIAL` (27/12: bảng đối chiếu xong – `docs/claude/YCD_DOI_CHIEU.md`; chờ DLM XONG để gộp) **YCD-0 Gộp DLM và rà:** gộp `feat/DLM` **vào `feat/KHT`** (chỉ chiều này), giải xung đột, chạy đủ test cả hai phần. Bảng đối chiếu Giữ / Thêm / Đổi **từng phần tử** của bước 2, 3, 4 giữa mockup D-228, D-229, D-230 và code. **Không phần nào được mất mà không ghi.** Liệt kê mọi đường ghi `OrderLine.MenuOptionNo`.
-- `TODO` **YCD-1 Đổi menu có duyệt:** D-230 k → q, s. Viết phần áp dụng menu khi được duyệt bằng hàm đổi menu D-227 sẵn có, cùng giao dịch, kiểm lại điều kiện lúc duyệt. Loại duyệt mới trong `ApprovalRequestService`: một cấp Tổng giám đốc, dùng nhóm duyệt thay D-228 (o). Phiếu Excel của khách có suất menu phụ Trưa, Tối: nhận tổng suất vào menu chính, phần menu phụ thành yêu cầu chờ duyệt, báo rõ.
-- `TODO` **YCD-2 Bước 3 Khách hàng và món ăn:** D-230 u, v theo mockup. Icon có tên khi rê chuột và khi dùng bàn phím. Nhãn, bộ lọc Có yêu cầu riêng, Chờ TGĐ duyệt. Ít nhất 136 điểm vẫn mượt.
-- `TODO` **YCD-3 Hộp yêu cầu và thẻ duyệt:** hộp Tăng định lượng, Đổi menu theo mockup (cả tuần, từng ngày, món theo cái, lý do có sẵn, điền như tuần trước). Thẻ duyệt trong màn **Phê duyệt** đang có, gộp theo khách, duyệt cả loạt, không duyệt có câu trả lời sẵn, hoàn tác trước khi có người dùng số đó. Báo Tổng giám đốc khi có yêu cầu, báo Kinh doanh khi có kết quả hoặc hết hạn.
-- `TODO` **YCD-4 Bước 4:** D-230 q, w. **Chỉ thêm 4 điểm**, giữ mọi phần cũ. Bảng so sánh với bản đã duyệt không tính yêu cầu đã duyệt riêng là thay đổi.
-- `TODO` **YCD-5 Chỗ còn lại:** nút Đổi menu ở bước 2, Đơn hàng theo ngày (cả chế độ Tuần), Lấy menu riêng tuần trước, tin gửi khách, cột Trọng lượng thành phẩm khi xuất thực đơn theo đúng định lượng của khách.
-- `TODO` **YCD-6 Thử trọn luồng, tài liệu:** DB dev: xin → duyệt / không duyệt / hết hạn → duyệt kế hoạch → mua → nấu → chia → giao → đối soát; so với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, ma trận quyền, PROGRESS.
+- `DONE` **YCD-0 Gộp DLM và rà:** gộp `feat/DLM` **vào `feat/KHT`** (chỉ chiều này), giải xung đột, chạy đủ test cả hai phần. Bảng đối chiếu Giữ / Thêm / Đổi **từng phần tử** của bước 2, 3, 4 giữa mockup D-228, D-229, D-230 và code. **Không phần nào được mất mà không ghi.** Liệt kê mọi đường ghi `OrderLine.MenuOptionNo`.
+- `DONE` **YCD-1 Đổi menu có duyệt:** D-230 k → q, s. Viết phần áp dụng menu khi được duyệt bằng hàm đổi menu D-227 sẵn có, cùng giao dịch, kiểm lại điều kiện lúc duyệt. Loại duyệt mới trong `ApprovalRequestService`: một cấp Tổng giám đốc, dùng nhóm duyệt thay D-228 (o). Phiếu Excel của khách có suất menu phụ Trưa, Tối: nhận tổng suất vào menu chính, phần menu phụ thành yêu cầu chờ duyệt, báo rõ.
+- `DONE` **YCD-2 Bước 3 Khách hàng và món ăn:** D-230 u, v theo mockup. Icon có tên khi rê chuột và khi dùng bàn phím. Nhãn, bộ lọc Có yêu cầu riêng, Chờ TGĐ duyệt. Ít nhất 136 điểm vẫn mượt.
+- `DONE` **YCD-3 Hộp yêu cầu và thẻ duyệt:** hộp Tăng định lượng, Đổi menu theo mockup (cả tuần, từng ngày, món theo cái, lý do có sẵn, điền như tuần trước). Thẻ duyệt trong màn **Phê duyệt** đang có, gộp theo khách, duyệt cả loạt, không duyệt có câu trả lời sẵn, hoàn tác trước khi có người dùng số đó. Báo Tổng giám đốc khi có yêu cầu, báo Kinh doanh khi có kết quả hoặc hết hạn.
+- `DONE` **YCD-4 Bước 4:** D-230 q, w. **Chỉ thêm 4 điểm**, giữ mọi phần cũ. Bảng so sánh với bản đã duyệt không tính yêu cầu đã duyệt riêng là thay đổi.
+- `DONE` **YCD-5 Chỗ còn lại:** nút Đổi menu ở bước 2, Đơn hàng theo ngày (cả chế độ Tuần), Lấy menu riêng tuần trước, tin gửi khách, cột Trọng lượng thành phẩm khi xuất thực đơn theo đúng định lượng của khách.
+- `DONE` **YCD-6 Thử trọn luồng, tài liệu:** DB dev: xin → duyệt / không duyệt / hết hạn → duyệt kế hoạch → mua → nấu → chia → giao → đối soát; so với số tính tay. Cập nhật BUSINESS_FLOW_MAP, BUSINESS_RULES, CONFIG_KEYS, HDSD, KHT_DOI_CHIEU, ma trận quyền, PROGRESS.
 
 **AC:**
 1. Không có yêu cầu: bước 3, số mua, số nấu y như trước khi làm.
