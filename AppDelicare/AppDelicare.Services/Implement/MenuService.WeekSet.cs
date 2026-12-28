@@ -140,6 +140,21 @@ namespace AppDelicare.Services.Implement
             }
             model.PublishedAt = marks.LastOrDefault(x => x.Mark == ApprovePublishMark)?.At;
             model.ListHistory = marks.Select(x => new MenuWeekHistoryModel { At = x.At, By = x.By, Action = MarkAction(x.Mark), Note = x.Text }).Reverse().ToList();
+            // KHT-ALL U4: duyệt hai cấp – cấp trước cấp cuối (COO) chỉ ghi ở ApprovalDecision (không có dấu trong Menu.Note) → đưa vào Lịch sử.
+            var midSteps = await (from dc in db.ApprovalDecision.AsNoTracking()
+                                  join s in db.ApprovalStep.AsNoTracking() on dc.ApprovalStepId equals s.Id
+                                  join a in db.ApprovalRequest.AsNoTracking() on dc.ApprovalRequestId equals a.Id
+                                  where !dc.IsDeleted && dc.DecisionCode == "APPROVE" && a.BusinessType == WeekPlanRules.MenuBusinessType && a.BusinessId == menu.Id
+                                        && db.ApprovalStep.Any(s2 => s2.ApprovalRequestId == a.Id && !s2.IsDeleted && s2.StepNo > s.StepNo)
+                                  select new { dc.DecidedAt, dc.DecidedBy, dc.Comment, s.StepNo, Count = db.ApprovalStep.Count(s2 => s2.ApprovalRequestId == a.Id && !s2.IsDeleted) }).ToListAsync();
+            if (midSteps.Count > 0)
+            {
+                var names = await CommonAccess.UserNamesAsync(db, [.. midSteps.Select(x => (Guid?)x.DecidedBy).Distinct()]);
+                model.ListHistory = [.. model.ListHistory.Concat(midSteps.Select(x => new MenuWeekHistoryModel
+                {
+                    At = x.DecidedAt, By = names.GetValueOrDefault(x.DecidedBy), Action = $"Duyệt cấp {x.StepNo}/{x.Count}", Note = string.IsNullOrWhiteSpace(x.Comment) ? null : x.Comment,
+                })).OrderByDescending(h => h.At)];
+            }
             if (menu.CreatedBy is { } cb)
             {
                 model.CreatedByName = (_weekPre?.UserNames ?? await CommonAccess.UserNamesAsync(db, [cb])).GetValueOrDefault(cb);

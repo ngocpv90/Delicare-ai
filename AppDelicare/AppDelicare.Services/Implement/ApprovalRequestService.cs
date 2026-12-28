@@ -500,7 +500,9 @@ namespace AppDelicare.Services.Implement
                 return (false, null);
             }
             var perms = await _permissionService.GetAsync(me.UserId);
-            return !_permissionService.IsAllowed(perms, p.ScreenId ?? string.Empty, PermissionAction.Approve) ? (false, ConstantHelper.Message.ApprovalNoRight)
+            // KHT-ALL U4: nhiều cấp, chưa tới cấp của người xem → nói rõ đang chờ cấp nào (không báo "không có quyền").
+            return !_permissionService.IsAllowed(perms, p.ScreenId ?? string.Empty, PermissionAction.Approve)
+                    ? (false, p.StepCount > 1 && p.StepNo < p.StepCount ? string.Format(ConstantHelper.Message.ApprovalWaitStep, p.StepNo, p.StepCount) : ConstantHelper.Message.ApprovalNoRight)
                 : p.SelfBlocked ? (false, ConstantHelper.Message.ApprovalSelfBlocked)
                 : (true, null);
         }
@@ -757,7 +759,9 @@ namespace AppDelicare.Services.Implement
                 var (delegateNote, delegateError) = await handler.DelegateAsync(businessId, stepNo, actor);
                 if (delegateNote == null)
                 {
-                    return (delegateError ?? ConstantHelper.Message.ApprovalNoRight, null);
+                    return (delegateError ?? (stepCount > 1 && stepNo < stepCount
+                        ? string.Format(ConstantHelper.Message.ApprovalWaitStep, stepNo, stepCount)
+                        : ConstantHelper.Message.ApprovalNoRight), null);
                 }
                 delegated = delegateNote;
             }

@@ -155,8 +155,10 @@ namespace AppDelicare.Tests.Menu
 
                 // Người lập không tự duyệt; CEO không duyệt trước COO (cả qua API Phê duyệt chung).
                 (await ck.PostAsync("/api/Menu/ApprovePublish", new FormUrlEncodedContent([new("Id", menuId.ToString()), new("Seen", "true")]))).StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
-                (await cc.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Fail();
-                (await cc.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true))).Fail();
+                // KHT-ALL U4: lời báo nói rõ đang chờ cấp 1 (không báo "không có quyền").
+                (await cc.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Fail("chờ cấp 1 duyệt xong");
+                (await cc.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true))).Fail("chờ cấp 1 duyệt xong");
+                (await WeekAsync(cc)).GetProperty("approveBlockReason").GetString().Should().Contain("cấp 1/2 đang chờ");
 
                 // COO duyệt cấp 1 → CHƯA công bố, chờ Tổng giám đốc.
                 (await co.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
@@ -164,6 +166,8 @@ namespace AppDelicare.Tests.Menu
                 var w = await WeekAsync(cc);
                 w.GetProperty("approvalStepNo").GetInt32().Should().Be(2);
                 w.GetProperty("weekStateName").GetString().Should().Be("Chờ Tổng giám đốc duyệt");
+                // KHT-ALL U4: Lịch sử có dòng COO duyệt cấp 1/2 kèm tên người duyệt.
+                w.GetProperty("listHistory").EnumerateArray().Should().Contain(h => h.GetProperty("action").GetString() == "Duyệt cấp 1/2" && !string.IsNullOrEmpty(h.GetProperty("by").GetString()));
 
                 // COO (có cả quyền cấp 2) không duyệt tiếp cấp 2 – kể cả gọi thẳng API.
                 (await co.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Fail("cấp sau phải do người khác duyệt");

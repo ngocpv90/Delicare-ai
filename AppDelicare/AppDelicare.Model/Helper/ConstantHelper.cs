@@ -423,6 +423,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalSelfOnlyStepSkipped = "Bỏ qua: người lập là người duyệt duy nhất của cấp này – chuyển thẳng cấp sau (không tự duyệt)";
             public static readonly string ApprovalNotPending = "Yêu cầu không còn chờ duyệt (trạng thái: {0})";
             public static readonly string ApprovalNoRight = "Bạn không có quyền duyệt loại yêu cầu này";
+            /// <summary>Duyệt nhiều cấp: người xem không duyệt được cấp đang chờ (vd. Tổng giám đốc khi COO chưa duyệt) – {0} cấp đang chờ, {1} số cấp.</summary>
+            public static readonly string ApprovalWaitStep = "Bạn không có quyền duyệt cấp {0}/{1} đang chờ – nếu bạn duyệt cấp sau, chờ cấp {0} duyệt xong";
             public static readonly string ApprovalPayloadChanged = "Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại";
             // T13 – thực đơn tuần, phân công thực đơn, đơn hàng (P3)
             public static readonly string StatusActionInvalid = "Chỉ {0} khi {1} ở trạng thái {2} (hiện tại: {3})";

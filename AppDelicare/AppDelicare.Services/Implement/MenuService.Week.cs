@@ -403,8 +403,10 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, null);
             }
+            // KHT-ALL U4: dòng Lịch sử "Duyệt" (cấp COO) ghi cả người duyệt như các dấu khác.
+            string? who = await ActorDisplayAsync();
             return (null, w.FcOverSummary != null
-                ? $"{ApproveMark}{_clock.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}] Duyệt với {w.FcOverSummary}"
+                ? $"{ApproveMark}{_clock.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}{(who != null ? " · " + who : string.Empty)}] Duyệt với {w.FcOverSummary}"
                 : null);
         }
 
@@ -589,7 +591,8 @@ namespace AppDelicare.Services.Implement
                         FcOk = fc == null || fc <= _rules.Menu.FcWarnPct,
                     };
                 })
-                .OrderByDescending(x => x.Same).ThenBy(x => request.Limit > 0 ? x.Model.ListUsedIn.Count : 0).ThenByDescending(x => x.Model.HasRecipe)
+                // KHT-ALL U4: gửi duyệt bắt buộc công thức khóa (D-224 h) → món có công thức lên trước món chưa dùng trong tuần (tránh chọn rồi bị chặn lúc gửi).
+                .OrderByDescending(x => x.Same).ThenByDescending(x => x.Model.HasRecipe).ThenBy(x => request.Limit > 0 ? x.Model.ListUsedIn.Count : 0)
                 // UI-6.27 (D-108): mở từ ngày vượt ngưỡng FC → món rẻ hơn (cùng nhóm) lên trước.
                 .ThenBy(x => request.CheaperFirst ? x.Model.Cost ?? decimal.MaxValue : 0m)
                 .ThenByDescending(x => x.Model.DaysSinceUsed == null).ThenByDescending(x => x.FcOk).ThenBy(x => x.Model.DishName)
