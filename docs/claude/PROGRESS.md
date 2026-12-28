@@ -1,6 +1,53 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ UAT-MAIN – GỘP TOÀN BỘ NHÁNH VÀO MAIN + UAT TOÀN LUỒNG (anh giao 27/12/2026) – XONG, CÒN 2 KỊCH BẢN THIẾU DỮ LIỆU
+
+- **Gộp vào main:**
+  - `feat/KHT` (17015af4), `ghep/2026-11-17` (f705fd60).
+  - `feat/CICD-3-hermes-api-server`, `release/pilot`: gộp kiểu `-s ours`, vì thay đổi đã chép vào main và Hermes đã bỏ (D-214).
+  - **Không gộp** `origin/feat/GHEP-FE-mockup-shell`: chỉ có tệp nén dữ liệu DB dev 19 MB, gồm cả bảng User (mã băm mật khẩu), Person, Employee, Customer – trái CLAUDE.md §3.2.
+- **DB dev:** chạy `Deploy-Database.ps1` đầy đủ (migration `20261227_01_dish_portion_size.sql` của DLM + SP + seed). Chạy lại lần 2: 0 migration chờ. CHECK menu / quyền: 0 lệch.
+- **Kiểm:**
+  - `dotnet test` 1656 test: chạy chung, 196 test hết giờ chờ HTTP do máy tải; chạy lại theo nhóm 20 → 196/196 đạt.
+  - full-flow (seed-demo, ngày 2028-03-15): 260/260 đạt.
+  - Kịch bản theo vai:
+
+    | Kịch bản | Kết quả |
+    |---|---|
+    | home-flow | 43/43 |
+    | nlc-6-flow | 28/28 |
+    | mkt-5-flow | 32/32 |
+    | kht-7-flow (tuần 2027-08-02 / 08-09) | 36/36 |
+    | tdm-6-week | 13/13 |
+    | menu-set-week | 19/19 |
+    | mh-1-10-e2e | 46/46 |
+    | xnk-1-9-full (2028-04-26) | 114/115 – bước còn lại do kịch bản, đã sửa |
+    | gv-2 | 35/35 |
+    | kho-day | 21/23 – dữ liệu |
+    | kd-day | dừng ở 1/3 – DB dev không có đơn ngày mai của khách `uat.sal-sales` |
+
+  - `responsive-audit` 20 tài khoản × 62 màn × 4 cỡ: 428 lượt, 2 lỗi → đã sửa, kiểm lại 0.
+  - `net-audit --admin`: 165 lượt, tương phản / lệch / tràn / lỗi JS 0. Có 2 lượt "đổi cỡ": nút Quét tìm lô 36 / 44 px – đúng chuẩn nút, chỉ theo dõi.
+  - js-syntax 110 tệp: 0 lỗi. `ng build` xanh.
+- **Sửa:**
+  - UAT-MAIN-1 – công cụ:
+    - `browser.mjs` đọc `UAT_FE`.
+    - `xnk-1-9-full` tính hạn dùng theo khoảng cách tới ngày thử; tìm hàng chờ in tem theo mã `--key`.
+  - UAT-MAIN-2 – giao diện:
+    - Chuyến của tôi: hàng tab không xuống dòng ở 390.
+    - Trang có nút robot nổi có thêm khoảng trống dưới, để nút Duyệt cuối danh sách cuộn ra được.
+    - `responsive-audit` không tính nút robot che một nút khi cuộn ra được.
+- **Không phải lỗi:**
+  - Mặc định của kht-7-flow (tuần 2028-01-03) không có khách thử trong danh sách.
+  - Tuần 2027-06-16 đã có thực đơn chung.
+  - kho-day: không còn phiếu sơ chế chờ nhập; phiếu ca Trưa 26/12 trỏ lô đã hết – máy chủ chặn ghi sổ là đúng.
+- **Chưa làm / còn rủi ro:**
+  - kd-day chưa chạy trọn: cần dựng đơn ngày mai cho khách `uat.sal-sales`.
+  - Chưa kiểm SQL Server 2022 thật (máy chưa có Docker).
+  - Chưa chạy UAT khi bật `DishPortion:Enabled` trên DB dev (DLM tự kiểm trên DB thử riêng; test DLM xanh).
+  - Chưa push.
+
 ## ▶ YCD – YÊU CẦU ĐẶC BIỆT THEO ĐIỂM GIAO, TGĐ DUYỆT (D-230 phần B, C) – CHỜ DLM
 
 ### YCD-0 (PARTIAL – bảng đối chiếu xong, chưa gộp DLM)
@@ -90,7 +137,7 @@ Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiế
 - **Trình duyệt** (`uat.sal-sales`, FE 4280): hộp Đổi menu điểm X3 ở 1366 / 820 / 390 – "Đổi menu – [UAT-E2E] MKT Xưởng 3 · …", nhóm Lựa chọn của tuần / Menu riêng của khách, chọn sẵn Menu phụ 1, 5 ngày, Xem trước "Đổi 4 ô · bỏ qua 1 ô" (T4 đã có Menu phụ 2), 0 lỗi JS. Ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\nlc\nlc6-*.png`, `ovf-*.png`.
 - **Kiểm giao diện:** `responsive-audit` (`uat.sal-sales`, 390 / 820 / 1180 / 1440): Đăng ký suất tuần 12 lượt, Thực đơn tuần 12, Kế hoạch tuần 8 → **0 lượt lỗi**; 320 và 1920: không tràn ngang cả 3 màn (công cụ không có 2 cỡ này – đo bằng Chrome headless); `net-audit` 9 lượt 0 lỗi; js-syntax 110 tệp 0 lỗi; `ng build` xanh.
 - **full-flow:** `FullFlowSqlServerTests` xanh cả **tắt** và **bật** `BusinessRules__WeekPlan__Enabled` (DB dev, giao dịch ngoài rollback).
-- Tài liệu: BUSINESS_FLOW_MAP (bản 1.57 + ảnh hưởng chéo NLC), BUSINESS_RULES §19, CONFIG_KEYS (`WeekPlan:Enabled`), HDSD 02 §4.4d + nút Chép số tuần gần nhất, HDSD 03 §4.4a, KHT_DOI_CHIEU B.7 (B63 – B68).
+- Tài liệu: BUSINESS_FLOW_MAP (bản 1.57 + ảnh hưởng chéo NLC), BUSINESS_RULES §20, CONFIG_KEYS (`WeekPlan:Enabled`), HDSD 02 §4.4d + nút Chép số tuần gần nhất, HDSD 03 §4.4a, KHT_DOI_CHIEU B.7 (B63 – B68).
 - Bàn giao cho DLM: NLC-6 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js (chỉ gọi `Order/LockByMealDate` trong test).
 - **Chưa làm / còn rủi ro:** giao hàng, đối soát của tuần LC chưa chạy trên DB dev (tuần 26/07/2027 ở tương lai – đồng hồ thật không cho khóa; dùng test đồng hồ cố định cho khóa → kế hoạch sản xuất; giao / đối soát tính theo tổng suất đơn, không theo lựa chọn – không đổi ở NLC); DB dev có 124 điểm (AC 12 nêu ≥ 136); Áp dụng đổi cả khách 20 ô mất 3,4 – 3,7 s; ảnh chụp kế hoạch tuần LC đã trình **trước** NLC-6 (không có số lựa chọn) so với ảnh mới sẽ báo khác ở mọi ô thực đơn một lần – chỉ tuần LC trên DB dev.
 - `dotnet test` toàn bộ 1628: chạy chung 84 hết giờ chờ HTTP do máy tải (như NLC-5) → chạy lại 84 test theo nhóm 20: **84/84 đạt**. Test cũ phải sửa kỳ vọng: **không có**.
@@ -3588,6 +3635,7 @@ Chưa làm / còn rủi ro: mã sơ chế tự sinh kế thừa nhóm / đơn v�
 - **2026-11-17: BE3.2 DONE – IoT nhiệt độ** (Catalog 166) trên nhánh `feat/BE3.2-iot` (từ `release/pilot` @ 2aeb84a, chưa push): `POST api/IotTemperature/Receive` (khóa API riêng, không JWT), test **268 / 268**, `be3.2-iot.http` 3 / 3 trên DB dev (khóa đặt lúc chạy, không commit). PROPOSED D-57 f, o. Tiếp theo: BE3.3 cảnh báo, tìm kiếm, tab Liên quan.
 - **2026-11-17: BE3.1 DONE – biểu đồ + sự kiện giao** (đợt BE-3, D-57) trên nhánh `feat/BE3.1-charts` (worktree `wt-BE31`, từ `release/pilot` @ 8e12696, chưa push): Catalog 100 / 157 / 163 / 192 / 193; test **264 / 264**; `be3.1-charts.http` **22 / 22** trên DB dev. PROPOSED D-57 (j)–(n). Tiếp theo: BE3.2 IoT nhiệt độ.
 - **2026-11-17: T23.1 DONE – Job tự động** trên nhánh `feat/T23-jobs` (worktree `wt-T23`, từ `release/pilot` @ f648505, chưa push / chưa gộp): project mới `AppDelicare.Job` (D-48) + 5 job LockOrders 20:00 / Mrp 20:30 (+ đề nghị mua) / LotExpiry 00:15 / ContractExpiry 00:30 / MarkAbsent 08:00, `api/Job/GetAll` / `Run` (admin), `Contract/ExpireOverdue`; seed user `system`; test **258 / 258**; `t23-jobs.http` 6 / 6 trên DB dev. PROPOSED D-59. Anh chỉ đạo 2026-11-17: **chỉ làm backend** (không FE).
+- **2026-11-17: GHEP-FE lần 1** – nhánh `ghep/2026-11-17` (worktree `wt-GHEP`, từ `release/pilot` @ f648505, chưa push / chưa gộp). Soát `origin/develop` (3 commit của dev FE, chậm 61 commit): 19 màn danh mục `md-*` route `dm-*` trùng màn FE-1/2/3, form dựa trên cột do script SQL của nhánh thêm (`CREATE TABLE` Region / Area / OperationalLocation / UnitOfMeasure / Dish / DishCategory / IngredientCategory, 348 `ALTER TABLE ADD`, SP xóa toàn bộ AuditChange / LocationTracking). Anh chốt: **chỉ lấy màn Công ty** → `main/company` route `adm-company` (viết lại theo khung FE-1, `CompanyService` thêm GetAll / Insert / Update / Delete / GetById). Không gộp SQL / backend / màn trùng – `docs/frontend-handoff/REVIEW-develop.md`. `ng build` đạt. Không đụng DB.
 - **2026-11-17: Đã gộp + push** BE2.9 và BE2.7.1 vào `release/pilot` = `main` (`81bcf3a`); test 245 / 245. **Staging cập nhật bản có PDF** (`Publish-Iis.ps1 -Output C:\Deploy\delicare-staging -Environment Staging`): `full-flow.http` **217 / 217** trên staging (`@key=B272`, `@day=2026-12-15` – ngày 2026-12-01 đã dùng ở lần chạy BE2.9, kế hoạch SX đã Hoàn thành nên không chạy lại được), 6 mẫu in + `Common/PrintBatch` trả `application/pdf`; chạy xong đã dừng API staging. Dữ liệu thử còn lại trên staging: mã `DEMOB29S…`, `DEMOB271…` (lần chạy lỗi giữa chừng vì trùng ngày), `DEMOB272…`. **Còn 0 task backend BE-2**; tiếp theo: GHEP-FE (khi anh yêu cầu) → UAT toàn luồng → T48.2.
 - **2026-11-17: BE2.9 DONE – ĐỢT BE-2 XONG (BE2.1–BE2.7 + BE2.9; BE2.8 để sau D-45). Dừng, chờ anh duyệt** – nhánh `feat/BE2.9-full-flow` (worktree `wt-BE29`, từ `release/pilot` @ 7b0fc43, chưa push / chưa gộp `main`): `full-flow.http` (toàn luồng R1, 216 request / 22 chốt / 60 kiểm số liệu) **216 / 216 trên DB dev và trên staging**; chạy lại `pilot-flow` + `be2.1…be2.7` đều đạt; test **243 / 243** (+ FullFlowSqlServerTests, MissingDateParameterTests); sửa 1 lỗi (6 bảng điều hành thiếu ngày → HTTP 500); staging `AppDelicare_Staging` / `http://localhost:5200` đã cập nhật + smoke 49 / 49 rồi **dừng**. Danh sách PROPOSED / GAP cần anh chốt (thư viện PDF, cột `DeliveryOrder.MealQuantity`, User ↔ Employee, cột liên kết DocumentFile, D-53…D-56): mục BE2.9 cuối file.
 - **2026-11-17: BE2.7.1 DONE** trên nhánh `feat/BE2.7.1-pdf` (worktree `wt-PDF`, từ `release/pilot` @ 7b0fc43, chưa push / chưa gộp): mẫu in **PDF** (anh chốt 2026-11-17 – PDFsharp-MigraDoc 6.2.4 MIT + font Noto Sans OFL nhúng) cho 6 phiếu + in hàng loạt (1 PDF, mỗi phiếu trang mới); **PDF mặc định** (PROPOSED D-56 k, cấu hình `BusinessRules:Common:PrintDefaultFormat`). GAP-PRINT-01 / D-56 (b) đã xử lý. Test 236/236, `be2.7-common-print.http` 47/47 trên DB dev. Chi tiết: mục BE2.7.1 cuối file.
