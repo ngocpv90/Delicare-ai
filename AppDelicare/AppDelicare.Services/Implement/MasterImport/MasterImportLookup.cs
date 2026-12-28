@@ -35,6 +35,8 @@ namespace AppDelicare.Services.Implement
         public List<SupplierMaterial> Prices { get; private set; } = [];
         /// <summary>Công thức đang dùng (hoặc bản mới nhất) theo món.</summary>
         public Dictionary<Guid, Recipe> Recipes { get; private set; } = [];
+        /// <summary>DLM-4 (D-230 g): món đã khai định lượng 1 suất ở công thức (mọi bản) – công thức / định lượng chỉ đổi ở tab Công thức.</summary>
+        public HashSet<Guid> PortionDishes { get; private set; } = [];
         public ILookup<Guid, RecipeLine> RecipeLines { get; private set; } = Array.Empty<RecipeLine>().ToLookup(x => Guid.Empty);
         /// <summary>Hợp đồng nhận ra bằng số giấy ghi ở Ghi chú.</summary>
         public Dictionary<string, Contract> Contracts { get; private set; } = [];
@@ -84,8 +86,9 @@ namespace AppDelicare.Services.Implement
                 x.Prices = await db.SupplierMaterial.AsNoTracking().Where(o => !o.IsDeleted).ToListAsync();
                 var recipes = await db.Recipe.AsNoTracking().Where(o => !o.IsDeleted).Select(r => new Recipe
                 {
-                    Id = r.Id, DishId = r.DishId, VersionNo = r.VersionNo, VersionCode = r.VersionCode, Status = r.Status, IsActive = r.IsActive, LockedAt = r.LockedAt, StandardOutputQty = r.StandardOutputQty,
+                    Id = r.Id, DishId = r.DishId, VersionNo = r.VersionNo, VersionCode = r.VersionCode, Status = r.Status, IsActive = r.IsActive, LockedAt = r.LockedAt, StandardOutputQty = r.StandardOutputQty, PortionSize = r.PortionSize,
                 }).ToListAsync();
+                x.PortionDishes = recipes.Where(r => r.PortionSize != null).Select(r => r.DishId).ToHashSet();
                 x.Recipes = recipes.GroupBy(r => r.DishId).ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.IsActive).ThenByDescending(r => r.VersionNo).First());
                 x.RecipeLines = (await db.RecipeLine.AsNoTracking().Where(l => !l.IsDeleted).ToListAsync()).ToLookup(l => l.RecipeId);
                 x.Contracts = ByCode(await db.Contract.AsNoTracking().Where(c => !c.IsDeleted && c.Note != null && c.Note.Contains(PaperNoTag) && c.Status != ContractStatus.Terminated).ToListAsync(), c => PaperNo(c.Note));

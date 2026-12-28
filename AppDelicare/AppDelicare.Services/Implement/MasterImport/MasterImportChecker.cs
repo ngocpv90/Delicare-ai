@@ -53,6 +53,7 @@ namespace AppDelicare.Services.Implement
             foreach (var t in Loaded()) Rules(t.Table, t.Rows);
             if (file.GoLiveDate == null) _check.Notes.Add("Sheet HUONG_DAN chưa có ngày bắt đầu chạy thật (ô C5) – hệ thống lấy ngày hôm nay để kiểm hạn dùng, ngày áp dụng giá.");
             foreach (var t in Loaded()) Compare(t.Table, t.Rows);
+            foreach (var t in Loaded()) PortionLocks(t.Table, t.Rows);
             foreach (var t in Loaded()) Warnings(t.Table, t.Rows);
             foreach (var t in Loaded())
             {

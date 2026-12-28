@@ -193,6 +193,34 @@ namespace AppDelicare.Services.Implement
 
         private const decimal FileServings = 100m;
 
+        /// <summary>
+        /// DLM-4 (D-230 g) – KHT-ALL U18: bật công tắc định lượng 1 suất → báo lỗi ngay ở bước Kiểm tra (cùng điều kiện chốt chặn lúc nạp:
+        /// DishService.Save và MasterImportRecipeWriter): sheet 15 ghi định lượng khác số đang có, sheet 16 đổi công thức của món đã khai định lượng.
+        /// </summary>
+        private void PortionLocks(MasterImportTable t, IReadOnlyList<MasterImportRow> rows)
+        {
+            if (!rules.DishPortion.Enabled || t.Code is not ("15" or "16")) return;
+            const string Size = "Định lượng chín (g / suất)";
+            // Dòng bị chặn không hiện thêm ở nhóm Sửa (người dùng chỉ thấy lỗi cần sửa).
+            void Block(MasterImportRow r, string column, string message, string fix) { Error(t, r, column, PortionBlock, message, fix); _check.Items.RemoveAll(i => i.Group == MasterImportGroup.Edit && i.Table == t.Code && i.Row == r.Row); }
+            if (t.Code == "15")
+            {
+                foreach (var r in rows.Where(r => !_failed.Contains((t.Code, r.Row))))
+                {
+                    var d = r.Text("Mã món") is { } code ? db.Dishes.GetValueOrDefault(code) : null;
+                    if (r.Number(Size) is { } v && v != (d?.StandardServingSize ?? d?.StandardPortion))
+                        Block(r, Size, ConstantHelper.Message.DishPortionInRecipe, "Để trống hoặc ghi đúng số đang có; đổi định lượng ở tab Công thức của món.");
+                }
+                return;
+            }
+            foreach (var dish in rows.Where(r => r.Text("Mã món") != null).GroupBy(r => r.Text("Mã món")!, StringComparer.OrdinalIgnoreCase))
+            {
+                if (db.Dishes.GetValueOrDefault(dish.Key) is not { } d || !db.PortionDishes.Contains(d.Id)) continue;
+                if (dish.FirstOrDefault(r => r.Change != Same && !_failed.Contains((t.Code, r.Row))) is { } first)
+                    Block(first, "Lượng tinh / 100 suất", string.Format(ConstantHelper.Message.DishPortionExcel, dish.Key), "Bỏ món này khỏi sheet 16; sửa ở tab Công thức của món.");
+            }
+        }
+
         /// <summary>Định lượng / suất theo luật của công thức (RecipePortionRules) – số dòng tính theo từng món.</summary>
         private List<(MasterImportRow Row, RecipePortionRules.Finding Finding)> Portions(IReadOnlyList<MasterImportRow> rows)
         {
