@@ -161,8 +161,8 @@
         const ys = tb.querySelector('[data-wpyear]'); if (ys) ys.onchange = () => { st.year = ys.value; tbl.state.page = 1; tbl.render(); };
         const os = tb.querySelector('[data-wpowner]'); if (os) os.onchange = () => { st.owner = os.value || ''; tbl.state.page = 1; listView(el, f); };
         // Tìm theo tên món: hỏi máy chủ (Menu/GetWeeks tìm cả món trong thực đơn) khi gõ từ 2 ký tự, ghép chữ khớp vào ô tìm của dòng.
-        const q = String(tbl.state.q || '').trim();
-        if (q.length >= 2 && (!st.dish || st.dish.q !== tbl.state.q)) { clearTimeout(st.dishT); const qq = tbl.state.q; st.dishT = setTimeout(() => Store.query('Menu/GetWeeks', { SearchText: q, Tab: 'all', PageSize: 500 }).then(x => {
+        const q = tbl ? String(tbl.state.q || '').trim() : '';
+        if (tbl && q.length >= 2 && (!st.dish || st.dish.q !== tbl.state.q)) { clearTimeout(st.dishT); const qq = tbl.state.q; st.dishT = setTimeout(() => Store.query('Menu/GetWeeks', { SearchText: q, Tab: 'all', PageSize: 500 }).then(x => {
           if (!x.ok || tbl.state.q !== qq) return; const hit = {}; ((x.data && x.data.listData) || []).forEach(w => { if (w.match) hit[iso(w.weekStart)] = w.match + ' ' + q; }); st.dish = { q: qq, hit }; tbl.render(); }), 350); }
         tb.querySelectorAll('[data-wpopen]').forEach(b => b.onclick = e => { e.stopPropagation(); go(`week=${b.dataset.wpopen}&step=${b.dataset.wpstep}`); });
         const t = ready ? tbl.state.tab : st.tab;

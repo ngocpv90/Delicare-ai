@@ -64,7 +64,97 @@ namespace AppDelicare.Services.Implement
         /// <summary>Một ô (điểm × ngày): số hiện tại theo menu (null = mặc định) và đích sau khi đổi.</summary>
         private sealed record MkTarget(Guid Loc, DateTime Day, Dictionary<Guid, decimal> Before, Dictionary<Guid, decimal> After);
 
-        private async Task<(MkState? State, string? Error)> LoadMenuChangeStateAsync(Guid customerId, DateTime anyDay, string? mealType)
+        /// <summary>Bộ nhớ đệm dùng chung khi đọc trạng thái của nhiều khách cùng tuần / bữa (bước 3 Kế hoạch tuần – YCD-2: 136 khách vẫn mượt).
+        /// Chỉ giữ dữ liệu không phụ thuộc khách: ca mặc định, phiếu mua, ngày không phục vụ, lựa chọn của thực đơn theo ngày, bữa của hợp đồng.
+        /// <c>GridOnly</c> = bỏ dự báo / duyệt đơn / phiếu mua (bảng chỉ đọc không dùng).</summary>
+        private sealed class MkCache
+        {
+            public bool GridOnly { get; init; }
+            public bool ShiftLoaded { get; set; }
+            public Shift? Shift { get; set; }
+            public Dictionary<DateTime, HashSet<string>> NoServe { get; } = [];
+            public Dictionary<DateTime, Dictionary<(Guid MenuId, string MealType), List<MenuOptionModel>>> Options { get; } = [];
+            public Dictionary<DateTime, HashSet<Guid>> OptionMenus { get; } = [];
+            public Dictionary<Guid, List<ContractMeal>> ContractMeals { get; } = [];
+            public Dictionary<DateTime, MenuResolveModel?> CommonMenu { get; } = [];
+            /// <summary>Đọc trước cho cả danh sách khách (<see cref="PrefetchMenuChangeAsync"/>) – null = chưa đọc trước, đọc riêng từng khách.</summary>
+            public Dictionary<Guid, string?>? Customers { get; set; }
+            public Dictionary<Guid, List<(Guid Id, string? Code, string? Name)>> Points { get; } = [];
+            public Dictionary<Guid, List<MkRawOrder>> Orders { get; } = [];
+            public Dictionary<Guid, List<MkRawLine>> Lines { get; } = [];
+            public Dictionary<Guid, List<Contract>> Contracts { get; } = [];
+        }
+
+        private sealed record MkRawOrder(Guid Id, Guid CustomerId, Guid Loc, DateTime MealDate, string? Status, string? No, DateTime CreatedDate);
+        private sealed record MkRawLine(Guid Id, Guid OrderId, Guid? ContractMealId, Guid? ShiftId, int? MenuOptionNo, decimal Quantity, Guid? MenuId);
+
+        private Task<List<MkRawOrder>> MkOrdersAsync(DateTime monday, System.Linq.Expressions.Expression<Func<Order, bool>> who)
+        {
+            DateTime next = monday.AddDays(7);
+            return _unitOfWork.DbContext.Order.AsNoTracking().Where(who)
+                .Where(o => !o.IsDeleted && o.MealDate >= monday && o.MealDate < next && o.Status != OrderStatus.Cancelled && o.ExtraReasonCode == null && o.DeliveryLocationId != null)
+                .Select(o => new MkRawOrder(o.Id, o.CustomerId, o.DeliveryLocationId!.Value, o.MealDate, o.Status, o.OrderNumber ?? o.OrderNo, o.CreatedDate)).ToListAsync();
+        }
+
+        /// <summary>Đọc trước khách / điểm giao / đơn + dòng / hợp đồng của nhiều khách trong vài câu truy vấn (bảng bước 3 – YCD-2).</summary>
+        private async Task PrefetchMenuChangeAsync(MkCache cache, List<Guid> customerIds, DateTime monday, string meal)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime next = monday.AddDays(7);
+            var ids = customerIds.Distinct().ToList();
+            cache.Customers = await db.Customer.AsNoTracking().Where(c => ids.Contains(c.Id) && !c.IsDeleted).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name);
+            foreach (var g in (await db.CustomerDeliveryLocation.AsNoTracking().Where(l => ids.Contains(l.CustomerId) && !l.IsDeleted)
+                .Select(l => new { l.CustomerId, l.Id, l.Code, l.Name }).ToListAsync()).GroupBy(l => l.CustomerId))
+            {
+                cache.Points[g.Key] = [.. g.OrderBy(l => l.Name, StringComparer.CurrentCulture).Select(l => (l.Id, l.Code, l.Name))];
+            }
+            var orders = await MkOrdersAsync(monday, o => ids.Contains(o.CustomerId));
+            foreach (var g in orders.GroupBy(o => o.CustomerId))
+            {
+                cache.Orders[g.Key] = [.. g];
+            }
+            var lines = await (from l in db.OrderLine.AsNoTracking()
+                               join o in db.Order.AsNoTracking() on l.OrderId equals o.Id
+                               where !l.IsDeleted && l.MealType == meal && !o.IsDeleted && o.MealDate >= monday && o.MealDate < next && ids.Contains(o.CustomerId)
+                               select new MkRawLine(l.Id, l.OrderId, l.ContractMealId, l.ShiftId, l.MenuOptionNo, l.Quantity, l.MenuId)).ToListAsync();
+            foreach (var g in lines.GroupBy(l => l.OrderId))
+            {
+                cache.Lines[g.Key] = [.. g];
+            }
+            foreach (var g in (await _unitOfWork.ContractRepository.GetAll().AsNoTracking()
+                .Where(c => !c.IsDeleted && ids.Contains(c.CustomerId) && (c.Status == ActiveStatus || c.Status == ContractStatus.Terminated)
+                    && c.EffectiveFrom < next && (c.EffectiveTo == null || c.EffectiveTo >= monday)).ToListAsync()).GroupBy(c => c.CustomerId))
+            {
+                cache.Contracts[g.Key] = [.. g];
+            }
+        }
+
+        private async Task<Dictionary<(Guid MenuId, string MealType), List<MenuOptionModel>>> OptionsOfAsync(AppDelicare.Data.Connection.DatabaseContext db, List<Guid> menuIds, DateTime date, MkCache? cache)
+        {
+            if (cache == null)
+            {
+                return await MenuOptionRules.ForMenusAsync(db, menuIds, date);
+            }
+            if (!cache.Options.TryGetValue(date, out var map))
+            {
+                map = [];
+                cache.Options[date] = map;
+                cache.OptionMenus[date] = [];
+            }
+            var loaded = cache.OptionMenus[date];
+            var miss = menuIds.Where(id => !loaded.Contains(id)).Distinct().ToList();
+            if (miss.Count > 0)
+            {
+                foreach (var kv in await MenuOptionRules.ForMenusAsync(db, miss, date))
+                {
+                    map[kv.Key] = kv.Value;
+                }
+                loaded.UnionWith(miss);
+            }
+            return map;
+        }
+
+        private async Task<(MkState? State, string? Error)> LoadMenuChangeStateAsync(Guid customerId, DateTime anyDay, string? mealType, MkCache? cache = null)
         {
             var db = _unitOfWork.DbContext;
             string meal = (mealType ?? string.Empty).Trim().ToUpperInvariant();
@@ -72,45 +162,76 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, ConstantHelper.Message.OrderMenuChangeNeedMeal);
             }
-            var customer = await db.Customer.AsNoTracking().Where(c => c.Id == customerId && !c.IsDeleted).Select(c => new { c.Id, Name = c.DisplayName ?? c.Name }).FirstOrDefaultAsync();
-            if (customer == null)
-            {
-                return (null, string.Format(ConstantHelper.Message.NotExist, "Khách hàng").Trim());
-            }
             DateTime monday = MondayOf(anyDay), next = monday.AddDays(7);
-            var points = (await db.CustomerDeliveryLocation.AsNoTracking().Where(l => l.CustomerId == customerId && !l.IsDeleted)
-                .Select(l => new { l.Id, l.Code, l.Name }).ToListAsync()).OrderBy(l => l.Name, StringComparer.CurrentCulture).Select(l => (l.Id, l.Code, l.Name)).ToList();
-            var allOrders = await db.Order.AsNoTracking()
-                .Where(o => !o.IsDeleted && o.CustomerId == customerId && o.MealDate >= monday && o.MealDate < next && o.Status != OrderStatus.Cancelled && o.ExtraReasonCode == null && o.DeliveryLocationId != null)
-                .Select(o => new { o.Id, o.DeliveryLocationId, o.MealDate, o.Status, No = o.OrderNumber ?? o.OrderNo, o.CreatedDate }).ToListAsync();
-            var weekOrders = allOrders.GroupBy(o => (o.DeliveryLocationId!.Value, o.MealDate.Date)).Select(g => g.OrderBy(o => o.CreatedDate).First()).ToList();
+            bool pre = cache?.Customers != null;
+            string? customerName;
+            if (pre)
+            {
+                if (!cache!.Customers!.TryGetValue(customerId, out customerName))
+                {
+                    return (null, string.Format(ConstantHelper.Message.NotExist, "Khách hàng").Trim());
+                }
+            }
+            else
+            {
+                var customer = await db.Customer.AsNoTracking().Where(c => c.Id == customerId && !c.IsDeleted).Select(c => new { c.Id, Name = c.DisplayName ?? c.Name }).FirstOrDefaultAsync();
+                if (customer == null)
+                {
+                    return (null, string.Format(ConstantHelper.Message.NotExist, "Khách hàng").Trim());
+                }
+                customerName = customer.Name;
+            }
+            var points = pre ? cache!.Points.GetValueOrDefault(customerId) ?? []
+                : (await db.CustomerDeliveryLocation.AsNoTracking().Where(l => l.CustomerId == customerId && !l.IsDeleted)
+                    .Select(l => new { l.Id, l.Code, l.Name }).ToListAsync()).OrderBy(l => l.Name, StringComparer.CurrentCulture).Select(l => (l.Id, l.Code, l.Name)).ToList();
+            var allOrders = pre ? cache!.Orders.GetValueOrDefault(customerId) ?? [] : await MkOrdersAsync(monday, o => o.CustomerId == customerId);
+            var weekOrders = allOrders.GroupBy(o => (o.Loc, o.MealDate.Date)).Select(g => g.OrderBy(o => o.CreatedDate).First()).ToList();
             var orderIds = weekOrders.Select(o => o.Id).ToList();
-            var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.MealType == meal)
-                .Select(l => new { l.Id, l.OrderId, l.ContractMealId, l.ShiftId, l.MenuOptionNo, l.Quantity, l.MenuId }).ToListAsync();
-            var pending = (await db.ApprovalRequest.AsNoTracking()
+            var lines = pre ? [.. orderIds.SelectMany(id => cache!.Lines.GetValueOrDefault(id) ?? [])]
+                : await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.MealType == meal)
+                    .Select(l => new MkRawLine(l.Id, l.OrderId, l.ContractMealId, l.ShiftId, l.MenuOptionNo, l.Quantity, l.MenuId)).ToListAsync();
+            bool grid = cache?.GridOnly == true;
+            var pending = grid ? [] : (await db.ApprovalRequest.AsNoTracking()
                 .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && OrderStatus.ApprovalBusinessTypes.Contains(a.BusinessType) && ApprovalRequestService.OpenStatuses.Contains(a.RequestStatus))
                 .Select(a => a.BusinessId!.Value).ToListAsync()).ToHashSet();
-            var forecasts = await db.Forecast.AsNoTracking()
+            var forecasts = grid ? [] : await db.Forecast.AsNoTracking()
                 .Where(f => !f.IsDeleted && f.Status == "Published" && f.CustomerId == customerId && f.ForecastDate >= monday && f.ForecastDate < next && f.MealType == meal && f.DeliveryLocationId != null)
                 .GroupBy(f => new { f.DeliveryLocationId, Day = f.ForecastDate.Date }).Select(g => new { g.Key.DeliveryLocationId, g.Key.Day, Qty = g.Sum(x => x.ForecastQuantity) }).ToListAsync();
-            var shift = await DefaultShiftAsync(meal);
+            Shift? shift;
+            if (cache == null)
+            {
+                shift = await DefaultShiftAsync(meal);
+            }
+            else
+            {
+                if (!cache.ShiftLoaded)
+                {
+                    cache.Shift = await DefaultShiftAsync(meal);
+                    cache.ShiftLoaded = true;
+                }
+                shift = cache.Shift;
+            }
             var state = new MkState
             {
-                CustomerId = customerId, CustomerName = customer.Name, Monday = monday, Meal = meal, Points = points, DefaultShiftId = shift?.Id,
-                Orders = weekOrders.ToDictionary(o => (o.DeliveryLocationId!.Value, o.MealDate.Date), o => new MkOrder(o.Id, o.Status, o.No, pending.Contains(o.Id),
+                CustomerId = customerId, CustomerName = customerName, Monday = monday, Meal = meal, Points = points, DefaultShiftId = shift?.Id,
+                Orders = weekOrders.ToDictionary(o => (o.Loc, o.MealDate.Date), o => new MkOrder(o.Id, o.Status, o.No, pending.Contains(o.Id),
                     lines.Where(l => l.OrderId == o.Id).Select(l => new MkLine(l.Id, l.ContractMealId, l.ShiftId, l.MenuOptionNo, l.Quantity)).ToList())),
                 Forecast = forecasts.Where(f => f.Qty > 0).ToDictionary(f => (f.DeliveryLocationId!.Value, f.Day), f => (decimal)f.Qty),
-                PointsWithOrders = allOrders.Select(o => o.DeliveryLocationId!.Value).ToHashSet(),
+                PointsWithOrders = allOrders.Select(o => o.Loc).ToHashSet(),
             };
             // Phiếu mua (SLIP) có ngày cần trong tuần – chỉ báo ở Xem trước (D-227 h).
             string[] closed = [PurchaseRequestStatus.Cancelled, PurchaseRequestStatus.Rejected];
-            var slips = await (from p in db.PurchaseRequest.AsNoTracking()
+            var slips = grid ? [] : await (from p in db.PurchaseRequest.AsNoTracking()
                                join l in db.PurchaseRequestLine.AsNoTracking() on p.Id equals l.PurchaseRequestId
                                where !p.IsDeleted && !l.IsDeleted && p.RequestKind == PurchaseRequestKind.Slip && !closed.Contains(p.Status!)
                                      && (l.RequiredDate ?? p.RequiredDate) >= monday && (l.RequiredDate ?? p.RequiredDate) < next
                                select new { Day = (l.RequiredDate ?? p.RequiredDate)!.Value, No = p.RequestNumber ?? p.RequestNo }).Distinct().ToListAsync();
             var lineMenus = lines.Where(l => l.MenuId != null).Select(l => (OrderId: l.OrderId, MenuId: l.MenuId!.Value)).ToList();
-            var contractMeals = new Dictionary<Guid, List<ContractMeal>>();
+            var contractMeals = cache?.ContractMeals ?? new Dictionary<Guid, List<ContractMeal>>();
+            var weekPrices = new Dictionary<Guid, Dictionary<DateTime, decimal?>>();
+            var weekContracts = cache == null ? null : pre ? cache.Contracts.GetValueOrDefault(customerId) ?? [] : await _unitOfWork.ContractRepository.GetAll().AsNoTracking()
+                .Where(c => !c.IsDeleted && c.CustomerId == customerId && (c.Status == ActiveStatus || c.Status == ContractStatus.Terminated)
+                    && c.EffectiveFrom < next && (c.EffectiveTo == null || c.EffectiveTo >= monday)).ToListAsync();
             for (int i = 0; i < 7; i++)
             {
                 DateTime date = monday.AddDays(i);
@@ -124,7 +245,9 @@ namespace AppDelicare.Services.Implement
                 {
                     day.Reason = string.Format(ConstantHelper.Message.OrderMenuChangeCutoff, CutoffOf(date).ToString("HH:mm dd/MM", CultureInfo.InvariantCulture));
                 }
-                var contract = await ActiveContractAsync(customerId, date, null);
+                // Có bộ đệm: hợp đồng của khách đọc một lần cho cả tuần, chọn theo ngày đúng quy tắc của ActiveContractAsync.
+                var contract = weekContracts == null ? await ActiveContractAsync(customerId, date, null)
+                    : weekContracts.Where(c => c.EffectiveFrom <= date && (c.EffectiveTo == null || c.EffectiveTo >= date)).OrderByDescending(c => c.EffectiveFrom).FirstOrDefault();
                 if (contract == null)
                 {
                     day.Reason ??= ConstantHelper.Message.OrderMenuChangeNoContract;
@@ -141,14 +264,30 @@ namespace AppDelicare.Services.Implement
                     day.Reason ??= string.Format(ConstantHelper.Message.OrderMenuChangeNoMeal, MenuService.MealName(meal));
                     continue;
                 }
-                if ((await MenuSvc.NoServeMealsAsync(date)).Contains(meal))
+                HashSet<string>? noServe = null;
+                if (cache != null && !cache.NoServe.TryGetValue(date, out noServe))
+                {
+                    noServe = await MenuSvc.NoServeMealsAsync(date);
+                    cache.NoServe[date] = noServe;
+                }
+                noServe ??= await MenuSvc.NoServeMealsAsync(date);
+                if (noServe.Contains(meal))
                 {
                     day.Reason ??= ConstantHelper.Message.OrderMenuChangeNoServe;
                 }
-                var menu = await MenuAssignmentService.ResolveAsync(db, customerId, null, meal, date);
+                MenuResolveModel? menu;
+                if (cache == null)
+                {
+                    menu = await MenuAssignmentService.ResolveAsync(db, customerId, null, meal, date);
+                }
+                else if (!cache.CommonMenu.TryGetValue(date, out menu))
+                {
+                    menu = await MenuAssignmentService.ResolveAsync(db, customerId, null, meal, date); // thực đơn chung – không phụ thuộc khách
+                    cache.CommonMenu[date] = menu;
+                }
                 day.MenuId = menu?.MenuId;
                 var menuIds = lineMenus.Where(x => weekOrders.Any(o => o.Id == x.OrderId && o.MealDate.Date == date)).Select(x => x.MenuId).Append(menu?.MenuId ?? Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToList();
-                var map = await MenuOptionRules.ForMenusAsync(db, menuIds, date);
+                var map = await OptionsOfAsync(db, menuIds, date, cache);
                 var opts = MenuOptionRules.Of(map, menu?.MenuId, meal);
                 // NLC-4 (D-229 h): lựa chọn của tuần nhiều lựa chọn có khóa theo số lựa chọn (không phải menu soạn sẵn) – tên lựa chọn.
                 day.Options = opts.Select(o => new MkOption(o.OptionNo, o.IsWeekOption ? WeekOptionKey(o.OptionNo) : o.SetId, o.SetName, o.DishText, o.Cost, o.ListDish)).ToList();
@@ -161,8 +300,20 @@ namespace AppDelicare.Services.Implement
                 {
                     day.DefaultNo = day.Options.Min(o => o.OptionNo);
                 }
-                var price = await _pricePolicyService.Resolve(new PriceResolveRequest { CustomerId = customerId, ContractId = contract.Id, MealType = meal, Date = date });
-                day.Price = price.ResponseCode == (int)HttpStatusCode.OK ? price.Data?.UnitPrice : day.Meal.UnitPrice;
+                if (cache != null)
+                {
+                    if (!weekPrices.TryGetValue(contract.Id, out var byDay))
+                    {
+                        byDay = await _pricePolicyService.ResolveDays(customerId, contract.Id, meal, [.. Enumerable.Range(0, 7).Select(i => monday.AddDays(i))]);
+                        weekPrices[contract.Id] = byDay;
+                    }
+                    day.Price = byDay.GetValueOrDefault(date) ?? day.Meal.UnitPrice;
+                }
+                else
+                {
+                    var price = await _pricePolicyService.Resolve(new PriceResolveRequest { CustomerId = customerId, ContractId = contract.Id, MealType = meal, Date = date });
+                    day.Price = price.ResponseCode == (int)HttpStatusCode.OK ? price.Data?.UnitPrice : day.Meal.UnitPrice;
+                }
             }
             return (state, null);
         }

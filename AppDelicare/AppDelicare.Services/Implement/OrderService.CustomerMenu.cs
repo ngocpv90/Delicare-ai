@@ -51,6 +51,8 @@ namespace AppDelicare.Services.Implement
             var dishInfo = new Dictionary<Guid, (Guid? Unit, decimal? Std)>();
             var menuNames = new Dictionary<Guid, string?>();
             int fcOver = 0;
+            var mkCache = new MkCache { GridOnly = true };
+            await PrefetchMenuChangeAsync(mkCache, [.. ov.ListCustomer.Where(c => c.ListPoint.Any(p => p.ListMealRow.Any(r => string.Equals(r.MealType, meal, StringComparison.OrdinalIgnoreCase)))).Select(c => c.CustomerId)], monday, meal);
             foreach (var c in ov.ListCustomer)
             {
                 var pts = c.ListPoint.Where(p => p.ListMealRow.Any(r => string.Equals(r.MealType, meal, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -58,7 +60,7 @@ namespace AppDelicare.Services.Implement
                 {
                     continue;
                 }
-                var (state, _) = await LoadMenuChangeStateAsync(c.CustomerId, monday, meal);
+                var (state, _) = await LoadMenuChangeStateAsync(c.CustomerId, monday, meal, mkCache);
                 if (state == null)
                 {
                     continue;
