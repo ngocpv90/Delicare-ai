@@ -485,6 +485,8 @@
     }
     const w = U.addDays(params.week, -((new Date(params.week + 'T00:00:00').getDay() + 6) % 7));
     if (w !== st.week) { st.week = w; st.d = null; st.other = 0; st.pick = false; }
+    // KHT-ALL U20: sang bước khác → tải lại chi tiết (sửa suất ở bước 2 xong, bước 4 phải thấy ngay Đang điều chỉnh + bảng so sánh).
+    else if (st.d && st.step && Number(params.step) && Number(params.step) !== st.step) st.d = null;
     // KHT-FIX-1.1: địa chỉ cũ tới tab Menu thêm theo khách / Giá vốn & biên của bước 1 → bước 3 / bước 4 (hai tab này không còn ở bước 1).
     if (Number(params.step) === 1 && (params.tab === 'extra' || params.tab === 'margin')) {
       history.replaceState(history.state, '', baseHref(`${SID}?week=${w}&step=${params.tab === 'extra' ? 3 : '4&t=kh'}`));
