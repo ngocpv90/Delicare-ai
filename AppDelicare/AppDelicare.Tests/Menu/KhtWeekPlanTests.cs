@@ -189,6 +189,10 @@ namespace AppDelicare.Tests.Menu
                 xl.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
                 xl.Content.Headers.ContentType!.MediaType.Should().Contain("spreadsheet");
                 (await adm.GetResultAsync($"/api/Order/GetWeekOverview?WeekStart={Week:yyyy-MM-dd}")).Ok().GetProperty("sendBlock").ValueKind.Should().Be(JsonValueKind.Null);
+                // Lịch sử (mới nhất trước): COO duyệt cấp 1/2 đứng SAU dòng Tổng giám đốc công bố dù cùng phút; tên không còn ngoặc vuông.
+                var acts = (await WeekAsync(cc)).GetProperty("listHistory").EnumerateArray().Select(h => (A: h.GetProperty("action").GetString(), B: h.GetProperty("by").GetString())).ToList();
+                acts.FindIndex(h => h.A == "Duyệt cấp 1/2").Should().BeGreaterThan(acts.FindIndex(h => h.A == "Duyệt & công bố"));
+                acts.Single(h => h.A == "Duyệt cấp 1/2").B.Should().NotContain("[");
             }
         }
 

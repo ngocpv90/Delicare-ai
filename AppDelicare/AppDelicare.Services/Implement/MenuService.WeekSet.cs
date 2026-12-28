@@ -150,10 +150,13 @@ namespace AppDelicare.Services.Implement
             if (midSteps.Count > 0)
             {
                 var names = await CommonAccess.UserNamesAsync(db, [.. midSteps.Select(x => (Guid?)x.DecidedBy).Distinct()]);
-                model.ListHistory = [.. model.ListHistory.Concat(midSteps.Select(x => new MenuWeekHistoryModel
+                // Dấu trong Menu.Note chỉ tới phút → so theo phút; cùng phút thì cấp giữa đứng trước (cũ hơn) cấp cuối. Tên đổi [ ] → ( ) như dấu ghi chú.
+                static DateTime? Minute(DateTime? t) => t is { } v ? new DateTime(v.Year, v.Month, v.Day, v.Hour, v.Minute, 0) : null;
+                var mids = midSteps.Select(x => (Mid: true, H: new MenuWeekHistoryModel
                 {
-                    At = x.DecidedAt, By = names.GetValueOrDefault(x.DecidedBy), Action = $"Duyệt cấp {x.StepNo}/{x.Count}", Note = string.IsNullOrWhiteSpace(x.Comment) ? null : x.Comment,
-                })).OrderByDescending(h => h.At)];
+                    At = x.DecidedAt, By = names.GetValueOrDefault(x.DecidedBy)?.Replace('[', '(').Replace(']', ')'), Action = $"Duyệt cấp {x.StepNo}/{x.Count}", Note = string.IsNullOrWhiteSpace(x.Comment) ? null : x.Comment,
+                }));
+                model.ListHistory = [.. model.ListHistory.Select(h => (Mid: false, H: h)).Concat(mids).OrderByDescending(x => Minute(x.H.At)).ThenBy(x => x.Mid).Select(x => x.H)];
             }
             if (menu.CreatedBy is { } cb)
             {
