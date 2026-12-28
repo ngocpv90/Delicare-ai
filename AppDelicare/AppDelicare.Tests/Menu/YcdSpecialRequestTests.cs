@@ -108,13 +108,38 @@ namespace AppDelicare.Tests.Menu
                     db.MealSpecialRequest.Add(new MealSpecialRequest
                     {
                         Id = Guid.NewGuid(), SubmissionId = Guid.NewGuid(), RequestType = "PORTION", WeekStart = Monday, MealDate = Monday, MealType = "TRUA", CustomerId = s.Customer, DeliveryLocationId = s.Loc[0],
-                        DishId = s.DishB, StandardSize = 300, RequestedSize = 350, Reason = "Làm ca nặng", Status = "APPROVED", DecidedAt = Monday.AddDays(-2),
+                        DishId = s.DishA, StandardSize = 300, RequestedSize = 350, Reason = "Làm ca nặng", Status = "APPROVED", DecidedAt = Monday.AddDays(-2),
                     });
                     return Task.CompletedTask;
                 });
                 var d = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Monday:yyyy-MM-dd}")).Ok();
                 var line = d.GetProperty("listPortion").EnumerateArray().Single();
                 (line.GetProperty("portions").GetDecimal(), line.GetProperty("sizeText").GetString()).Should().Be((100m, "350 g"));
+            }
+        }
+
+        [Fact]
+        public async Task Approved_portion_for_a_dish_no_longer_in_the_meal_is_not_listed_and_warns()
+        {
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                // KHT-ALL U26: đổi món sau khi duyệt 350 g → món cũ không còn trong bữa của điểm 1 → không còn dòng "Định lượng khác chuẩn", Cần chú ý nêu yêu cầu không áp.
+                var gone = Guid.NewGuid();
+                await s.F.SeedAsync(db =>
+                {
+                    db.Dish.Add(new Dish { Id = gone, Code = "U26GONE", Name = "Cá kho đã đổi" });
+                    db.MealSpecialRequest.Add(new MealSpecialRequest
+                    {
+                        Id = Guid.NewGuid(), SubmissionId = Guid.NewGuid(), RequestType = "PORTION", WeekStart = Monday, MealDate = Monday, MealType = "TRUA", CustomerId = s.Customer, DeliveryLocationId = s.Loc[0],
+                        DishId = gone, StandardSize = 300, RequestedSize = 350, Reason = "Làm ca nặng", Status = "APPROVED", DecidedAt = Monday.AddDays(-2),
+                    });
+                    return Task.CompletedTask;
+                });
+                var d = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Monday:yyyy-MM-dd}")).Ok();
+                d.GetProperty("listPortion").EnumerateArray().Should().BeEmpty();
+                d.GetProperty("listWarn").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("Cá kho đã đổi") && w.Contains("không còn trong bữa trưa") && w.Contains(Monday.ToString("dd/MM")));
             }
         }
 

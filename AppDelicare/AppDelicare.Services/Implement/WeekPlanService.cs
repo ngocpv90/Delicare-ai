@@ -161,16 +161,55 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>YCD-4 [w3], [w4a]: yêu cầu đổi định lượng (chờ / đã duyệt) của tuần, gộp theo trạng thái × bữa × món × định lượng.</summary>
-        private async Task<List<WeekPlanPortionModel>> PortionLinesAsync(DateTime monday)
+        private async Task<(List<WeekPlanPortionModel> Lines, List<string> Gone)> PortionLinesAsync(DateTime monday)
         {
             var db = _unitOfWork.DbContext;
-            var rows = await db.MealSpecialRequest.AsNoTracking()
+            var all = await db.MealSpecialRequest.AsNoTracking()
                 .Where(r => !r.IsDeleted && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Portion && r.DishId != null
                     && (r.Status == MealSpecialRequestStatus.Pending || r.Status == MealSpecialRequestStatus.Approved))
                 .Select(r => new { r.Status, r.MealType, r.DishId, r.StandardSize, r.RequestedSize, r.UnitId, r.Portions, r.CustomerId, r.DeliveryLocationId, r.MealDate }).ToListAsync();
+            if (all.Count == 0)
+            {
+                return ([], []);
+            }
+            // KHT-ALL U26 (quyết định tự chọn 46, D-230 / DLM-5): món của yêu cầu không còn trong bữa của điểm (đổi món sau công bố) → yêu cầu không áp:
+            // bỏ khỏi khối "Định lượng khác chuẩn", nêu ở Cần chú ý – cùng phép kiểm với SpecialPortions (MRP, sản xuất) và MealSpecialRequestService.Gone.
+            var present = new HashSet<(DateTime, Guid, Guid?, string, Guid)>();
+            var served = new HashSet<(DateTime, Guid, Guid?, string)>();
+            foreach (DateTime day in all.Select(r => r.MealDate.Date).Distinct())
+            {
+                var (demands, orders, _, _) = await ProductionRules.DishDemandsAsync(db, day, PortionOrderStatuses, _rules);
+                var ownerOf = SpecialPortions.OwnerOf(orders);
+                foreach (var d in demands)
+                {
+                    if (ownerOf(d.OrderId) is { } o)
+                    {
+                        present.Add((day, o.CustomerId, o.LocationId, (d.MealType ?? string.Empty).Trim().ToUpperInvariant(), d.DishId));
+                        served.Add((day, o.CustomerId, o.LocationId, (d.MealType ?? string.Empty).Trim().ToUpperInvariant()));
+                    }
+                }
+            }
+            // Điểm chưa có đơn cho bữa đó → chưa kết luận được (giữ yêu cầu); có đơn mà không còn món → yêu cầu không áp.
+            bool Here(Guid customer, Guid? location, DateTime date, string? meal, Guid dish)
+            {
+                string m = (meal ?? string.Empty).Trim().ToUpperInvariant();
+                return !served.Contains((date.Date, customer, location, m)) || present.Contains((date.Date, customer, location, m, dish));
+            }
+            var rows = all.Where(r => Here(r.CustomerId, r.DeliveryLocationId, r.MealDate, r.MealType, r.DishId!.Value)).ToList();
+            var goneRows = all.Where(r => r.Status == MealSpecialRequestStatus.Approved && !Here(r.CustomerId, r.DeliveryLocationId, r.MealDate, r.MealType, r.DishId!.Value)).ToList();
+            var gone = new List<string>();
+            if (goneRows.Count != 0)
+            {
+                var gc = goneRows.Select(r => r.CustomerId).Distinct().ToList();
+                var gd = goneRows.Select(r => r.DishId!.Value).Distinct().ToList();
+                var cn = await db.Customer.AsNoTracking().Where(c => gc.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name ?? c.Code);
+                var dn = await db.Dish.AsNoTracking().Where(d => gd.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code);
+                gone.AddRange(goneRows.Select(r => string.Format(ConstantHelper.Message.SpecialPortionDishGone, cn.GetValueOrDefault(r.CustomerId), dn.GetValueOrDefault(r.DishId!.Value),
+                    MenuService.MealName(r.MealType).ToLowerInvariant(), r.MealDate.ToString("dd/MM", CultureInfo.InvariantCulture))).Distinct());
+            }
             if (rows.Count == 0)
             {
-                return [];
+                return ([], gone);
             }
             // KHT-ALL U12: yêu cầu cả bữa của điểm (Portions trống) = số suất đơn của điểm, ngày, bữa đó – không phải 0.
             var whole = rows.Where(r => r.Portions == null).ToList();
@@ -190,7 +229,7 @@ namespace AppDelicare.Services.Implement
             var unitIds = rows.Where(r => r.UnitId != null).Select(r => r.UnitId!.Value).Distinct().ToList();
             var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
             string Unit(Guid? id) => units.IsCount(id) && id is { } u ? unitNames.GetValueOrDefault(u) ?? "cái" : "g";
-            return [.. rows.GroupBy(r => new { r.Status, r.MealType, Dish = r.DishId!.Value, r.StandardSize, r.RequestedSize, r.UnitId })
+            return ([.. rows.GroupBy(r => new { r.Status, r.MealType, Dish = r.DishId!.Value, r.StandardSize, r.RequestedSize, r.UnitId })
                 .Select(g => new WeekPlanPortionModel
                 {
                     Status = g.Key.Status, MealType = g.Key.MealType, MealName = MenuService.MealName(g.Key.MealType), DishId = g.Key.Dish,
@@ -199,8 +238,11 @@ namespace AppDelicare.Services.Implement
                     SizeText = g.Key.RequestedSize is { } z ? DishPortionRules.Text(z, Unit(g.Key.UnitId)) : null,
                     Portions = g.Sum(r => MealsOf(r.CustomerId, r.DeliveryLocationId, r.MealDate, r.MealType, r.Portions)), Customers = g.Select(r => r.CustomerId).Distinct().Count(),
                 })
-                .OrderBy(p => p.MealType).ThenBy(p => p.DishName)];
+                .OrderBy(p => p.MealType).ThenBy(p => p.DishName)], gone);
         }
+
+        /// <summary>Đơn dùng để kiểm món của yêu cầu còn trong bữa – cùng tập với MealSpecialRequestService.</summary>
+        private static readonly string[] PortionOrderStatuses = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
         /// <summary>
         /// YCD-4 (D-230 q): ô đổi menu theo yêu cầu đặc biệt đã được Tổng giám đốc duyệt riêng → không tính là thay đổi so với kế hoạch đã duyệt
@@ -837,7 +879,8 @@ namespace AppDelicare.Services.Implement
             model.SpecialApproved = sp.Where(r => r.Status == MealSpecialRequestStatus.Approved).Select(r => r.SubmissionId).Distinct().Count();
             // YCD-4 [w4b] (D-230 o, q): còn yêu cầu chưa quyết → kế hoạch đang tính theo chuẩn (không chặn trình / duyệt).
             // YCD-4 [w3], [w4a]: định lượng khác chuẩn theo món (đã duyệt → dòng riêng ở Tổng hợp; chờ duyệt → số gam trong Cần chú ý).
-            var portions = await PortionLinesAsync(monday);
+            var (portions, portionGone) = await PortionLinesAsync(monday);
+            model.ListWarn.AddRange(portionGone);
             model.ListPortion = [.. portions.Where(p => p.Status == MealSpecialRequestStatus.Approved)];
             if (model.SpecialPendingGroups > 0)
             {
