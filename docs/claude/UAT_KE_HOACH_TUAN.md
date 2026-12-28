@@ -168,43 +168,9 @@ Tổng 149 dòng · Không đạt / chưa chạy 4
 | X.14 | admin (adm-job › Chạy ngay, đồng hồ 06/10/2027 09:10) | D-224 (n) – chạy lại job cùng tuần 11/10 (commit a7c12f6e); bộ hẹn giờ của Job cũng chạy lại 2 lần trong ngày | không gửi trùng: vẫn 10 tin MENU_PUBLISHED_CHECK:20271011 (10 người × 1) | Chạy ngay: "NU-271011-001: 0 món chưa có công thức khóa, 1 bữa FC vượt – 0 tin"; DB còn 10 tin; Job hẹn giờ khởi động lại 2 lần: không chạy lại trong ngày | job-fin.log, truy vấn OutboundMessage IdempotencyKey MENU_PUBLISHED_CHECK:20271011% | Đạt |
 | X.15 | admin (Chạy ngay, đồng hồ 13/10/2027) → uat.sal-sales, uat.ops-kit-head, uat.coo, uat.ops-kit | D-224 (n) lượt 2 sau sửa chữ (commit a7c12f6e) – thứ Tư 13/10, tuần sau 18/10 đã công bố NU-271018-001 | 10 tin; 3 vai mỗi người 1 tin đầu "Thực đơn chung tuần sau", dòng "T2 18/10 · Trưa: FC 178,3 %"; bấm → #/week-plan?week=2027-10-18&step=1; uat.ops-kit 0 tin | Job: "NU-271018-001: 0 món chưa có công thức khóa, 1 bữa FC vượt – 10 tin"; 3 vai mỗi người 1 tin "🍱 Thực đơn chung tuần sau ⚠ Thực đơn tuần 18/10 – 24/10 (NU-271018-001) đã công bố … T2 18/10 · Trưa: FC 178,3 %"; bấm mở #/quan-tri/week-plan?week=2027-10-18&step=1; uat.ops-kit 0 tin. Trường hợp món chưa có công thức khóa: dữ liệu bản sao không có món như vậy → kiểm bằng test WeeklyJobsTests.Wednesday_check_of_published_next_week_reports_dish_without_locked_recipe_once | uatfin/x-n224-run2.log, uatfin/shots/x-n224-*-chuong.png, *-mo.png | Đạt |
 
-## 3. Lượt cuối – trọn 31 dòng một lượt trên cùng một commit (AppDelicare_KHTFIN2)
+## 3. Lượt cuối – trọn 31 dòng một lượt trên cùng một commit
 
-Tổng 0 dòng · Không đạt / chưa chạy 31
-
-| Dòng | Vai | Thao tác | Mong đợi (tính tay) | Thực tế | Bằng chứng | Kết quả |
-|---|---|---|---|---|---|---|
-| U1 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U2 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U3 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U4 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U5 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U6 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U7 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U8 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U9 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U10 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U11 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U12 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U13 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U14 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U15 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U16 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U17 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U18 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U19 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U20 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U21 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U22 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U23 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U24 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U25 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U26 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U27 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U28 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U29 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U30 | – | CHƯA CHẠY | | | | **Chưa chạy** |
-| U31 | – | CHƯA CHẠY | | | | **Chưa chạy** |
+**Chưa chạy.**
 
 ## 4. Quyết định tự chọn
 
@@ -263,6 +229,7 @@ Tổng 0 dòng · Không đạt / chưa chạy 31
 53. U26 – gửi trùng yêu cầu đổi món cùng ô: (a) chặn khi gửi nếu ô còn yêu cầu Pending (chọn – báo sớm, không thêm cột); (b) chặn khi duyệt nếu món gốc đã thay – người gửi không biết sớm; (c) chỉ ghi nhận – người duyệt bị 'Đã duyệt' mà không có hiệu lực.
 54. D-224 (n) – thứ Tư kiểm thực đơn chung tuần sau ĐÃ công bố: (a) mở rộng job MenuWeekReminder có sẵn, dùng lại Menu/GetWeek (cờ món chưa có công thức khóa + danh sách FC vượt), một tin / người / tuần nhờ khóa chống trùng (chọn – không thêm job, không thêm bảng); (b) job mới riêng – thêm cấu hình, trùng lịch 09:00; (c) chỉ cảnh báo trên màn Kế hoạch tuần – người không mở màn sẽ không biết. Đầu tin mẫu MENU_MISSING đổi thành "Thực đơn chung tuần sau" (dùng chung hai trường hợp).
 55. D-228 (s) – ở 1440 khi mở sidebar, bước 2 có 7 tab (831 px) + dòng thông tin (530 px) > khung 1139 px: (a) tab cuộn ngang – che tab Nguyên liệu; (b) cắt chữ bằng dấu … – mất thông tin; (c) tab gọn (chữ 13 px, đệm 5 px) + dòng thông tin gói tối đa 2 dòng nhỏ bên phải trong CÙNG hàng, không thêm hàng; nhãn "Sửa gần nhất" → "Sửa", "Đã chốt tuần" → "Đã chốt" (chữ đầy đủ khi rê chuột) (chọn). Màn ≥ ~1500 px hoặc thu sidebar thì nằm một dòng.
+56. Lượt cuối lần thử 1 (KHTFIN2, commit 982834df) dừng ở stage02: U3 lỗi kịch bản (chờ cố định 2 s, lưới chưa tải xong – chạy riêng thì Đạt 2/2) và em chạy tay u1a làm mất 5 dòng U1 đã ghi. (a) Ghi tay lại U1 từ log – không còn đủ bằng chứng gốc; (b) chạy lại U3 trên tuần khác – lệch thứ tự dữ liệu các bước sau; (c) bỏ lần thử 1, khôi phục bản sao mới, sửa kịch bản u3 chờ phần tử (≤ 20 s), chạy lại từ đầu (chọn – giữ đúng luật "trọn 31 dòng một lượt"). Kết quả lần thử 1 lưu ở thư mục tạm (uatfin2-try1-*).
 
 ## 5. Đối chiếu yêu cầu D-224, D-227 → D-230 → mã → bằng chứng
 
