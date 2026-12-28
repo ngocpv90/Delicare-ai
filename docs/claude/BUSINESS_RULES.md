@@ -486,6 +486,7 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 ## 20. Định lượng 1 suất và yêu cầu riêng của khách (DLM, D-230) – công tắc `BusinessRules:DishPortion:Enabled` (mặc định tắt)
 - **Một con số cho mỗi món:** lượng thành phẩm **đã nấu chín của 1 suất** (`Recipe.PortionSize`; gam, món theo cái thì số cái). Dòng công thức vẫn lưu theo `StandardOutputQty` suất như cũ.
 - **Sống cần** = chín ÷ (1 − hao nấu) ÷ (1 − hao sơ chế). Đồ khô: chín ÷ tỷ lệ nở (`RecipeLine.YieldPercent`, 230 = nở 2,3 lần) ÷ (1 − hao sơ chế).
+- **Tắt công tắc = y như trước (KHT-ALL U30):** tỷ lệ nở không áp ở mua, giá vốn, kế hoạch nấu / lệnh sản xuất – kể cả tỷ lệ đã khai lúc bật và trong SnapshotJson bản khóa (`ProductionRules.SelectRecipeAsync(…, dishPortionOn)`, MRP, `RecipeService.CostLinesAsync`). Lệnh sản xuất đã tạo lúc bật giữ ảnh chụp của nó.
 - **Đổi định lượng:** nguyên liệu theo cân nhân cùng tỷ lệ; nguyên liệu đếm được giữ số. Đơn vị đếm có khai quy đổi ra gam thì phần tăng dồn vào nguyên liệu còn lại. Món theo cái: mọi nguyên liệu theo số cái; `MenuLine.PortionQty` không nhân hai lần.
 - **Khoảng cho phép:** 50 – 200 % định lượng đang dùng (`MinPct`, `MaxPct`; PROPOSED – BA/PO CONFIRM).
 - **Ai sửa:** chỉ tab Công thức, người có quyền Sửa `menu-recipe` (bếp); COO duyệt như D-181. Form Món ăn, Excel, API khác bị từ chối ở máy chủ.

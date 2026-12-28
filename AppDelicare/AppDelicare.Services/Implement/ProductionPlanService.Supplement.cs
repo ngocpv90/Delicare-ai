@@ -139,13 +139,13 @@ namespace AppDelicare.Services.Implement
                 var missing = new List<string>();
                 foreach (Guid dishId in dishIds)
                 {
-                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date);
+                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date, _rules.DishPortion.Enabled);
                     if (recipe == null || !locked || snapshot.Count == 0)
                     {
                         missing.Add(dishNames.GetValueOrDefault(dishId) ?? dishId.ToString());
                         continue;
                     }
-                    recipes[dishId] = (recipe, !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
+                    recipes[dishId] = (recipe, !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 && (_rules.DishPortion.Enabled || ProductionRules.ParseSnapshot(recipe.SnapshotJson).All(l => l.YieldPercent is null or <= 100m)) ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
                 }
                 bool compensation = order.CustomerComplaintId != null;
                 string label = compensation ? "🔴 Đơn bù" : delta ? "🔴 Tăng suất sau chốt" : "🔴 Bổ sung sau chốt";

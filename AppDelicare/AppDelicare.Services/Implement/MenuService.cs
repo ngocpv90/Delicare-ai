@@ -564,7 +564,7 @@ namespace AppDelicare.Services.Implement
                     var unlocked = new List<Guid>();
                     foreach (Guid dishId in dishIds)
                     {
-                        if (!(await ProductionRules.SelectRecipeAsync(_unitOfWork.DbContext, dishId, at)).Locked)
+                        if (!(await ProductionRules.SelectRecipeAsync(_unitOfWork.DbContext, dishId, at, _rules.DishPortion.Enabled)).Locked)
                         {
                             unlocked.Add(dishId);
                         }

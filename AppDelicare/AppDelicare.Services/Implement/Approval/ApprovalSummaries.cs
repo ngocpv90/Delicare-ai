@@ -817,7 +817,7 @@ namespace AppDelicare.Services.Implement.Approval
                 var missing = new List<string>();
                 foreach (Guid dishId in lines.Select(l => l.DishId).Distinct())
                 {
-                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, plan.ProductionDate.Date);
+                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, plan.ProductionDate.Date, dishPortionOn: true /* chỉ kiểm có bản khóa – tỷ lệ nở không dùng */);
                     if (recipe == null || !locked || snapshot.Count == 0)
                     {
                         missing.Add(await db.Dish.AsNoTracking().Where(d => d.Id == dishId).Select(d => d.Name).FirstOrDefaultAsync() ?? dishId.ToString());

@@ -130,7 +130,7 @@ namespace AppDelicare.Services.Implement
             var result = new List<KitchenWaitDishModel>();
             foreach (var g in lines.Where(l => !ordered.Contains(l.DishId) && (shift == null || l.ShiftId == null || l.ShiftId == shift)).GroupBy(l => l.DishId))
             {
-                var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, g.Key, day);
+                var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, g.Key, day, _rules.DishPortion.Enabled);
                 if (recipe != null && snapshot.Count > 0)
                 {
                     continue;

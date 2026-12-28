@@ -622,6 +622,13 @@ namespace AppDelicare.Services.Implement
                         .Select(l => new RecipeLineInput { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
                         .ToListAsync();
                 }
+                if (!_rules.DishPortion.Enabled && lines != null)
+                {
+                    foreach (var l in lines)
+                    {
+                        l.YieldPercent = null; // KHT-ALL U30 (D-230 h): tắt Định lượng → bỏ tỷ lệ nở, số mua y như trước (cả SnapshotJson)
+                    }
+                }
                 if (!lockedRecipe)
                 {
                     model.Warning = ConstantHelper.Message.MrpRecipeNotLocked;

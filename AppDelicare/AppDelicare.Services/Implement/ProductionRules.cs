@@ -473,7 +473,8 @@ namespace AppDelicare.Services.Implement
         /// Công thức dùng cho món tại ngày sản xuất – cùng thứ tự với MRP (T14): bản Locked / Obsolete đã khóa hiệu lực tại ngày → Locked + IsActive
         /// → Approved mới nhất (cảnh báo). Trả ảnh chụp định lượng: SnapshotJson của bản khóa, không có thì dòng RecipeLine hiện tại.
         /// </summary>
-        public static async Task<(Recipe? Recipe, bool Locked, List<SnapshotLine> Lines)> SelectRecipeAsync(DatabaseContext db, Guid dishId, DateTime date)
+        /// <param name="dishPortionOn">KHT-ALL U30 (D-230 h): <c>BusinessRules:DishPortion:Enabled</c> – tắt thì bỏ tỷ lệ nở (<c>RecipeLine.YieldPercent</c>, D-230 d) để số nguyên liệu y như trước khi có DLM. Bắt buộc truyền để không chỗ gọi nào quên.</param>
+        public static async Task<(Recipe? Recipe, bool Locked, List<SnapshotLine> Lines)> SelectRecipeAsync(DatabaseContext db, Guid dishId, DateTime date, bool dishPortionOn)
         {
             var mine = await db.Recipe.AsNoTracking()
                 .Where(r => r.DishId == dishId && !r.IsDeleted
@@ -495,6 +496,13 @@ namespace AppDelicare.Services.Implement
                 lines = await db.RecipeLine.AsNoTracking().Where(l => l.RecipeId == recipe.Id && !l.IsDeleted)
                     .Select(l => new SnapshotLine { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent, SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
                     .ToListAsync();
+            }
+            if (!dishPortionOn)
+            {
+                foreach (var l in lines)
+                {
+                    l.YieldPercent = null; // U30: tắt Định lượng → bỏ tỷ lệ nở (cả trong SnapshotJson của bản khóa)
+                }
             }
             // UI-6.51 (D-137): áp quyết định thay thế ĐÃ LƯU của ngày (đúng tỷ lệ đã mua) – chưa có quyết định → giữ nguyên.
             lines = await PurchasePlan.SubstitutionRules.ApplyStoredAsync(db, date, dishId, lines);

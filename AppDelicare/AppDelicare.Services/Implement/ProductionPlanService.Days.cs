@@ -139,7 +139,7 @@ namespace AppDelicare.Services.Implement
                 int waiting = 0;
                 foreach (var dish in draftDishes)
                 {
-                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, x.Date);
+                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, x.Date, _rules.DishPortion.Enabled);
                     if (recipe == null || snapshot.Count == 0)
                     {
                         waiting++;
@@ -173,7 +173,7 @@ namespace AppDelicare.Services.Implement
                 var date = x.Date;
                 foreach (var dish in pendingPairs.Select(p => p.DishId).Distinct())
                 {
-                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, date);
+                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, date, _rules.DishPortion.Enabled);
                     string name = dishNames.GetValueOrDefault(dish) ?? string.Empty;
                     bool noRecipe = recipe == null || snapshot.Count == 0;
                     model.ListTodo.Add(new ProductionPlanTodoModel
@@ -458,7 +458,7 @@ namespace AppDelicare.Services.Implement
                 {
                     foreach (var (line, qty) in part.Lines)
                     {
-                        var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, line.DishId, date);
+                        var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, line.DishId, date, _rules.DishPortion.Enabled);
                         if (recipe == null || snapshot.Count == 0)
                         {
                             noRecipe.Add(dishNames.GetValueOrDefault(line.DishId) ?? line.DishId.ToString());

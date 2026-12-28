@@ -627,7 +627,7 @@ namespace AppDelicare.Services.Implement
                 // BIZ-1.1: giá vốn tính trên LƯỢNG MUA (trước sơ chế) – hao hụt 2 tầng như MRP.
                 var form = prepForms.GetValueOrDefault(l.IngredientId);
                 decimal? prepPct = form != null ? PrepDemandRules.LossPct(form, l.WastePercent) : l.WastePercent ?? ingredientInfo.GetValueOrDefault(l.IngredientId)?.StandardWastePercent;
-                decimal? cookPct = WasteRules.CookPct(l.ExpectedWasteRate, l.YieldPercent);
+                decimal? cookPct = WasteRules.CookPct(l.ExpectedWasteRate, _rules.DishPortion.Enabled ? l.YieldPercent : null); // U30: tắt Định lượng → không áp tỷ lệ nở
                 var (priceId, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity, l.WastePercent, cookPct, null, prepForms, rollToRoot: true);
                 if (form == null)
                 {

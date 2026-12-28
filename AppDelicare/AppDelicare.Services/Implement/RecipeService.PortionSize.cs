@@ -155,7 +155,7 @@ namespace AppDelicare.Services.Implement
         public async Task<(decimal Standard, List<decimal> Costs)?> PortionCostsAsync(Guid dishId, DateTime date, IReadOnlyList<(decimal PerMeal, decimal? Size, decimal? StandardSize)> sizes)
         {
             var db = _unitOfWork.DbContext;
-            var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date.Date);
+            var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date.Date, _rules.DishPortion.Enabled);
             if (recipe == null || snapshot.Count == 0)
             {
                 return null;
