@@ -1,6 +1,19 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ KHT-LIST-1 – KẾ HOẠCH TUẦN: TÌM, LỌC NĂM / THÁNG, PHÂN TRANG (anh giao 28/12/2026) – DONE
+
+**Yêu cầu:** màn Kế hoạch tuần thêm phân trang, ô tìm, lọc theo năm / tháng, mặc định năm hiện tại; bộ lọc giống màn Thực đơn tuần.
+
+**Đã làm (chỉ giao diện, API `WeekPlan/GetList` không đổi):**
+- `modules/week-plan.js` – danh sách chuyển sang khung chung `UI.table` list2 (như Thực đơn tuần): ô tìm không dấu (tuần, ngày, tình trạng, việc tiếp theo, mã menu / yêu cầu duyệt); nút lọc **Năm** (mặc định năm nay), **Tháng** (Tháng 1…12 – tuần chạm tháng đó), **Tình trạng**; thẻ lọc ✕ + Xóa tất cả; 6 tab có số theo lọc; sắp xếp cột; phân trang 10/20/50/100. Lọc / tìm / trang giữ khi mở tuần rồi quay lại; tab vẫn ghi trên địa chỉ (?tab=), tab Đã qua vẫn tải nốt số tuần cũ.
+- Sửa lỗi có từ trước: bộ `MutationObserver` của trang tuần không tắt khi quay về danh sách → gắn lại thanh chọn tuần + 4 bước lên danh sách (điện thoại hiện "Tuần 53 · – NaN-N").
+- `tools/uat/kht-list-1.mjs` – kịch bản trình duyệt (admin + uat.sal-head).
+
+**Kiểm:** `kht-list-1.mjs` 34/34 (2 lần liên tiếp, admin + uat.sal-head – không phải admin); `responsive-audit --screen week-plan` 8 lượt (2 vai trò có quyền × 390/820/1180/1440) · 0 lỗi; `js-syntax` 110 tệp · 0 lỗi; không lỗi JS / 500. Ảnh 1440 + 390 ở scratchpad (dữ liệu DB dev, không commit).
+
+**Chưa làm / còn rủi ro:** lọc chạy ở trình duyệt trên danh sách máy chủ trả về (toàn bộ tuần, ~77 dòng) – chưa phân trang phía máy chủ vì một năm chỉ ≤ 53 tuần; nếu sau này danh sách nhiều năm làm chậm thì thêm Year/Month vào `GetList` (máy chủ đã có sẵn tham số Year). Tuần cũ hơn 4 tuần ở tab Tất cả vẫn chưa có số suất / tiền cho tới khi mở tab Đã qua (như trước, QĐ14). Chưa kiểm SQL Server 2022 thật (không đổi SQL).
+
 ## ▶ UAT-MAIN – GỘP TOÀN BỘ NHÁNH VÀO MAIN + UAT TOÀN LUỒNG (anh giao 27/12/2026) – XONG, CÒN 2 KỊCH BẢN THIẾU DỮ LIỆU
 
 - **Gộp vào main:**
