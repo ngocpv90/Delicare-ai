@@ -95,7 +95,8 @@ namespace AppDelicare.Services.Implement
                     return;
                 }
                 var names = await CustomerNamesAsync(rows.Select(r => r.CustomerId));
-                foreach (var g in rows.Where(r => r.CreatedBy != null).GroupBy(r => (r.CreatedBy!.Value, r.CustomerId)))
+                // KHT-ALL U13: gom theo người gửi + khách + LOẠI + BỮA – trước đây gom chung loại / bữa nên tin lấy nhãn dòng đầu (vd "Đổi menu · Trưa · 06/09, 30/09" trong khi 30/09 là đổi định lượng).
+                foreach (var g in rows.Where(r => r.CreatedBy != null).GroupBy(r => (r.CreatedBy!.Value, r.CustomerId, r.RequestType, r.MealType)))
                 {
                     var r0 = g.First();
                     string text = $"⌛ Yêu cầu đặc biệt đã hết hạn (Tổng giám đốc chưa duyệt trước 20:00 hôm trước)\n{names.GetValueOrDefault(g.Key.CustomerId)} · {MealSpecialRequestType.Label(r0.RequestType)} · {MenuService.MealName(r0.MealType)} · {Days(g)}\nĐiểm giao ăn theo định lượng / menu chuẩn.";

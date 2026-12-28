@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
 using AppDelicare.Services.Implement;
 using AppDelicare.Services.Interface;
 using AppDelicare.Tests.Integration;
@@ -109,6 +110,33 @@ namespace AppDelicare.Tests.Production
             (await Expire()).Should().Be(0);
             (await RowsAsync(w)).Single().Status.Should().Be("EXPIRED");
             (await FishAsync(w)).Should().Be(500);
+        }
+
+        [Fact]
+        public async Task Expired_menu_and_portion_requests_of_one_customer_are_reported_separately()
+        {
+            // KHT-ALL U13: cùng KD, cùng khách, 1 yêu cầu đổi menu 06/09 + 1 yêu cầu định lượng 30/09 hết hạn cùng lúc → 2 tin, mỗi tin đúng loại / ngày.
+            var w = await DishPortionDlmTests.SeedAsync();
+            w.F.CreateAuthorizedClient().Dispose();
+            var rows = new List<MealSpecialRequest>
+            {
+                new() { Id = Guid.NewGuid(), SubmissionId = Guid.NewGuid(), RequestType = "MENU", MealDate = new DateTime(2035, 5, 7), MealType = "TRUA", CustomerId = w.CustA, DeliveryLocationId = w.LocA, CreatedBy = InMemoryApiFactory.UserId, Status = "EXPIRED" },
+                new() { Id = Guid.NewGuid(), SubmissionId = Guid.NewGuid(), RequestType = "PORTION", MealDate = Day, MealType = "TRUA", CustomerId = w.CustA, DeliveryLocationId = w.LocA, DishId = w.Dish, StandardSize = 300, RequestedSize = 350, CreatedBy = InMemoryApiFactory.UserId, Status = "EXPIRED" },
+            };
+            await w.F.SeedAsync(db =>
+            {
+                if (!db.IntegrationChannel.Any(c => c.ChannelCode == "WEB")) db.IntegrationChannel.Add(new IntegrationChannel { Id = Guid.NewGuid(), ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
+                return Task.CompletedTask;
+            });
+            using (var scope = w.F.Services.CreateScope())
+            {
+                using var actor = scope.ServiceProvider.GetRequiredService<Data.Share.ICurrentActor>().BeginScope(Data.Share.ActorInfo.ForSystem(Guid.NewGuid()), "test");
+                await scope.ServiceProvider.GetRequiredService<IMealSpecialRequestService>().NotifyExpiredAsync(rows);
+            }
+            var msgs = await w.F.QueryAsync(db => db.OutboundMessage.AsNoTracking().Where(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("MSR_EXPIRED:")).ToListAsync());
+            string Text(Guid id) => System.Text.RegularExpressions.Regex.Unescape(msgs.Single(m => m.IdempotencyKey!.StartsWith("MSR_EXPIRED:" + id.ToString("N"))).PayloadJson!);
+            Text(rows[0].Id).Should().Contain(MealSpecialRequestType.Label("MENU")).And.Contain("07/05").And.NotContain(Day.ToString("dd/MM"));
+            Text(rows[1].Id).Should().Contain(MealSpecialRequestType.Label("PORTION")).And.Contain(Day.ToString("dd/MM")).And.NotContain("07/05");
         }
 
         [Fact]
