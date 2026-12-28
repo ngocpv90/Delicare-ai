@@ -54,14 +54,17 @@
   APP.weekPlanOn = () => !!(Store.isLive && window.DC_HOST && DC_HOST.user && DC_HOST.user.weekPlanOn);
   // Địa chỉ cũ → bước tương ứng: Thực đơn tuần = bước 1 (tab Giá vốn & biên = bước 4 Theo menu); Đăng ký suất tuần = bước 2 (tab Nguyên liệu = bước 4 Nguyên liệu).
   APP.weekPlanLink = (id, p) => {
-    const q = Object.assign({}, p || {}), week = q.week, out = [];
+    const q = Object.assign({}, p || {}), out = [], tabU = String(q.tab || '').toUpperCase();
+    // KHT-ALL U28: màn cũ đọc tab không phân biệt hoa thường (Nhu cầu nguyên liệu của phiếu mua gửi tab=nl) và thiếu tuần thì mở tuần sau (Đăng ký suất tuần nextMonday).
+    let week = q.week;
+    if (!week && q.tab && id === 'crm-order-week' && Store.ctx && Store.ctx.date) { const d = new Date(Store.ctx.date + 'T00:00'); week = U.addDays(Store.ctx.date, 7 - ((d.getDay() + 6) % 7)); }
     if (week) out.push('week=' + encodeURIComponent(week));
     if (id === 'menu-menu') {
-      if (q.tab === 'margin') out.push('step=4', 't=menu', 'tab=margin');
+      if (tabU === 'MARGIN') out.push('step=4', 't=menu', 'tab=margin');
       else if (week || q.tab) { out.push('step=1'); if (q.tab) out.push('tab=' + encodeURIComponent(q.tab)); }
     } else {
-      if (q.tab === 'NL') out.push('step=4', 't=nl', 'tab=NL');
-      else if (week || q.loc) { out.push('step=2'); if (q.loc) out.push('loc=' + encodeURIComponent(q.loc)); if (q.tab && q.tab !== 'ALL') out.push('tab=' + encodeURIComponent(q.tab)); }
+      if (tabU === 'NL') out.push('step=4', 't=nl', 'tab=NL');
+      else if (week || q.loc) { out.push('step=2'); if (q.loc) out.push('loc=' + encodeURIComponent(q.loc)); if (q.tab && tabU !== 'ALL') out.push('tab=' + encodeURIComponent(q.tab)); }
     }
     return 'week-plan' + (out.length ? '?' + out.join('&') : '');
   };
