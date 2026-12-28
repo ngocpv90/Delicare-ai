@@ -309,7 +309,7 @@ namespace AppDelicare.Services.Implement
                 {
                     if (r.Status != MealSpecialRequestStatus.Pending)
                     {
-                        return string.Format(ConstantHelper.Message.SpecialRequestDone, MealSpecialRequestStatus.Label(r.Status).ToLowerInvariant());
+                        return string.Format(ConstantHelper.Message.SpecialRequestDone, MealSpecialRequestStatus.Label(r.Status));
                     }
                     if (request.Approve)
                     {
@@ -344,7 +344,7 @@ namespace AppDelicare.Services.Implement
         {
             if (r.Status is not (MealSpecialRequestStatus.Pending or MealSpecialRequestStatus.Approved))
             {
-                return string.Format(ConstantHelper.Message.SpecialRequestDone, MealSpecialRequestStatus.Label(r.Status).ToLowerInvariant());
+                return string.Format(ConstantHelper.Message.SpecialRequestDone, MealSpecialRequestStatus.Label(r.Status));
             }
             // Bỏ yêu cầu đã duyệt = về chuẩn: chỉ khi chưa tới hạn và ngày chưa phát hành kế hoạch nấu.
             if (r.Status == MealSpecialRequestStatus.Approved && (ClosedReason(r, day) ?? await RevertMenuAsync(r)) is { } blocked)
@@ -360,7 +360,7 @@ namespace AppDelicare.Services.Implement
         {
             if (r.Status is not (MealSpecialRequestStatus.Approved or MealSpecialRequestStatus.Rejected))
             {
-                return string.Format(ConstantHelper.Message.SpecialRequestDone, MealSpecialRequestStatus.Label(r.Status).ToLowerInvariant());
+                return string.Format(ConstantHelper.Message.SpecialRequestDone, MealSpecialRequestStatus.Label(r.Status));
             }
             if (ClosedReason(r, day) is { } closed)
             {

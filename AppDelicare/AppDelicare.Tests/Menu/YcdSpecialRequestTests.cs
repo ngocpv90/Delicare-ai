@@ -155,6 +155,8 @@ namespace AppDelicare.Tests.Menu
 
                 // Tổng giám đốc duyệt → đơn chuyển đúng lựa chọn của tuần; điểm khác giữ nguyên.
                 (await PostJson(c, "/api/MealSpecialRequest/Decide", new { submissionId = rows[0].SubmissionId, approve = true })).Ok();
+                // KHT-ALL U15 (a): duyệt lần hai không áp lại, báo rõ kết quả cũ (giữ chữ "TGĐ" viết hoa).
+                (await PostJson(c, "/api/MealSpecialRequest/Decide", new { submissionId = rows[0].SubmissionId, approve = true })).Fail("đã có kết quả (TGĐ đã duyệt)");
                 var mon = await LinesAsync(s, s.Loc[0]);
                 (mon.Qty(1), mon.Qty(2)).Should().Be((0m, 100m));
                 (await LinesAsync(s, s.Loc[1])).Qty(1).Should().Be(100);
