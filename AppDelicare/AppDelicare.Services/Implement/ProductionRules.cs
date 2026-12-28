@@ -26,6 +26,14 @@ namespace AppDelicare.Services.Implement
             public decimal? WastePercent { get; set; }
             /// <summary>BIZ-1.1: % hao hụt chế biến (RecipeLine.ExpectedWasteRate). Ảnh chụp cũ không có → 0.</summary>
             public decimal? ExpectedWasteRate { get; set; }
+            /// <summary>DLM-2 (D-230 d): tỷ lệ nở khi nấu (230 = 2,3 lần) – chỉ ghi khi có, ảnh chụp cũ không đổi.</summary>
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public decimal? YieldPercent { get; set; }
+            /// <summary>DLM-5 (D-230 r, x): định lượng theo công thức chuẩn khi <see cref="Quantity"/> đã cộng phần định lượng riêng đã duyệt.</summary>
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public decimal? StandardQuantity { get; set; }
+            [JsonIgnore]
+            public decimal? CookPercent => WasteRules.CookPct(ExpectedWasteRate, YieldPercent);
             public int? SequenceNo { get; set; }
             /// <summary>UI-6.51 (D-137): nhóm thay thế / % tối đa của dòng (ảnh chụp cũ không có → không thay thế).</summary>
             public string? SubstituteGroup { get; set; }
@@ -37,8 +45,8 @@ namespace AppDelicare.Services.Implement
         /// <summary>1 mẻ trong lịch: số phần, giờ bắt đầu / kết thúc kế hoạch.</summary>
         public readonly record struct ScheduledBatch(int Index, decimal Quantity, DateTime Start, DateTime End);
 
-        /// <summary>Suất 1 món của 1 dòng đơn: Quantity = suất tính, Even = phần chưa cộng dự phòng.</summary>
-        public readonly record struct LinePortion(Guid DishId, decimal Quantity, decimal Even);
+        /// <summary>Suất 1 món của 1 dòng đơn: Quantity = suất tính, Even = phần chưa cộng dự phòng; PerMeal = số phần món / suất ăn (MenuLine.PortionQty – DLM-5).</summary>
+        public readonly record struct LinePortion(Guid DishId, decimal Quantity, decimal Even, decimal PerMeal = 1m);
 
         /// <summary>
         /// ORD-OPT-1.6 (D-74 e) – suất từng món của 1 dòng đơn, MỘT chỗ cho MRP (Calculate / TopUp), kế hoạch SX (DishDemandsAsync), chia ca (SplitByShiftAsync).
@@ -76,14 +84,15 @@ namespace AppDelicare.Services.Implement
             foreach (var dish in option.GroupBy(m => m.DishId))
             {
                 // Số phần món / suất = MenuLine.PortionQty (trống / ≤ 0 = 1) – vd bánh mì 2 cái / suất → 2.000 suất LC1 = 4.000 cái.
-                decimal exact = line.Quantity * dish.Sum(m => m.PortionQty is > 0 ? m.PortionQty.Value : 1m);
-                result.Add(new LinePortion(dish.Key, exact * (1 + rate), exact));
+                decimal perMeal = dish.Sum(m => m.PortionQty is > 0 ? m.PortionQty.Value : 1m);
+                decimal exact = line.Quantity * perMeal;
+                result.Add(new LinePortion(dish.Key, exact * (1 + rate), exact, perMeal));
             }
             return result;
         }
 
         /// <summary>BE2.1: nhu cầu 1 món của 1 dòng đơn (đã quy ca – dòng chưa gán ca = ca mặc định).</summary>
-        public sealed record DishDemand(Guid OrderId, Guid OrderLineId, Guid ShiftId, Guid DishId, decimal Quantity, string? MealType = null, int OptionNo = 1);
+        public sealed record DishDemand(Guid OrderId, Guid OrderLineId, Guid ShiftId, Guid DishId, decimal Quantity, string? MealType = null, int OptionNo = 1, decimal PerMeal = 1m);
 
         /// <summary>
         /// TDM-1 (D-224 l, m) – MỘT hàm "món sau đổi" cho kế hoạch sản xuất, MRP / nhu cầu mua, chia ca, tin báo khách: món của 1 dòng đơn =
@@ -173,7 +182,7 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (var p in portions)
                 {
-                    demands.Add(new DishDemand(line.OrderId, line.Id, shiftId.Value, p.DishId, p.Quantity, OptionKey.Meal(line.MealType), OptionKey.Of(line, menuLines)));
+                    demands.Add(new DishDemand(line.OrderId, line.Id, shiftId.Value, p.DishId, p.Quantity, OptionKey.Meal(line.MealType), OptionKey.Of(line, menuLines), p.PerMeal));
                 }
             }
             if (changes.Count != 0)
@@ -484,7 +493,7 @@ namespace AppDelicare.Services.Implement
             if (lines.Count == 0)
             {
                 lines = await db.RecipeLine.AsNoTracking().Where(l => l.RecipeId == recipe.Id && !l.IsDeleted)
-                    .Select(l => new SnapshotLine { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
+                    .Select(l => new SnapshotLine { IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, WastePercent = l.WastePercent, ExpectedWasteRate = l.ExpectedWasteRate, YieldPercent = l.YieldPercent, SequenceNo = l.SequenceNo, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct })
                     .ToListAsync();
             }
             // UI-6.51 (D-137): áp quyết định thay thế ĐÃ LƯU của ngày (đúng tỷ lệ đã mua) – chưa có quyết định → giữ nguyên.
@@ -728,30 +737,92 @@ namespace AppDelicare.Services.Implement
         /// → lượng mua theo hao hụt 2 tầng (WasteRules – BIZ-1.1) – cùng công thức MRP. Số đã xuất = phiếu xuất Đã xuất của mẻ.
         /// </summary>
         public static async Task<List<ProductionMaterialModel>> MaterialsAsync(DatabaseContext db, ProductionOrder order, ProductionBatch batch, BusinessRulesOptions rules)
+            => (await MaterialsManyAsync(db, [(order, batch)], rules)).GetValueOrDefault(batch.Id) ?? [];
+
+        /// <summary>
+        /// PERF-WASTE-1: <see cref="MaterialsAsync"/> cho nhiều mẻ một lượt – nạp công thức, nguyên liệu, đơn vị, phiếu xuất, dòng xuất, mẻ cùng lệnh, dạng sơ chế
+        /// <b>một lần cho cả danh sách</b> (số câu truy vấn không tăng theo số mẻ), rồi tính từng mẻ bằng cùng một hàm <see cref="MaterialsOf"/>.
+        /// </summary>
+        public static async Task<Dictionary<Guid, List<ProductionMaterialModel>>> MaterialsManyAsync(DatabaseContext db, IReadOnlyCollection<(ProductionOrder Order, ProductionBatch Batch)> items, BusinessRulesOptions rules)
         {
-            var lines = ParseSnapshot(order.RecipeSnapshotJson);
-            var recipe = await db.Recipe.AsNoTracking().FirstOrDefaultAsync(r => r.Id == order.RecipeId);
-            decimal servings = recipe?.StandardOutputQty is > 0 ? recipe.StandardOutputQty.Value : rules.RecipeStandardServings;
-            decimal portions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m;
-            var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+            var result = new Dictionary<Guid, List<ProductionMaterialModel>>();
+            if (items.Count == 0)
+            {
+                return result;
+            }
+            var orders = items.Select(x => x.Order).GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First());
+            var snapshots = orders.Values.ToDictionary(o => o.Id, o => ParseSnapshot(o.RecipeSnapshotJson));
+            var recipeIds = orders.Values.Select(o => o.RecipeId).Distinct().ToList();
+            var servingsOf = await db.Recipe.AsNoTracking().Where(r => recipeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.StandardOutputQty);
+            var ingredientIds = snapshots.Values.SelectMany(l => l.Select(x => x.IngredientId)).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
-            var issuedIssues = await IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
-            var shares = await IssueSharesAsync(db, batch, issuedIssues);
             var countUnits = await CountUnitIdsAsync(db);
-            var issueIds = issuedIssues.Select(i => i.Id).ToList();
-            var issued = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
-            // SCB-2.4 (D-161 b): dòng trỏ mã sơ chế – Prep FULL xuất lô sơ chế (không áp % sơ chế), chế độ khác Kho xuất hàng thô của mã gốc (quy theo hao hụt sơ chế đo).
-            var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, rules, order.PlannedStartDate.Date);
+            var orderIds = orders.Keys.ToList();
+            // Phiếu Đã xuất của các lệnh – lọc theo mẻ trong bộ nhớ đúng điều kiện IssuesOf (Ghi chú chứa số mẻ, hoặc phiếu xuất ca).
+            var issues = await db.MaterialIssue.AsNoTracking()
+                .Where(i => !i.IsDeleted && orderIds.Contains(i.ProductionOrderId) && i.Status == MaterialIssueStatus.Issued && (i.Note != null || i.IssueKind == MaterialIssueKind.Shift)).ToListAsync();
+            var issueIds = issues.Select(i => i.Id).ToList();
+            var issuedLines = (await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync())
+                .ToLookup(l => l.MaterialIssueId);
+            // Mẻ chưa hủy của từng lệnh – tỷ lệ phiếu xuất ca (ShiftShareAsync).
+            var planned = (await db.ProductionBatch.AsNoTracking()
+                    .Where(b => orderIds.Contains(b.ProductionOrderId) && !b.IsDeleted && b.Status != ProductionBatchStatus.Cancelled)
+                    .Select(b => new { b.Id, b.ProductionOrderId, Qty = b.PlannedQuantity ?? b.PlannedQty ?? 0m }).ToListAsync())
+                .ToLookup(b => b.ProductionOrderId);
+            // Dạng sơ chế theo ngày kế hoạch của lệnh (LoadAsync tính riêng từng mã – gộp mã của cùng ngày cho kết quả như gọi lẻ).
             bool roll = PrepDemandRules.IssueRollsToRoot(rules);
-            var rootIds = prepForms.Values.Select(p => p.RootId).Where(id => !ingredients.ContainsKey(id)).Distinct().ToList();
+            var prepByDate = new Dictionary<DateTime, Dictionary<Guid, PrepDemandRules.PrepForm>>();
+            foreach (var g in orders.Values.GroupBy(o => o.PlannedStartDate.Date))
+            {
+                prepByDate[g.Key] = await PrepDemandRules.LoadAsync(db, g.SelectMany(o => snapshots[o.Id].Select(l => l.IngredientId)), rules, g.Key);
+            }
+            var rootIds = prepByDate.Values.SelectMany(p => p.Values.Select(x => x.RootId)).Where(id => !ingredients.ContainsKey(id)).Distinct().ToList();
             foreach (var root in await db.Ingredient.AsNoTracking().Where(i => rootIds.Contains(i.Id)).ToListAsync())
             {
                 ingredients[root.Id] = root;
             }
+            foreach (var (order, batch) in items)
+            {
+                string number = batch.BatchNumber ?? batch.BatchNo ?? batch.Id.ToString();
+                var mine = issues.Where(i => i.ProductionOrderId == batch.ProductionOrderId
+                    && ((i.Note != null && i.Note.Contains(number, StringComparison.OrdinalIgnoreCase)) || i.IssueKind == MaterialIssueKind.Shift)).ToList();
+                decimal? shift = null;
+                var shares = new Dictionary<Guid, decimal>();
+                foreach (var issue in mine)
+                {
+                    if (issue.IssueKind == MaterialIssueKind.Shift)
+                    {
+                        shift ??= ShiftShareOf(batch, [.. planned[batch.ProductionOrderId].Select(p => (p.Id, p.Qty))]);
+                        shares[issue.Id] = shift.Value;
+                    }
+                    else
+                    {
+                        shares[issue.Id] = 1m;
+                    }
+                }
+                var issued = mine.SelectMany(i => issuedLines[i.Id]).ToList();
+                decimal servings = servingsOf.GetValueOrDefault(order.RecipeId) is > 0 and { } so ? so : rules.RecipeStandardServings;
+                result[batch.Id] = MaterialsOf(snapshots[order.Id], servings, batch.PlannedQuantity ?? batch.PlannedQty ?? 0m, ingredients, units, countUnits, issued, shares,
+                    prepByDate[order.PlannedStartDate.Date], roll);
+            }
+            return result;
+        }
+
+        /// <summary>PERF-WASTE-1: tỷ lệ phiếu xuất ca của mẻ khi đã có sẵn danh sách mẻ chưa hủy của lệnh – cùng quy tắc <see cref="ShiftShareAsync"/>.</summary>
+        private static decimal ShiftShareOf(ProductionBatch batch, List<(Guid Id, decimal Qty)> planned)
+            => batch.Status == ProductionBatchStatus.Cancelled || !planned.Any(p => p.Id == batch.Id)
+                ? 0m
+                : ShiftShare(batch.PlannedQuantity ?? batch.PlannedQty ?? 0m, planned.Sum(p => p.Qty), planned.Count);
+
+        /// <summary>Tính nguyên liệu một mẻ từ dữ liệu đã nạp (không truy vấn DB).</summary>
+        private static List<ProductionMaterialModel> MaterialsOf(List<SnapshotLine> lines, decimal servings, decimal portions, Dictionary<Guid, Ingredient> ingredients,
+            Dictionary<Guid, string?> units, HashSet<Guid> countUnits, List<MaterialIssueLine> issued, Dictionary<Guid, decimal> shares,
+            Dictionary<Guid, PrepDemandRules.PrepForm> prepForms, bool roll)
+        {
             var needs = lines.Where(l => l.Quantity > 0).Select(l =>
             {
-                var (id, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity * portions / servings, l.WastePercent, l.ExpectedWasteRate, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll);
+                var (id, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity * portions / servings, l.WastePercent, l.CookPercent, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll);
                 var form = prepForms.GetValueOrDefault(l.IngredientId);
                 decimal? waste = form == null ? l.WastePercent ?? ingredients.GetValueOrDefault(l.IngredientId)?.StandardWastePercent ?? 0m : roll ? PrepDemandRules.LossPct(form, l.WastePercent) ?? 0m : 0m;
                 return (Line: l, Id: id, Gross: gross, Waste: waste ?? 0m);
@@ -761,7 +832,7 @@ namespace AppDelicare.Services.Implement
             {
                 var ingredient = ingredients.GetValueOrDefault(group.Key.IngredientId);
                 decimal waste = group.First().Waste;
-                decimal perServing = group.Sum(n => n.Line.Quantity) / servings;
+                decimal perServing = group.Sum(n => n.Line.StandardQuantity ?? n.Line.Quantity) / servings; // DLM-5: định lượng chuẩn 1 suất, số cần đã gồm phần riêng
                 var mineIssued = issued.Where(l => l.IngredientId == group.Key.IngredientId).ToList();
                 result.Add(new ProductionMaterialModel
                 {
@@ -1041,6 +1112,7 @@ namespace AppDelicare.Services.Implement
             var dishIds = batches.Select(b => b.DishId).Distinct().ToList();
             var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
             var result = new List<SheetBatch>();
+            var matsOf = await MaterialsManyAsync(db, [.. batches.Select(b => (orders.First(o => o.Id == b.ProductionOrderId), b))], rules); // PERF-WASTE-1
             foreach (var batch in batches.OrderBy(b => b.StartDate).ThenBy(b => b.BatchNumber))
             {
                 var order = orders.First(o => o.Id == batch.ProductionOrderId);
@@ -1053,7 +1125,7 @@ namespace AppDelicare.Services.Implement
                     ActualQuantity = batch.ActualQuantity ?? batch.ActualQty,
                     PlannedStart = batch.StartDate,
                     PlannedEnd = batch.EndDate,
-                    Materials = await MaterialsAsync(db, order, batch, rules),
+                    Materials = matsOf.GetValueOrDefault(batch.Id) ?? [],
                 });
             }
             return result;

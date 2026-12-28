@@ -482,3 +482,14 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 - **Menu phụ theo menu chính:** dòng chép `MenuLine.Note = [Theo menu chính]`; đồ uống cả ngày `[Đồ uống cả ngày]` ở mọi lựa chọn. Mua / nấu: mỗi món × số suất của các lựa chọn có món đó.
 - **Chép số tuần gần nhất / số gợi ý (k, l, m – áp cả khi tắt công tắc):** theo khách × điểm × bữa × thứ lấy tuần gần nhất có số; tuần điểm nghỉ cả bữa / ngày bếp nghỉ (cả công ty 0 suất) không tính, lùi không giới hạn (đọc lô 8 tuần, nhảy khoảng không có đơn, chặn 50 lô, bỏ ngày ăn trước 2000); thứ trống ở 2 tuần gần nhất có số → để trống; tổng mọi lựa chọn → menu chính; không lấy đơn hủy, đơn phát sinh (`ExtraReasonCode`). Chỉ điền ô trống.
 - **Duyệt (n):** ảnh chụp kế hoạch tuần LC theo từng lựa chọn → bảng so sánh ghi "Menu phụ 2, Trưa T4".
+
+## 20. Định lượng 1 suất và yêu cầu riêng của khách (DLM, D-230) – công tắc `BusinessRules:DishPortion:Enabled` (mặc định tắt)
+- **Một con số cho mỗi món:** lượng thành phẩm **đã nấu chín của 1 suất** (`Recipe.PortionSize`; gam, món theo cái thì số cái). Dòng công thức vẫn lưu theo `StandardOutputQty` suất như cũ.
+- **Sống cần** = chín ÷ (1 − hao nấu) ÷ (1 − hao sơ chế). Đồ khô: chín ÷ tỷ lệ nở (`RecipeLine.YieldPercent`, 230 = nở 2,3 lần) ÷ (1 − hao sơ chế).
+- **Đổi định lượng:** nguyên liệu theo cân nhân cùng tỷ lệ; nguyên liệu đếm được giữ số. Đơn vị đếm có khai quy đổi ra gam thì phần tăng dồn vào nguyên liệu còn lại. Món theo cái: mọi nguyên liệu theo số cái; `MenuLine.PortionQty` không nhân hai lần.
+- **Khoảng cho phép:** 50 – 200 % định lượng đang dùng (`MinPct`, `MaxPct`; PROPOSED – BA/PO CONFIRM).
+- **Ai sửa:** chỉ tab Công thức, người có quyền Sửa `menu-recipe` (bếp); COO duyệt như D-181. Form Món ăn, Excel, API khác bị từ chối ở máy chủ.
+- **Áp dụng từ ngày:** ngày trước đó và ngày đã phát hành kế hoạch nấu giữ số cũ.
+- **Yêu cầu riêng theo tuần:** Kinh doanh gửi, Tổng giám đốc duyệt, hạn 20:00 hôm trước ngày giao, không duyệt phải ghi câu trả lời. Sửa = dòng mới thay dòng đang chờ. Chỉ yêu cầu **đã duyệt** mới tính vào nhu cầu mua, lệnh nấu, phiếu chia, chi phí.
+- **Số suất và số gam tách riêng:** không nơi nào nhân định lượng vào số suất. Giá bán không đổi; chi phí thêm tính vào đúng khách; FC > `FcTargetPct` (65 %) chỉ cảnh báo.
+- **Đã phát hành kế hoạch nấu:** không duyệt, không hoàn tác, không bỏ yêu cầu của ngày đó.

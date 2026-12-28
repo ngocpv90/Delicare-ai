@@ -90,7 +90,7 @@ namespace AppDelicare.Services.Implement
                     result.ListReason.Add(string.Format(ConstantHelper.Message.SupplementExists, orderNo));
                     return result;
                 }
-                var (demands, _, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, [delta ? OrderStatus.InProduction : OrderStatus.Locked], _rules);
+                var (demands, demandOrders, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, [delta ? OrderStatus.InProduction : OrderStatus.Locked], _rules);
                 var own = demands.Where(d => d.OrderId == orderId).ToList();
                 List<(Guid DishId, Guid ShiftId, decimal Quantity)> decreases = [];
                 if (delta)
@@ -162,6 +162,9 @@ namespace AppDelicare.Services.Implement
                     }
                 }
 
+                // DLM-5: phần định lượng riêng của suất bổ sung – chênh lệch sau chốt chỉ áp yêu cầu toàn bộ suất (phần một phần đã nằm ở lệnh trước).
+                var special = await SpecialPortions.LoadAsync(db, _rules, date, own, SpecialPortions.OwnerOf(demandOrders), allPortionsOnly: delta);
+                var dishUnits = await special.DishUnitsAsync(db, dishIds);
                 var newOrders = new List<ProductionOrder>();
                 var shiftCodes = new Dictionary<Guid, string?>();
                 var warnings = new List<string>();
@@ -205,7 +208,8 @@ namespace AppDelicare.Services.Implement
                                 {
                                     Id = Guid.NewGuid(), ProductionOrderNumber = number, ProductionOrderNo = number, ProductionPlanId = plan.Id, DishId = item.DishId, RecipeId = recipe.Id,
                                     ShiftId = shift.Id, ProductionLineId = itemLine?.Id, PlannedQty = item.Quantity, Status = ProductionOrderStatus.Released,
-                                    PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End), RecipeSnapshotJson = snapshot,
+                                    PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End),
+                                    RecipeSnapshotJson = special.Snapshot(item.DishId, item.ShiftId, item.Quantity, recipe, dishUnits.GetValueOrDefault(item.DishId), snapshot, _rules),
                                     SourceOrderId = order.Id,
                                     Note = $"{label} – đơn {orderNo} – ca {shift.Name ?? shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
                                 };

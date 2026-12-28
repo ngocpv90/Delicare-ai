@@ -3456,7 +3456,7 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 | (l) Quyền | Theo **từng bước**, giữ quyền của hai màn cũ. **Doanh thu, lãi lỗ** ở Kế hoạch tuần và tab Giá vốn & biên: chỉ Tổng giám đốc, COO, Trưởng phòng Kinh doanh, Kế toán; kiểm ở máy chủ. |
 | (m) Hiện trùng | Bỏ tab Menu thêm theo khách (chuyển bước 3); chuyển Giá vốn & biên và Nguyên liệu + Lập phiếu mua vào bước 4. **Giữ riêng**: Đơn hàng theo ngày (cả chế độ Tuần), Món ăn, Menu món ăn, duyệt phiếu mua. |
 | (n) Hai màn cũ | Để lại trên menu, chạy song song **đủ 2 tuần thật**. Anh xem bảng đối chiếu rồi mới ẩn khỏi menu. **Không xóa mã màn**: thông báo, việc cần làm và quyền đang tìm người nhận theo hai mã này; địa chỉ cũ tự chuyển đúng tuần, đúng bước. |
-| (o) Tổng giám đốc vắng (anh chọn sẵn khi giao KHT, 2026-12-26) | Cấu hình `BusinessRules:WeekPlan:CeoDelegateGroupIds` (nhóm duyệt thay cấp Tổng giám đốc), **mặc định trống** = chỉ Tổng giám đốc duyệt. Có khai thì nhóm đó duyệt thay **từ 15:00 Thứ Sáu** của tuần trước tuần ăn; Lịch sử ghi rõ “duyệt thay”; vẫn **không** cho một người duyệt cả hai cấp. Hệ thống **không tự công bố**. (Đã cân 3 cách: không ai duyệt thay · nhóm duyệt thay cấu hình được · tự công bố khi quá hạn → chọn cách 2.) |
+| (o) Tổng giám đốc vắng | Cấu hình nhóm duyệt thay, **mặc định trống** = chỉ Tổng giám đốc duyệt. Có khai thì duyệt thay từ 15:00 Thứ Sáu, Lịch sử ghi "duyệt thay", không cho một người duyệt cả hai cấp, không tự công bố (chi tiết ở nhánh `feat/KHT`). |
 
 **Bổ sung – anh duyệt 2026-12-27 08:44: phần đầu trang gọn (mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html`, ROADMAP KHT-FIX-1):**
 
@@ -3468,6 +3468,7 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 | (s) Thông tin phụ | Kiểu lập, FC trung bình, người lập (bước 1); tổng suất, thành tiền, lập, sửa gần nhất, chốt tuần (bước 2) thành **một dòng chữ** cùng hàng với tab. |
 | (t) Cảnh báo | Một hàng, **chỉ hiện loại có số lớn hơn 0**, bấm để lọc. Ô lặp menu thành một nút trong hàng này. Cảnh báo đỏ (có suất mà không có món), lý do trả lại, lý do không duyệt được **vẫn hiện đủ**. |
 | (u) Hạn bước 1 | Một hạn chung: **hết ngày Thứ Tư** tuần trước. Hiện "T4 03/03", không hiện 00:00. Trong ngày Thứ Tư chưa tính quá hạn. |
+| (v) Bật và ẩn ngay (anh giao 2026-12-28 10:50) | **Thay (n):** không chờ 2 tuần song song. Bật công tắc Kế hoạch tuần để thử và chạy thật; **ẩn hai mục Thực đơn tuần, Đăng ký suất tuần khỏi menu** cùng lúc. Vẫn giữ mã màn, quyền, code; địa chỉ và thông báo cũ tự mở đúng tuần, đúng bước. Vai đang xem hoặc sửa hai màn cũ đều vào được Kế hoạch tuần với đúng quyền cũ theo từng bước. Có cách hiện lại hai mục ngay khi cần. |
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 
@@ -3497,6 +3498,26 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 | (l) Theo tuần | Chỉ có hiệu lực trong tuần khai, **hết tuần tự hết**. Chép số tuần gần nhất **không** chép yêu cầu. Có nút **Điền như tuần trước** (chỉ điền số, vẫn phải gửi duyệt). Lấy menu riêng tuần trước cũng thành yêu cầu chờ duyệt. |
 | (m) Cái gì phải duyệt | **Trưa, Tối**: đổi sang menu phụ, menu ngoài thực đơn → phải duyệt. **Sáng, Đêm**: đổi giữa các lựa chọn 1 – 5 đã có trong thực đơn tuần → **dùng ngay**; menu ngoài thực đơn → phải duyệt. **Mọi** thay đổi định lượng → phải duyệt. Về lại mặc định → không cần duyệt. |
 | (n) Ai duyệt, khi nào | **Tổng giám đốc**, quyết **từng khách, ngay khi Kinh doanh gửi**, không chờ bước 4. Tổng giám đốc vắng: dùng nhóm duyệt thay của D-228 (o), mặc định trống. Khách xin giống nhau cho nhiều điểm giao = **một thẻ**. Không duyệt phải chọn hoặc ghi câu trả lời. |
+| (o) Chưa duyệt, không duyệt | Mua, nấu, chia **theo thực đơn chính, định lượng chuẩn**. Chỉ áp cho yêu cầu đặc biệt; số suất vẫn theo D-228 (i). |
+| (p) Hạn | Gửi và duyệt tới **20:00 hôm trước ngày giao**. Quá hạn thì tự hết hạn, tính theo chuẩn, báo người gửi. Ngày đã có phiếu mua thì cảnh báo, không chặn. |
+| (q) Với kế hoạch tuần | Yêu cầu chờ duyệt **không chặn** duyệt kế hoạch. Yêu cầu Tổng giám đốc **đã duyệt riêng** thì **không** làm kế hoạch phải trình lại (bổ sung D-228 g). |
+| (r) Số suất và số gam | **Tách riêng.** 200 suất × 350 g vẫn là **200 suất** ở bếp, đóng gói, giao, đối soát, hóa đơn; chỉ khối lượng và chi phí tăng. Cấm nhân hệ số vào số suất. |
+| (s) Mọi đường nhập | Quy tắc (m) kiểm ở **máy chủ** cho mọi đường: bước 2, bước 3, Đơn hàng theo ngày, tải phiếu Excel của khách, bot, API. |
+| (t) Giá | Giá bán, hợp đồng, đối soát **không đổi**, tính theo số suất. Phần nguyên liệu tăng tính vào đúng khách đó. FC trên 65 % chỉ cảnh báo. |
+
+**Phần C – Màn hình**
+
+| # | Đã chốt |
+|---|---|
+| (u) Bước 3 | Tên **Khách hàng và món ăn**. Bảng khách × ngày như thiết kế D-228: ô chọn menu ngay trong bảng, **số gam cạnh tên món bấm được**, FC từng ô, tab 4 bữa, đủ 7 ngày. **Không dùng ô tích chọn.** Dòng khách có **hai icon** (có tên khi rê chuột, có nhãn cho trình đọc màn hình): Đổi menu cả khách, Tăng định lượng cả khách. Giữ + Thêm menu, Lấy menu riêng tuần trước, hoàn tác. |
+| (v) Hai nhãn khác nhau | **Khách đã chốt suất** (khách làm) và **Chờ TGĐ duyệt / TGĐ đã duyệt / TGĐ không duyệt** (chỉ ở điểm có yêu cầu). Không dùng chữ "Đã duyệt" trống. |
+| (w) Bước 4 | **Giữ nguyên thiết kế D-228 (f)**, chỉ thêm: tab **Yêu cầu đặc biệt**; dòng "gồm … yêu cầu đặc biệt" ở ô Nguyên liệu; dòng riêng cho định lượng khác chuẩn trong bảng tuần; số gam và nhắc yêu cầu chưa quyết ở Cần chú ý. |
+| (x) Phiếu chia suất | Tách dòng cho điểm giao đặc biệt, đứng trên dòng chuẩn của món đó; ghi gam và số cái. |
+| (y) Dữ liệu | Anh duyệt thêm **một bảng** (yêu cầu đặc biệt theo tuần) và **một cột** (định lượng 1 suất theo từng bản công thức). Cần hơn nữa → GAP PROPOSED. |
+
+**Thay:** D-207 (f) và D-227 phần Kinh doanh đổi menu không cần duyệt; D-229 (h) phần áp dụng ngay cho Trưa, Tối. **Bổ sung:** D-181, D-228 (e, f, g). Dữ liệu đổi menu đã có trước khi bật giữ nguyên, không bắt duyệt lại. Tắt công tắc Kế hoạch tuần: đổi menu chạy như cũ.
+
+**Chưa xác nhận:** công thức hiện có ghi cân chín hay cân sống (hỏi bếp). Mockup lệch bảng trên thì theo bảng.
 
 ## D-229 – **Thực đơn tuần nhiều lựa chọn (sáng, đêm tối đa 5; trưa, tối menu chính + menu phụ), đăng ký suất mặc định menu chính, chép số tuần gần nhất** (anh chốt – 2026-12-27 09:58)
 

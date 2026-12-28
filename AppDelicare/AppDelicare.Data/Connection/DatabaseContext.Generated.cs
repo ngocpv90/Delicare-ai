@@ -77,6 +77,7 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<MaterialRequirement> MaterialRequirement { get; set; }
         public virtual DbSet<MaterialReservation> MaterialReservation { get; set; }
         public virtual DbSet<MealCost> MealCost { get; set; }
+        public virtual DbSet<MealSpecialRequest> MealSpecialRequest { get; set; }
         public virtual DbSet<MealWasteRecord> MealWasteRecord { get; set; }
         public virtual DbSet<MedicalExamination> MedicalExamination { get; set; }
         public virtual DbSet<MedicineWarehouse> MedicineWarehouse { get; set; }
@@ -222,6 +223,7 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<MaterialRequirement>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<MaterialReservation>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<MealCost>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
+            modelBuilder.Entity<MealSpecialRequest>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<MealWasteRecord>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<MedicalExamination>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<MedicineWarehouse>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });

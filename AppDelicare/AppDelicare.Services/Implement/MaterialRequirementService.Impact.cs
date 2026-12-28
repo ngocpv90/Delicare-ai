@@ -25,8 +25,8 @@ namespace AppDelicare.Services.Implement
                     return null;
                 }
                 DateTime d = order.MealDate.Date;
-                var (lines, labels, customers, _) = await HorizonDemandAsync(db, d);
-                var (before, _) = await ComputeAsync(d, null, null, null, null, (lines, labels), customers);
+                var (lines, labels, customers, _, locations) = await HorizonDemandAsync(db, d);
+                var (before, _) = await ComputeAsync(d, null, null, null, null, (lines, labels), customers, demandLocations: locations);
 
                 JToken? root = null;
                 try
@@ -61,7 +61,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var labelsAfter = new Dictionary<Guid, string>(labels) { [orderId] = order.OrderNumber ?? order.OrderNo ?? orderId.ToString("N")[..8] };
                 var customersAfter = new Dictionary<Guid, Guid>(customers) { [orderId] = order.CustomerId };
-                var (calc, _) = await ComputeAsync(d, null, null, null, null, (after, labelsAfter), customersAfter);
+                var (calc, _) = await ComputeAsync(d, null, null, null, null, (after, labelsAfter), customersAfter, demandLocations: new Dictionary<Guid, Guid?>(locations) { [orderId] = order.DeliveryLocationId });
                 var model = new OrderChangeImpactModel { MealDate = d };
                 if (calc == null)
                 {

@@ -163,7 +163,7 @@ namespace AppDelicare.Services.Implement
             var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, rules, order.PlannedStartDate.Date);
             bool roll = PrepDemandRules.IssueRollsToRoot(rules);
             return [.. lines.Where(l => l.Quantity > 0)
-                .Select(l => (Unit: l.UnitId, Need: PrepDemandRules.Need(l.IngredientId, l.Quantity * qty / servings, l.WastePercent, l.ExpectedWasteRate, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll)))
+                .Select(l => (Unit: l.UnitId, Need: PrepDemandRules.Need(l.IngredientId, l.Quantity * qty / servings, l.WastePercent, l.CookPercent, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll)))
                 .GroupBy(x => (x.Need.IngredientId, x.Unit))
                 .Select(g => (g.Key.IngredientId, g.Key.Unit, g.Sum(x => x.Need.Quantity)))];
         }

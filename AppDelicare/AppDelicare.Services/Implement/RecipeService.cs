@@ -341,6 +341,11 @@ namespace AppDelicare.Services.Implement
                     .OrderByDescending(x => x.VersionNo).First();
                 if (source != null)
                 {
+                    if (source.PortionSize != null && source.DishId == request.DishId)
+                    {
+                        recipe.PortionSize = source.PortionSize; // DLM-1: bản chép giữ định lượng 1 suất
+                        _unitOfWork.RecipeRepository.Update(recipe);
+                    }
                     var lines = await _unitOfWork.RecipeLineRepository.GetAll().AsNoTracking().Where(l => l.RecipeId == source.Id && !l.IsDeleted).ToListAsync();
                     foreach (var l in lines)
                     {
@@ -512,10 +517,13 @@ namespace AppDelicare.Services.Implement
                 recipe.LockedAt = _clock.Now;
                 recipe.LockedBy = actorUserId;
                 var lines = await _unitOfWork.RecipeLineRepository.GetAll().AsNoTracking().Where(l => l.RecipeId == recipe.Id && !l.IsDeleted).OrderBy(l => l.SortOrder).ToListAsync();
-                recipe.SnapshotJson = JsonConvert.SerializeObject(lines.Select(l => new { l.IngredientId, l.Quantity, l.UnitId, l.WastePercent, l.ExpectedWasteRate, l.SequenceNo, l.SubstituteGroup, l.MaxSharePct }));
+                recipe.SnapshotJson = lines.Any(l => l.YieldPercent > 100m) // DLM-2: có nguyên liệu nở khi nấu → ghi thêm tỷ lệ nở; còn lại giữ đúng dạng cũ
+                    ? JsonConvert.SerializeObject(lines.Select(l => new { l.IngredientId, l.Quantity, l.UnitId, l.WastePercent, l.ExpectedWasteRate, l.YieldPercent, l.SequenceNo, l.SubstituteGroup, l.MaxSharePct }))
+                    : JsonConvert.SerializeObject(lines.Select(l => new { l.IngredientId, l.Quantity, l.UnitId, l.WastePercent, l.ExpectedWasteRate, l.SequenceNo, l.SubstituteGroup, l.MaxSharePct }));
                 _unitOfWork.RecipeRepository.Update(recipe);
                 await _unitOfWork.RecipeRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 await UpsertStandardCostAsync(recipe.DishId, recipe.Id, from);
+                await SyncServingSizeAsync(recipe); // DLM-3: định lượng ở hồ sơ món theo bản đang áp dụng
                 return null;
             }
         }
@@ -594,6 +602,15 @@ namespace AppDelicare.Services.Implement
             DateTime day = (on ?? _clock.Today).Date;
             var lines = await _unitOfWork.RecipeLineRepository.GetAll().AsNoTracking().Where(l => l.RecipeId == recipeId && !l.IsDeleted)
                 .OrderBy(l => l.SortOrder).ThenBy(l => l.SequenceNo).ToListAsync();
+            return await CostLinesAsync(recipeId, lines, servings, mealCount, day);
+        }
+
+        /// <summary>
+        /// DLM-2 (D-230 a, b, d): MỘT hàm trả nguyên liệu (chín → sau sơ chế → sống) và giá vốn của danh sách dòng – dòng trong DB (giá thành chuẩn) hoặc dòng đã co giãn theo
+        /// số gam bất kỳ (tab Công thức, yêu cầu định lượng riêng).
+        /// </summary>
+        public async Task<RecipeCostModel> CostLinesAsync(Guid recipeId, IReadOnlyList<RecipeLine> lines, decimal servings, decimal mealCount, DateTime day)
+        {
             var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
             // SCB-2.4 (D-161 b): giá vốn theo chuỗi thô → sơ chế – dòng trỏ mã sơ chế lấy giá NCC của mã gốc trên lượng thô tương đương (hao hụt sơ chế đo).
             var prepForms = await PrepDemandRules.LoadAsync(_unitOfWork.DbContext, ingredientIds, _rules, day);
@@ -610,14 +627,15 @@ namespace AppDelicare.Services.Implement
                 // BIZ-1.1: giá vốn tính trên LƯỢNG MUA (trước sơ chế) – hao hụt 2 tầng như MRP.
                 var form = prepForms.GetValueOrDefault(l.IngredientId);
                 decimal? prepPct = form != null ? PrepDemandRules.LossPct(form, l.WastePercent) : l.WastePercent ?? ingredientInfo.GetValueOrDefault(l.IngredientId)?.StandardWastePercent;
-                var (priceId, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity, l.WastePercent, l.ExpectedWasteRate, null, prepForms, rollToRoot: true);
+                decimal? cookPct = WasteRules.CookPct(l.ExpectedWasteRate, l.YieldPercent);
+                var (priceId, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity, l.WastePercent, cookPct, null, prepForms, rollToRoot: true);
                 if (form == null)
                 {
-                    gross = WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate);
+                    gross = WasteRules.Gross(l.Quantity, prepPct, cookPct);
                 }
                 var item = new RecipeLineCostModel { LineId = l.Id, IngredientId = l.IngredientId, IngredientName = names.GetValueOrDefault(l.IngredientId), Quantity = l.Quantity, UnitId = l.UnitId,
                     PrepWastePercent = prepPct, CookWastePercent = l.ExpectedWasteRate,
-                    QuantityAfterPrep = Math.Round(WasteRules.AfterPrep(l.Quantity, l.ExpectedWasteRate), 4), GrossQuantity = Math.Round(gross, 4),
+                    QuantityAfterPrep = Math.Round(WasteRules.AfterPrep(l.Quantity, cookPct), 4), GrossQuantity = Math.Round(gross, 4), GrossExact = gross, YieldPercent = l.YieldPercent,
                     PriceIngredientId = form != null ? priceId : null, PriceIngredientName = form != null ? names.GetValueOrDefault(priceId) : null,
                     PrepWasteSource = form == null ? null : form.MeasuredLossPct != null ? "MEASURED" : l.WastePercent != null ? "LINE" : "INGREDIENT" };
                 var price = prices.FirstOrDefault(p => p.IngredientId == priceId);

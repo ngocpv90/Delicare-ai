@@ -31,8 +31,14 @@ namespace AppDelicare.Services.Implement.Approval
             }
             var lines = await _unitOfWork.RecipeLineRepository.GetAll().AsNoTracking().Where(l => l.RecipeId == businessId && !l.IsDeleted)
                 .OrderBy(l => l.SortOrder).ThenBy(l => l.IngredientId)
-                .Select(l => new { l.IngredientId, l.Quantity, l.UnitId, l.WastePercent, l.ExpectedWasteRate }).ToListAsync();
-            return JsonConvert.SerializeObject(new { recipe.Id, recipe.DishId, recipe.VersionCode, recipe.StandardOutputQty, Lines = lines });
+                .Select(l => new { l.IngredientId, l.Quantity, l.UnitId, l.WastePercent, l.ExpectedWasteRate, l.YieldPercent }).ToListAsync();
+            // DLM-3 (D-230 f): bản có khai định lượng 1 suất / tỷ lệ nở → nội dung gửi duyệt ghi thêm hai số này; bản khác giữ nguyên như trước.
+            if (recipe.PortionSize != null || lines.Any(l => l.YieldPercent != null))
+            {
+                return JsonConvert.SerializeObject(new { recipe.Id, recipe.DishId, recipe.VersionCode, recipe.StandardOutputQty, recipe.PortionSize, Lines = lines });
+            }
+            return JsonConvert.SerializeObject(new { recipe.Id, recipe.DishId, recipe.VersionCode, recipe.StandardOutputQty,
+                Lines = lines.Select(l => new { l.IngredientId, l.Quantity, l.UnitId, l.WastePercent, l.ExpectedWasteRate }) });
         }
 
         public async Task<string?> DescribeAsync(Guid businessId)

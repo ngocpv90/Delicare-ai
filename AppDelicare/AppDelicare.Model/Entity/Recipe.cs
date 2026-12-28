@@ -35,5 +35,7 @@ namespace AppDelicare.Model.Entity
         [Column(TypeName = "datetime2(0)")]
         public DateTime? LockedAt { get; set; }
         public Guid? LockedBy { get; set; }
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? PortionSize { get; set; }
     }
 }
