@@ -95,6 +95,20 @@ namespace AppDelicare.Model.Model
         public string? Note { get; set; }
     }
 
+    /// <summary>YCD-4 [w3], [w4a]: một dòng định lượng khác chuẩn ("Cá kho 350 g · 120 suất").</summary>
+    public class WeekPlanPortionModel
+    {
+        public string? Status { get; set; }
+        public string? MealType { get; set; }
+        public string? MealName { get; set; }
+        public Guid? DishId { get; set; }
+        public string? DishName { get; set; }
+        public string? StandardText { get; set; }
+        public string? SizeText { get; set; }
+        public decimal Portions { get; set; }
+        public int Customers { get; set; }
+    }
+
     public class WeekPlanDetailModel
     {
         public WeekPlanItemModel Item { get; set; } = new();
@@ -112,6 +126,13 @@ namespace AppDelicare.Model.Model
         public bool CanRecall { get; set; }
         public bool CanDecide { get; set; }
         public bool Enabled { get; set; }
+        /// <summary>YCD (D-230 o, q, u): yêu cầu riêng của tuần (thêm định lượng / đổi menu) – số lần gửi, số dòng / lần gửi chờ Tổng giám đốc, số lần gửi đã duyệt.</summary>
+        public int SpecialCount { get; set; }
+        public int SpecialPending { get; set; }
+        public int SpecialPendingGroups { get; set; }
+        public int SpecialApproved { get; set; }
+        /// <summary>YCD-4 [w3]: định lượng khác chuẩn TGĐ đã duyệt, gộp theo bữa × món × định lượng.</summary>
+        public List<WeekPlanPortionModel> ListPortion { get; set; } = [];
     }
 
     public class WeekPlanWeekRequest

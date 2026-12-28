@@ -211,11 +211,11 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>T46B.1: tải "Thực đơn gửi khách" (.xlsx) theo mẫu thật. Lỗi nghiệp vụ → JSON Result (responseCode 400). Quyền Xuất trên menu-menu.</summary>
         [HttpGet("ExportForCustomer")]
-        public async Task<IActionResult> ExportForCustomer(Guid id, string? project = null)
+        public async Task<IActionResult> ExportForCustomer(Guid id, string? project = null, Guid? customerId = null)
         {
             try
             {
-                var result = await _service.ExportForCustomer(id, project);
+                var result = await _service.ExportForCustomer(id, project, customerId);
                 if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
                 {
                     return Ok(result);

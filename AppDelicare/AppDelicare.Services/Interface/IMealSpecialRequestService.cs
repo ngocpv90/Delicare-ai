@@ -19,6 +19,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MealSpecialRequestResultModel>> Decide(MealSpecialRequestActionRequest request);
         /// <summary>Đưa yêu cầu vừa quyết về Chờ duyệt – khi còn hạn và ngày chưa phát hành kế hoạch nấu.</summary>
         public Task<IResult<MealSpecialRequestResultModel>> Undo(MealSpecialRequestActionRequest request);
+        /// <summary>YCD-3 (D-230 n): báo người gửi các dòng vừa hết hạn (gọi từ tác vụ nền sau ExpireAsync). Lỗi gửi tin không làm hỏng việc.</summary>
+        public Task NotifyExpiredAsync(List<MealSpecialRequest> rows);
         /// <summary>Tác vụ nền: yêu cầu chờ duyệt quá hạn → Hết hạn. Trả các dòng vừa hết hạn (để báo người gửi). Chạy lại = 0.</summary>
         public Task<List<MealSpecialRequest>> ExpireAsync();
     }

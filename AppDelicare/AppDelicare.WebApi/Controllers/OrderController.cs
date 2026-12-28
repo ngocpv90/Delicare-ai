@@ -741,6 +741,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>YCD-2 (D-230 u, v): bước 3 Kế hoạch tuần "Khách hàng và món ăn" – một bữa, khách × điểm giao × 7 ngày. Quyền Xem.</summary>
+        [HttpGet("GetCustomerMenu")]
+        public async Task<IActionResult> GetCustomerMenu([FromQuery] DateTime weekStart, [FromQuery] string? mealType, [FromQuery] Guid? branchId)
+        {
+            try
+            {
+                if (weekStart == default)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetCustomerMenu(weekStart, mealType, branchId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCustomerMenu: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetChangeMenuLast")]
         public async Task<IActionResult> GetChangeMenuLast([FromQuery] DateTime weekStart, [FromQuery] Guid? customerId)
         {

@@ -31,6 +31,7 @@ const SCRIPTS = [
   'modules/menu-set.js', // MENU-SET-1 (D-207 a): Danh sách menu – sau menu.js
   'modules/menu-week.js', // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu (APP.menuWeekSet – menu.js gọi ở chế độ dữ liệu thật)
   'modules/week-plan.js', // KHT-3 (D-228): Kế hoạch tuần – ghép Thực đơn tuần + Đăng ký suất tuần (sau menu-week.js, orderweek.js; giữ link màn cũ trong khung)
+  'modules/week-plan-kh.js', // YCD-2 (D-230 u): bước 3 Kế hoạch tuần – Khách hàng và món ăn (sau orderweek.js: dùng chung hộp Đổi menu)
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua
   'modules/purchase-weekly.js', // SCB-3.2 (D-161 f): tab Đơn tuần của Kế hoạch mua (APP.purchaseWeekly)
@@ -51,6 +52,7 @@ const SCRIPTS = [
   'modules/logistics.js',
   'modules/hr.js',
   'modules/approval.js', // APR-UI-1 (D-81): màn Phê duyệt tổng – sau hr.js (giữ màn cũ cho chế độ DEMO)
+  'modules/approval-special.js', // YCD-3 (D-230 n): thẻ yêu cầu đặc biệt của Tổng giám đốc trong Phê duyệt
   // UI-6 (D-80): trang chi tiết toàn màn – mỗi nhóm 1 tệp (khung: modules/detail-page.js).
   'modules/detail-stockcount.js',
   'modules/detail-scm.js', // UI-6B

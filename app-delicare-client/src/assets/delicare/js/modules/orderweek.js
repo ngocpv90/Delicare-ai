@@ -890,6 +890,8 @@
   // ---------- MKT-3 (D-227 a – i): Đổi menu cả khách – bữa → menu từng ngày → số suất → điểm giao → Xem trước (máy chủ kiểm từng ô) → Áp dụng → Hoàn tác ----------
   const MK_TABLES = ['Order', 'OrderLine', 'ApprovalRequest', 'Menu', 'MenuLine'];
   const MK_MEALS = ['SANG', 'TRUA', 'TOI', 'DEM'];
+  // YCD (mockup C, D-230 m): lý do có sẵn khi xin Tổng giám đốc – thêm suất / đổi menu; ngoài ra ghi lý do khác.
+  const YCD_REASONS = ['Công nhân ca nặng', 'Khách phản ánh suất ít', 'Có người không ăn được món này', 'Khách giữ yêu cầu sau khi thương lượng'];
   function mkMeals(cusId) {
     const out = [];
     points().filter(p => p.customerId === cusId).forEach(p => (p.listMealRow || []).forEach(r => { const k = String(r.mealType || '').toUpperCase(); if (k && !out.some(x => x.k === k)) out.push({ k, n: mealLbl(r) }); }));
@@ -900,14 +902,17 @@
     const meals = mkMeals(cusId);
     if (!meals.length) return UI.toast('Khách chưa có bữa nào trong hợp đồng tuần này', 'warn');
     const cus = points().find(p => p.customerId === cusId) || {};
-    const F = { meal: preset && meals.some(x => x.k === preset.meal) ? preset.meal : (meals.find(x => x.k === 'TRUA') || meals[0]).k, day: Object.assign({}, (preset && preset.day) || {}), mode: 'ALL', part: {}, pts: null, ow: false, step: 1, meta: null, pv: null, qk: '' };
+    const F = { meal: preset && meals.some(x => x.k === preset.meal) ? preset.meal : (meals.find(x => x.k === 'TRUA') || meals[0]).k, day: Object.assign({}, (preset && preset.day) || {}), mode: 'ALL', part: {}, pts: null, ow: false, step: 1, meta: null, pv: null, qk: '', why: '' };
     let M = null, closeM = () => {};
+    // YCD-2: hộp mở từ bước 3 Kế hoạch tuần (APP.owMenuDialog) → báo lại bước 3 thay vì tải lại màn Đăng ký suất tuần.
+    const fin = () => (preset && preset.done ? preset.done() : loadOv(el, f, true));
     const dd = d => U.date(U.day(d)).slice(0, 5);
     const body = () => ({
       customerId: cusId, weekStart: st.week, mealType: F.meal, mode: F.mode, overwrite: F.ow,
       listDay: Object.entries(F.day).filter(([, v]) => v).map(([d, v]) => ({ mealDate: d, setId: v === 'DEF' ? null : v, toDefault: v === 'DEF' })),
       listPart: F.mode === 'PART' ? Object.entries(F.part).filter(([, v]) => Number(v) > 0).map(([id, v]) => ({ deliveryLocationId: id, quantity: Number(v) })) : [],
       listLocationId: [...(F.pts || [])],
+      reason: String(F.why || '').trim() || null,
     });
     const loadMeta = () => {
       F.meta = null; paint();
@@ -922,6 +927,8 @@
         if (w1 && !Object.keys(F.day).length && !(preset && preset.day)) r.data.listDay.forEach(x => { if (!x.reason && (x.listWeekOptionKey || []).includes(w1.setId) && ((x.listLocationWithQty || []).some(l => F.pts.has(l)) || !r.data.listDay.some(y => (y.listLocationWithQty || []).some(l => F.pts.has(l))))) F.day[U.day(x.mealDate)] = w1.setId; });
         if (w1 && !F.qk) F.qk = w1.setId;
         paint();
+        // YCD-2: mở từ ô của bước 3 (đã chọn menu cho một điểm × ngày) → vào thẳng Xem trước.
+        if (preset && preset.auto && Object.values(F.day).some(Boolean) && F.pts.size) { preset.auto = false; preview(); }
       });
     };
     // NLC-4: tuần nhiều lựa chọn – nhóm "Lựa chọn của tuần" đứng đầu (ngày không có lựa chọn đó: không chọn được), rồi menu soạn sẵn (= menu riêng của khách).
@@ -948,9 +955,14 @@
       const v = F.pv, days = v.listDay.filter(x => x.setId || x.toDefault), ids = [...new Set(v.listCell.map(c => c.deliveryLocationId))];
       const pts = v.listPoint.filter(p => ids.includes(p.deliveryLocationId));
       const cellOf = (id, k) => v.listCell.find(c => c.deliveryLocationId === id && U.day(c.mealDate) === k);
-      const b = (v.listWarning || []).map(w => `<div class="notice warn mb">${I('alert')}<div>${esc(w)}</div></div>`).join('')
-        + `<div class="table-wrap"><table class="table dc-table ow-mkpv"><thead><tr><th class="l">Điểm giao</th>${days.map(x => `<th>${esc(x.dayName || '')} ${dd(x.mealDate)}<div class="small muted">${x.toDefault ? esc(v.lcWeek ? x.defaultSetName || 'Menu chính' : 'Mặc định') : esc(x.setName || '')}${has(x.fcPct) ? ' · FC ' + U.num(x.fcPct, 1) + '%' : ''}</div></th>`).join('')}</tr></thead><tbody>${pts.map(p => `<tr><td class="l"><b>${esc(p.locationName || '')}</b></td>${days.map(x => { const c = cellOf(p.deliveryLocationId, U.day(x.mealDate)); if (!c) return '<td></td>'; return `<td>${c.ok ? UI.tag(U.num(c.quantity) + (Number(c.quantity) < Number(c.total) ? ' / ' + U.num(c.total) : ''), 'ok') + (c.fromSuggestion ? '<div class="small muted">số gợi ý, lưu nháp</div>' : '') : `<span class="small muted">${esc(c.reason || '')}</span>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><div class="small muted mt">Nhãn xanh: số suất được đổi (đổi / tổng bữa). Chữ xám: bỏ qua, kèm lý do. Tổng suất, thành tiền và trạng thái xác nhận không đổi.</div>`;
-      const ft = `<span class="small grow">Đổi <b>${U.num(v.changeCount)}</b> ô · bỏ qua <b>${U.num(v.skipCount)}</b> ô</span><button class="btn" id="mkBack">Quay lại</button><button class="btn primary" id="mkGo" ${v.changeCount ? '' : 'disabled'}>Áp dụng ${U.num(v.changeCount)} ô</button>`;
+      // YCD-1 (D-230 k, m, n): ô sang menu phụ / menu ngoài thực đơn ở Trưa, Tối phải xin Tổng giám đốc – lý do bắt buộc; đơn và số mua chưa đổi tới khi duyệt.
+      const need = Number(v.needApprovalCount) || 0, now = Math.max(0, (Number(v.changeCount) || 0) - need);
+      const ask = need ? `<div class="notice warn mb">${I('alert')}<div><b>${U.num(need)} ô phải được Tổng giám đốc duyệt.</b> Đơn và số mua chưa đổi tới khi được duyệt; quá 20:00 hôm trước ngày giao thì yêu cầu tự hết hạn.</div></div>`
+        + `<div class="ow-why mb"><div class="small"><b>Lý do</b> (bắt buộc)</div><div class="ow-mkseg" role="group" aria-label="Lý do có sẵn">${YCD_REASONS.map(t => `<button type="button" class="btn sm${F.why === t ? ' primary' : ''}" data-mkw="${esc(t)}" aria-pressed="${F.why === t}">${esc(t)}</button>`).join('')}</div><input class="input mt" id="mkWhy" value="${esc(F.why)}" placeholder="Hoặc ghi lý do khác" aria-label="Lý do đổi menu"></div>` : '';
+      const b = (v.listWarning || []).map(w => `<div class="notice warn mb">${I('alert')}<div>${esc(w)}</div></div>`).join('') + ask
+        + `<div class="table-wrap"><table class="table dc-table ow-mkpv"><thead><tr><th class="l">Điểm giao</th>${days.map(x => `<th>${esc(x.dayName || '')} ${dd(x.mealDate)}<div class="small muted">${x.toDefault ? esc(v.lcWeek ? x.defaultSetName || 'Menu chính' : 'Mặc định') : esc(x.setName || '')}${has(x.fcPct) ? ' · FC ' + U.num(x.fcPct, 1) + '%' : ''}</div></th>`).join('')}</tr></thead><tbody>${pts.map(p => `<tr><td class="l"><b>${esc(p.locationName || '')}</b></td>${days.map(x => { const c = cellOf(p.deliveryLocationId, U.day(x.mealDate)); if (!c) return '<td></td>'; return `<td>${c.ok ? UI.tag(U.num(c.quantity) + (Number(c.quantity) < Number(c.total) ? ' / ' + U.num(c.total) : ''), c.needApproval ? 'warn' : 'ok') + (c.needApproval ? '<div class="small muted">Chờ TGĐ duyệt</div>' : '') + (c.fromSuggestion ? '<div class="small muted">số gợi ý, lưu nháp</div>' : '') : `<span class="small muted">${esc(c.reason || '')}</span>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><div class="small muted mt">Nhãn xanh: số suất đổi ngay (đổi / tổng bữa).${need ? ' Nhãn cam: gửi Tổng giám đốc duyệt.' : ''} Chữ xám: bỏ qua, kèm lý do. Tổng suất, thành tiền và trạng thái xác nhận không đổi.</div>`;
+      const go = need && now ? `Áp dụng ${U.num(now)} ô · gửi duyệt ${U.num(need)} ô` : need ? `Gửi duyệt ${U.num(need)} ô` : `Áp dụng ${U.num(v.changeCount)} ô`;
+      const ft = `<span class="small grow">Đổi <b>${U.num(v.changeCount)}</b> ô · bỏ qua <b>${U.num(v.skipCount)}</b> ô</span><button class="btn" id="mkBack">Quay lại</button><button class="btn primary" id="mkGo" ${v.changeCount ? '' : 'disabled'}>${go}</button>`;
       return [b, ft];
     }
     function paint() {
@@ -964,7 +976,12 @@
       const q = s => M.querySelector(s);
       if (F.step === 2) {
         q('#mkBack').onclick = () => { F.step = 1; paint(); };
-        q('#mkGo').onclick = () => { q('#mkGo').disabled = true; mkSend(); };
+        M.querySelectorAll('[data-mkw]').forEach(b => b.onclick = () => { F.why = b.dataset.mkw; paint(); });
+        const wy = q('#mkWhy'); if (wy) wy.oninput = () => { F.why = wy.value; };
+        q('#mkGo').onclick = () => {
+          if (Number(F.pv.needApprovalCount) > 0 && !String(F.why || '').trim()) { UI.toast('Chọn hoặc ghi lý do để gửi Tổng giám đốc duyệt', 'warn'); if (wy) wy.focus(); return; }
+          q('#mkGo').disabled = true; mkSend();
+        };
         return;
       }
       M.querySelectorAll('[data-mkm]').forEach(b => b.onclick = () => { if (b.dataset.mkm === F.meal) return; F.meal = b.dataset.mkm; F.day = {}; F.pts = null; F.part = {}; F.qk = ''; loadMeta(); });
@@ -984,15 +1001,17 @@
     }
     // NLC-4: hai việc tách riêng – gửi yêu cầu (mkSend) rồi áp dụng (mkApplied). YCD-1 chèn bước duyệt: máy chủ trả "chờ duyệt" thì mkSend báo đã gửi, không gọi mkApplied.
     function mkSend() {
-      Store.act('Order/ApplyChangeMenu', { json: body(), tables: MK_TABLES, quiet: true }).then(r => {
+      Store.act('Order/ApplyChangeMenu', { json: body(), tables: MK_TABLES.concat(['MealSpecialRequest']), quiet: true }).then(r => {
         if (!r.ok || !r.data) { UI.toast(esc(r.message || 'Không áp dụng được'), 'err'); preview(); return; }
+        // YCD-1: chỉ gửi duyệt (không ô nào áp ngay) → báo đã gửi, đơn chưa đổi.
+        if (Number(r.data.pendingCount) > 0 && !Number(r.data.appliedCount)) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã gửi Tổng giám đốc duyệt'), 'ok'); closeM(); st.dataKey = ''; fin(); return; }
         mkApplied(r);
       });
     }
     function mkApplied(r) {
       const bad = (r.data.listCell || []).filter(c => c.ok && !c.applied && c.error);
       UI.toast(esc((r.res && r.res.responseMessage) || 'Đã đổi menu') + (bad.length ? '<br>' + bad.slice(0, 5).map(c => esc((c.locationName || '') + ' ' + dd(c.mealDate) + ': ' + c.error)).join('<br>') : '') + '<br>Mở "Đơn hàng cả tuần" để xem lại.', bad.length ? 'warn' : 'ok');
-      closeM(); st.dataKey = ''; st.hist = null; st.histKey = ''; loadOv(el, f, true);
+      closeM(); st.dataKey = ''; st.hist = null; st.histKey = ''; fin();
     }
     function preview() {
       if (F.mode === 'PART' && !Object.values(F.part).some(v => Number(v) > 0)) return UI.toast('Nhập số suất đổi cho ít nhất một điểm giao', 'warn');
@@ -1006,6 +1025,15 @@
     closeM = UI.modal({ title: 'Đổi menu cả khách', size: 'lg', body: '<div class="muted small">Đang tải…</div>', foot: '<button class="btn" data-close>Hủy</button>', onMount: m => { M = m; m.classList.add('ow-mk'); } });
     loadMeta();
   }
+  // YCD-2 (D-230 u; YCD_DOI_CHIEU #72): bước 3 Kế hoạch tuần dùng CHUNG hộp Đổi menu này (không viết hộp thứ hai). preset: { meal, day, only, auto }.
+  APP.owMenuDialog = (week, cusId, preset, done) => {
+    const run = () => mkDialog(null, null, cusId, Object.assign({}, preset || {}, { done }));
+    if (st.week === week && st.ov) return run();
+    Store.query('Order/GetWeekOverview', { WeekStart: week, BranchId: Store.ctx.branch }).then(x => {
+      if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được tuần'), 'err');
+      st.week = week; st.ov = x.data; st.ovKey = ''; st.data = null; st.dataKey = ''; run();
+    });
+  };
   const wkKey = no => ('0000000' + Number(no).toString(16)).slice(-8) + '-0000-0000-0000-000000000000';
   // "Áp cho điểm khác" (trang điểm giao): menu khác mặc định của điểm đang xem → điền sẵn hộp đổi menu (bữa có nhiều ô nhất).
   function mkFromPoint(el, f, p) {

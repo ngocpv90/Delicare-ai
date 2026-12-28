@@ -32,7 +32,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<bool>> Publish(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<bool>> Expire(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<Menu>> Clone(AppDelicare.Model.Request.Custom.MenuCloneRequest request);
-        public Task<IResult<byte[]>> ExportForCustomer(Guid id, string? project);
+        public Task<IResult<byte[]>> ExportForCustomer(Guid id, string? project, Guid? customerId = null);
         /// <summary>UI-6.11 (D-89): thực đơn tuần – lưới, sửa ô, gợi ý món, điền hàng, chép ngày, gửi duyệt, tự lập nháp.</summary>
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> GetWeek(AppDelicare.Model.Model.MenuWeekRequest request);
         // MENU-SET-6 (D-209 a, d ①): danh sách các tuần của Thực đơn tuần.

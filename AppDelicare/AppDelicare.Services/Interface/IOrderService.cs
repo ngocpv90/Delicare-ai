@@ -72,6 +72,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekTotals(AppDelicare.Model.Model.OrderWeekTotalsRequest request);
         /// <summary>MKT-2 (D-227): đổi menu cả khách – Xem trước (không ghi), Áp dụng, Hoàn tác, lần đổi gần nhất.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> PreviewChangeMenu(AppDelicare.Model.Model.OrderMenuChangeRequest request);
+        /// <summary>YCD-2 (D-230 u, v): bước 3 Kế hoạch tuần "Khách hàng và món ăn" – một bữa, khách × điểm giao × 7 ngày (menu, món, định lượng, FC, nhãn chốt / yêu cầu). Chỉ đọc.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderCustomerMenuModel>> GetCustomerMenu(DateTime weekStart, string? mealType, Guid? branchId);
         public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> ApplyChangeMenu(AppDelicare.Model.Model.OrderMenuChangeRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> UndoChangeMenu(Guid batchId);
         public Task<IResults<AppDelicare.Model.Model.OrderMenuChangeLastModel>> GetChangeMenuLast(Guid? customerId, DateTime weekStart);

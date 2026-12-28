@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
     /// (<see cref="SpecialPortions"/>); chờ duyệt, không duyệt, hết hạn, đã bỏ → theo chuẩn. Số suất không bao giờ đổi vì yêu cầu định lượng.
     /// Sửa = gửi dòng mới cùng (điểm giao, ngày, bữa, món): dòng chờ duyệt cũ đóng ngay, dòng đã duyệt cũ còn hiệu lực tới khi dòng mới được duyệt.
     /// </summary>
-    public class MealSpecialRequestService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IRecipeService recipeService, IOptions<BusinessRulesOptions> rules
+    public partial class MealSpecialRequestService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IRecipeService recipeService, IOptions<BusinessRulesOptions> rules
         , IServiceProvider services) : IMealSpecialRequestService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -274,6 +274,7 @@ namespace AppDelicare.Services.Implement
                 }
                 await _unitOfWork.MealSpecialRequestRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
                 _unitOfWork.CommitTransaction();
+                await NotifySubmittedAsync(rows);
                 return Result<MealSpecialRequestResultModel>.Success(new() { SubmissionId = rows[0].SubmissionId, Count = rows.Count }, ConstantHelper.Message.SpecialRequestSent);
             }
             catch (Exception ex)
@@ -337,7 +338,7 @@ namespace AppDelicare.Services.Implement
                     r.Status = request.Approve ? MealSpecialRequestStatus.Approved : MealSpecialRequestStatus.Rejected;
                     (r.DecidedBy, r.DecidedAt, r.DecisionNote) = (_currentActor.RequireActor().UserId, _clock.Now, Note(request.Note));
                     return null;
-                }, request.Approve ? ConstantHelper.Message.SpecialRequestApproved : ConstantHelper.Message.SpecialRequestRejected);
+                }, request.Approve ? ConstantHelper.Message.SpecialRequestApproved : ConstantHelper.Message.SpecialRequestRejected, NotifyDecidedAsync);
 
         public Task<IResult<MealSpecialRequestResultModel>> Withdraw(MealSpecialRequestActionRequest request) => RunAsync(request, "Withdraw", async (r, day) =>
         {
@@ -389,7 +390,8 @@ namespace AppDelicare.Services.Implement
                 : null;
 
         /// <summary>Khuôn chung: khóa theo khách, đọc lại, làm từng dòng, dòng không làm được thì bỏ qua kèm lý do; không dòng nào được → báo lỗi, không ghi.</summary>
-        private async Task<IResult<MealSpecialRequestResultModel>> RunAsync(MealSpecialRequestActionRequest request, string action, Func<MealSpecialRequest, DayData, Task<string?>> work, string done)
+        private async Task<IResult<MealSpecialRequestResultModel>> RunAsync(MealSpecialRequestActionRequest request, string action, Func<MealSpecialRequest, DayData, Task<string?>> work, string done,
+            Func<List<MealSpecialRequest>, Task>? after = null)
         {
             if (!_rules.DishPortion.Enabled && !_rules.WeekPlan.Enabled)
             {
@@ -414,6 +416,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var days = await LoadDaysAsync(db, rows.Select(r => r.MealDate));
                 var result = new MealSpecialRequestResultModel { SubmissionId = request.SubmissionId };
+                var changed = new List<MealSpecialRequest>();
                 foreach (var r in rows)
                 {
                     if (!TypeOn(r.RequestType))
@@ -428,6 +431,7 @@ namespace AppDelicare.Services.Implement
                     }
                     _unitOfWork.MealSpecialRequestRepository.Update(r);
                     result.Count++;
+                    changed.Add(r);
                 }
                 result.ListSkipped = [.. result.ListSkipped.Distinct()];
                 if (result.Count == 0)
@@ -437,6 +441,10 @@ namespace AppDelicare.Services.Implement
                 }
                 await _unitOfWork.MealSpecialRequestRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 _unitOfWork.CommitTransaction();
+                if (after != null)
+                {
+                    await after(changed);
+                }
                 return Result<MealSpecialRequestResultModel>.Success(result, done);
             }
             catch (Exception ex)
@@ -480,7 +488,9 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 DateTime monday = MenuWeekLock.MondayOf(request.WeekStart ?? _clock.Today);
                 string? status = string.IsNullOrWhiteSpace(request.Status) ? null : request.Status.Trim().ToUpperInvariant();
-                var rows = await db.MealSpecialRequest.AsNoTracking().Where(r => !r.IsDeleted && r.WeekStart == monday
+                // YCD-3 (D-230 n): hộp Phê duyệt của Tổng giám đốc – không gửi tuần + hỏi Chờ duyệt / Đã quyết → mọi tuần từ tuần này trở đi.
+                bool allWeeks = request.WeekStart == null && status != null;
+                var rows = await db.MealSpecialRequest.AsNoTracking().Where(r => !r.IsDeleted && (allWeeks ? r.WeekStart >= monday : r.WeekStart == monday)
                     && (request.CustomerId == null || r.CustomerId == request.CustomerId) && (status == null ? ShownStatuses.Contains(r.Status!) : r.Status == status)).ToListAsync();
                 var cards = rows.Count == 0 ? [] : await CardsAsync(rows, await LoadDaysAsync(db, rows.Select(r => r.MealDate)));
                 return new Results<MealSpecialRequestCardModel> { ResponseCode = 200, ResponseMessage = ConstantHelper.Message.GetAllSuccessfully, ListData = cards, TotalRecords = cards.Count };

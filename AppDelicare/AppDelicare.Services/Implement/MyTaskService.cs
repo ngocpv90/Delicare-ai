@@ -123,6 +123,13 @@ namespace AppDelicare.Services.Implement
                 await Timed("MenuWeekReturned", () => MenuWeekReturnedAsync(board));
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
             }
+            // YCD-5 (D-230 n): yêu cầu đặc biệt của khách chờ Tổng giám đốc duyệt – việc của người có quyền duyệt Kế hoạch tuần cấp 2.
+            if (permissionService.IsAllowed(perms, SpecialApproveScreenId, PermissionAction.Approve))
+            {
+                int before = board.ListTask.Count;
+                await Timed("SpecialRequest", () => SpecialRequestAsync(board));
+                if (board.ListTask.Count > before) board.ListSource.Add(SourceApproval);
+            }
             // VCT-1 (D-194 gói 5): bàn giao cho mọi vai + Chờ người khác + Tin báo.
             await Timed("Handoff", () => HandoffAsync(board, userId, perms));
             await Timed("Wait", () => WaitAsync(board));

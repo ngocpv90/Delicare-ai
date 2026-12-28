@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement
 
         // ------------------------------------------------------------------ trạng thái đọc theo lô
         private sealed record MkLine(Guid Id, Guid? ContractMealId, Guid? ShiftId, int? OptionNo, decimal Quantity);
-        private sealed record MkOption(int OptionNo, Guid? SetId, string? SetName, string? DishText, decimal Cost);
+        private sealed record MkOption(int OptionNo, Guid? SetId, string? SetName, string? DishText, decimal Cost, List<MenuOptionDishModel>? Dishes = null);
         private sealed record MkOrder(Guid Id, string? Status, string? No, bool Pending, List<MkLine> Lines);
 
         private sealed class MkDay
@@ -151,7 +151,7 @@ namespace AppDelicare.Services.Implement
                 var map = await MenuOptionRules.ForMenusAsync(db, menuIds, date);
                 var opts = MenuOptionRules.Of(map, menu?.MenuId, meal);
                 // NLC-4 (D-229 h): lựa chọn của tuần nhiều lựa chọn có khóa theo số lựa chọn (không phải menu soạn sẵn) – tên lựa chọn.
-                day.Options = opts.Select(o => new MkOption(o.OptionNo, o.IsWeekOption ? WeekOptionKey(o.OptionNo) : o.SetId, o.SetName, o.DishText, o.Cost)).ToList();
+                day.Options = opts.Select(o => new MkOption(o.OptionNo, o.IsWeekOption ? WeekOptionKey(o.OptionNo) : o.SetId, o.SetName, o.DishText, o.Cost, o.ListDish)).ToList();
                 state.Lc |= opts.Any(o => o.IsWeekOption);
                 if (day.Options.Count == 0)
                 {

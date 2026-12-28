@@ -160,6 +160,62 @@ namespace AppDelicare.Services.Implement
             return snap;
         }
 
+        /// <summary>YCD-4 [w3], [w4a]: yêu cầu đổi định lượng (chờ / đã duyệt) của tuần, gộp theo trạng thái × bữa × món × định lượng.</summary>
+        private async Task<List<WeekPlanPortionModel>> PortionLinesAsync(DateTime monday)
+        {
+            var db = _unitOfWork.DbContext;
+            var rows = await db.MealSpecialRequest.AsNoTracking()
+                .Where(r => !r.IsDeleted && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Portion && r.DishId != null
+                    && (r.Status == MealSpecialRequestStatus.Pending || r.Status == MealSpecialRequestStatus.Approved))
+                .Select(r => new { r.Status, r.MealType, r.DishId, r.StandardSize, r.RequestedSize, r.UnitId, r.Portions, r.CustomerId }).ToListAsync();
+            if (rows.Count == 0)
+            {
+                return [];
+            }
+            var dishIds = rows.Select(r => r.DishId!.Value).Distinct().ToList();
+            var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var units = await DishPortionRules.LoadUnitsAsync(db);
+            var unitIds = rows.Where(r => r.UnitId != null).Select(r => r.UnitId!.Value).Distinct().ToList();
+            var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+            string Unit(Guid? id) => units.IsCount(id) && id is { } u ? unitNames.GetValueOrDefault(u) ?? "cái" : "g";
+            return [.. rows.GroupBy(r => new { r.Status, r.MealType, Dish = r.DishId!.Value, r.StandardSize, r.RequestedSize, r.UnitId })
+                .Select(g => new WeekPlanPortionModel
+                {
+                    Status = g.Key.Status, MealType = g.Key.MealType, MealName = MenuService.MealName(g.Key.MealType), DishId = g.Key.Dish,
+                    DishName = dishes.GetValueOrDefault(g.Key.Dish),
+                    StandardText = g.Key.StandardSize is { } s ? DishPortionRules.Text(s, Unit(g.Key.UnitId)) : "chuẩn",
+                    SizeText = g.Key.RequestedSize is { } z ? DishPortionRules.Text(z, Unit(g.Key.UnitId)) : null,
+                    Portions = g.Sum(r => r.Portions ?? 0), Customers = g.Select(r => r.CustomerId).Distinct().Count(),
+                })
+                .OrderBy(p => p.MealType).ThenBy(p => p.DishName)];
+        }
+
+        /// <summary>
+        /// YCD-4 (D-230 q): ô đổi menu theo yêu cầu đặc biệt đã được Tổng giám đốc duyệt riêng → không tính là thay đổi so với kế hoạch đã duyệt
+        /// (không bắt Kinh doanh trình lại, không chuyển "Đang điều chỉnh"). Khi so, ô đó lấy lại phần chia menu của bản đã duyệt; tổng suất vẫn so như thường.
+        /// </summary>
+        private async Task<PlanSnap?> ExcuseSpecialAsync(PlanSnap? old, PlanSnap? now, DateTime monday)
+        {
+            if (old == null || now == null)
+            {
+                return now;
+            }
+            var keys = (await _unitOfWork.DbContext.MealSpecialRequest.AsNoTracking()
+                    .Where(r => !r.IsDeleted && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Menu && r.Status == MealSpecialRequestStatus.Approved && r.DeliveryLocationId != null)
+                    .Select(r => new { L = r.DeliveryLocationId!.Value, r.MealDate, r.MealType }).ToListAsync())
+                .Select(r => (r.L, r.MealDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), (r.MealType ?? "").Trim().ToUpperInvariant())).ToHashSet();
+            if (keys.Count == 0)
+            {
+                return now;
+            }
+            var before = old.Cells.GroupBy(c => (c.L, c.D, c.M.ToUpperInvariant())).ToDictionary(g => g.Key, g => g.First());
+            foreach (var c in now.Cells.Where(c => keys.Contains((c.L, c.D, c.M.ToUpperInvariant()))))
+            {
+                c.S = before.TryGetValue((c.L, c.D, c.M.ToUpperInvariant()), out var b) ? b.S : "";
+            }
+            return now;
+        }
+
         public async Task<string?> BuildPlanStateAsync(Guid menuId)
         {
             var menu = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId && !m.IsDeleted);
@@ -427,7 +483,8 @@ namespace AppDelicare.Services.Implement
                 }
                 if (withDiff && planOpen == null && planApproved != null && monday.AddDays(6) >= _clock.Today)
                 {
-                    changed = Diff(ParseSnap(ApprovalRequestService.UnwrapPayload(planApproved.PayloadJson).State), await SnapAsync(menu)).Count;
+                    var old = ParseSnap(ApprovalRequestService.UnwrapPayload(planApproved.PayloadJson).State);
+                    changed = Diff(old, await ExcuseSpecialAsync(old, await SnapAsync(menu), monday)).Count;
                 }
             }
             return new WeekFacts
@@ -671,11 +728,31 @@ namespace AppDelicare.Services.Implement
             if (menu != null && (facts.PlanOpen ?? facts.PlanApproved) is { } basis)
             {
                 var now = await SnapAsync(menu);
-                model.ListDiff = Diff(ParseSnap(ApprovalRequestService.UnwrapPayload(basis.PayloadJson).State), now);
+                var old = ParseSnap(ApprovalRequestService.UnwrapPayload(basis.PayloadJson).State);
+                model.ListDiff = Diff(old, facts.PlanOpen == null ? await ExcuseSpecialAsync(old, now, monday) : now);
                 model.DiffBase = facts.PlanOpen != null ? "SUBMITTED" : "APPROVED";
             }
             model.ListWarn = Warnings(it, mi);
             model.ListHistory = await HistoryAsync(menu);
+            // YCD-2: yêu cầu riêng của tuần (không tính Đã bỏ / Đã thay / Hết hạn).
+            var sp = await _unitOfWork.DbContext.MealSpecialRequest.AsNoTracking()
+                .Where(r => !r.IsDeleted && r.WeekStart == monday && (r.Status == MealSpecialRequestStatus.Pending || r.Status == MealSpecialRequestStatus.Approved || r.Status == MealSpecialRequestStatus.Rejected))
+                .Select(r => new { r.SubmissionId, r.Status }).ToListAsync();
+            model.SpecialCount = sp.Select(r => r.SubmissionId).Distinct().Count();
+            model.SpecialPending = sp.Count(r => r.Status == MealSpecialRequestStatus.Pending);
+            model.SpecialPendingGroups = sp.Where(r => r.Status == MealSpecialRequestStatus.Pending).Select(r => r.SubmissionId).Distinct().Count();
+            model.SpecialApproved = sp.Where(r => r.Status == MealSpecialRequestStatus.Approved).Select(r => r.SubmissionId).Distinct().Count();
+            // YCD-4 [w4b] (D-230 o, q): còn yêu cầu chưa quyết → kế hoạch đang tính theo chuẩn (không chặn trình / duyệt).
+            // YCD-4 [w3], [w4a]: định lượng khác chuẩn theo món (đã duyệt → dòng riêng ở Tổng hợp; chờ duyệt → số gam trong Cần chú ý).
+            var portions = await PortionLinesAsync(monday);
+            model.ListPortion = [.. portions.Where(p => p.Status == MealSpecialRequestStatus.Approved)];
+            if (model.SpecialPendingGroups > 0)
+            {
+                var wait = portions.Where(p => p.Status == MealSpecialRequestStatus.Pending).ToList();
+                string detail = wait.Count == 0 ? string.Empty
+                    : " (" + string.Join(", ", wait.Take(3).Select(p => $"{p.DishName} {p.StandardText} → {p.SizeText}")) + (wait.Count > 3 ? $", còn {wait.Count - 3} món" : string.Empty) + ")";
+                model.ListWarn.Add($"{model.SpecialPendingGroups} yêu cầu đặc biệt chưa quyết, đang tính theo chuẩn{detail}");
+            }
             model.ListStep = Steps(it, facts, model);
             model.CanSubmit = model.Enabled && !model.Locks.ContainsKey("submitPlan") && ctx.SalesEdit
                 && (facts.PlanApproved == null || facts.ChangedSinceApproved > 0 || it.State == "PLAN_BACK");
@@ -717,9 +794,10 @@ namespace AppDelicare.Services.Implement
                     Summary = pub ? "Đã công bố" : it.MenuStateName + (it.EmptyCells > 0 ? $" · còn {it.EmptyCells} bữa trống" : "") },
                 new() { No = 2, Name = "Đăng ký suất", State = open == 0 && it.Points > 0 ? "done" : "doing",
                     Summary = $"{it.ConfirmedPoints}/{it.Points} điểm giao đã chốt · {it.Portions.ToString("#,0", Vi)} suất" },
-                new() { No = 3, Name = "Menu riêng của khách", State = !model.Enabled || !pub ? "lock" : "doing",
+                new() { No = 3, Name = "Khách hàng và món ăn", State = !model.Enabled || !pub ? "lock" : "doing",
                     LockReason = !model.Enabled ? ConstantHelper.Message.WeekPlanStepNotOn : pub ? null : model.Locks.GetValueOrDefault("customerMenu") ?? MenuNotPublished(it),
-                    LockShort = !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1", Summary = pub ? "Thêm / đổi menu cho từng khách" : null },
+                    LockShort = !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1", // YCD-2 (D-230 u, mockup C): chữ phụ = yêu cầu đang chờ / số yêu cầu / Theo chuẩn.
+                    Summary = !pub ? null : model.SpecialPendingGroups > 0 ? $"{model.SpecialPendingGroups} chờ TGĐ duyệt" : model.SpecialCount > 0 ? $"{model.SpecialCount} yêu cầu" : "Theo chuẩn" },
                 new() { No = 4, Name = "Duyệt kế hoạch", State = it.State is "PLAN_OK" or "RUN" or "PAST" ? "done" : !model.Enabled || !pub ? "lock" : "doing",
                     LockReason = !model.Enabled ? ConstantHelper.Message.WeekPlanStepNotOn : pub ? null : model.Locks.GetValueOrDefault("submitPlan") ?? MenuNotPublished(it),
                     LockShort = it.State is "PLAN_OK" or "RUN" or "PAST" ? null : !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1",

@@ -113,6 +113,11 @@ namespace AppDelicare.Services.Implement
                     result.Points++;
                     result.ListPoint.Add(p.LocationName ?? p.LocationCode ?? string.Empty);
                     text.Append("📍 ").Append(p.LocationName).Append(": ").AppendLine(WeekText(monday, line));
+                    // YCD-5 (D-230 r): báo khách định lượng riêng TGĐ đã duyệt (yêu cầu chờ duyệt không báo – chưa chắc có).
+                    if (_rules.DishPortion.Enabled && await SpecialPortionTextAsync(db, p.LocationId, monday) is { } own)
+                    {
+                        text.Append("   ").AppendLine(own);
+                    }
                 }
                 if (result.Points == 0)
                 {
@@ -162,6 +167,28 @@ namespace AppDelicare.Services.Implement
         }
 
         private static readonly string[] DayCodes = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+        /// <summary>YCD-5: "Định lượng riêng: Cá kho 350 g (T3, T4) · …" – yêu cầu đổi định lượng TGĐ đã duyệt của điểm giao trong tuần; không có → null.</summary>
+        public static async Task<string?> SpecialPortionTextAsync(DatabaseContext db, Guid locationId, DateTime monday)
+        {
+            var rows = await db.MealSpecialRequest.AsNoTracking()
+                .Where(r => !r.IsDeleted && r.DeliveryLocationId == locationId && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Portion
+                    && r.Status == MealSpecialRequestStatus.Approved && r.DishId != null && r.RequestedSize != null)
+                .Select(r => new { r.MealDate, r.DishId, r.RequestedSize, r.UnitId }).ToListAsync();
+            if (rows.Count == 0)
+            {
+                return null;
+            }
+            var dishIds = rows.Select(r => r.DishId!.Value).Distinct().ToList();
+            var names = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var units = await DishPortionRules.LoadUnitsAsync(db);
+            var unitIds = rows.Where(r => r.UnitId != null).Select(r => r.UnitId!.Value).Distinct().ToList();
+            var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+            var parts = rows.GroupBy(r => (Dish: r.DishId!.Value, Size: r.RequestedSize!.Value, r.UnitId))
+                .Select(g => $"{names.GetValueOrDefault(g.Key.Dish)} {DishPortionRules.Text(g.Key.Size, units.IsCount(g.Key.UnitId) && g.Key.UnitId is { } u ? unitNames.GetValueOrDefault(u) ?? "cái" : "g")}"
+                    + $" ({string.Join(", ", g.Select(r => (int)(r.MealDate.Date - monday).TotalDays).Distinct().OrderBy(i => i).Where(i => i is >= 0 and < 7).Select(i => DayCodes[i]))})");
+            return "Định lượng riêng: " + string.Join(" · ", parts);
+        }
 
         private static string WeekText(DateTime monday, decimal?[] line)
             => string.Join(" · ", Enumerable.Range(0, 7).Where(i => line[i] != null).Select(i => $"{DayCodes[i]} {DeliveryRules.Num(line[i]!.Value)}"));

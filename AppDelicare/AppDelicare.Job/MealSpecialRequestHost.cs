@@ -33,7 +33,9 @@ namespace AppDelicare.Job
                         await using var scope = services.CreateAsyncScope();
                         using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForSystem(jobUser), "meal-special-request"))
                         {
-                            var expired = await scope.ServiceProvider.GetRequiredService<IMealSpecialRequestService>().ExpireAsync();
+                            var sr = scope.ServiceProvider.GetRequiredService<IMealSpecialRequestService>();
+                            var expired = await sr.ExpireAsync();
+                            await sr.NotifyExpiredAsync(expired); // YCD-3: báo Kinh doanh yêu cầu đã hết hạn
                             DateTime today = scope.ServiceProvider.GetRequiredService<IClock>().Today;
                             int sizes = _synced == today ? 0 : await scope.ServiceProvider.GetRequiredService<IRecipeService>().SyncServingSizesAsync();
                             _synced = today;

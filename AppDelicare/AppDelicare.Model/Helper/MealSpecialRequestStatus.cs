@@ -24,7 +24,7 @@ namespace AppDelicare.Model.Helper
 
         public static string Label(string? status) => status switch
         {
-            Pending => "Chờ duyệt", Approved => "Đã duyệt", Rejected => "Không duyệt", Withdrawn => "Đã bỏ", Expired => "Hết hạn", Superseded => "Đã sửa thành yêu cầu mới", _ => "Không rõ",
+            Pending => "Chờ TGĐ duyệt", Approved => "TGĐ đã duyệt", Rejected => "TGĐ không duyệt", Withdrawn => "Đã bỏ", Expired => "Hết hạn", Superseded => "Đã sửa thành yêu cầu mới", _ => "Không rõ",
         };
     }
 }
