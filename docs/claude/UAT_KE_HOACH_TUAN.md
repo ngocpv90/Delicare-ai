@@ -12,6 +12,13 @@
 - **Dòng Không đạt giữ nguyên** (lượt trước khi sửa) – lượt chạy lại sau sửa ghi thành dòng mới.
 - **Ảnh chụp có dữ liệu thật để ở thư mục tạm của máy chạy** (không commit), đường dẫn ghi ở cột "Bằng chứng".
 
+## 1b. Lần thử 6 (KHT-FINAL, 29/12/2026) – chạy lại U1 → U31 với cấu hình mặc định
+
+- **Bản chạy:** mã gộp 976e5c1c (KHT-FINAL + `product` 4290f470), DB `AppDelicare_KHTFINAL`, API 5341, web 4391. **Không đặt công tắc bằng tay**; riêng U29, U30 tắt công tắc có chủ đích.
+- **Kết quả:** U1 → U31 đạt, không có dòng Không đạt mới. Đối chiếu bằng cách so log từng bước với lần thử 5: số suất, số gam, tiền giống nhau; chỉ khác mã ngẫu nhiên, số thứ tự chứng từ và thứ tự vài dòng.
+- **Khác lần thử 5:** không lập lại bảng từng dòng; bảng ở mục 2 vẫn là bảng số chi tiết. Log của lượt này nằm ở thư mục tạm máy dev, không commit.
+- **Mã đổi sau lượt này** (không chạy lại U1 → U31): 11 tệp giao diện điện thoại UAT-M1…M4; quyền thẻ "Nhận lại hàng đã sơ chế"; câu báo lỗi; job nhắc xác nhận bảng kê; chặn gửi thực đơn tuần chưa có món. Các phần này kiểm bằng test, full-flow, lượt trọn tuần, kd-day, kho-day và responsive-audit trên bản sau.
+
 ## 2. Lượt cuối – lần thử 5: trọn 31 dòng một lượt trên cùng một commit (AppDelicare_KHTFIN3, mã da79fa34)
 
 Tổng 133 dòng · Không đạt / chưa chạy 0
