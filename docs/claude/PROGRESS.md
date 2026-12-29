@@ -1,6 +1,13 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- TDM-START -->
+## ▶ KHT-FIX-2 – KẾ HOẠCH TUẦN: VAI KHÔNG CÓ QUYỀN ĐƠN HÀNG KHÔNG CÒN LỖI 403 (phát hiện khi chạy bản main cho UAT, 29/12/2026) – XONG trên nhánh, CHỜ ANH LỆNH GỘP
+- **Phát hiện:** chạy bản main (4290f470) trên `AppDelicare_KHTFIN3`, kiểm `week-plan` với 20 vai uat.* → 104 lượt, 2 lượt lỗi: `403 Order/GetWeeks` ở cỡ 390. Gọi thẳng API: `uat.qa`, `uat.ops-kit` có menu Kế hoạch tuần nhưng không có quyền xem `crm-order` (ScreenMap `Order` → `crm-order`) → màn gọi `Order/GetWeeks` (cột Đã phục vụ + ô Kinh doanh phụ trách) bị chặn.
+- **Quyết định tự chọn (3 cách):** (1) giao diện chỉ gọi khi có quyền `crm-order`, không có thì ẩn cột Đã phục vụ / ô lọc – không đổi quyền máy chủ ✔ chọn; (2) mở `Order/GetWeeks` cho quyền Kế hoạch tuần – mở rộng quyền đọc đơn hàng, cần anh duyệt; (3) cấp `crm-order` cho QA / Bếp – sai tối thiểu quyền.
+- **Sửa:** `modules/week-plan.js` – `canOrd = Store.perm('crm-order').access`; `loadOwnerWeeks()` và cột Đã phục vụ chỉ khi `canOrd`. Test mới `tools/ui-check/week-plan-perm.test.mjs` (mã cũ: 0/2 qua; mã sửa: 2/2, cùng `week-plan-link.test.mjs` 5/5).
+- **Kiểm:** `js-syntax` 112 tệp 0 lỗi; responsive-audit `week-plan` × 20 vai trên FE nhánh (4292 → API 5141, KHTFIN3) → **104 lượt, 0 lỗi**; `uat.sal-sales`, `uat.coo` vẫn có `crm-order` (cột giữ nguyên), `uat.qa`, `uat.ops-kit` không gọi API nữa.
+- **Chưa làm / còn rủi ro:** chưa gộp main / product (chờ anh lệnh); QA / Bếp không thấy số Đã phục vụ – nếu anh muốn họ thấy thì làm cách (2), cần anh duyệt mở quyền.
+
 ## ▶ KHT-ALL – ALL-1 → ALL-6 (DLM, YCD, KHT-GO, UAT U1 → U31, lên thật) – TỰ CHẠY D-126 – DONE (29/12/2026)
 
 **Tình trạng 29/12/2026 (cập nhật sau mỗi mục):**
