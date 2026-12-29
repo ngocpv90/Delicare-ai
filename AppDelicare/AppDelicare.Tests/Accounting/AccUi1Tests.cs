@@ -204,7 +204,7 @@ namespace AppDelicare.Tests.Accounting
             var waited = Row(await Overview(), a);
             waited.GetProperty("daysWaiting").GetInt32().Should().Be(3);
             waited.GetProperty("lastReminderAt").ValueKind.Should().NotBe(JsonValueKind.Null);
-            (await f.QueryAsync(db => db.AuditChange.AsNoTracking().CountAsync(x => x.EntityName == "BillingStatement" && x.Action == "CustomerReminded"))).Should().Be(1);
+            (await f.QueryAsync(db => db.AuditChange.AsNoTracking().CountAsync(x => x.EntityName == "BillingStatement" && x.Action == "CustomerReminded" && x.CreatedBy == InMemoryApiFactory.UserId))).Should().Be(1, "nhật ký phải có người thực hiện – cột CreatedBy không cho trống trên SQL Server");
 
             (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/BillingStatement/ConfirmCustomers", new { month = "2034-06-01", listCustomerId = new[] { a }, channel = "ZALO", note = "xác nhận qua Zalo" }))).Ok();
             var done = Row(await Overview(), a);

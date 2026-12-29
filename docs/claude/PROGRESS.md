@@ -1,5 +1,68 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- KHT-FINAL-START -->
+## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐANG LÀM, CHƯA TRIỂN KHAI (cập nhật 29/12/2026 15:20)
+
+**Tóm tắt:** phần A, B xong. Phần C đạt mọi mục chạy được trên máy dev; **còn SQL Server 2022** (cần push nhánh `ci/kht-final`). Mã chốt 6b5213dc. **Chưa push, chưa triển khai.**
+
+| Mục | Trạng thái | Commit · bằng chứng |
+|---|---|---|
+| 1. Rà nâng cấp sau 0472de11 | Xong | 124 commit tới 4290f470 và UAT-M1…M4 (b98f11f9). Còn PARTIAL: KHT-7, NLC-6 (phần thử trọn luồng nay nằm trong U1 → U31 và lượt trọn tuần; còn SQL Server 2022), UAT-M1…M4 (chưa build, chưa soát 820 trước khi lên server; làm bù ở mục 7). Bảng cuối ở mục 15 |
+| 2. Log lần deploy gần nhất | Xong, có giới hạn | Mới nhất: run 52451772930, `b98f11f9`, 29/12 11:50, thành công. Trước đó: run 52414883213, `4290f470`, 07:12, thành công. Migration 20261227_01 và CHECK menu / quyền: **suy ra** đạt (deploy dừng nếu lệch), chưa đọc được log chi tiết vì GitHub đòi đăng nhập |
+| 3. Bật mặc định WeekPlan, DishPortion | Xong | dc5c4129 · `KhtFinalTests` |
+| 4. Job luôn chạy đúng 1 bản | Xong phía mã | dc5c4129, 343d8dcb. Chạy thử Job mặc định đầy đủ ở 3 mốc: sáng 29/12 (1 lỗi, đã sửa), tối Thứ 6 01/01/2027, sáng Thứ 2 04/01/2027: 0 lỗi, không tin nào gửi khách. Chạy đúng 1 bản trên server: kiểm khi triển khai |
+| 5. `#/quan-tri/week-plan` báo không có trang | Xong phía ứng dụng | dc5c4129 · kiểm trình duyệt giả lập host `admin.*`. nginx của máy chủ (ngoài repo) còn chuyển `/` về trang chủ, cần sửa tay: `deploy/README.md` mục 14 |
+| 6. Nhắc hao nấu, độ nở | Xong | dc5c4129 · `Recipe/GetCookGaps`, bộ lọc ở tab Công thức |
+| 7. Test, build, full-flow, giao diện, cú pháp JS | Xong | Xem bảng kết quả |
+| 8. U1 → U31 cấu hình mặc định | Xong | Đạt trên 976e5c1c; các thay đổi nhỏ sau đó kiểm bằng test, full-flow, trọn tuần, kd-day, kho-day. `UAT_KE_HOACH_TUAN.md` mục 1b |
+| 9. kd-day, kho-day | Xong | 24/24 · 23/23 + 5/5 + 2/2 trên 3c35feaf |
+| 10. Trọn một tuần | Xong | 108/108, `tools/uat/week-full.mjs` |
+| 11. Trường hợp sai | Xong | Không có quyền, quá hạn 20:00, bị trả lại, gửi trùng, hai người sửa cùng lúc, tuần lập kiểu cũ (U29, U30) |
+| 12. SQL Server 2022 | Chưa chạy | Đẩy nhánh `ci/kht-final` là chạy, không triển khai. Lệnh push bị chặn trên máy này |
+| 13. Triển khai | Chưa làm | Chờ phần C |
+| 14. Kiểm sau deploy | Chưa làm | – |
+| 15. Báo cáo cuối | Chưa làm | – |
+| 16. Quyết định, tài liệu | Xong | dc5c4129 · **D-231**, BUSINESS_RULES §18 và §20, LEN_THAT_KHT, CONFIG_KEYS |
+
+**Kết quả kiểm thật**
+
+| Kiểm | Kết quả | Chạy trên |
+|---|---|---|
+| `dotnet test` đầy đủ | ĐẠT: 1.709 test, 1.706 đạt, 0 lỗi, 3 bỏ qua (test nạp dữ liệu lớn, chỉ chạy khi gọi riêng) | 6b5213dc |
+| Test liên quan sau khi sửa | ĐẠT 40/40 (quyền kho), 30/30 (job), 17/17 (thực đơn tuần) | f430b2b4, 343d8dcb, 3076c8d2 |
+| `ng build`, cú pháp JS | ĐẠT, 112 tệp 0 lỗi | 6b5213dc |
+| full-flow | ĐẠT 260/260, ngày ăn 10/04/2028 | 3076c8d2 |
+| U1 → U31 | ĐẠT đủ 31 dòng, số khớp lần thử 5 | 976e5c1c |
+| Trọn một tuần | ĐẠT 108/108 (950 suất, doanh thu 33.250.000, nguyên liệu 30.070.000) | 3076c8d2 |
+| kd-day | ĐẠT 24/24 | 3c35feaf |
+| kho-day | ĐẠT 23/23, sáng hôm sau 5/5 và 2/2 | 3c35feaf |
+| responsive-audit | 20 vai, mọi màn trong menu, cỡ 390 + 820: 500 lượt, 4 lượt lỗi, đã sửa; đo lại các màn liên quan 0 lỗi | 3c35feaf → 6b5213dc |
+| Job mặc định đầy đủ | ĐẠT ở 3 mốc giờ sau khi sửa | 343d8dcb |
+| SQL Server 2022 | CHƯA CHẠY: máy dev không có Docker | – |
+
+**Lỗi tìm ra khi kiểm**
+- Đã sửa (f430b2b4): Nhân viên kho không thấy việc "Nhận lại hàng đã sơ chế" vì thẻ việc xét quyền màn Sơ chế thay vì Việc kho hôm nay (D-182 g). Có test theo vai kho và Tổ sơ chế.
+- Đã sửa (f430b2b4): 6 câu báo lỗi còn lộ tên kỹ thuật (vd. "DeliveryRoute/Load").
+- Đã sửa (f430b2b4): kịch bản kd-day, kho-day lạc hậu, trước đây coi "không có dữ liệu" là đạt. Nay dựng dữ liệu bằng `tools/uat/day-prep.mjs`.
+- Đã sửa (343d8dcb): job nhắc khách xác nhận bảng kê ghi nhật ký thiếu người thực hiện nên hỏng mỗi lần có khách cần nhắc. Test cũ chạy DB trong bộ nhớ nên không lộ; nay test kiểm cột này.
+- Đã gộp (60d71198): UAT-M1…M4 từ `product` trên GitHub (11 tệp giao diện điện thoại), không xung đột. Phải build và soát lại giao diện.
+- **Đang vướng:** lệnh `git push` bị cài đặt trên máy (auto mode) chặn. Không lách. Khi phần C đạt hết, cần anh tự push hoặc gỡ chặn.
+- Đã sửa (3076c8d2): thực đơn tuần chưa có món nào vẫn gửi duyệt được, COO duyệt được, tới Tổng giám đốc mới chặn. Nay chặn ngay lúc gửi, có test.
+- Đã sửa (3076c8d2): nút «Sửa», «Mở», «⋯» trong danh sách trên điện thoại rộng 35–43 px, nay đủ 44 px.
+- Đã sửa (6b5213dc): "Việc của tôi" ở Trang chủ thỉnh thoảng lỗi 500 khi có người đang ghi dữ liệu (khóa chéo SQL). **Quyết định tự chọn:** đọc lại tối đa 3 lần. Phương án khác: bật READ_COMMITTED_SNAPSHOT cho cả DB (trị gốc, nhưng đổi cách khóa mọi giao dịch, cần anh duyệt); để nguyên.
+- Đã sửa (6b5213dc): UAT-M4 làm ô chọn trong danh sách trên điện thoại co còn 20 px.
+- Đã sửa (3c35feaf): nhãn "Bỏ qua" UAT-M4 thêm ở giao diện nhưng thiếu ở máy chủ.
+- **Tồn đọng:** danh sách Kế hoạch tuần lọc cả năm có 47 tuần đầy dữ liệu mất 3,4 giây (mục tiêu 1,5). Năm nay 0,64 giây, chi tiết tuần 1,0 giây. Chưa ảnh hưởng server hiện tại, cần làm trước khi dữ liệu đủ nhiều tuần.
+- **Tồn đọng:** màn khác ngoài "Việc của tôi" vẫn có thể gặp lỗi khóa chéo khi đọc lúc có người ghi.
+- `backend-ci` trên `main` đỏ ở bước Test (build đạt). Tên test lỗi nằm trong tệp kết quả cần đăng nhập GitHub nên chưa đọc được.
+
+**Đã push `product` chưa:** CHƯA. KHT-FINAL chỉ nằm trên máy dev (nhánh `feat/KHT-FINAL`, 6b5213dc).
+
+**Vì sao server vẫn như bản cũ:** server đang chạy `b98f11f9`. Mã Kế hoạch tuần và Định lượng **đã có** trên đó từ lần deploy 07:12 hôm nay, nhưng hai công tắc mặc định tắt nên menu vẫn hiện Thực đơn tuần, Đăng ký suất tuần như cũ. Bản bật mặc định là KHT-FINAL, chưa push. Hai lần deploy hôm nay đều thành công.
+
+**Quay lui:** về `b98f11f9` (bản server đang chạy), không phải 4290f470.
+<!-- KHT-FINAL-END -->
+
 <!-- TDM-START -->
 ## ▶ KHT-FIX-2 – KẾ HOẠCH TUẦN: VAI KHÔNG CÓ QUYỀN ĐƠN HÀNG KHÔNG CÒN LỖI 403 (phát hiện khi chạy bản main cho UAT, 29/12/2026) – XONG trên nhánh, CHỜ ANH LỆNH GỘP
 - **Phát hiện:** chạy bản main (4290f470) trên `AppDelicare_KHTFIN3`, kiểm `week-plan` với 20 vai uat.* → 104 lượt, 2 lượt lỗi: `403 Order/GetWeeks` ở cỡ 390. Gọi thẳng API: `uat.qa`, `uat.ops-kit` có menu Kế hoạch tuần nhưng không có quyền xem `crm-order` (ScreenMap `Order` → `crm-order`) → màn gọi `Order/GetWeeks` (cột Đã phục vụ + ô Kinh doanh phụ trách) bị chặn.

@@ -395,7 +395,7 @@ namespace AppDelicare.Tests.Delivery
             loaded.GetProperty("route").GetProperty("route").GetProperty("status").GetString().Should().Be("Loading");
             loaded.GetProperty("route").GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("xếp 34 / 35"));
             loaded.GetProperty("listLoading").EnumerateArray().Single().GetProperty("vehicleCode").GetString().Should().Be("XAD1");
-            (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Fail("Chưa xếp hàng lên xe (DeliveryRoute/Load): " + route.GetProperty("listStop")[1].GetProperty("deliveryNumber").GetString());
+            (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Fail("Chưa xếp hàng lên xe: " + route.GetProperty("listStop")[1].GetProperty("deliveryNumber").GetString());
             (await c.PostFormAsync("/api/DeliveryOrder/AssignRoute", ("Id", do2Id), ("DeliveryRouteId", routeId))).Fail("chỉ gán");
             (await PostJson(c, "/api/DeliveryRoute/Load", new { id = routeId, overrideReason = "Thử luồng giao tay" })).Ok();
             (await c.PostFormAsync("/api/DeliveryOrder/Cancel", ("Id", do1Id), ("Reason", "x"))).Fail("đã xếp lên xe");

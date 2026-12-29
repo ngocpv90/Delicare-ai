@@ -3524,3 +3524,7 @@ body:has(.tl-fl) .as-fab{display:none}
   html.net body.dc-body .dl-card table.dt-card tr>td.dt-act:has(>.btn:not(.icon):not(.more):not(.acts-more)){grid-column:1/-1;grid-row:auto;align-self:auto;justify-content:flex-end;margin-top:6px}
   .od-table tr.od-grp td{height:auto!important;min-height:0!important;background:transparent!important}
 }
+/* KHT-FINAL (29/12/2026): nút nhỏ ("Sửa", "Mở", "⋯") trong thẻ danh sách trên điện thoại chỉ rộng 35–43px → đủ vùng chạm 44px */
+@media (max-width:767.98px){html.net body.dc-body table.dt-card tr>td :is(.btn.xs,.btn.sm,.btn.more),table.dt-card tr>td :is(.btn.xs,.btn.sm,.btn.more){min-width:44px;flex-shrink:0;justify-content:center}}
+/* KHT-FINAL: nút mở dòng ở phiếu mua (32px); nhãn ô chọn trong thẻ danh sách bị "min-width:0" (UAT-M4) ép còn 20px → trả lại 44px */
+@media (max-width:1199.98px){html body .pm-tg{width:44px}table.dt-card tr>td>label:has(>input:is([type=checkbox],[type=radio])){min-width:44px}}

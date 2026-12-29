@@ -42,7 +42,9 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                return Result<MyTaskBoardModel>.Success(await BuildFor(currentActor.RequireActor().UserId), ConstantHelper.Message.GetAllSuccessfully);
+                Guid userId = currentActor.RequireActor().UserId;
+                var board = await DeadlockRetry.ReadAsync("MyTask.GetMine", () => BuildFor(userId), () => unitOfWork.DbContext.ChangeTracker.Clear());
+                return Result<MyTaskBoardModel>.Success(board, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {

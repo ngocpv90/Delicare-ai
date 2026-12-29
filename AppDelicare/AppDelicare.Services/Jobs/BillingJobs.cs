@@ -51,7 +51,7 @@ namespace AppDelicare.Services.Jobs
     /// <c>BusinessRules:BillingRemindAfterDays</c> (3) ngày kể từ lần gửi / lần nhắc gần nhất → ghi lần nhắc (AuditChange CustomerReminded, người làm = job) + bot Điều hành
     /// báo Kế toán danh sách khách cần nhắc (chưa có hộp thư gửi – D-87 c: Kế toán nhắc khách qua kênh đã gửi). Kỳ: tháng trước + tháng này. Chạy lại cùng ngày = 0 tin.
     /// </summary>
-    public sealed class BillingConfirmReminderJob(IBillingStatementService billing, IUnitOfWork unitOfWork, INotificationService notifications, IOptions<BusinessRulesOptions> rules, IClock clock) : IScheduledJob
+    public sealed class BillingConfirmReminderJob(IBillingStatementService billing, IUnitOfWork unitOfWork, ICurrentActor currentActor, INotificationService notifications, IOptions<BusinessRulesOptions> rules, IClock clock) : IScheduledJob
     {
         public string Code => "BillingConfirmReminder";
         public string Name => "Nhắc khách xác nhận bảng kê";
@@ -67,6 +67,7 @@ namespace AppDelicare.Services.Jobs
                 return new JobOutcome(JobRunStatus.Succeeded, 0, today, "Tắt nhắc (BillingRemindAfterDays = 0)");
             }
             var db = unitOfWork.DbContext;
+            Guid actor = currentActor.RequireActor().UserId; // AuditChange.CreatedBy bắt buộc trên SQL Server (KHT-FINAL)
             var lines = new List<string>();
             int reminded = 0;
             foreach (var month in new[] { new DateTime(today.Year, today.Month, 1).AddMonths(-1), new DateTime(today.Year, today.Month, 1) })
@@ -84,7 +85,7 @@ namespace AppDelicare.Services.Jobs
                     {
                         continue;
                     }
-                    db.AuditChange.Add(BillingConfirmation.Log(c.CustomerId, BillingConfirmation.Reminded, key, $"Job {Code}: chờ {c.DaysWaiting} ngày", null, clock.Now));
+                    db.AuditChange.Add(BillingConfirmation.Log(c.CustomerId, BillingConfirmation.Reminded, key, $"Job {Code}: chờ {c.DaysWaiting} ngày", actor, clock.Now));
                     reminded++;
                     lines.Add($"• {c.CustomerName} – bảng kê {month:MM/yyyy}, đã chờ {c.DaysWaiting} ngày" + (c.ChannelName != null ? $" (gửi qua {c.ChannelName.ToLowerInvariant()})" : string.Empty)
                         + (c.SalesName != null ? $", KD {c.SalesName}" : string.Empty));

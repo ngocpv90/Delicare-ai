@@ -348,3 +348,15 @@ Repo trên server phải `git fetch` được không hỏi mật khẩu (repo ri
 **GitHub → Settings → Secrets and variables → Actions:** secrets `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`; variables `DEPLOY_PATH` (thư mục repo trên server), `DEPLOY_SSH_PORT` (nếu khác 22).
 
 **An toàn:** server có sửa tay chưa commit, đứng ở nhánh khác, hoặc lịch sử lệch → dừng, không ghi đè. Migration mới trong `DB/migrations/` **tự chạy** khi deploy (`DB_AUTO_MIGRATE=1`, mỗi file 1 lần, db-sync backup DB trước) – anh chốt 2026-12-08. Build lỗi thì container cũ vẫn chạy. Chỉ sửa `*.md` thì không deploy.
+
+**Job (KHT-FINAL, 29/12/2026):** `docker compose up -d` luôn chạy `job` (không còn profile riêng). Script deploy báo **lỗi** nếu không có đúng 1 bản `job` đang chạy và khỏe sau 3 phút. Kiểm tay: `docker compose ps job`, `docker compose logs --since 30m job`. Không chạy `docker compose up --scale job=2`: hai bản sẽ cùng xử lý một việc.
+
+**Quay lui:** script chỉ tiến nhanh, nên quay lui bằng một commit mới trên `product`, không đẩy ép lịch sử:
+```bash
+git checkout product && git pull --ff-only
+git revert --no-edit -m 1 <commit gộp cần bỏ>   # tạo commit đảo lại
+git push origin product                          # server tự deploy bản đã đảo
+```
+Migration đã chạy không bị lùi; bảng, cột mới để nguyên, mã cũ bỏ qua. Chỉ cần tắt Kế hoạch tuần, Định lượng 1 suất thì theo `docs/claude/LEN_THAT_KHT.md` mục 6.
+
+**nginx của máy chủ (ngoài Docker, ngoài repo) – cần sửa tay 1 lần:** nginx đang chuyển `/` sang `/index.html#/quan-tri` ở `admin.*`. Phần sau dấu # do nginx gửi về ghi đè phần # của người dùng, nên dấu trang `https://admin…/#/quan-tri/week-plan` luôn mở Trang chủ. Từ KHT-FINAL, ứng dụng tự đổi địa chỉ sang `/index.html#/…` nên tải lại trang và liên kết mới đều đúng; chỉ dấu trang dạng cũ còn sai. Cách sửa hẳn: trong khối `server` của `admin.*`, thay lệnh chuyển hướng ở `location = /` bằng trả thẳng trang (chuyển tiếp tới container `web` như các đường dẫn khác), rồi `sudo nginx -t && sudo systemctl reload nginx`. Người chưa đăng nhập vẫn được ứng dụng đưa về trang đăng nhập.

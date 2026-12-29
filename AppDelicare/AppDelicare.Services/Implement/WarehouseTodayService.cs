@@ -30,14 +30,16 @@ namespace AppDelicare.Services.Implement
         private const string QuickCountType = "DAILY";
         private readonly BusinessRulesOptions _rules = rules.Value;
 
-        private sealed record Rights(bool Receive, bool Prep, bool Issue, bool Return, bool Count);
+        /// <summary>Prep = theo dõi phiếu sơ chế (Kho hoặc Tổ sơ chế); PrepPost = nhập kho hàng đã sơ chế – việc của Kho, quyền Sửa Việc kho hôm nay (D-182 g, khớp PrepOrder/Post).</summary>
+        private sealed record Rights(bool Receive, bool Prep, bool Issue, bool Return, bool Count, bool PrepPost);
 
         private Rights RightsOf(UserPermissions p) => new(
             permissionService.IsAllowed(p, "scm-gr", PermissionAction.Add),
-            permissionService.IsAllowed(p, "scm-prep", PermissionAction.Edit),
+            permissionService.IsAllowed(p, "scm-prep", PermissionAction.Edit) || permissionService.IsAllowed(p, "scm-today", PermissionAction.Edit),
             permissionService.IsAllowed(p, "scm-issue", PermissionAction.Edit),
             permissionService.IsAllowed(p, "scm-supplier-return", PermissionAction.Edit),
-            permissionService.IsAllowed(p, "scm-stockcount", PermissionAction.Add));
+            permissionService.IsAllowed(p, "scm-stockcount", PermissionAction.Add),
+            permissionService.IsAllowed(p, "scm-today", PermissionAction.Edit));
 
         /// <summary>KHO-5.2 (D-188 q): thẻ Việc của tôi / chuông mở đúng tab của màn Việc kho hôm nay.</summary>
         private static string TabLink(string? stage, string? action) => "#/scm-today?tab=" + (action == "PREP_POST" ? "post" : stage switch
@@ -370,7 +372,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var i in s.ListItem.Where(i => !i.Done && i.ActionCode != null))
                 {
                     // Chỉ việc Kho làm được ngay: bỏ phiếu trả đang chờ Mua hàng, phiếu sơ chế chưa cân và chưa quá giờ (chỉ theo dõi).
-                    if ((s.Code == StageReturn && !i.Hot) || (s.Code == StagePrep && !i.Hot))
+                    if ((s.Code == StageReturn && !i.Hot) || (s.Code == StagePrep && !i.Hot) || (i.ActionCode == "PREP_POST" && !rights.PrepPost))
                     {
                         continue;
                     }
