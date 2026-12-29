@@ -3527,6 +3527,7 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 | Chi phí thêm của yêu cầu đổi menu trên thẻ duyệt | Số suất thật sự chuyển × chênh lệch giá thành hai menu đúng ngày ăn. Đã duyệt thì lấy số trước và sau trong sổ đổi menu, nên thẻ bằng đúng phần nguyên liệu bước 4 tăng | Để +0 ₫ như cũ (Tổng giám đốc duyệt mà không thấy tiền); coi mọi suất đều từ menu chính (sai khi khách đang ăn menu phụ) | Đúng số với bước 4 | `MealSpecialRequestService.MenuCost.cs` |
 | Đổi menu mà món chưa có giá thành | Món thiếu giá chỉ có ở một menu thì ghi "Chưa tính được" kèm tên món; có ở cả hai menu thì phần đó triệt tiêu, vẫn tính tiền và để trống FC | Coi giá = 0 (số sai); ẩn mọi trường hợp (mất số tính được) | Không đưa số sai cho người duyệt | cùng tệp trên |
 | Tab Nguyên liệu của tuần xa hơn 31 ngày | Giữ giới hạn 31 ngày của Mua hàng, ghi rõ ngày tính đến | Tính cả năm (chậm, đổi Mua hàng); giữ câu "chưa có thực đơn hoặc số suất" (sai lý do) | Không đổi phép tính mua hàng | `material-gap.js` |
+| Suất nhập trước khi tuần có thực đơn (dòng đơn không ghi số lựa chọn) | Gộp vào hàng Menu chính (Lựa chọn 1) cả khi đọc và khi ghi. Trước đây trang điểm giao hiện hai hàng mặc định, nhập lại số là **nhân đôi suất**; đơn lỡ bị đôi thì lưu lại một lần là về đúng số vừa nhập | Ghi số lựa chọn lúc công bố thực đơn (dữ liệu cũ vẫn sai); chặn nhập số khi chưa có thực đơn (trái luồng đã chốt) | Đúng số suất, không đổi thao tác của Kinh doanh | `OrderService.Week.cs` (`FoldPlainRows`, `OptionNoOf`) |
 
 ---
 

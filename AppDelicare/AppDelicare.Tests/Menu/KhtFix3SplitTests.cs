@@ -105,7 +105,9 @@ namespace AppDelicare.Tests.Menu
             });
             using var c = s.F.CreateAuthorizedClient();
             var w = (await c.GetResultAsync($"/api/Order/GetWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={Mon:yyyy-MM-dd}")).Ok();
-            w.GetProperty("listRow").EnumerateArray().Where(r => r.GetProperty("menuOptionNo").ValueKind == JsonValueKind.Null).SelectMany(r => r.GetProperty("listCell").EnumerateArray())
+            // Dòng không ghi số nằm ngay trong hàng Lựa chọn 1 – không có hàng mặc định thứ hai (nguồn gây nhân đôi suất).
+            w.GetProperty("listRow").EnumerateArray().Should().OnlyContain(r => r.GetProperty("menuOptionNo").ValueKind == JsonValueKind.Number);
+            w.GetProperty("listRow").EnumerateArray().Where(r => r.GetProperty("menuOptionNo").GetInt32() == 1).SelectMany(r => r.GetProperty("listCell").EnumerateArray())
                 .Where(x => x.GetProperty("quantity").GetDecimal() > 0).Should().HaveCount(2).And.OnlyContain(x => !x.GetProperty("noDish").GetBoolean());
             (await SaveAsync(c, s, split: Split(s, 300, Opt(220, 80), Opt(170, 80, 50)))).Ok(); // bỏ Lựa chọn 3
             await ShouldBeAsync(s, 220, 80);

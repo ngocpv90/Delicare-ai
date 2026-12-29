@@ -65,6 +65,48 @@ namespace AppDelicare.Tests.Menu
             return new Fix(f, cus, loc, meal, menu, order, dish, shift);
         }
 
+        /// <summary>nlc-6-flow: đơn nhập khi tuần chưa có thực đơn (dòng không ghi số lựa chọn), công bố xong nhập lại – không được nhân đôi suất; dữ liệu cũ lỡ có hai dòng thì dồn về một.</summary>
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task Portions_entered_before_the_menu_exists_are_not_doubled_after_publishing(bool alreadyDoubled, bool sendBothKeys)
+        {
+            var x = await SeedAAsync(qty: alreadyDoubled ? [100, 0] : [100]);
+            using var f = x.F;
+            await f.SeedAsync(async db =>
+            {
+                foreach (var l in await db.OrderLine.ToListAsync())
+                {
+                    l.MenuOptionNo = l.Quantity == 0 ? 1 : null;
+                    l.Quantity = 100;
+                }
+                foreach (var o in await db.Order.ToListAsync())
+                {
+                    o.TotalQuantity = alreadyDoubled ? 200 : 100;
+                }
+            });
+            using var c = f.CreateAuthorizedClient();
+            async Task<List<JsonElement>> RowsAsync() => [.. (await c.GetResultAsync($"/api/Order/GetWeek?CustomerId={x.Customer}&DeliveryLocationId={x.Loc}&WeekStart={Mon:yyyy-MM-dd}")).Ok().GetProperty("listRow").EnumerateArray()
+                .Where(r => r.GetProperty("mealType").GetString() == "SANG")];
+            var rows = await RowsAsync();
+            rows.Should().HaveCount(3).And.OnlyContain(r => r.GetProperty("menuOptionNo").ValueKind == JsonValueKind.Number, "ba lựa chọn, không có hàng mặc định thứ hai");
+            Num(rows[0].GetProperty("listCell")[0], "quantity").Should().Be(alreadyDoubled ? 200 : 100);
+
+            var cells = new List<object> { new { mealDate = Mon, contractMealId = x.Meal, shiftId = (Guid?)x.Shift, menuOptionNo = (int?)1, quantity = 120m } };
+            if (sendBothKeys)
+            {
+                cells.Insert(0, new { mealDate = Mon, contractMealId = x.Meal, shiftId = (Guid?)x.Shift, menuOptionNo = (int?)null, quantity = 120m });
+            }
+            var saved = await c.PostAsJsonAsync("/api/Order/SaveWeek", new { customerId = x.Customer, deliveryLocationId = x.Loc, weekStart = Mon, listCell = cells });
+            saved.EnsureSuccessStatusCode();
+            var left = await f.QueryAsync(db => db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && l.Quantity > 0).ToListAsync());
+            left.Should().ContainSingle().Which.Quantity.Should().Be(120);
+            (await f.QueryAsync(db => db.Order.AsNoTracking().Select(o => o.TotalQuantity).SingleAsync())).Should().Be(120);
+            Num((await RowsAsync())[0].GetProperty("listCell")[0], "quantity").Should().Be(120);
+            (await Detail(c)).GetProperty("board").GetProperty("portions").GetDecimal().Should().Be(120, "bước 4 cùng số");
+        }
+
         private static decimal Num(JsonElement e, string p) => e.GetProperty(p).GetDecimal();
 
         private static async Task<JsonElement> Detail(HttpClient c) => (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Mon:yyyy-MM-dd}")).Ok();

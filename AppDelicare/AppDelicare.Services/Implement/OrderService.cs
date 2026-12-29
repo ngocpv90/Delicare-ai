@@ -575,6 +575,10 @@ namespace AppDelicare.Services.Implement
                 return requested is >= 1 and <= 9 ? (requested, null)
                     : (null, string.Format(ConstantHelper.Message.OrderOptionNoMenu, mealType, day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
             }
+            if (options.Count == 0 && requested == 1)
+            {
+                return (null, null); // KHT-FIX-3: ngày thực đơn chưa có món cho bữa – vẫn nhận suất ở lựa chọn mặc định như khi không ghi số lựa chọn
+            }
             if (!options.Any(o => o.OptionNo == requested))
             {
                 return (null, string.Format(ConstantHelper.Message.OrderOptionNotInMenu, requested, mealType, day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -1311,7 +1315,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, needCeo);
             }
-            if (existing.Any(l => l.ContractMealId == meal.Id && l.ShiftId == shiftId && l.MenuOptionNo == optionNo))
+            if (existing.Any(l => l.ContractMealId == meal.Id && l.ShiftId == shiftId && MenuOptionRules.OptionOf(l.MenuOptionNo) == MenuOptionRules.OptionOf(optionNo)))
             {
                 return (null, ConstantHelper.Message.OrderLineDuplicate);
             }

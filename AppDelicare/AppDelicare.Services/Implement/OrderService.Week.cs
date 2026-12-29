@@ -256,6 +256,7 @@ namespace AppDelicare.Services.Implement
                 // NLC-4 (D-229 i): tuần nhiều lựa chọn – tối đa 5 menu một bữa của một điểm giao (gồm menu chính).
                 model.MaxSetsPerMeal = Math.Max(model.MaxSetsPerMeal, MenuService.WeekOptionMax);
             }
+            FoldPlainRows(rows);
             // Hàng tạo sau (ngày sau) cũng phải khóa đúng các ngày trước.
             foreach (var row in rows.Values)
             {
@@ -360,6 +361,44 @@ namespace AppDelicare.Services.Implement
 
         private static Dictionary<int, decimal> OptionQuantities(OrderWeekModel week, int index, Guid contractMealId)
             => week.ListRow.Where(r => r.ContractMealId == contractMealId && r.ListCell[index].Quantity > 0).GroupBy(r => MenuOptionRules.OptionOf(r.MenuOptionNo)).ToDictionary(g => g.Key, g => g.Sum(r => r.ListCell[index].Quantity));
+
+        /// <summary>
+        /// KHT-FIX-3 (nlc-6-flow): đơn nhập khi tuần chưa có thực đơn không ghi số lựa chọn = lựa chọn mặc định. Thực đơn công bố rồi thì gộp vào hàng mặc định của bữa –
+        /// trước đây bữa có HAI hàng mặc định, lưu lại số ở hàng mới là nhân đôi suất.
+        /// </summary>
+        private static void FoldPlainRows(Dictionary<WeekKey, OrderWeekRowModel> rows)
+        {
+            foreach (var (key, plain) in rows.Where(r => r.Key.Option == null).ToList())
+            {
+                var main = rows.Values.Where(r => r.ContractMealId == plain.ContractMealId && r.MenuOptionNo != null && r.IsDefault && (key.ShiftId == null || r.ShiftId == key.ShiftId)).OrderBy(r => r.MenuOptionNo).FirstOrDefault();
+                if (main == null)
+                {
+                    continue;
+                }
+                for (int i = 0; i < 7; i++)
+                {
+                    var from = plain.ListCell[i];
+                    var to = main.ListCell[i];
+                    if (!from.Available)
+                    {
+                        continue;
+                    }
+                    if (!to.Available)
+                    {
+                        main.ListCell[i] = from;
+                        continue;
+                    }
+                    to.Quantity += from.Quantity;
+                    to.OrderLineId ??= from.OrderLineId;
+                    to.UnitPrice ??= from.UnitPrice;
+                }
+                rows.Remove(key);
+            }
+        }
+
+        /// <summary>Số lựa chọn thật của dòng / ô không ghi số lựa chọn: hàng mặc định của bữa trong tuần (chưa có thực đơn → giữ trống).</summary>
+        private static int? OptionNoOf(OrderWeekModel week, Guid? contractMealId, int? optionNo)
+            => optionNo ?? week.ListRow.Where(r => r.ContractMealId == contractMealId && r.IsDefault && r.MenuOptionNo != null).Min(r => r.MenuOptionNo);
 
         /// <summary>"T2 11/01 Sáng" – gọi tên ô trong câu báo.</summary>
         private static string CellName(OrderWeekModel week, int index, Guid contractMealId)
@@ -542,7 +581,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var day in week!.ListDay)
                 {
                     var dayCells = cells.Where(c => c.MealDate.Date == day.MealDate)
-                        .GroupBy(c => new WeekKey(c.ContractMealId, c.ShiftId, c.MenuOptionNo)).Select(g => g.Last()).ToList();
+                        .GroupBy(c => new WeekKey(c.ContractMealId, c.ShiftId, OptionNoOf(week, c.ContractMealId, c.MenuOptionNo))).Select(g => g.Last()).ToList();
                     if (dayCells.Count == 0 && !(request.Confirm && day.OrderId != null))
                     {
                         continue;
@@ -706,7 +745,7 @@ namespace AppDelicare.Services.Implement
                 int index = (int)(order.MealDate.Date - week.WeekStart).TotalDays;
                 foreach (Guid mealId in cells.Select(c => c.ContractMealId).Distinct())
                 {
-                    var now = current.Where(l => l.ContractMealId == mealId && l.Quantity > 0).GroupBy(l => MenuOptionRules.OptionOf(l.MenuOptionNo)).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+                    var now = current.Where(l => l.ContractMealId == mealId && l.Quantity > 0).GroupBy(l => MenuOptionRules.OptionOf(OptionNoOf(week, mealId, l.MenuOptionNo))).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
                     var seen = OptionQuantities(week, index, mealId);
                     if (now.Count != seen.Count || now.Any(kv => seen.GetValueOrDefault(kv.Key) != kv.Value))
                     {
@@ -717,8 +756,16 @@ namespace AppDelicare.Services.Implement
                 var added = new List<OrderWeekCellRequest>();
                 foreach (var cell in cells)
                 {
-                    var line = current.FirstOrDefault(l => l.ContractMealId == cell.ContractMealId && l.MenuOptionNo == cell.MenuOptionNo
-                        && (cell.ShiftId == null || l.ShiftId == cell.ShiftId));
+                    // Dòng không ghi số lựa chọn = dòng mặc định; dữ liệu cũ lỡ có hai dòng cùng lựa chọn → dồn về một dòng, dòng thừa về 0.
+                    int option = MenuOptionRules.OptionOf(OptionNoOf(week, cell.ContractMealId, cell.MenuOptionNo));
+                    var same = current.Where(l => l.ContractMealId == cell.ContractMealId && MenuOptionRules.OptionOf(OptionNoOf(week, l.ContractMealId, l.MenuOptionNo)) == option
+                        && (cell.ShiftId == null || l.ShiftId == null || l.ShiftId == cell.ShiftId)).OrderBy(l => l.MenuOptionNo == null).ThenBy(l => l.CreatedDate).ToList();
+                    if (cell.ShiftId == null && same.Count > 0)
+                    {
+                        same = [.. same.Where(l => l.ShiftId == same[0].ShiftId)];
+                    }
+                    var line = same.FirstOrDefault();
+                    changes.AddRange(same.Skip(1).Where(l => l.Quantity != 0).Select(l => new OrderLineQuantityRequest { Id = l.Id, Quantity = 0 }));
                     if (line == null)
                     {
                         if (cell.Quantity > 0)
@@ -1093,7 +1140,8 @@ namespace AppDelicare.Services.Implement
                             continue;
                         }
                         Guid? shiftId = Guid.TryParse(parts[1], out var s) ? s : null;
-                        int? option = int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var o) ? o : null;
+                        // Phiếu tải khi chưa có thực đơn không ghi số lựa chọn → hàng mặc định của tuần.
+                        int? option = OptionNoOf(week!, mealId, int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var o) ? o : null);
                         var row = week!.ListRow.FirstOrDefault(x => x.ContractMealId == mealId && x.ShiftId == shiftId && x.MenuOptionNo == option);
                         string[] setCodes = parts.Length == 4 ? parts[3].Split(',') : [];
                         foreach (var d in dates.Where(d => d != null))
