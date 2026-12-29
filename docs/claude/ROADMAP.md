@@ -4,6 +4,17 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ DHN-1 – ĐƠN HÀNG THEO NGÀY: DANH SÁCH NGÀY GÕ SỐ TẠI CHỖ, BẢNG TUẦN CÙNG KIỂU (D-233, anh giao 2026-12-29 21:56) · `ĐANG LÀM`
+
+Yêu cầu đầy đủ: `docs/claude/DHN_1.md`. Bảng đối chiếu: `docs/claude/DHN_1_DOI_CHIEU.md`. Nhánh `feat/DHN-1` tách từ `feat/KHT-FIX-3` (`b5839e9d`); không push, không gộp, không triển khai khi anh chưa ra lệnh.
+
+- `TODO` **DHN1-0** Chụp màn cũ, liệt kê mọi nút, liên kết, nhãn, cảnh báo.
+- `TODO` **DHN1-1** Dữ liệu màn Ngày (`Order/GetDay`).
+- `TODO` **DHN1-2** Lưu số ngay trong bảng (`Order/SaveDayMeal`).
+- `TODO` **DHN1-3** Màn Ngày.
+- `TODO` **DHN1-4** Bảng Tuần.
+- `TODO` **DHN1-5** Excel và in.
+
 ## ★ KHT-FIX-3 – KẾ HOẠCH TUẦN: ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, SỬA SỐ LIỆU BƯỚC 4 (D-232, anh giao 2026-12-29 20:46) · `PARTIAL` (chỉ còn chạy trên SQL Server 2022 thật)
 
 Yêu cầu đầy đủ: `docs/claude/KHT_FIX_3.md`. Bảng đối chiếu từng phần tử: `docs/claude/KHT_FIX_3_DOI_CHIEU.md`. Nhánh `feat/KHT-FIX-3`; không push, không gộp, không triển khai khi anh chưa ra lệnh.

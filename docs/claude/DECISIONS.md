@@ -2339,6 +2339,7 @@ Bối cảnh: anh yêu cầu tối ưu `crm-order-week` theo đúng format màn 
 ROADMAP: DKT-2.
 
 ## D-178 – Đơn hàng theo ngày theo khuôn màn Nguyên liệu (cùng kiểu D-177): tab việc trong khung, ô tìm trước → chọn ngày (bỏ Hôm nay / Ngày mai, mặc định ngày hiện tại), chọn nhiều, chi tiết đơn ‹ ›; giữ bảng + Đổi số tại dòng (anh chốt 2026-12-10)
+> **Sửa bởi D-233 (29/12/2026):** thay (b), (c), (c2), (d), (e) và phần cột Tiến độ, Cần chú ý, nút Đổi số ở (g). Giữ (f).
 
 Bối cảnh: sau D-177 anh yêu cầu "tương tự cho Đơn theo ngày". Rà code `sales.js` (`orderDay`, `odDraw`, `odRows`, `odExport`, `odExtra`, ngăn `APP.orderChange` – D-170 / DNG-1): khung `#odHead` (chip Hôm nay / Ngày mai, ngày ‹ ›, nhãn chốt `#odCut`, nút Thêm đơn phát sinh, ⋯; dòng số `#odStat`), khung dưới chip Tất cả · Cần xử lý · Đơn phát sinh · Đã hủy + ô tìm, bảng khách → điểm giao × buổi, Tổng, Tiến độ 5 chấm, Cần chú ý (+ Xác nhận / Duyệt), Đổi số / Nhập số; mặc định mở **ngày mai**. Anh duyệt mockup, thêm: **bỏ Hôm nay / Ngày mai, chỉ có chọn ngày, mở màn luôn hiện ngày hiện tại**.
 
@@ -3081,6 +3082,7 @@ Bối cảnh: anh giao 21/12 22:13 "thiết kế lại màn hình trang chủ ch
 ROADMAP: HOME-2. **Bài học:** mockup làm lại một màn có sẵn phải **dựng trong khung, bảng màu và thành phần chuẩn đang chạy của ứng dụng** (đối chiếu ảnh màn thật + CSS) ngay từ bản đầu; "thêm màu" = phối màu từ bảng màu sẵn có, không đổi phong cách.
 
 ## D-211 – **Đăng ký suất tuần = danh sách các tuần → bấm vào mới mở chi tiết tuần** (màn tuần D-177 / D-207 f giữ nguyên) · trạng thái tuần **tính gộp** Chưa bắt đầu → Đang lập → Đã chốt → Đã qua · Lập / Cập nhật gần nhất / Chốt tuần · "Lập tuần khác" từ số gợi ý · tuần đã qua chỉ xem (anh duyệt mockup – 2026-12-22 00:00)
+> **Sửa bởi D-233 (29/12/2026):** thay phần "sửa ở cả hai màn" ở (n).
 
 Bối cảnh: anh 21/12 23:31 hỏi Đăng ký suất tuần có cần màn danh sách bên ngoài như Thực đơn tuần (D-209) không; chat đầu tiên đề nghị không cần (màn đã là danh sách điểm giao). Anh 23:45: "mỗi tuần sẽ đều có trạng thái bản nháp, chưa gửi, đã chốt… số lượng suất ăn trong tuần, người lập, ngày lập, ngày cập nhật, người cập nhật gần nhất… khi vào chi tiết thì xem chi tiết từng tuần; khi chọn lập hoặc hệ thống tự tạo các tuần và gợi ý số suất theo từng khách hàng, từng điểm giao từ số liệu tuần gần nhất". Chat rà `main` fa9e3abe: `orderweek.js` (`crm-order-week` – mở thẳng tuần sau, ‹ › từng tuần, tab việc D-177, ma trận, chi tiết điểm giao `?loc=`, + menu D-207 f), `OrderService.Week / WeekOverview / WeekSend / WeekLock / WeekLate` (`CopyPreviousWeek` gợi ý tuần trước, `FillWeekFromForecast`), `OrderWeekJobs.OrderWeekCloseJob` (T6 20:00 – dòng sổ `IntegrationLog` `ORDER_WEEK_CLOSED` + tự xác nhận), `MyTaskService` (thẻ việc mở `?week=`). **Không có bản ghi "tuần"** – số lưu theo đơn (điểm giao × ngày, trạng thái Nháp / Khách gửi / Đã xác nhận / Khóa).
 
@@ -3408,6 +3410,7 @@ Số quyết định: D-221 = OW-PM-1, D-222 = "Xuất cho bếp: một lần xu
 ROADMAP: NET-FIX-2.
 
 ## D-227 – **Đổi menu cho cả khách một lần + Đơn hàng theo ngày có thêm chế độ Tuần (số suất kèm món)** (anh chốt – 2026-12-26 13:03 và 13:24)
+> **Sửa bởi D-233 (29/12/2026):** thay phần tab, thẻ số và hộp Hiển thị ở (k), (l). Giữ (c), (m), (o), (p).
 
 ✅ **Anh duyệt 2026-12-26** phương án A và mockup **bản 3** `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`. Lý do: "+ Thêm menu" chỉ làm 1 điểm × 1 bữa × 1 ngày mỗi lần (khách 5 điểm, 7 ngày = 35 lần); chưa có chỗ nào xem số suất kèm món cho cả tuần.
 
@@ -3471,6 +3474,27 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 | (v) Bật và ẩn ngay (anh giao 2026-12-28 10:50; **sửa ở D-231 a, d**: bật mặc định, luôn ẩn) | **Thay (n):** không chờ 2 tuần song song. Bật công tắc Kế hoạch tuần để thử và chạy thật; **ẩn hai mục Thực đơn tuần, Đăng ký suất tuần khỏi menu** cùng lúc. Vẫn giữ mã màn, quyền, code; địa chỉ và thông báo cũ tự mở đúng tuần, đúng bước. Vai đang xem hoặc sửa hai màn cũ đều vào được Kế hoạch tuần với đúng quyền cũ theo từng bước. Có cách hiện lại hai mục ngay khi cần. |
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
+
+## D-233 – Đơn hàng theo ngày: danh sách Ngày gõ số tại chỗ, bảng Tuần cùng kiểu, một thời điểm một nơi sửa số (anh chốt – 2026-12-29)
+
+**Thay** D-178 (b, c, c2, d, e) và phần cột Tiến độ, Cần chú ý, nút Đổi số ở D-178 (g); D-227 (k, l) phần tab, thẻ số và hộp Hiển thị; D-211 (n) phần "sửa ở cả hai màn". **Giữ** D-165, D-170 về giờ chốt và duyệt; D-178 (f); D-227 (c, m, o, p); D-228; D-230; D-232.
+
+| # | Đã chốt |
+|---|---|
+| (a) Mở màn | Mở từ menu là **ngày mai**. Có `date` trên địa chỉ thì theo `date`. |
+| (b) Thanh ngày | Trái: tên ngày, bấm để chọn ngày bất kỳ. Giữa: 7 ngày của tuần, ô xanh trượt tới ngày đang xem, chấm là hôm nay, ‹ › đổi tuần, phím ← → đổi ngày. Phải: đồng hồ giờ chốt; dưới 30 phút đổi cam, đếm từng giây. Không có nút Hôm nay, Ngày mai. |
+| (c) Danh sách Ngày | Tổng cả ngày ở đầu bảng, tách theo món. Mỗi khách một dòng tổng từng bữa, bấm để gập. Mỗi điểm giao: số suất từng bữa, dưới số là **tên món chính**. Có Thu gọn tất cả, Mở tất cả. |
+| (d) Sửa số | Trước 20:00 hôm trước: gõ thẳng vào ô, Enter hoặc rời ô là lưu, có Hoàn tác. 20:00 – 23:59: bấm số mở khung Đổi số đang có, phải có lý do và duyệt (D-165). Từ 00:00 ngày ăn: chỉ xem. |
+| (e) Một thời điểm một nơi sửa | Tuần **chưa qua mốc chốt tuần** (20:00 Thứ Sáu tuần trước): danh sách Ngày **chỉ xem**, có nút **Sửa ở Kế hoạch tuần** mở đúng tuần, bước 2. Qua mốc đó: gõ số ở danh sách Ngày. Lý do: sửa trước mốc làm kế hoạch đã duyệt phải trình lại (D-228 g). |
+| (f) Lọc | Một ô tìm và một ô **Tình trạng**: Tất cả, Chưa xong, Chưa có số, Chưa xác nhận, Chờ duyệt, Đã xác nhận, Đang nấu, Đã giao, Khác thực đơn chính, Đơn phát sinh, Đã hủy. Chỉ hiện mục có số. Lọc hoặc tìm thì bảng tự mở ra. |
+| (g) Không có ô tích | Bỏ chọn nhiều bằng ô tích, bỏ hộp Hiển thị, bỏ khối Cần xử lý. Xác nhận nhiều đơn: lọc Chưa xác nhận → **Xác nhận cả n đơn**. |
+| (h) Khác thực đơn chính | Trưa, Tối: ăn menu khác menu chính. Sáng, Đêm: chỉ tính menu riêng ngoài thực đơn tuần; **Lựa chọn 1 – 5 của tuần không tính là khác**. |
+| (i) Màu, dùng chung với Kế hoạch tuần | Cam: khác thực đơn chính. Số nghiêng xám: chưa xác nhận. Tím: phát sinh. Đỏ: chưa có số, chưa có món. Xanh dương: chờ duyệt. Luôn kèm chữ, không chỉ dùng màu. |
+| (k) Bảng Tuần | **Chỉ xem.** Thanh tuần cùng kiểu thanh ngày, bên phải là tổng suất, tăng giảm so tuần trước, biểu đồ 7 ngày. Hai tab: **Theo khách hàng** (mở sẵn, khách gập) và **Theo món**. Tổng cả tuần ở đầu bảng, đủ 5 lựa chọn Sáng, Đêm. Một nút Lọc gồm bữa và tình trạng. |
+| (l) Tổng tuần | Là mọi đơn của tuần, ghi rõ "Gồm n ngoài đăng ký". Trừ phần đó phải bằng số ở bước 2 và bước 4 của Kế hoạch tuần. Cùng một hàm với D-232 (n). |
+| (m) Từ Tuần sang Ngày | Bấm số của điểm giao mở màn Ngày đúng ngày, tới đúng dòng điểm giao. Bấm tên ngày mở ngày đó. Bấm số ở hàng tổng mở hộp danh sách khách, điểm giao đang có. |
+
+Mockup: `docs/frontend-handoff/assets/don-hang-theo-ngay-v4/index.html`. Mockup lệch bảng trên thì theo bảng.
 
 ## D-232 – Bữa Sáng, Đêm chia suất theo lựa chọn ở bước 2; bước 4 theo đúng mockup, một nguồn số (anh chốt – 2026-12-29)
 
