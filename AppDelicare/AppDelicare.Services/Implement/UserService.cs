@@ -653,6 +653,8 @@ namespace AppDelicare.Services.Implement
                     ListMenu = menu.Data?.ListMenu ?? [],
                     MustChangePassword = await IsTemporaryPassword(userId),
                     PrimaryGroupId = primary, PrimaryGroupName = primaryName, HomeScreen = home,
+                    // KHT-GO-2 (D-228 v): giao diện ẩn hai mục Thực đơn tuần / Đăng ký suất tuần và chuyển địa chỉ cũ sang Kế hoạch tuần khi công tắc bật.
+                    WeekPlanOn = (services.GetService(typeof(IOptions<AppDelicare.Model.Option.BusinessRulesOptions>)) as IOptions<AppDelicare.Model.Option.BusinessRulesOptions>)?.Value.WeekPlan.Enabled == true,
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

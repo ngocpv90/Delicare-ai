@@ -92,6 +92,7 @@ public static partial class Seeds
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
             "wf-inbox?type=menu-recipe-l1", // FIX-E2E-1.7 (D-163 j): công thức cấp 1 bếp trưởng – chỉ dùng khi bật ApprovalSteps:RECIPE_VERSION
             "wf-inbox?type=menu-menu", "wf-inbox?type=menu-change-request",
+            "wf-inbox?type=week-plan-menu-l1", "wf-inbox?type=week-plan-menu-l2", "wf-inbox?type=week-plan-l1", "wf-inbox?type=week-plan-l2", // KHT (D-228 c, f): thực đơn + kế hoạch tuần duyệt COO → Tổng giám đốc
             "wf-inbox?type=scm-pm", // PM-1 (D-180 d): Phê duyệt › Phiếu mua – một cấp; MH-1.9 (D-217 k): chỉ CEO; 4 mục duyệt mua cũ dưới đây ẩn + thu quyền
             "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
             "wf-inbox?type=scm-po-director", "wf-inbox?type=scm-stockcount", "wf-inbox?type=scm-stockcount-l2", "wf-inbox?type=scm-adjustment",
@@ -101,6 +102,7 @@ public static partial class Seeds
             "wf-inbox?type=log-plan", // GV-2.3 (D-213 b): duyệt kế hoạch giao vận tuần – COO
             "wf-inbox?type=crm-recon-reopen", // ACC-3 (D-131 g): mở lại đối soát đã chốt
             "wf-inbox?type=acc-period-unlock", // ACC-4 (D-131 h): mở khóa kỳ kế toán
+            "wf-inbox?type=sys-import", // NAP-1.6 (D-223): duyệt nạp dữ liệu gốc đợt 3, 4
             "wf-inbox?type=scm-disposal", // KHO-2.4b (D-164 g): đề xuất hủy hàng (Kho + kho bảo quản)
             "wf-inbox?type=dash-waste-std", // SCB-4.2 (D-161 j): chuẩn hao hụt – lãnh đạo duyệt
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
@@ -117,7 +119,7 @@ public static partial class Seeds
         // MENU-7 (D-212 b): "Kế hoạch kinh doanh" (thay Thực đơn & Món ăn + Mua hàng) – đúng trình tự làm: Món ăn → Danh sách menu → Thực đơn tuần → Đăng ký suất tuần →
         // Đơn hàng theo ngày → Mua hàng (MENU-SET-1 D-207 k: Danh sách menu; MH-1.9 D-217 c: Đơn mua hàng ẩn – giữ dòng + quyền).
         new("#/group/03", "Kế hoạch kinh doanh", ["Thực đơn & Món ăn"], 300, "menu",
-            ["menu-dish", "menu-set", "menu-menu", "crm-order-week", "crm-order", "scm-purchase", "scm-po", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish-cat", "crm-forecast", "scm-requirement", "scm-pr"]),
+            ["menu-dish", "menu-set", "menu-menu", "crm-order-week", "crm-order", "scm-purchase", "week-plan", "scm-po", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish-cat", "crm-forecast", "scm-requirement", "scm-pr", "week-plan-money"]),
         // MENU-7 (D-212 c): nhóm "Mua hàng" bỏ – mục sang Khách hàng & NCC / Kế hoạch kinh doanh; dòng nhóm giữ, tắt (Ui6HiddenLinks). Ghi chú cũ – PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm", []),
         new("#/group/04b", "Kho", ["Quản lý Kho"], 450, "wh", // MENU-7 (D-212 c): Quản lý Kho → Kho
@@ -224,6 +226,22 @@ public static partial class Seeds
     ];
 
     /// <summary>Mục do seed / màn khác quản quyền – ma trận không đặt cờ (D-62 quyền vào bot).</summary>
+    /// <summary>
+    /// KHT (D-228 a, l – anh chốt 2026-12-26): Kế hoạch tuần – xem: các nhóm đang xem Thực đơn tuần / Đăng ký suất tuần (người thật) + Kế toán;
+    /// trình / rút kế hoạch (Sửa): NV + TP kinh doanh. Từng bước vẫn theo quyền màn cũ. Xem doanh thu, lãi lỗ: Tổng giám đốc, COO, TP kinh doanh, Kế toán.
+    /// </summary>
+    public static readonly (string Role, string Link, string Flags)[] WeekPlanRights =
+    [
+        ("SAL-SALES", "week-plan", "1110010"), ("SAL-HEAD", "week-plan", "1110010"), // KHT-GO-3: Xuất danh sách – như quyền Xuất của Đăng ký suất tuần
+        ("CEO", "week-plan", "1000000"), ("CEO-PMO", "week-plan", "1000000"), ("COO", "week-plan", "1000000"), ("OPS-KIT-HEAD", "week-plan", "1000000"), ("OPS-KIT", "week-plan", "1000000"),
+        ("OPS-SCM-HEAD", "week-plan", "1000000"), ("OPS-LOG", "week-plan", "1000000"), ("QA", "week-plan", "1000000"), ("FIN-IT", "week-plan", "1000000"),
+        ("FIN-ACC", "week-plan", "1000000"), ("FIN-ACC-HEAD", "week-plan", "1000000"),
+        // KHT-GO-1 (D-228 v): các vai đang có quyền ở Thực đơn tuần / Đăng ký suất tuần mà chưa có dòng Kế hoạch tuần – chỉ Xem (từng bước theo quyền màn cũ, không xem tiền).
+        ("OPS-PLAN", "week-plan", "1000000"), ("OPS-SCM", "week-plan", "1000000"), ("OPS-POS", "week-plan", "1000000"), ("SAL-CON", "week-plan", "1000010"), ("SAL-CS", "week-plan", "1000000"),
+        ("CEO", "week-plan-money", "1000000"), ("COO", "week-plan-money", "1000000"), ("SAL-HEAD", "week-plan-money", "1000000"),
+        ("FIN-ACC", "week-plan-money", "1000000"), ("FIN-ACC-HEAD", "week-plan-money", "1000000"),
+    ];
+
     public static readonly string[] MatrixSkipLinks = ["#/bot-van-hanh", "#/bot-dieu-hanh"];
 
     /// <summary>Mục mới MENU-5 (chưa có trong seed cũ): link → (tên, ShortName/phase).</summary>
@@ -231,16 +249,24 @@ public static partial class Seeds
     {
         ["hr-my"] = ("Việc của tôi", "P8"),
         ["home"] = ("Trang chủ", "P8"), // HOME-1 (D-200 a)
-        ["menu-set"] = ("Menu món ăn", "MENU-SET"), // MENU-SET-1 (D-207 a, k): menu lập sẵn cho 1 bữa, gắn nhiều bữa – trần FC
+        ["menu-set"] = ("Menu món ăn", "MENU-SET"),
+        // KHT (D-228 a, c, f, l): Kế hoạch tuần + 4 mục duyệt hai cấp + mục quyền xem doanh thu / lãi lỗ (ẩn khỏi thanh bên, giữ quyền).
+        ["week-plan"] = ("Kế hoạch tuần", "KHT"),
+        ["wf-inbox?type=week-plan-menu-l1"] = ("Thực đơn tuần – cấp COO", "KHT"),
+        ["wf-inbox?type=week-plan-menu-l2"] = ("Thực đơn tuần – cấp Tổng giám đốc", "KHT"),
+        ["wf-inbox?type=week-plan-l1"] = ("Kế hoạch tuần – cấp COO", "KHT"),
+        ["wf-inbox?type=week-plan-l2"] = ("Kế hoạch tuần – cấp Tổng giám đốc", "KHT"),
+        ["week-plan-money"] = ("Xem doanh thu, lãi lỗ kế hoạch tuần", "KHT"), // MENU-SET-1 (D-207 a, k): menu lập sẵn cho 1 bữa, gắn nhiều bữa – trần FC
         ["sys-catalog"] = ("Danh mục", "MENU-6"), // MENU-6 (D-201 b): trang thẻ danh mục – dòng ObjectMenu thật (trước UI-6.40 chỉ là mục FE "Tổng quan danh mục")
         ["wf-task"] = ("Giao việc", "P8"), // HOME-1 (D-200 g): danh sách đủ việc được giao (WorkTask)
         ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)
         ["adm-job"] = ("Job tự động", "P0"),
-        ["sys-import"] = ("Nhập dữ liệu gốc (Excel)", "P0"),
+        ["sys-import"] = ("Nhập dữ liệu gốc", "P0"),
         // ACC-1 (D-131 b): nhóm Kế toán – Chứng từ kế toán (ACC-2), Khớp mã AMIS (ACC-1), Đối chiếu với AMIS (ACC-8), Khóa kỳ (ACC-4).
         ["acc-voucher"] = ("Chứng từ kế toán", "ACC"),
         ["wf-inbox?type=crm-recon-reopen"] = ("Mở lại đối soát", "ACC"), // ACC-3 (D-131 g)
         ["wf-inbox?type=acc-period-unlock"] = ("Mở khóa kỳ", "ACC"), // ACC-4 (D-131 h)
+        ["wf-inbox?type=sys-import"] = ("Nhập dữ liệu gốc", "SYS"), // NAP-1.6 (D-223)
         ["wf-inbox?type=scm-disposal"] = ("Đề xuất hủy hàng", "KHO"), // KHO-2.4b (D-164 g)
         ["wf-inbox?type=dash-waste-std"] = ("Chuẩn hao hụt", "SCB"), // SCB-4.2 (D-161 j)
         ["scm-purchase"] = ("Mua hàng", "PM"), // PM-1 (D-180 f); MENU-6 (D-201 g): "Kế hoạch & phiếu mua"; MH-1.9 (D-217 c): "Mua hàng" (đổi tên DB qua MenuRenames)
@@ -369,7 +395,7 @@ public static partial class Seeds
     /// <summary>"Toàn bộ màn nghiệp vụ": mục cấp 2 của nhóm Điều hành → Nhân sự, trừ Hộp phê duyệt cũ (#/wf-inbox – giới hạn riêng) và mục đã ẩn.</summary>
     private static string[] Business() => [.. Menu5Groups.Where(g => !NonBusinessGroups.Contains(g.Link)).SelectMany(g => g.Items)
         .Where(i => !KnowledgeItem(i)) // MENU-7 (D-212 c): Kho tri thức nay nằm trong nhóm Danh mục & tài liệu – quyền giữ theo KnowledgeFolderRights (không phải màn nghiệp vụ)
-        .Where(i => i != "wf-inbox" && i != "sys-catalog" && !i.StartsWith("ai-", StringComparison.Ordinal) && i != "dash-pl" && !Menu5HiddenLinks.Contains("#/" + i) && !CatalogFromAdmin.Contains(i) && i != "kpi-definition")];
+        .Where(i => i != "wf-inbox" && i != "sys-catalog" && !i.StartsWith("ai-", StringComparison.Ordinal) && i != "dash-pl" && i != "week-plan-money" /* KHT (D-228 l): chỉ 4 vai xem tiền */ && !Menu5HiddenLinks.Contains("#/" + i) && !CatalogFromAdmin.Contains(i) && i != "kpi-definition")];
 
     /// <summary>MENU-7: Kho tri thức, Hướng dẫn sử dụng, mục quyền thư mục kho (trước ở nhóm #/group/13 – không phải màn nghiệp vụ).</summary>
     private static bool KnowledgeItem(string i) => i == "knowledge" || i == "user-guide" || i.StartsWith("knowledge?", StringComparison.Ordinal);
@@ -429,7 +455,7 @@ public static partial class Seeds
         G("CEO-PMO", ViewR, ["adm-orgunit", "wf-inbox"]);
         G("COO", ViewR, business);
         G("COO", ix, Kpi);
-        G("COO", ViewR, ["int-outbound", "wf-inbox"]);
+        G("COO", ViewR, ["int-outbound", "wf-inbox", "sys-import"]); // sys-import: NAP-1.6 (D-223) người duyệt mở màn để xem dữ liệu rồi duyệt; tải tệp lên vẫn chỉ FIN-IT
 
         G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
         G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng
@@ -594,7 +620,7 @@ public static partial class Seeds
         G("QA", ViewR, ["scm-supplier-return"]); // KHO-4 (D-185, mockup bản 6): QA xem tab Trả NCC của Chứng từ kho (hàng Không đạt trả NCC) – chỉ Xem
 
         // RETAIL-1 (D-135, PROPOSED – BA/PO CONFIRM): quyền Bán lẻ đúng như DB/seed/ObjectMenu_retail_seed.sql (cờ A Ad E D P X I).
-        foreach (var (role, link, flags) in RetailRights.Concat(MenuSetRights))
+        foreach (var (role, link, flags) in RetailRights.Concat(MenuSetRights).Concat(WeekPlanRights))
         {
             G(role, new Right(flags[0] == '1', flags[1] == '1', flags[2] == '1', flags[3] == '1', flags[4] == '1', flags[5] == '1', flags[6] == '1'), [link]);
         }
@@ -831,6 +857,13 @@ public static partial class Seeds
         // Bếp trưởng (kiểu cộng thêm): Món ăn / Nhóm món / Dây chuyền + trạm (Q – như Kế hoạch cũ), Định mức bao bì (S), bảo trì = toàn bộ OPS-MNT.
         g("OPS-KIT-HEAD", OwnR, L("menu-dish menu-dish-cat prod-line prod-workstation"));
         g("OPS-KIT-HEAD", EditR, ["log-packaging-norm"]);
+        // TDM-6 (D-224 i, AC 12): Thực đơn tuần – Kinh doanh (qua OPS-PLAN), Bếp trưởng, COO, CEO lập / sửa / gửi / đổi món; vai khác chỉ xem.
+        g("OPS-KIT-HEAD", EditR, ["menu-menu"]);
+        g("COO", EditR, ["menu-menu"]);
+        g("CEO", EditR, ["menu-menu"]);
+        // MKT-4 (D-227 AC 13): Đơn hàng theo ngày (cả chế độ Tuần – số suất kèm món) – Bếp trưởng, Quản lý kho (mua hàng) chỉ xem; Kinh doanh sửa; COO xem (business).
+        g("OPS-KIT-HEAD", ViewR, ["crm-order"]);
+        g("OPS-SCM-HEAD", ViewR, ["crm-order"]);
         Union("OPS-KIT-HEAD", "OPS-MNT");
         // Kế toán trưởng (cộng thêm): Chốt sổ tháng › Khóa kỳ (Q + In + Xuất); NV kế toán chỉ xem Khóa kỳ (D-202 i).
         g("FIN-ACC-HEAD", OwnR.Or(PrintR), ["acc-period"]);
@@ -905,7 +938,7 @@ public static partial class Seeds
         ("scm-pm", ["CEO"]), // MH-1.9 (D-217 k): chỉ CEO duyệt phiếu mua (bỏ COO – PM-1 D-180 d cũ COO + CEO); ủy quyền làm sau bằng phân quyền
         ("crm-order", ["SAL-HEAD", "COO"]),
         // ROLE-2 (D-202 h – anh duyệt 18/12): công thức cấp 1 → Bếp trưởng; kiểm kê cấp 2 → Kế toán trưởng; nghỉ / đổi ca → TP nhân sự + COO.
-        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT-HEAD"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
+        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT-HEAD"]), ("week-plan-menu-l1", ["COO"]), ("week-plan-menu-l2", ["CEO"]), ("week-plan-l1", ["COO"]), ("week-plan-l2", ["CEO"]) /* KHT (D-228 c, f) */, ("menu-menu", ["COO", "CEO"]) /* TDM-6 (D-224 i): CEO duyệt dự phòng – máy chủ chỉ cho sau 15:00 thứ Sáu */, ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
         ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC-HEAD"]),
         ("hr-leave", ["FIN-HR-HEAD", "COO"]), ("hr-swap", ["FIN-HR-HEAD", "COO"]),
         ("qc-inspection", ["QA"]), ("prod-batch", ["QA"]), ("scm-lot", ["QA"]),
@@ -913,6 +946,7 @@ public static partial class Seeds
         ("adm-user", ["FIN-IT"]), // HR-ACC-1.6 (D-82 f)
         ("crm-recon-reopen", ["COO"]), // ACC-3 (D-131 g): mở lại đối soát đã chốt
         ("acc-period-unlock", ["COO"]), // ACC-4 (D-131 h): mở khóa kỳ kế toán
+        ("sys-import", ["COO"]), // NAP-1.6 (D-223): duyệt nạp dữ liệu gốc đợt 3, 4
         ("scm-disposal", ["COO"]), // KHO-2.4b (D-164 g): duyệt đề xuất hủy hàng – mặc định COO
         ("dash-waste-std", ["COO", "CEO"]), // SCB-4.2 (D-161 j): lãnh đạo duyệt chuẩn hao hụt
         // AI-9 / AI-16 / AI-19 (D-133): người xác nhận lệnh agent – mỗi lệnh còn kiểm quyền thao tác trên màn đích. ROLE-2 (D-202 h): theo vai mới – kế hoạch, mua hàng,
@@ -1228,7 +1262,7 @@ public static partial class Seeds
             LEFT JOIN @Allow a ON a.GroupName = r.Name AND a.MetaLink = m.MetaLink
             OUTER APPLY (SELECT TOP 1 x.* FROM dbo.UserRole x WHERE x.UserGroupId = g.Id AND x.ObjectMenuId = m.Id AND ISNULL(x.IsDeleted, 0) = 0 ORDER BY x.CreatedDate) ur
             -- ROLE-2: + mục ẩn GIỮ quyền (khớp IPermissionService.HiddenKeepRights – PermissionService vẫn tính) để nhóm đổi ma trận được hội tụ cả các ô này.
-            WHERE ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(m.IsDeleted, 0) = 0 AND (m.IsActive = 1 OR m.MetaLink IN (N'#/prod-batch', N'#/prod-waste', N'#/wf-inbox?type=qc-inspection', N'#/wf-inbox?type=prod-batch', N'#/wf-inbox?type=scm-lot', N'#/wf-inbox?type=qc-hold')) AND m.LevelShow = 2 AND m.MetaLink LIKE N'#/%'
+            WHERE ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(m.IsDeleted, 0) = 0 AND (m.IsActive = 1 OR m.MetaLink IN (N'#/prod-batch', N'#/prod-waste', N'#/wf-inbox?type=qc-inspection', N'#/wf-inbox?type=prod-batch', N'#/wf-inbox?type=scm-lot', N'#/wf-inbox?type=qc-hold', N'#/week-plan-money')) AND m.LevelShow = 2 AND m.MetaLink LIKE N'#/%'
               AND NOT EXISTS (SELECT 1 FROM @Skip s WHERE s.MetaLink = m.MetaLink);
 
             -- Ô cấp / thu: đếm theo từng cờ (7 cờ / dòng).

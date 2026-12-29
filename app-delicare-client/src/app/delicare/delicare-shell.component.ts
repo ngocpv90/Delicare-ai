@@ -21,6 +21,7 @@ const SCRIPTS = [
   'modules/dashboard.js',
   'modules/sales.js',
   'modules/orderweek.js',
+  'modules/order-week-table.js', // MKT-4 (D-227 k): Đơn hàng theo ngày – chế độ Tuần (APP.orderWeekTable)
   'modules/material-gap.js', // MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần + Đơn hàng theo ngày (APP.materialGap)
   'modules/detail360.js',
   'modules/detail-page.js', // UI-6 (D-80): khung trang chi tiết toàn màn – trước các module đăng ký trang
@@ -29,6 +30,8 @@ const SCRIPTS = [
   'modules/menu.js',
   'modules/menu-set.js', // MENU-SET-1 (D-207 a): Danh sách menu – sau menu.js
   'modules/menu-week.js', // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu (APP.menuWeekSet – menu.js gọi ở chế độ dữ liệu thật)
+  'modules/week-plan.js', // KHT-3 (D-228): Kế hoạch tuần – ghép Thực đơn tuần + Đăng ký suất tuần (sau menu-week.js, orderweek.js; giữ link màn cũ trong khung)
+  'modules/week-plan-kh.js', // YCD-2 (D-230 u): bước 3 Kế hoạch tuần – Khách hàng và món ăn (sau orderweek.js: dùng chung hộp Đổi menu)
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua
   'modules/purchase-weekly.js', // SCB-3.2 (D-161 f): tab Đơn tuần của Kế hoạch mua (APP.purchaseWeekly)
@@ -49,6 +52,7 @@ const SCRIPTS = [
   'modules/logistics.js',
   'modules/hr.js',
   'modules/approval.js', // APR-UI-1 (D-81): màn Phê duyệt tổng – sau hr.js (giữ màn cũ cho chế độ DEMO)
+  'modules/approval-special.js', // YCD-3 (D-230 n): thẻ yêu cầu đặc biệt của Tổng giám đốc trong Phê duyệt
   // UI-6 (D-80): trang chi tiết toàn màn – mỗi nhóm 1 tệp (khung: modules/detail-page.js).
   'modules/detail-stockcount.js',
   'modules/detail-scm.js', // UI-6B
@@ -61,6 +65,7 @@ const SCRIPTS = [
   'modules/explorer.js',
   'modules/be3.js',
   'modules/ghep.js',
+  'modules/master-import.js', // NAP-1.8 (D-222): Nhập dữ liệu gốc theo 4 đợt + hộp nhập Excel của Nhân viên / máy chấm công – trước hr-employee.js, hr-attendance.js
   'modules/group-panel.js', // UI-6.21 (D-102): cột nhóm màn Nguyên liệu / Món ăn – sau menu.js, scm.js, ghep.js
   'modules/prod-menu.js', // UI-6.24 (D-105): Mẻ nấu + tab Sản lượng, Dây chuyền + tab Trạm bếp – sau ghep.js
   'modules/qc-temp.js', // UI-6.31 (D-112): Nhật ký nhiệt độ 3 tab – sau be3.js (thay biểu đồ trùng)
@@ -101,6 +106,7 @@ const SCRIPTS = [
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)
   'modules/kho-docs.js', // KHO-4 (D-185): Chứng từ kho (6 tab, route cũ → tab), Việc khác, Tồn kho chọn lô → hành động – sau acc.js, transfer.js, kho.js, receive.js, stock-disposal.js
   'modules/kho-issue-form.js', // XK-1 (D-195): form Lập phiếu xuất Bổ sung / Khác, Không xuất, Xin xuất thêm (APP.issueForm / issueReject / issueExtraAsk) – trước kho-work.js, kho-docs dùng lúc bấm
+  'modules/kho-kitchen-diff.js', // XNK-1.3 (D-218 h): khối "Bếp nhận lệch" – APP.khoKitchenDiff, kho-work.js gọi ở tab Xuất cho bếp (nạp trước kho-work.js)
   'modules/kho-work.js', // KHO-5.3 (D-188): Quản lý Kho › Việc kho hôm nay – một màn tab theo bước (nhúng kho-today / prep / kstore, Việc khác của kho-docs) – sau kho-docs.js, prep.js, kstore.js, lot-tag.js
   'modules/kho-stock.js', // KHO-4.6 (D-187): Tồn kho viết lại (4 tab khuôn danh sách mới) + trang chi tiết mặt hàng tồn scm-inv-detail – sau kho-docs.js (APP.khoLotSelect, APP.khoCountLots)
   'modules/retail.js', // RETAIL-1: nhóm Bán lẻ – Đơn khách lẻ, Sản phẩm bán lẻ (tách khỏi đơn doanh nghiệp) – sau acc.js
@@ -155,7 +161,7 @@ export class DelicareShellComponent implements AfterViewInit, OnDestroy {
     this.preloadScripts();
     const stored = this.auth.userValue;
     const current = firstValueFrom(this.http.get<any>(`${URL_API}User/GetCurrent`))
-      .then((res) => (Array.isArray(res?.data?.listMenu) && stored ? { ...stored, listMenu: res.data.listMenu, isAdmin: res.data.user?.isAdmin ?? stored.isAdmin, mustChangePassword: res.data.mustChangePassword ?? stored.mustChangePassword, homeScreen: res.data.homeScreen ?? (stored as any).homeScreen ?? null } : stored))
+      .then((res) => (Array.isArray(res?.data?.listMenu) && stored ? { ...stored, listMenu: res.data.listMenu, isAdmin: res.data.user?.isAdmin ?? stored.isAdmin, mustChangePassword: res.data.mustChangePassword ?? stored.mustChangePassword, homeScreen: res.data.homeScreen ?? (stored as any).homeScreen ?? null, weekPlanOn: res.data.weekPlanOn ?? (stored as any).weekPlanOn ?? false } : stored)) // KHT-GO-2 (D-228 v): công tắc Kế hoạch tuần
       .catch(() => stored);
     const owner = String(stored?.userId || stored?.id || stored?.userName || '');
     const cache = openTableCache(owner, assetVersion() || 'dev');

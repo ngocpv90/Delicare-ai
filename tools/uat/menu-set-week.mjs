@@ -52,7 +52,7 @@ if (!menuId) { console.error('Không có thực đơn tuần'); process.exit(1);
 const filled = (wk.data.listSetCell || []).filter(c => c.setId).length;
 step('NV KD', 'Ô có menu sau gợi ý', filled > 0, `${filled} / ${(wk.data.listSetCell || []).length} ô · ${wk.data.weekStateName}`);
 if (['DRAFT', 'RETURNED'].includes(wk.data.weekState)) {
-  const sub = await S.form('Menu/SubmitWeek', { Id: menuId, Note: '[DEMO] MENU-SET-5 gửi lần 1' });
+  const sub = await S.form('Menu/SubmitWeek', { Id: menuId, Note: '[DEMO] MENU-SET-5 gửi lần 1', Seen: 'true' });
   step('NV KD', 'Gửi COO duyệt', okRes(sub), sub.responseMessage);
   const edit = await S.json('Menu/SetCell', { menuId, mealType: 'TRUA', day: 1, setId: null });
   step('NV KD', 'Sửa ô khi đã gửi → bị chặn', !okRes(edit), edit.responseMessage);
@@ -60,12 +60,12 @@ if (['DRAFT', 'RETURNED'].includes(wk.data.weekState)) {
   step('COO', 'Trả lại kèm lý do', okRes(ret), ret.responseMessage);
   const wr = await S.get('Menu/GetWeek', { WeekStart: WEEK });
   step('NV KD', 'Thấy trạng thái Bị trả lại + lý do', wr.data?.weekState === 'RETURNED' && !!wr.data?.returnReason, `${wr.data?.weekStateName} · “${wr.data?.returnReason || ''}”`);
-  const sub2 = await S.form('Menu/SubmitWeek', { Id: menuId, Note: '[DEMO] đã sửa theo COO' });
+  const sub2 = await S.form('Menu/SubmitWeek', { Id: menuId, Note: '[DEMO] đã sửa theo COO', Seen: 'true' });
   step('NV KD', 'Gửi duyệt lại', okRes(sub2), sub2.responseMessage);
 }
 wk = await S.get('Menu/GetWeek', { WeekStart: WEEK });
 if (wk.data.weekState !== 'PUBLISHED') {
-  const pub = await C.form('Menu/ApprovePublish', { Id: menuId });
+  const pub = await C.form('Menu/ApprovePublish', { Id: menuId, Seen: 'true' });
   step('COO', 'Duyệt & công bố', okRes(pub), pub.responseMessage);
 }
 wk = await S.get('Menu/GetWeek', { WeekStart: WEEK });

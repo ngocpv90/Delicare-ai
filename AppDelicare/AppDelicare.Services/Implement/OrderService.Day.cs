@@ -72,6 +72,10 @@ namespace AppDelicare.Services.Implement
                     .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity, l.MenuId, l.UnitPrice }).ToListAsync();
                 // MENU-SET-3 (D-207 g): tên menu theo lựa chọn của ngày (Menu trong ngày, ▸ số theo menu, báo FC theo giá khách).
                 var dayOptions = await MenuOptionRules.ForMenusAsync(db, lines.Where(l => l.MenuId != null).Select(l => l.MenuId!.Value), day);
+                // TDM-6 (AC 11, TDM-QĐ20): chỉ tuần kiểu Chọn từng món hiện món chính ở cột Menu; tuần Theo menu / tuần cũ chưa ghi kiểu giữ chữ như trước.
+                var lineMenuIds = lines.Where(l => l.MenuId != null).Select(l => l.MenuId!.Value).Distinct().ToList();
+                var dishModeMenus = (await db.Menu.AsNoTracking().Where(m => lineMenuIds.Contains(m.Id)).ToListAsync())
+                    .Where(m => MenuService.ModeOf(m) == MenuService.ModeDish).Select(m => m.Id).ToHashSet();
                 var pending = await db.ApprovalRequest.AsNoTracking()
                     .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress"))
                     .Select(a => new { a.Id, a.BusinessId, a.BusinessType, a.RequestedBy }).ToListAsync();
@@ -173,8 +177,13 @@ namespace AppDelicare.Services.Implement
                             {
                                 firstWeekOrder = false;
                             }
+                            var dishMeals = new HashSet<string>();
                             foreach (var mg in lines.Where(l => l.OrderId == o.Id).GroupBy(l => l.MealType ?? string.Empty))
                             {
+                                if (mg.First().MenuId is { } lineMenuId && dishModeMenus.Contains(lineMenuId))
+                                {
+                                    dishMeals.Add(mg.Key);
+                                }
                                 var opts = MenuOptionRules.Of(dayOptions, mg.First().MenuId, mg.Key);
                                 int defNo = opts.Count > 0 ? opts.Min(x => x.OptionNo) : 1;
                                 var meal = new OrderDayMealModel
@@ -189,15 +198,25 @@ namespace AppDelicare.Services.Implement
                                         {
                                             OptionNo = x.Key, Quantity = x.Sum(y => y.Quantity), SetName = info?.SetName ?? info?.DishText, SetCode = info?.SetCode,
                                             IsDefault = x.Key == defNo, FcPct = fcPct, FcOver = fcPct > _rules.KpiIngredientToRevenueMaxPct,
+                                            DishText = info?.DishText, NoDish = (info == null || info.ListDish.Count == 0) && x.Sum(y => y.Quantity) > 0,
+                                            MainText = info == null || info.ListDish.Count == 0 ? null : string.Join(" · ", (info.ListDish.Any(d => d.IsMain) ? info.ListDish.Where(d => d.IsMain) : info.ListDish.Take(1)).Select(d => d.DishName)),
                                         };
                                     })],
                                 };
                                 row.ListMeal.Add(meal);
                             }
                             row.HasExtra = row.ListMeal.Any(m => m.ListOption.Any(x => !x.IsDefault));
-                            row.MenuText = string.Join(" · ", row.ListMeal.Where(m => m.ListOption.Any(x => x.SetName != null))
+                            // TDM-4 (D-224): cột Menu = món chính từng bữa (bấm ▸ Menu xem đủ món); bữa có suất mà chưa có món → "chưa có món" + cảnh báo đỏ.
+                            row.MenuText = string.Join(" · ", row.ListMeal.Where(m => m.ListOption.Any(x => x.MainText != null || x.NoDish || x.SetCode != null))
                                 .OrderBy(m => MenuService.MealRank(m.MealType))
-                                .Select(m => MenuService.MealName(m.MealType) + ": " + string.Join(" · ", m.ListOption.Select(x => $"{x.SetName} {DeliveryRules.Num(x.Quantity)}"))));
+                                .Select(m => MenuService.MealName(m.MealType) + ": " + string.Join(dishMeals.Contains(m.MealType) ? " / " : " · ", m.ListOption.Select(x => x.NoDish ? "chưa có món"
+                                    : x.SetCode != null || !dishMeals.Contains(m.MealType) ? $"{x.SetName} {DeliveryRules.Num(x.Quantity)}" // kiểu Theo menu / tuần cũ: tên menu (hoặc các món) + số suất như cũ (AC 11)
+                                    : m.ListOption.Count > 1 ? $"{x.MainText} {DeliveryRules.Num(x.Quantity)}" : x.MainText))));
+                            var noDishMeals = row.ListMeal.Where(m => m.ListOption.Any(x => x.NoDish)).OrderBy(m => MenuService.MealRank(m.MealType)).Select(m => MenuService.MealName(m.MealType)).ToList();
+                            if (noDishMeals.Count > 0 && o.Status != OrderStatus.Cancelled)
+                            {
+                                row.ListAttention.Add(new OrderDayAttentionModel { Code = "NO_DISH", Label = $"{string.Join(", ", noDishMeals)} chưa có món", Tone = "bad" });
+                            }
                             if (row.HasExtra)
                             {
                                 row.ListAttention.Add(new OrderDayAttentionModel { Code = "MENU_EXTRA", Label = "Có menu thêm", Tone = "info" });

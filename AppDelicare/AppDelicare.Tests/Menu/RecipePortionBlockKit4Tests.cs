@@ -24,7 +24,7 @@ namespace AppDelicare.Tests.Menu
             var bun = L("Bún tươi", "kg", 28000, 3);
             var pork = L("Thịt nạc vai", "kg", 2, 3);
             var f = RecipePortionRules.Evaluate([bun, pork], 100, Rules);
-            f.Should().ContainSingle().Which.Should().Be(new RecipePortionRules.Finding(bun.LineId, "Bún tươi 280 kg / suất", true));
+            f.Should().ContainSingle().Which.Should().Be(new RecipePortionRules.Finding(bun.LineId, "Bún tươi 280 kg / suất", true) { Over = true, Limit = "thường ≤ 1,5" });
             RecipePortionRules.Evaluate([L("Bún tươi", "KG", 28, 3)], 100, Rules).Should().BeEmpty();
         }
 

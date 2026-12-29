@@ -13,7 +13,7 @@ namespace AppDelicare.Services.Implement
     /// MENU-SET-1 (D-207 a, b, i, k): Danh sách menu – menu lập sẵn cho một bữa, gắn một hoặc nhiều bữa (Menu.MenuType = 'SET', Menu.MealTypes),
     /// món = MenuLine của menu (chỉ món có công thức khóa). Giá NL / suất = Σ Dish.StandardCost × khẩu phần (cùng cách tính với lưới thực đơn tuần);
     /// trần của bữa = giá suất chuẩn (BusinessRules:Menu:StandardPrice…) × KpiIngredientToRevenueMaxPct. Chưa đặt giá chuẩn → chỉ hiện FC, không chặn.
-    /// Không duyệt. Vượt trần không lưu được ở trạng thái Đang dùng.
+    /// Không duyệt. Vượt trần chỉ cảnh báo (D-224 f) – vẫn lưu / bật được.
     /// </summary>
     public partial class MenuService
     {
@@ -42,7 +42,7 @@ namespace AppDelicare.Services.Implement
         private List<MenuSetMealFcModel> SetFc(decimal cost, IEnumerable<string> meals) => meals.Select(m =>
         {
             decimal? price = _rules.Menu.StandardPrice(m);
-            decimal? cap = price is > 0 ? Math.Round(price.Value * _rules.KpiIngredientToRevenueMaxPct / 100m, 0) : null;
+            decimal? cap = price is > 0 ? Math.Round(price.Value * _rules.Menu.FcWarnPct / 100m, 0) : null;
             return new MenuSetMealFcModel
             {
                 MealType = m, MealName = MealName(m), StandardPrice = price is > 0 ? price : null, Cap = cap,
@@ -126,7 +126,7 @@ namespace AppDelicare.Services.Implement
                     PairLunchDinner = live.Count(r => !r.Over && r.MealTypes.Any(m => m is "TRUA" or "TOI")),
                     PairBreakfastNight = live.Count(r => !r.Over && r.MealTypes.Any(m => m is "SANG" or "DEM")),
                     OverCount = live.Count(r => r.Over),
-                    FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
+                    FcTargetPct = _rules.Menu.FcWarnPct,
                     ListCap = SetFc(0m, MenuSetRules.Meals),
                 };
                 string? meal = string.IsNullOrWhiteSpace(request.MealType) ? null : request.MealType.Trim().ToUpperInvariant();
@@ -224,9 +224,10 @@ namespace AppDelicare.Services.Implement
             var noRecipe = lines.Where(l => dishes.TryGetValue(l.DishId, out var d) && !d.Locked).Select(l => dishes[l.DishId].Name).ToList();
             if (noRecipe.Count > 0) model.ListError.Add(string.Format(ConstantHelper.Message.MenuSetDishNoRecipe, string.Join(", ", noRecipe)));
             var over = model.ListFc.Where(f => f.Over).ToList();
+            // TDM-2 (D-224 f): vượt trần / FC chỉ cảnh báo – không chặn lưu menu Đang dùng.
             if (request.Active && over.Count > 0)
             {
-                model.ListError.Add(string.Format(ConstantHelper.Message.MenuSetOverCap,
+                model.ListWarning.Add(string.Format(ConstantHelper.Message.MenuSetOverCap,
                     string.Join(", ", over.Select(f => $"{f.MealName} {cost - f.Cap!.Value:#,##0} đ"))));
             }
             return (model, meals);
@@ -374,8 +375,8 @@ namespace AppDelicare.Services.Implement
                 {
                     var row = (await SetRowsAsync([set])).Single();
                     var over = row.ListFc.Where(f => f.Over).ToList();
-                    string error = over.Count > 0 ? string.Format(ConstantHelper.Message.MenuSetOverCap, string.Join(", ", over.Select(f => $"{f.MealName} {row.Cost - f.Cap!.Value:#,##0} đ")))
-                        : row.DishMissingRecipe > 0 ? string.Format(ConstantHelper.Message.MenuSetDishNoRecipe, string.Join(", ", row.ListDish.Where(d => !d.HasLockedRecipe).Select(d => d.DishName)))
+                    // TDM-2 (D-224 f): vượt trần chỉ cảnh báo – chỉ thiếu công thức khóa chặn bật Đang dùng.
+                    string error = row.DishMissingRecipe > 0 ? string.Format(ConstantHelper.Message.MenuSetDishNoRecipe, string.Join(", ", row.ListDish.Where(d => !d.HasLockedRecipe).Select(d => d.DishName)))
                         : string.Empty;
                     if (error.Length > 0)
                     {
@@ -426,7 +427,7 @@ namespace AppDelicare.Services.Implement
             foreach (var s in sets)
             {
                 decimal total = lines.Where(l => l.MenuId == s.Id).Sum(l => Math.Round((cost.GetValueOrDefault(l.DishId) ?? 0m) * (l.PortionQty is > 0 ? l.PortionQty.Value : 1m), 0));
-                bool over = MenuSetRules.ParseMeals(s.MealTypes).Any(m => rules.Menu.StandardPrice(m) is > 0 and var p && total > Math.Round(p * rules.KpiIngredientToRevenueMaxPct / 100m, 0));
+                bool over = MenuSetRules.ParseMeals(s.MealTypes).Any(m => rules.Menu.StandardPrice(m) is > 0 and var p && total > Math.Round(p * rules.Menu.FcWarnPct / 100m, 0));
                 string want = over ? MenuSetRules.OverCap : MenuSetRules.Active;
                 if (s.Status == want) continue;
                 if (want == MenuSetRules.OverCap) flagged.Add((s.Id, s.Code, s.Name, s.CreatedBy));

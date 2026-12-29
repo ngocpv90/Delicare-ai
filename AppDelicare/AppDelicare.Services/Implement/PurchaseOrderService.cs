@@ -674,11 +674,15 @@ namespace AppDelicare.Services.Implement
             var lines = await _unitOfWork.DbContext.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == id && !l.IsDeleted).ToListAsync();
             var totals = await PurchasingRules.ReceiptTotalsAsync(_unitOfWork.DbContext, id);
             decimal Received(Guid ingredientId) => totals.TryGetValue(ingredientId, out var t) ? t.Received : 0m;
-            string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity - _rules.Receiving.Tolerance(l.Quantity)) ? PurchaseOrderStatus.Received
+            // XNK-1.8 (yêu cầu chéo làn C – D-218 l): phần thiếu đã "Đóng phần thiếu" theo từng món ([DONG_THIEU:x] trên dòng) không còn phải nhận.
+            decimal Due(AppDelicare.Model.Entity.PurchaseOrderLine l) => Math.Max(0m, l.Quantity - PurchaseLineShortClose.ClosedQuantity(l.Note));
+            string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= Due(l) - _rules.Receiving.Tolerance(Due(l))) ? PurchaseOrderStatus.Received
                 : lines.Any(l => Received(l.IngredientId) > 0) ? PurchaseOrderStatus.PartiallyReceived
                 : po.Status!;
             // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (cột ShortClosed – GAP-COL-1) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.
-            if (status == PurchaseOrderStatus.PartiallyReceived && po.ShortClosed
+            // XNK-1.8: đủ nhờ trừ phần đã đóng thiếu theo món → vẫn là Đóng (không phải Đã nhận đủ).
+            bool reachedByShortClose = status == PurchaseOrderStatus.Received && lines.Any(l => PurchaseLineShortClose.ClosedQuantity(l.Note) > 0);
+            if ((status == PurchaseOrderStatus.PartiallyReceived || reachedByShortClose) && po.ShortClosed
                 && !(await ReceiptsAsync(id)).Any(r => r.Status != GoodsReceiptStatus.Posted && r.Status != GoodsReceiptStatus.Cancelled && r.Status != GoodsReceiptStatus.Rejected))
             {
                 status = PurchaseOrderStatus.Closed;
@@ -810,7 +814,7 @@ namespace AppDelicare.Services.Implement
                     Id = l.Id, IngredientId = l.IngredientId, IngredientCode = ingredient?.Code, IngredientName = ingredient?.Name,
                     Quantity = l.Quantity, UnitId = l.UnitId, UnitName = units.GetValueOrDefault(l.UnitId), UnitPrice = l.UnitPrice, LineAmount = l.LineAmount, Note = PurchaseOrderMerge.Clean(l.Note),
                     VatPct = pct, VatAmount = vat, AmountInclVat = l.LineAmount + vat,
-                    ReceivedQuantity = received, PendingQuantity = pendingQty, RemainingQuantity = Math.Max(0m, l.Quantity - received - pendingQty),
+                    ReceivedQuantity = received, PendingQuantity = pendingQty, RemainingQuantity = Math.Max(0m, l.Quantity - PurchaseLineShortClose.ClosedQuantity(l.Note) - received - pendingQty), // XNK-1.8: trừ phần đã đóng thiếu theo món
                 });
             }
             // PUR-MERGE-1 (D-152 a, b): đề nghị nguồn của từng dòng (cột / thẻ nguồn phụ / đầu PO) + nhãn đơn bổ sung.

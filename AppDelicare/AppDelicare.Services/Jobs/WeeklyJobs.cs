@@ -42,8 +42,9 @@ namespace AppDelicare.Services.Jobs
         }
     }
 
-    /// <summary>09:00 thứ Tư – chưa có thực đơn chung Đã công bố cho tuần sau → bot 🔴 Kế hoạch (người làm thực đơn) + COO.</summary>
-    public sealed class MenuWeekReminderJob(IUnitOfWork unitOfWork, INotificationService notifications, IOptions<BusinessRulesOptions> rules) : IScheduledJob
+    /// <summary>09:00 thứ Tư – chưa có thực đơn chung Đã công bố cho tuần sau → bot 🔴 Kế hoạch (người làm thực đơn) + COO.
+    /// KHT-ALL (D-224 n): đã công bố → kiểm món mất công thức khóa / bữa FC vượt mục tiêu → báo Kinh doanh, Bếp trưởng, COO (một lần / tuần).</summary>
+    public sealed class MenuWeekReminderJob(IUnitOfWork unitOfWork, INotificationService notifications, IOptions<BusinessRulesOptions> rules, IMenuService menuService) : IScheduledJob
     {
         public string Code => "MenuWeekReminder";
         public string Name => "Nhắc thực đơn chung tuần sau";
@@ -63,7 +64,7 @@ namespace AppDelicare.Services.Jobs
                 .ToListAsync(cancellationToken);
             if (menus.Any(m => (m.EffectiveTo ?? m.EffectiveFrom!.Value.AddDays(6)).Date >= monday))
             {
-                return new JobOutcome(JobRunStatus.Succeeded, 0, monday, "Đã có thực đơn chung tuần sau");
+                return await CheckPublishedAsync(monday, sunday, cancellationToken);
             }
             var db = unitOfWork.DbContext;
             var users = new HashSet<Guid>(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true));
@@ -75,6 +76,43 @@ namespace AppDelicare.Services.Jobs
                 IdempotencyKey = $"{NotificationCatalog.MenuMissing}:{monday:yyyyMMdd}",
             });
             return new JobOutcome(JobRunStatus.Succeeded, sent, monday, $"Chưa có thực đơn chung tuần {monday:dd/MM} – {sent} tin");
+        }
+        /// <summary>D-224 n: thực đơn tuần sau đã công bố – món mất công thức khóa (không tính được nguyên liệu cần mua) hoặc bữa FC vượt mục tiêu → một tin cho Kinh doanh, Bếp trưởng, COO.</summary>
+        private static readonly System.Globalization.CultureInfo Vi = new("vi-VN");
+        /// <summary>Tên bữa trong tin: “TRƯA” → “Trưa” (danh mục có thể lưu chữ hoa).</summary>
+        private static string Meal(string? s) => string.IsNullOrEmpty(s) ? string.Empty : s == s.ToUpper(Vi) ? char.ToUpper(s[0], Vi) + s[1..].ToLower(Vi) : s;
+        private async Task<JobOutcome> CheckPublishedAsync(DateTime monday, DateTime sunday, CancellationToken cancellationToken)
+        {
+            var w = (await menuService.GetWeek(new MenuWeekRequest { WeekStart = monday })).Data;
+            if (w?.MenuId == null)
+            {
+                return new JobOutcome(JobRunStatus.Succeeded, 0, monday, "Đã có thực đơn chung tuần sau");
+            }
+            var noRecipe = w.ListMeal.SelectMany(m => m.ListOption.SelectMany(o => o.ListRow.SelectMany(r => r.ListCell.Where(c => c.Flag == AppDelicare.Services.Implement.MenuService.FlagNoRecipe)
+                .Select(c => $"{WeekRules.DayLabel(monday.AddDays(c.Day - 1))} · {Meal(m.MealName ?? m.MealType)}{(m.ListOption.Count > 1 ? " / lựa chọn " + o.OptionNo : string.Empty)}: {c.DishName} – chưa có công thức khóa"))))
+                .Distinct().ToList();
+            var fcOver = w.ListFcOver.Select(x => $"{WeekRules.DayLabel(x.Date)} · {Meal(x.MealName ?? x.MealType)}{(x.OptionNo > 1 ? " / lựa chọn " + x.OptionNo : string.Empty)}: FC {x.FcPct.ToString("0.#", Vi)} %").ToList();
+            if (noRecipe.Count == 0 && fcOver.Count == 0)
+            {
+                return new JobOutcome(JobRunStatus.Succeeded, 0, monday, $"Đã có thực đơn chung tuần sau – không có món chưa có công thức khóa, không bữa FC vượt");
+            }
+            var db = unitOfWork.DbContext;
+            var users = new HashSet<Guid>(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true, cancellationToken));
+            users.UnionWith(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/crm-order-week", true, cancellationToken));
+            users.UnionWith(await RecipientResolver.UsersInGroupsAsync(db, ["COO"], cancellationToken));
+            int sent = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+            {
+                Template = NotificationCatalog.MenuMissing, UserIds = [.. users],
+                Data = new
+                {
+                    title = $"⚠ Thực đơn tuần {monday:dd/MM} – {sunday:dd/MM} ({w.MenuCode}) đã công bố còn {noRecipe.Count} món chưa có công thức khóa, {fcOver.Count} bữa FC vượt mục tiêu",
+                    detail = "Kiểm lại trước khi mua hàng: đổi món / khóa công thức, hoặc chấp nhận FC.",
+                    lines = noRecipe.Concat(fcOver).Take(15).ToList(),
+                    link = $"#/week-plan?week={monday:yyyy-MM-dd}&step=1",
+                },
+                IdempotencyKey = $"MENU_PUBLISHED_CHECK:{monday:yyyyMMdd}",
+            });
+            return new JobOutcome(JobRunStatus.Succeeded, sent, monday, $"{w.MenuCode}: {noRecipe.Count} món chưa có công thức khóa, {fcOver.Count} bữa FC vượt – {sent} tin");
         }
     }
 
@@ -129,5 +167,10 @@ namespace AppDelicare.Services.Jobs
             int days = ((int)DayOfWeek.Monday - (int)today.DayOfWeek + 7) % 7;
             return today.Date.AddDays(days == 0 ? 7 : days);
         }
+
+        private static readonly string[] DayNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+        /// <summary>"T4 06/10".</summary>
+        public static string DayLabel(DateTime d) => $"{DayNames[(int)d.DayOfWeek]} {d:dd/MM}";
     }
 }

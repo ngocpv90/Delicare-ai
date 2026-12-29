@@ -28,6 +28,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Ban điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | X | — |
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | — |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | X | — |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | S | — |
 | Kho › Việc kho hôm nay | `scm-today` | X | — |
 | Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | — |
@@ -162,9 +163,18 @@ Xem `03_KE_HOACH.md` mục 4.9. Hao hụt gắn mẻ nên ghi ngay trên mẻ (n
 ### 4.6 Checklist, nhiệt độ, vệ sinh
 Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 
-### 4.7 Thực đơn tuần – `menu-menu` (TDT-1, D-179)
+### 4.7 Thực đơn tuần – `menu-menu` (TDT-1, D-179; TDM, D-224)
+**Từ D-224:** Bếp trưởng lập / sửa / gửi duyệt được như NV kinh doanh (tuần bất kỳ, kiểu Theo menu hoặc Chọn từng món – HDSD 03 §4.4); nhân viên bếp chỉ xem. Khi KD gửi duyệt, Bếp trưởng nhận tin **góp ý trong nửa ngày** (không chặn). Bếp trưởng nhận nhắc **18:00 hôm trước** khi bữa ngày mai có suất mà chưa có món, và tin **Thứ Tư** khi thực đơn tuần sau có món mất công thức khóa / FC vượt 65 %. Món chưa có công thức khóa **chặn gửi duyệt** – khóa công thức trước. Đổi món / bổ sung / đổi cả menu đã duyệt: kế hoạch SX Nháp tự đổi; kế hoạch đã phát hành → bếp nhận tin xử lý tay.
+
 Bếp trưởng lập / sửa thực đơn tuần sau theo HDSD Kế hoạch **03 §4.4**. Tóm tắt: mở màn → nút **Gửi duyệt (còn n việc)** mờ → bấm **Cần xử lý · n** chọn *Ô trống* (hoặc loại khác) → bấm ô cam / nét đứt → chọn món gợi ý → số việc giảm; nút **↓** nhảy ô cần xử lý tiếp; gõ tên món ở ô tìm để tô vàng các ô khớp. Hết việc → **Gửi duyệt** bật. Khóa sửa Thứ 6 17:00 (nhãn cạnh tên màn); sau đó chỉ đổi món có duyệt.
 
+
+### 4.7b Đơn hàng cả tuần – xem số suất kèm món (MKT, D-227)
+Bếp trưởng có quyền **Xem** Đơn hàng theo ngày (Kế hoạch kinh doanh › Đơn hàng theo ngày) → nút **Tuần** cạnh tên màn.
+- Tab **Theo món**: số suất từng món mỗi ngày của cả tuần, nhóm theo loại món – **cùng cách tính với Kế hoạch sản xuất** (đã gồm đổi món / đổi cả menu đã duyệt, menu khách chọn). Dùng để chuẩn bị trước nhân lực, nguyên liệu.
+- Tab **Bữa và món**: từng bữa / ngày có những menu nào, bao nhiêu suất. Ô **đỏ «Chưa có món»** = bữa có suất mà thực đơn chưa có món → báo Kinh doanh / bổ sung thực đơn trước 20:00 hôm trước. Thẻ *Bữa có suất nhưng chưa có món* đếm các ô này.
+- Dưới tên ngày: *Đã chốt* (số đã khóa cho bếp) / *Còn sửa được* (Kinh doanh còn đổi số / menu được).
+- **In bảng tuần** (A3 ngang). Xuất Excel cần quyền Xuất (mặc định Bếp trưởng chỉ Xem).
 
 ### 4.8 Bếp hôm nay – `prod-kitchen-today` (SCB-2.3, SCB-2.4b)
 Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, nút đổi theo bước**.
@@ -232,9 +242,35 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 - **Tùy chọn giảm tải COO:** quản trị bật cấu hình `BusinessRules:ApprovalSteps:RECIPE_VERSION = ["menu-recipe-l1", "menu-recipe"]` → công thức duyệt 2 cấp: **Phê duyệt › Công thức – cấp 1** (bếp trưởng, người khác người lập) rồi COO. Không bật = 1 cấp COO như cũ.
 - **Bảo trì** (OPS-MNT) ghi được **Nhật ký nhiệt độ** (đo thiết bị, xem khu chưa đo); báo thiết bị hỏng ở **Vị trí làm việc** (đổi trạng thái).
 
+### Đổi định lượng 1 suất (DLM, D-230 – chỉ khi quản trị bật)
+
+- Mở **Món ăn → món → tab Công thức**. Số ở đầu tab là lượng **đã nấu chín của 1 suất** (gam, hoặc số cái với món theo cái). Mọi nguyên liệu bên dưới cũng tính cho 1 suất.
+- Đổi định lượng: bấm **−** / **+** hoặc gõ số. Nguyên liệu theo cân tăng giảm cùng tỷ lệ. Nguyên liệu đếm được (trứng, đùi…) giữ nguyên số. Số cũ gạch ngang nằm cạnh số mới.
+- **Hao hụt khi nấu:** chọn **% hao** cho đồ hao đi khi nấu, **lần nở** cho đồ khô (gạo thường 2,3: 1 phần gạo ra 2,3 phần cơm).
+- Chọn **Áp dụng từ ngày**, rồi **Lưu nháp**, **Gửi COO duyệt** hoặc **Áp dụng ngay** (bếp trưởng). Ngày đã phát hành kế hoạch nấu giữ số cũ.
+- Món ghi **Chưa khai định lượng**: cân một suất đã nấu chín rồi nhập số cân. Lần khai đầu chỉ ghi số, không đổi nguyên liệu.
+- **Bỏ bản nháp** đưa tab về công thức đang áp dụng. Các bản cũ ở mục **Lịch sử công thức** cuối tab.
+- Khi đã bật, form Món ăn và tệp Excel không đổi được định lượng.
+
 ## Hàng dư và kho bảo quản (SCB-2, D-161 d, e; D-164 d, e, f)
 - **Cuối ca:** nộp lại hàng dư cho **Nhân viên kho bảo quản** – nguyên liệu chưa dùng (nguyên bao chưa mở giữ lô gốc; đã mở thì kho bảo quản lập lô mới, hạn giữ ngắn) và – khi bản cài bật – **thành phẩm đã nấu** (cân kg). Kho bảo quản ghi ở màn **Kho bảo quản hôm nay** (HDSD 05 mục 15); mẻ không có dư được ghi *không có dư*.
 - **Trước khi nấu:** mẻ cần nguyên liệu mà kho bảo quản đang giữ thì kho bảo quản **cấp hàng dư trước** (thành phẩm quy đổi theo hệ số chín); phiếu xuất của Kho cho mẻ giảm tương ứng (khi bật kho bảo quản).
 - Bếp **xem** được màn Kho bảo quản hôm nay (hàng đang giữ, hạn giữ) để biết dùng gì trước. Lô quá hạn giữ không được cấp – kho bảo quản đề xuất hủy.
 - **Tỷ lệ chín:** khi kết thúc mẻ, cân kg sơ chế đưa vào và kg sau nấu – dùng tính hệ số quy đổi thành phẩm dư và giá vốn (ở hộp Kết thúc mẻ của màn **Bếp hôm nay** – mục 4.8).
 - **Giá thành mẻ (SCB-2.4):** nguyên liệu tính cả phần kho bảo quản cấp cho mẻ (theo giá lô) và **trừ** phần hàng dư / thành phẩm dư đã nộp lại kho bảo quản – mẻ chỉ chịu phần thực dùng.
+
+## 9. Nhận hàng từ kho theo ca (XNK-1, D-218 – 23/12/2026; thay cách nhận theo mẻ ở mục 4.8 bước 3)
+
+- **Nhận một lần cho cả ca**, không theo từng mẻ. **Nhân viên bếp và bếp trưởng đều nhận được**: màn **Bếp hôm nay** → nút **Nhận hàng cả ca** (một nút cho mọi phiếu đã ghi sổ của ca). Người thứ hai bấm sau → báo *Ca này đã được … nhận lúc …*. Nhân viên kho không nhận thay bếp.
+- Số **điền sẵn theo số kho xuất**; chỉ sửa dòng cân khác. Hàng kho xuất tiếp sau lần nhận (phiếu tự thêm khi hàng vừa nhập kho, xuất thêm) → nhận riêng phần mới.
+- **Chưa bấm nhận vẫn nấu được**, màn có nhắc.
+- Lệch > 2 % → dòng tô màu, kho **bắt buộc xử lý** (*Kho xuất sai* – kho sửa số xuất; hoặc *Hao hụt* – kho ghi lý do). Lệch ≤ 2 % chỉ ghi nhận. Bếp không tự xử lý lệch.
+- Kho **hủy phiếu đã xuất** chỉ khi bếp **chưa nhận**. Bếp đã nhận hoặc mẻ đã nấu → trả hàng dư qua **Giao dư** (mục *Hàng dư và kho bảo quản*).
+- Người bấm nhận và giờ nhận được hệ thống ghi theo tài khoản, hiện ở phiếu xuất (dòng **Bếp nhận**), cột **Bếp nhận** từng dòng, và bản in phiếu xuất (HDSD 05 mục 19.8). Phiếu cũ chưa có thì hiện **–**.
+- Xin xuất thêm giữ như mục 4.8 bước 7. Nếu kho tách phiếu (phần hàng tươi chưa quét), phiếu mới giữ nguyên số mẻ, lý do, người xin.
+
+## 10. Kho xuất một lần cho cả ca – Bếp cần biết gì (KHO-FIX-2, D-222 – 25/12/2026)
+- Kho quét tem và ghi sổ **một lần cho cả ca**; bếp vẫn **Nhận hàng cả ca** ở **Bếp hôm nay** như mục 9. Nhân viên bếp **không có** tab Xuất cho bếp.
+- Cần thêm: **Xin xuất thêm** trên mẻ → kho lập phiếu bổ sung gắn mẻ. Kho chỉ hủy được lần xuất khi bếp **chưa nhận** và mẻ **chưa nấu**.
+- **Sơ chế** (tổ sơ chế): gõ số cân sau sơ chế trên dòng + Enter. Khi quản trị bật `Prep:ScanAfterPrep`, màn Sơ chế có thêm ô quét tem hàng nhận của phiếu – quét → con trỏ tới ô cân của phiếu đó; tem của việc khác → báo lô đang ở đâu, không nhận. Mất tem: gõ số trên dòng như cũ.
+- Cho phép camera trên iPhone / Android: xem **05_KHO.md mục 21.3**.

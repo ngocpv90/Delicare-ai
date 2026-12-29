@@ -9,9 +9,11 @@ import path from 'node:path';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export { sleep };
 
-export async function launch({ fe = 'http://localhost:4200', width = 1366, height = 900 } = {}) {
+export async function launch({ fe = process.env.UAT_FE || 'http://localhost:4200', width = 1366, height = 900 } = {}) {
   const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const port = 9300 + Math.floor(Math.random() * 300);
+  // Quét hồ sơ cũ (> 30 phút) còn sót do script bị dừng giữa chừng.
+  try { for (const n of fs.readdirSync(os.tmpdir())) if (n.startsWith('dc-uatb-')) { const p = path.join(os.tmpdir(), n); try { if (Date.now() - fs.statSync(p).mtimeMs > 1800000) fs.rmSync(p, { recursive: true, force: true }); } catch { } } } catch { }
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-uatb-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--disable-gpu', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   let wsUrl;
@@ -108,6 +110,11 @@ export async function launch({ fe = 'http://localhost:4200', width = 1366, heigh
   b.techText = async () => b.js(`(()=>{const t=(document.querySelector('#content')||document.body).innerText;
     const bad=t.match(/\\b(undefined|null|NaN|true|false|Invalid Date|\\[object Object\\]|Active|Inactive|Pending|Draft|Approved|Rejected|Cancelled|Submitted|Confirmed|Completed|In ?Progress|Error|Exception)\\b/g)||[];
     return [...new Set(bad)].slice(0,8)})()`);
-  b.close = () => { try { ws.close(); } catch { } chrome.kill(); };
+  // Dọn hồ sơ Chrome tạm (dc-uatb-*) cả khi script lỗi giữa chừng – trước đây để lại hàng nghìn thư mục làm đầy ổ C.
+  const rmProf = () => { try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { } };
+  chrome.once('exit', rmProf);
+  const cleanup = () => { try { chrome.kill(); } catch { } };
+  process.once('exit', cleanup);
+  b.close = () => { try { ws.close(); } catch { } cleanup(); };
   return b;
 }

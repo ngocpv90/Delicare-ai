@@ -270,7 +270,7 @@ namespace AppDelicare.Services.Implement
                 {
                     IngredientId = l.IngredientId,
                     IngredientName = ingredients.GetValueOrDefault(l.IngredientId),
-                    Quantity = l.Quantity,
+                    Quantity = l.StandardQuantity ?? l.Quantity, // DLM-5: hiện định lượng chuẩn; số cần của lệnh đã gồm phần riêng
                     UnitId = l.UnitId,
                     UnitName = units.GetValueOrDefault(l.UnitId),
                     WastePercent = l.WastePercent,

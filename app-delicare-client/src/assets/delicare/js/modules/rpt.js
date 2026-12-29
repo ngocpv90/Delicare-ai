@@ -14,8 +14,8 @@
   const pctOf = (a, b) => (nil(a) || nil(b) || !b ? null : a / b * 100);
   const sum = a => { const v = a.filter(x => !nil(x)); return v.length ? v.reduce((s, x) => s + x, 0) : null; };
   const MEAL = { SANG: 'Sáng', TRUA: 'Trưa', TOI: 'Tối', DEM: 'Đêm', KHAC: 'Khác' };
-  const MEAL_C = { SANG: '#E3B04B', TRUA: '#4F6B1F', TOI: '#8FB04A', DEM: '#2B6CB0', KHAC: '#9AA391' };
-  const MIX_C = ['#4F6B1F', '#8FB04A', '#E3B04B', '#2B6CB0', '#C05621', '#6B46C1', '#C9D4B5'];
+  const MEAL_C = { SANG: '#E3B04B', TRUA: 'var(--net-fill,#4F6B1F)', TOI: '#8FB04A', DEM: '#2B6CB0', KHAC: '#9AA391' };
+  const MIX_C = ['var(--net-fill,#4F6B1F)', '#8FB04A', '#E3B04B', '#2B6CB0', '#C05621', '#6B46C1', '#C9D4B5'];
   const DOT = { good: '#3F8A1C', warn: '#D69A12', bad: '#C8372A', err: '#C8372A', info: '#9AA391' };
   const mm = m => m.slice(5) + '/' + m.slice(0, 4);   // 08/2026
   const mT = m => 'T' + m.slice(5);                   // T07
@@ -44,7 +44,7 @@
     let cur = [];
     vals.forEach((v, i) => { if (nil(v)) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${(i * 160 / n).toFixed(1)},${(31 - (v - mn) / (mx - mn || 1) * 27).toFixed(1)}`); });
     if (cur.length) segs.push(cur);
-    return `<svg class="rp-spk" viewBox="0 0 160 34" preserveAspectRatio="none" aria-hidden="true">${segs.map(s => s.length > 1 ? `<polyline points="${s.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : `<circle cx="${s[0].split(',')[0]}" cy="${s[0].split(',')[1]}" r="2" fill="${color}"/>`).join('')}</svg>`;
+    return `<svg class="rp-spk" viewBox="0 0 160 34" preserveAspectRatio="none" aria-hidden="true">${segs.map(s => s.length > 1 ? `<polyline points="${s.join(' ')}" fill="none" style="stroke:${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : `<circle cx="${s[0].split(',')[0]}" cy="${s[0].split(',')[1]}" r="2" fill="${color}"/>`).join('')}</svg>`;
   }
 
   /** Truy cập số: S = chuỗi 12 tháng GetPlReport; E = chuỗi Tạm tính (tháng đang xem lấy từ thẻ GetPl – tính trực tiếp, mới nhất); ya = cùng kỳ. */
@@ -74,12 +74,12 @@
     if (amis) {
       const it = (name, key, color, lower) => { const a = M.S('AMIS_' + key); return { name, color, lower, unit: 'VND', a, v: a[a.length - 1], p: a[a.length - 2], y: M.ya('AMIS_' + key) }; };
       const R = M.S('AMIS_REVENUE'), mg = M.S('AMIS_PROFIT_BEFORE_TAX').map((v, i) => pctOf(v, R[i]));
-      list = [it('Doanh thu', 'REVENUE', '#4F6B1F'), it('Giá vốn hàng bán', 'COGS', '#C05621', true), it('Lợi nhuận gộp', 'GROSS_PROFIT', '#2F855A'),
+      list = [it('Doanh thu', 'REVENUE', 'var(--net-fill,#4F6B1F)'), it('Giá vốn hàng bán', 'COGS', '#C05621', true), it('Lợi nhuận gộp', 'GROSS_PROFIT', '#2F855A'),
         it('CP bán hàng & quản lý', 'SELLING_ADMIN', '#B7791F', true), it('Lợi nhuận trước thuế', 'PROFIT_BEFORE_TAX', '#2B6CB0'),
         { name: 'Biên LN trước thuế', color: '#6B46C1', unit: 'PCT', a: mg, v: mg[mg.length - 1], p: mg[mg.length - 2], y: pctOf(M.ya('AMIS_PROFIT_BEFORE_TAX'), M.ya('AMIS_REVENUE')) }];
     } else {
       const it = (name, code, color, lower, unit = 'VND') => { const c = M.card(code); return { name, color, lower, unit, a: M.E(code), v: c.value, p: c.prev, y: c.yearAgo, note: c.note }; };
-      list = [it('Doanh thu', 'PL_EST_REVENUE', '#4F6B1F'), it('Nguyên vật liệu', 'PL_EST_FOOD_COST', '#C05621', true), it('Lãi gộp theo NVL', 'PL_EST_FOOD_MARGIN', '#2F855A'),
+      list = [it('Doanh thu', 'PL_EST_REVENUE', 'var(--net-fill,#4F6B1F)'), it('Nguyên vật liệu', 'PL_EST_FOOD_COST', '#C05621', true), it('Lãi gộp theo NVL', 'PL_EST_FOOD_MARGIN', '#2F855A'),
         it('% NVL / doanh thu', 'PL_EST_FOOD_PCT', '#B7791F', true, 'PCT'), it('Bao bì', 'PL_EST_PACKAGING', '#2B6CB0', true), it('Số suất', 'PL_EST_MEALS', '#6B46C1', false, 'MEAL')];
     }
     return list.map(k => {
@@ -133,7 +133,7 @@
       const g = c => (st.find(l => l.code === c) || {}).month, rev = tree[0];
       const has = rp.hasAmis || st.some(l => !nil(l.ytd));
       return `<div class="rp-hd"><div><b>Báo cáo kết quả kinh doanh</b><div class="rp-desc">Tháng · tháng trước · lũy kế năm trên một bảng · bấm ▸ xem chi tiết khoản mục</div></div>${has ? `<button class="btn sm" data-all>${allOpen ? 'Thu gọn chi tiết' : 'Mở tất cả chi tiết'}</button>` : ''}</div>
-        ${D.rpErr ? `<div class="notice warn m">${esc(D.rpErr)}</div>` : !has ? `<div class="notice info m">${I('help')}<div>Tháng ${esc(mm(pl.month))} chưa nhập sổ AMIS – Kế toán bấm <b>Thao tác ▾ › Nhập sổ AMIS</b>. Trong lúc chờ, chuyển sang lớp <b>Tạm tính</b> để xem số Delicare tự tính.</div></div>` : `<div class="rp-tw"><table class="rp-tb">${head}<tbody>${flat(tree).map(r => rowHtml(r, rev.m, rev.y)).join('')}</tbody></table></div>
+        ${D.rpErr ? `<div class="notice warn m">${esc(D.rpErr)}</div>` : !has ? `<div class="notice info m">${I('help')}<div><div>Tháng ${esc(mm(pl.month))} chưa nhập sổ AMIS – Kế toán bấm <b>Thao tác ▾ › Nhập sổ AMIS</b>. Trong lúc chờ, chuyển sang lớp <b>Tạm tính</b> để xem số Delicare tự tính.</div></div></div>` : `<div class="rp-tw"><table class="rp-tb">${head}<tbody>${flat(tree).map(r => rowHtml(r, rev.m, rev.y)).join('')}</tbody></table></div>
         <div class="rp-foot"><span>ROA tháng <b>${pct(g('ROA'))}</b> (quy năm ≈ ${pct(g('ROA_Y'))})</span><span>ROE tháng <b>${pct(g('ROE'))}</b> (quy năm ≈ ${pct(g('ROE_Y'))})</span><span class="muted">Theo quý: Xu hướng › Theo quý</span></div>`}`;
     }
     // Lớp Tạm tính: bảng rút gọn các chỉ tiêu Delicare có (D-148 c).
@@ -185,7 +185,7 @@
     const A = { R: agg(src.R), C: agg(src.C), G: agg(src.G), X: agg(src.X), B: agg(src.B) }, ratio = (a, b) => a.map((v, i) => { const p = pctOf(v, b[i]); return nil(p) ? null : Math.round(p * 10) / 10; });
     const val = rs.mode === 'val', per = rs.per === 'm' ? '12 tháng gần nhất' : 'theo quý';
     const series = val
-      ? [{ name: 'Doanh thu', type: 'bar', color: '#4F6B1F', values: A.R }, { name: amis ? 'Giá vốn hàng bán' : 'Nguyên vật liệu', type: 'bar', color: '#C05621', values: A.C },
+      ? [{ name: 'Doanh thu', type: 'bar', color: 'var(--net-fill,#4F6B1F)', values: A.R }, { name: amis ? 'Giá vốn hàng bán' : 'Nguyên vật liệu', type: 'bar', color: '#C05621', values: A.C },
         { name: (amis ? 'Lợi nhuận trước thuế' : 'Lãi gộp theo NVL') + ' (trục phải)', type: 'line', axis: 'right', color: '#2B6CB0', values: A.B }]
       : amis ? [{ name: 'Biên lợi nhuận gộp', color: '#2F855A', values: ratio(A.G, A.R) }, { name: '% CP bán hàng & quản lý / DT', color: '#B7791F', values: ratio(A.X, A.R) }, { name: 'Biên lợi nhuận trước thuế', color: '#2B6CB0', values: ratio(A.B, A.R) }]
         : [{ name: '% NVL / doanh thu', color: '#C05621', values: ratio(A.C, A.R) }, { name: 'Biên lãi gộp theo NVL', color: '#2F855A', values: ratio(A.G, A.R) }, { name: '% bao bì / doanh thu', color: '#2B6CB0', values: ratio(A.X, A.R) }];
@@ -314,7 +314,7 @@
     return `<div class="small muted mb">${d.importedAt ? 'Nhập lúc ' + esc(U.dt(d.importedAt)) + (d.importedBy ? ' · ' + esc(d.importedBy) : '') : ''}${d.accounts && d.accounts.length ? ' · sổ: ' + esc(d.accounts.join(', ')) : ''}${d.periodLocked ? ' · kỳ đã khóa' : ''}</div>
       <div class="table-wrap"><table class="table dc-table"><tbody>${MAIN.filter(([k]) => mt[k] !== undefined).map(([k, n]) => `<tr><td>${esc(n)}</td><td class="num"><b>${k === 'ROA' || k === 'ROE' ? U.num(mt[k], 2) + '%' : U.num(Math.round(mt[k])) + ' đ'}</b></td></tr>`).join('')}</tbody></table></div>
       ${Object.keys(ACC).filter(a => items.some(i => i.account === a)).map(a => `<details class="mt"><summary><b>${a} ${esc(ACC[a])}</b> · ${U.num(Math.round(U.sum(items.filter(i => i.account === a), 'value')))} đ</summary><div class="table-wrap"><table class="table dc-table"><tbody>${items.filter(i => i.account === a).map(i => `<tr><td>${esc(i.item)}</td><td class="num">${U.num(Math.round(i.value))}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}
-      ${un.length ? `<div class="notice warn mt">${I('alert')}<div><b>${un.length} nhóm dòng chưa phân loại</b> (đang tính vào "khác") – thêm quy tắc ở <b>Quy tắc phân loại</b> rồi nhập lại sổ.</div></div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>TK</th><th>Diễn giải</th><th>TK đối ứng</th><th class="num">Số dòng</th><th class="num">Số tiền</th></tr></thead><tbody>${un.slice(0, 200).map(u => `<tr><td>${esc(u.account)}</td><td>${esc(u.description || '')}</td><td>${esc(u.counterAccount || '')}</td><td class="num">${u.count}</td><td class="num">${U.num(Math.round(u.amount))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="small muted mt">Mọi dòng đã phân loại.</div>'}`;
+      ${un.length ? `<div class="notice warn mt">${I('alert')}<div><b>${un.length} nhóm dòng chưa phân loại</b> (đang tính vào "khác") – thêm quy tắc ở <b style="display:inline">Quy tắc phân loại</b> rồi nhập lại sổ.</div></div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>TK</th><th>Diễn giải</th><th>TK đối ứng</th><th class="num">Số dòng</th><th class="num">Số tiền</th></tr></thead><tbody>${un.slice(0, 200).map(u => `<tr><td>${esc(u.account)}</td><td>${esc(u.description || '')}</td><td>${esc(u.counterAccount || '')}</td><td class="num">${u.count}</td><td class="num">${U.num(Math.round(u.amount))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="small muted mt">Mọi dòng đã phân loại.</div>'}`;
   }
   function amisView(month) {
     UI.modal({ title: 'Số AMIS tháng ' + esc(monthName(month)), size: 'lg', body: '<div id="rpAm" class="muted small">Đang tải…</div>', foot: '<button class="btn" data-close>Đóng</button>',

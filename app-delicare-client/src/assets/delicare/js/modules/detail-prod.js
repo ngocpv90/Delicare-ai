@@ -224,6 +224,15 @@
     return h && D.can('scm-ingredient') ? `<a href="${h}">${esc(text || '')}</a>` : esc(text || '');
   };
   const canCostD = () => (APP.canCost ? APP.canCost() : true);
+  // DLM-4 (D-230 a): công tắc định lượng bật → tab "Định mức & giá" tính sẵn theo 1 suất (g / ml), không còn số của suất chuẩn.
+  const perServing = (o, cost) => {
+    const c = o.cost; if (!c) return '<h3>Định mức 1 suất</h3><div class="muted small">Món chưa có công thức đang áp dụng.</div>';
+    const n = +c.standardServings || 100, u = l => String(Store.label('UnitMeasure', l.unitId) || '').toLowerCase(), big = l => /^(kg|kilogram|kilogam|ki-lô-gam)$/.test(u(l)), lit = l => /^(l|lít)$/.test(u(l));
+    const q = (l, v) => U.num(v / n * (big(l) || lit(l) ? 1000 : 1), 2) + ' ' + esc(big(l) ? 'g' : lit(l) ? 'ml' : u(l) === 'gam' ? 'g' : u(l)), cols = costCols(cost);
+    cols[1] = { label: 'Chín', num: true, html: l => q(l, l.quantity) }; cols[2] = { label: 'Sống cần', num: true, html: l => q(l, l.grossQuantity) };
+    if (cost) cols[4] = { label: 'Chi phí', num: true, html: l => (nil(l.amount) ? '–' : U.money(l.amount / n)) };
+    return `<h3>Định mức 1 suất</h3>${D.table(c.listLine || [], cols)}${cost ? `<div class="spread mt"><span></span><b>${U.money(c.costPerMeal || 0)} / suất</b></div>` : ''}`;
+  };
   const costCols = cost => [
     { label: 'Nguyên liệu', html: l => `<b>${ingLink(l.ingredientId, l.ingredientName)}</b>${l.priceIngredientId && l.priceIngredientId !== l.ingredientId ? `<span class="sub">giá theo ${ingLink(l.priceIngredientId, l.priceIngredientName)}</span>` : ''}${l.warning ? `<span class="sub bad">${esc(l.warning)}</span>` : ''}${l.portionWarning ? `<span class="sub bad">Định lượng bất thường: ${esc(l.portionWarning)} – kiểm lại đơn vị</span>` : ''}` },
     { label: 'Định lượng tinh', num: true, html: l => U.qty(l.quantity) + ' ' + esc(Store.label('UnitMeasure', l.unitId) || '') },
@@ -278,8 +287,9 @@
     tabs: [
       { label: 'Công thức', render: (box, o, id) => APP.dishRecipeTab ? APP.dishRecipeTab(box, o, id) : (box.innerHTML = D.none) },
       { label: 'Định mức & giá', render: (box, o) => {
+        if (APP.portionCfg && !box._pc) { box._pc = true; const go = () => APP.portionOn && box.isConnected && box.querySelector('[data-per]') && (box.querySelector('[data-per]').innerHTML = perServing(o, canCostD())); if (APP.portionOn) setTimeout(go); else APP.portionCfg().then(go); }
         const c = o.cost, cost = canCostD();
-        box.innerHTML = `<h3>Định mức của công thức đang dùng</h3>${c ? D.table(c.listLine || [], costCols(cost)) + (cost ? `<div class="spread mt"><span class="muted small">Tính cho 1 suất (định lượng chuẩn ${U.num(c.standardServings || 0)} suất)</span><b>${U.money(c.costPerMeal || 0)} / suất</b></div>` : '') : '<div class="muted small">Món chưa có công thức đang áp dụng.</div>'}
+        box.innerHTML = `<div data-per><h3>Định mức của công thức đang dùng</h3>${c ? D.table(c.listLine || [], costCols(cost)) + (cost ? `<div class="spread mt"><span class="muted small">Tính cho 1 suất (định lượng chuẩn ${U.num(c.standardServings || 0)} suất)</span><b>${U.money(c.costPerMeal || 0)} / suất</b></div>` : '') : '<div class="muted small">Món chưa có công thức đang áp dụng.</div>'}</div>
           <h3 class="mt">Các phiên bản công thức</h3>${D.table(o.listRecipe || [], [{ label: 'Phiên bản', html: r => `<b>${esc(r.versionCode || 'V' + r.versionNo)}</b>${r.isActive ? ' ' + UI.tag('Đang dùng', 'green') : ''}` },
           { label: 'Trạng thái', html: r => UI.badge(r.status, 'Recipe', 'Status') }, { label: 'Hiệu lực', html: r => esc([D.dmy(r.effectiveFrom), r.effectiveTo && D.dmy(r.effectiveTo)].filter(Boolean).join(' – ')) },
           { label: 'Số nguyên liệu', num: true, html: r => U.num(r.lineCount) }])}`;

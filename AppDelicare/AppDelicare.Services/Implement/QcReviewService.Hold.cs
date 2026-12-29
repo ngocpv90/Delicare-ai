@@ -64,6 +64,17 @@ namespace AppDelicare.Services.Implement
                     ListTrace = TraceLines(h.Target == "LOT" ? await TraceRules.ForwardFromLotAsync(Db, h.Mark.IdChange, Rules) : await TraceRules.FromBatchAsync(Db, h.Mark.IdChange, Rules)),
                 });
             }
+            // KHO-FIX-1.2 (D-220): lô thô quá hạn khi đang sơ chế – giữ tồn, chặn nhập kho, QA kết luận Dùng được (hạn mới) / Không dùng (hủy).
+            foreach (var e in await InventoryLotRules.ExpiredInPrepAsync(Db, clock.Today))
+            {
+                list.Add(new QcReviewIssueModel
+                {
+                    Kind = "EXP", Id = e.LotId, TargetType = "LOT", At = e.ExpiryDate, IsOverdue = true, Tone = "r",
+                    Item = $"Lô {e.LotNo} · {e.IngredientName} · quá hạn {e.ExpiryDate:dd/MM} khi đang sơ chế",
+                    Who = $"{e.Quantity.ToString("0.###", CultureInfo.GetCultureInfo("vi-VN"))} {e.UnitName} trong phiếu {string.Join(", ", e.Orders)} – Kho chưa nhập kho được",
+                    Status = "Chờ QA kết luận", Link = "#/scm-lot?id=" + e.LotId,
+                });
+            }
             var issues = await (from s in Db.SupplierIssue.AsNoTracking()
                                 join p in Db.Supplier.AsNoTracking() on s.SupplierId equals p.Id into pj
                                 from p in pj.DefaultIfEmpty()
@@ -99,7 +110,7 @@ namespace AppDelicare.Services.Implement
                 });
             }
             // Tạm giữ lên đầu; sau đó quá hạn → mới → còn lại (QA-E14-3 phần sắp xếp).
-            return [.. list.OrderBy(i => i.Kind == "HOLD" ? 0 : 1).ThenByDescending(i => i.IsOverdue).ThenBy(i => i.Status == "Mới" ? 0 : 1).ThenByDescending(i => i.At)];
+            return [.. list.OrderBy(i => i.Kind is "HOLD" or "EXP" ? 0 : 1).ThenByDescending(i => i.IsOverdue).ThenBy(i => i.Status == "Mới" ? 0 : 1).ThenByDescending(i => i.At)];
         }
 
         /// <summary>Nhóm người dùng có quyền Sửa màn của từng khu (giao việc khắc phục) – theo ma trận quyền, không theo tên nhóm.</summary>

@@ -1,3 +1,4 @@
+using AppDelicare.WebApi.Security;
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request;
@@ -130,7 +131,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T13: Nháp → Đã duyệt. Quyền duyệt = mục "Phê duyệt › Thực đơn &amp; phiên bản" (#/wf-inbox?type=menu-menu, D-31).</summary>
-        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [Security.Permission("menu-menu", PermissionAction.Approve, OrScreens = ["week-plan-menu-l1", "week-plan-menu-l2"])] // KHT-2 (D-228 c): hai cấp COO → Tổng giám đốc
         [HttpPost("Approve")]
         public async Task<IActionResult> Approve([FromForm] MenuActionRequest request)
         {
@@ -209,13 +210,16 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>T46B.1: tải "Thực đơn gửi khách" (.xlsx) theo mẫu thật. Lỗi nghiệp vụ → JSON Result (responseCode 400). Quyền Xuất trên menu-menu.</summary>
+        /// <summary>T46B.1: tải "Thực đơn gửi khách" (.xlsx) theo mẫu thật. Lỗi nghiệp vụ → JSON Result (responseCode 400).
+        /// KHT-ALL U5: quyền Xem menu-menu (ai xem được thực đơn đã công bố thì in gửi khách được – nút in ở Thực đơn tuần / Kế hoạch tuần bước 3); trước đây
+        /// theo tên Export* cần cờ Xuất mà ma trận không vai nào có → mọi vai (trừ quản trị) bị 403. Máy chủ vẫn chặn khi thực đơn chưa công bố (D-228 d).</summary>
         [HttpGet("ExportForCustomer")]
-        public async Task<IActionResult> ExportForCustomer(Guid id, string? project = null)
+        [Permission("menu-menu", PermissionAction.View)]
+        public async Task<IActionResult> ExportForCustomer(Guid id, string? project = null, Guid? customerId = null)
         {
             try
             {
-                var result = await _service.ExportForCustomer(id, project);
+                var result = await _service.ExportForCustomer(id, project, customerId);
                 if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
                 {
                     return Ok(result);
@@ -343,6 +347,44 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>NLC-1 (D-229 d): thêm một lựa chọn cho bữa (thực đơn tuần nhiều lựa chọn, Nháp). Form. Quyền Sửa.</summary>
+        [HttpPost("AddOption")]
+        public async Task<IActionResult> AddOption([FromForm] MenuOptionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.AddOption(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " AddOption: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>NLC-1 (D-229 d, f): bỏ một lựa chọn (không bỏ lựa chọn 1); đang có suất → Confirm, suất chuyển về lựa chọn 1. Form. Quyền Sửa.</summary>
+        [HttpPost("RemoveOption")]
+        public async Task<IActionResult> RemoveOption([FromForm] MenuOptionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RemoveOption(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RemoveOption: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>MENU-SET-2: Gợi ý cả tuần – xếp lại 28 ô theo 5 quy tắc D-207 c (ô đã chọn tay bị thay). Form. Quyền Sửa.</summary>
         [HttpPost("SuggestWeek")]
         public async Task<IActionResult> SuggestWeek([FromForm] MenuActionRequest request)
@@ -401,7 +443,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>MENU-SET-2 (D-207 d): COO trả lại thực đơn đã gửi – Note = lý do (bắt buộc). Form. Quyền Duyệt thực đơn tuần.</summary>
-        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [Security.Permission("menu-menu", PermissionAction.Approve, OrScreens = ["week-plan-menu-l1", "week-plan-menu-l2"])] // KHT-2 (D-228 c): hai cấp COO → Tổng giám đốc
         [HttpPost("ReturnWeek")]
         public async Task<IActionResult> ReturnWeek([FromForm] MenuActionRequest request)
         {
@@ -421,7 +463,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>MENU-SET-2 (D-207 d): COO Duyệt &amp; công bố một lần bấm (một transaction: Nháp đã gửi → Đã công bố, giữ mọi kiểm của Duyệt + Công bố). Form. Quyền Duyệt thực đơn tuần.</summary>
-        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [Security.Permission("menu-menu", PermissionAction.Approve, OrScreens = ["week-plan-menu-l1", "week-plan-menu-l2"])] // KHT-2 (D-228 c): hai cấp COO → Tổng giám đốc
         [HttpPost("ApprovePublish")]
         public async Task<IActionResult> ApprovePublish([FromForm] MenuActionRequest request)
         {
@@ -524,15 +566,54 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>MENU-SET-2: tạo thực đơn tuần – mặc định khung + Gợi ý cả tuần theo menu; SourceId = nhân bản tuần chọn; Blank = khung trống. Form. Quyền Thêm.</summary>
         [HttpPost("CreateWeek")]
-        public async Task<IActionResult> CreateWeek([FromForm] DateTime? weekStart, [FromForm] Guid? sourceId, [FromForm] bool blank)
+        public async Task<IActionResult> CreateWeek([FromForm] MenuWeekCreateRequest request)
         {
             try
             {
-                return Ok(await _service.AutoDraft(weekStart, sourceId, blank));
+                // TDM-2 (D-224 a, b): Mode = SUGGEST · BLANK · COPY (SourceId) · DISH; form cũ (weekStart, sourceId, blank) vẫn dùng được.
+                return Ok(await _service.CreateWeek(request ?? new()));
             }
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " CreateWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>TDM-2 (D-224 b): đổi kiểu lập của tuần (chỉ Nháp; còn món → Confirm). Form. Quyền Sửa.</summary>
+        [HttpPost("ChangeWeekMode")]
+        public async Task<IActionResult> ChangeWeekMode([FromForm] MenuWeekModeRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ChangeWeekMode(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ChangeWeekMode: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>TDM-2 (D-224 g): đặt / bỏ Không phục vụ cho bữa của một ngày (Nháp, ngày chưa khóa). Form. Quyền Sửa.</summary>
+        [HttpPost("SetNoServe")]
+        public async Task<IActionResult> SetNoServe([FromForm] MenuNoServeRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SetNoServe(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SetNoServe: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

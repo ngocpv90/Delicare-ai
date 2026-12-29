@@ -25,8 +25,9 @@ namespace AppDelicare.Services.Implement
     public partial class MenuService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IRecipeService recipeService
         , IPricePolicyService pricePolicyService, IClock clock, IOptions<BusinessRulesOptions> rules
         , IAuditChangeService auditChangeService, INotificationService notifications, IDocumentNumberService documentNumberService
-        , AppDelicare.Data.Share.ICurrentActor currentActor) : IMenuService
+        , AppDelicare.Data.Share.ICurrentActor currentActor, IServiceProvider services) : IMenuService
     {
+        private readonly IServiceProvider _services = services; // KHT-2 (D-228): engine duyệt nhiều cấp (lấy khi cần – tránh vòng phụ thuộc handler)
         private readonly AppDelicare.Data.Share.ICurrentActor _currentActor = currentActor; // MENU-SET-2: tên người gửi / trả lại / duyệt trong Lịch sử tuần
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         /// <summary>MA-1.3 (D-63): mã vừa cấp khi thêm mới – báo kèm trong thông báo thành công.</summary>
@@ -377,7 +378,7 @@ namespace AppDelicare.Services.Implement
                 var model = new MenuCalendarModel
                 {
                     MenuId = menu.Id, Code = menu.Code, Name = menu.Name, Status = menu.Status, EffectiveFrom = menu.EffectiveFrom, EffectiveTo = menu.EffectiveTo,
-                    MealType = mealType, FoodCostTargetPct = _rules.KpiIngredientToRevenueMaxPct,
+                    MealType = mealType, FoodCostTargetPct = _rules.Menu.FcWarnPct,
                 };
                 if (sellingPrice is > 0)
                 {
@@ -430,7 +431,7 @@ namespace AppDelicare.Services.Implement
                         {
                             MealType = g.Key.MealType, OptionNo = g.Key.Option, DayOfWeek = g.Key.Day, DishCount = g.Count(),
                             CostPerMeal = cost, CostComplete = g.All(x => x.Dish.CostComplete), FoodCostPercent = fc,
-                            FoodCostOverTarget = fc != null && fc > _rules.KpiIngredientToRevenueMaxPct,
+                            FoodCostOverTarget = fc != null && fc > _rules.Menu.FcWarnPct,
                         };
                     })
                     .OrderBy(t => MealRank(t.MealType)).ThenBy(t => t.OptionNo).ThenBy(t => t.DayOfWeek).ToList();
@@ -482,14 +483,19 @@ namespace AppDelicare.Services.Implement
         /// còn suất FC vượt (cờ MenuFcBlocksSubmit = false) → vẫn duyệt, lưu vết "Duyệt với n suất FC vượt mục tiêu …" vào Menu.Note (AuditChange tự ghi).
         /// </summary>
         public Task<IResult<bool>> Approve(MenuActionRequest request)
-            => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", ApproveCheckAsync);
+            => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", m => ApproveCheckAsync(m));
 
         /// <summary>Kiểm khi duyệt (dùng chung Approve + MENU-SET-2 ApprovePublish); có FC vượt → ghi dấu vào Menu.Note.</summary>
-        private async Task<string> ApproveCheckAsync(Menu menu)
+        private async Task<string> ApproveCheckAsync(Menu menu, bool engine = false)
             {
                 if (!await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted))
                 {
                     return ConstantHelper.Message.MenuNeedsLine;
+                }
+                // TDM-2 (D-224 i): thực đơn chung tuần – người lập không tự duyệt; nhóm duyệt thay chỉ từ mốc thứ Sáu (cả Menu/Approve cũ và Duyệt & công bố).
+                if (!engine && MenuScope.IsCommon(menu.MenuType) && menu.EffectiveFrom is { } wf && await ApproveBlockAsync(menu, OrderService.MondayOf(wf)) is { } block)
+                {
+                    return block;
                 }
                 var (error, fcNote) = await ApproveWeekCheckAsync(menu);
                 if (error != null)
@@ -544,7 +550,9 @@ namespace AppDelicare.Services.Implement
                 {
                     days = Enumerable.Range(0, (int)(t.Date - f.Date).TotalDays + 1).Select(i => MenuDayOf(f.Date.AddDays(i))).Distinct().OrderBy(d => d).ToList();
                 }
-                var missing = mealTypes.OrderBy(MealRank)
+                // TDM-2 (D-224 g): thực đơn chung tuần – bữa chưa có món chỉ cảnh báo (người duyệt đã xem), không chặn công bố.
+                bool weekMenu = MenuScope.IsCommon(menu.MenuType) && menu.EffectiveFrom is { } wf2 && menu.EffectiveTo is { } wt2 && (wt2.Date - wf2.Date).TotalDays >= 6;
+                var missing = mealTypes.OrderBy(MealRank).Where(_ => !weekMenu)
                     .Select(m => (Meal: m, Days: days.Where(d => !lines.Any(l => l.MealType == m && l.DayOfWeek == d)).ToList()))
                     .Where(x => x.Days.Count > 0)
                     .Select(x => $"{MealLabel(x.Meal)}: {string.Join(", ", x.Days.Select(DayLabel))}").ToList();
@@ -556,7 +564,7 @@ namespace AppDelicare.Services.Implement
                     var unlocked = new List<Guid>();
                     foreach (Guid dishId in dishIds)
                     {
-                        if (!(await ProductionRules.SelectRecipeAsync(_unitOfWork.DbContext, dishId, at)).Locked)
+                        if (!(await ProductionRules.SelectRecipeAsync(_unitOfWork.DbContext, dishId, at, _rules.DishPortion.Enabled)).Locked)
                         {
                             unlocked.Add(dishId);
                         }
@@ -670,16 +678,28 @@ namespace AppDelicare.Services.Implement
         /// bảng Thứ × buổi (SÁNG / TRƯA / TỐI / ĐÊM), mỗi buổi 2 cột "Món" + "Trọng lượng thành phẩm" (Dish.StandardServingSize).
         /// Nhiều lựa chọn trong 1 buổi → tiền tố "LC n:". Không in giá vốn / giá bán.
         /// </summary>
-        public async Task<IResult<byte[]>> ExportForCustomer(Guid id, string? project)
+        public async Task<IResult<byte[]>> ExportForCustomer(Guid id, string? project, Guid? customerId = null)
         {
             try
             {
+                // KHT-4 (D-228 d): thực đơn gửi khách chỉ khi thực đơn tuần đã công bố.
+                if (WeekPlanRules.On(_rules) && await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted) is { } planMenu
+                    && MenuScope.IsCommon(planMenu.MenuType) && !WeekPlanRules.Published(planMenu))
+                {
+                    return Result<byte[]>.Fail(string.Format(ConstantHelper.Message.WeekPlanMenuNotPublished, "tải thực đơn gửi khách", planMenu.EffectiveFrom?.ToString("dd/MM"), planMenu.EffectiveFrom?.AddDays(6).ToString("dd/MM")));
+                }
                 var menu = await _unitOfWork.MenuRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(m => m.Id == id && !m.IsDeleted);
                 if (menu == null)
                 {
                     return Result<byte[]>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
                 }
                 var lines = await _unitOfWork.MenuLineRepository.GetAll().AsNoTracking().Where(l => l.MenuId == id && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7).ToListAsync();
+                // NLC-3 (D-229): tuần nhiều lựa chọn – in lựa chọn của tuần (1 – 5), bỏ dòng chép (menu phụ ghi món khác, đồ uống ghi một lần), tên lựa chọn thay "LC n".
+                bool lcPrint = IsLc(menu);
+                if (lcPrint)
+                {
+                    lines = lines.Where(l => l.SequenceNo is >= 1 and <= WeekOptionMax && !IsCopy(l)).ToList();
+                }
                 if (lines.Count == 0)
                 {
                     return Result<byte[]>.Fail(ConstantHelper.Message.MenuNeedsLine);
@@ -694,6 +714,30 @@ namespace AppDelicare.Services.Implement
                 var meals = lines.Select(l => l.MealType ?? string.Empty).Distinct().OrderBy(MealRank).ToList();
                 bool multiOption = lines.GroupBy(l => (l.MealType, l.DayOfWeek)).Any(g => g.Select(l => l.SequenceNo ?? 1).Distinct().Count() > 1);
                 const string brand = "#91AF42";
+                // YCD-5 (D-230 h, r): bật định lượng món → trọng lượng chuẩn lấy theo công thức (Recipe.PortionSize); in cho một khách → định lượng TGĐ đã duyệt riêng của khách.
+                var std = _rules.DishPortion.Enabled && menu.EffectiveFrom is { } ef ? await DishPortionRules.SizesAsync(_unitOfWork.DbContext, dishIds, ef) : [];
+                var own = new Dictionary<(string Meal, int Day, Guid Dish), string>();
+                if (_rules.DishPortion.Enabled && customerId is { } cus && menu.EffectiveFrom is { } from)
+                {
+                    DateTime monday = OrderService.MondayOf(from);
+                    var asks = await _unitOfWork.DbContext.MealSpecialRequest.AsNoTracking()
+                        .Where(r => !r.IsDeleted && r.CustomerId == cus && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Portion
+                            && r.Status == MealSpecialRequestStatus.Approved && r.DishId != null && r.RequestedSize != null)
+                        .Select(r => new { r.MealType, r.MealDate, r.DishId, r.RequestedSize, r.UnitId }).ToListAsync();
+                    if (asks.Count > 0)
+                    {
+                        var units = await DishPortionRules.LoadUnitsAsync(_unitOfWork.DbContext);
+                        var unitIds = asks.Where(a => a.UnitId != null).Select(a => a.UnitId!.Value).Distinct().ToList();
+                        var unitNames = await _unitOfWork.DbContext.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+                        foreach (var g in asks.GroupBy(a => ((a.MealType ?? string.Empty).ToUpperInvariant(), (int)(a.MealDate.Date - monday).TotalDays + 1, a.DishId!.Value)))
+                        {
+                            var sizes = g.Select(a => a.RequestedSize!.Value).Distinct().OrderBy(v => v).ToList();
+                            string unit = units.IsCount(g.First().UnitId) && g.First().UnitId is { } u ? unitNames.GetValueOrDefault(u) ?? "cái" : "g";
+                            // Các điểm giao của khách xin khác nhau → in khoảng "300 – 350 g" (bếp chia theo phiếu chia suất từng điểm).
+                            own[g.Key] = sizes.Count == 1 ? DishPortionRules.Text(sizes[0], unit) : ProductionRules.NumVi(sizes[0]) + " – " + DishPortionRules.Text(sizes[^1], unit);
+                        }
+                    }
+                }
 
                 using var wb = new XLWorkbook();
                 var ws = wb.Worksheets.Add("Thuc don gui khach");
@@ -724,7 +768,7 @@ namespace AppDelicare.Services.Implement
                 for (int day = 1; day <= 7; day++)
                 {
                     var perMeal = meals.Select(m => lines.Where(l => (l.MealType ?? string.Empty) == m && l.DayOfWeek == day)
-                        .OrderBy(l => l.SequenceNo ?? 1).ThenBy(l => l.SortOrder).ToList()).ToList();
+                        .OrderBy(l => lcPrint && SlotOf(l) == DrinkSlot ? 0 : 1).ThenBy(l => l.SequenceNo ?? 1).ThenBy(l => l.SortOrder).ToList()).ToList();
                     int height = Math.Max(1, perMeal.Max(p => p.Count));
                     ws.Range(row, 1, row + height - 1, 1).Merge().Value = DayLabel(day);
                     ws.Range(row, 1, row + height - 1, 1).Style.Font.SetBold().Alignment.SetVertical(XLAlignmentVerticalValues.Center);
@@ -734,8 +778,15 @@ namespace AppDelicare.Services.Implement
                         {
                             var l = perMeal[i][k];
                             dishes.TryGetValue(l.DishId, out var dish);
-                            ws.Cell(row + k, 2 + i * 2).Value = (multiOption ? $"LC {l.SequenceNo ?? 1}: " : string.Empty) + (dish?.Name ?? string.Empty);
-                            decimal? weight = dish?.StandardServingSize ?? dish?.StandardPortion;
+                            string prefix = lcPrint ? (SlotOf(l) == DrinkSlot && IsChoiceMeal(l.MealType) ? "Đồ uống: " : $"{OptionName(l.MealType ?? string.Empty, l.SequenceNo ?? 1)}: ")
+                                : multiOption ? $"LC {l.SequenceNo ?? 1}: " : string.Empty;
+                            ws.Cell(row + k, 2 + i * 2).Value = prefix + (dish?.Name ?? string.Empty);
+                            if (own.TryGetValue(((l.MealType ?? string.Empty).ToUpperInvariant(), day, l.DishId), out var mine))
+                            {
+                                ws.Cell(row + k, 3 + i * 2).Value = mine;
+                                continue;
+                            }
+                            decimal? weight = std.TryGetValue(l.DishId, out var ps) ? ps : dish?.StandardServingSize ?? dish?.StandardPortion;
                             if (weight is > 0)
                             {
                                 ws.Cell(row + k, 3 + i * 2).Value = $"{weight:0.##} g";

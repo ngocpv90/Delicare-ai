@@ -69,6 +69,8 @@ namespace AppDelicare.Services.Implement
                 var prepOf = prepOut.GroupBy(p => p.Lot).ToDictionary(g => g.Key, g => g.First());
                 var grlIds = lots.Where(l => l.GoodsReceiptLineId != null).Select(l => l.GoodsReceiptLineId!.Value).Distinct().ToList();
                 var grl = await db.GoodsReceiptLine.AsNoTracking().Where(g => grlIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.GoodsReceiptId);
+                // XNK-1.6 (D-218 n): số tem điền sẵn = số kiện (LotLabelRenderer.PackCount).
+                var packCopies = await LabelPackCopiesAsync(db, lots);
                 var grIds = grl.Values.Distinct().ToList();
                 var grs = await db.GoodsReceipt.AsNoTracking().Where(r => grIds.Contains(r.Id))
                     .Select(r => new { r.Id, No = r.ReceiptNumber ?? r.ReceiptNo, r.SupplierId, r.ReceiptDate, r.CreatedDate }).ToDictionaryAsync(r => r.Id);
@@ -113,7 +115,7 @@ namespace AppDelicare.Services.Implement
                         MaterialLotId = l.Id, LotNumber = LotCodeRules.LotNumberOf(l), IngredientId = l.IngredientId, IngredientName = ings.GetValueOrDefault(l.IngredientId),
                         WarehouseName = wh?.Name ?? wh?.Code, Quantity = stock.Sum(b => b.OnHandQuantity), UnitName = main != null ? units.GetValueOrDefault(main.UnitId) : null,
                         CreatedByName = l.CreatedBy is { } cb ? names.GetValueOrDefault(cb) : null, CreatedDate = l.CreatedDate,
-                        LabelPrintedAt = l.LabelPrintedAt, LabelPrintCount = l.LabelPrintCount, SuggestedCopies = 1,
+                        LabelPrintedAt = l.LabelPrintedAt, LabelPrintCount = l.LabelPrintCount, SuggestedCopies = packCopies.GetValueOrDefault(l.Id, 1),
                     }));
                 }
 

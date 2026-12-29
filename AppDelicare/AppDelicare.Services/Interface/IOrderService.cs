@@ -36,6 +36,11 @@ namespace AppDelicare.Services.Interface
         public string ChangeWindowOf(DateTime mealDate);
         /// <summary>Nội bộ (duyệt ORDER_DEVIATION): ghi số suất mới, chạy trong transaction của người gọi; trả lỗi hoặc null.</summary>
         public Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<AppDelicare.Model.Request.Custom.OrderLineQuantityRequest> changes);
+        /// <summary>YCD-1 (D-230 m): đổi menu theo yêu cầu đặc biệt – kiểm, áp khi Tổng giám đốc duyệt, trả lại (chạy trong giao dịch của người gọi).</summary>
+        public Task<string?> ValidateSpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
+        public Task<string?> ApplySpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
+        public Task<string?> RevertSpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
+        public Task<List<AppDelicare.Model.Entity.MealSpecialRequest>> MenuRequestsOfWeekAsync(Guid? customerId, DateTime weekStart);
         /// <summary>Nội bộ: nội dung được duyệt của ORDER_DEVIATION (trạng thái + số suất từng dòng).</summary>
         public Task<string?> BuildDeviationStateAsync(Guid orderId);
         /// <summary>BE2.2 (BUSINESS_RULES §2): xin sửa đơn sau giờ chốt – tạo yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF kèm đề xuất.</summary>
@@ -47,6 +52,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>ORD-OPT-1.4 / 1.5 (D-74 g, h): đăng ký suất tuần theo lựa chọn + phiếu đăng ký Excel.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> GetWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeek(AppDelicare.Model.Request.Custom.OrderWeekSaveRequest request);
+        /// <summary>KHT-5 (D-228): Kinh doanh nhập trên màn – khóa khi kế hoạch tuần chờ duyệt.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekManual(AppDelicare.Model.Request.Custom.OrderWeekSaveRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> CopyPreviousWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportWeekSlip(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipModel>> ImportWeekSlip(Guid customerId, Guid locationId, DateTime weekStart, System.IO.Stream file);
@@ -63,9 +70,17 @@ namespace AppDelicare.Services.Interface
         public Task<AppDelicare.Model.Model.OrderWeekAutoConfirmModel> AutoConfirmWeek(DateTime monday);
         /// <summary>DKT-1.4: sửa tại ô – số tổng theo ngày của 1 điểm giao (chia dòng ở máy chủ).</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekTotals(AppDelicare.Model.Model.OrderWeekTotalsRequest request);
+        /// <summary>MKT-2 (D-227): đổi menu cả khách – Xem trước (không ghi), Áp dụng, Hoàn tác, lần đổi gần nhất.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> PreviewChangeMenu(AppDelicare.Model.Model.OrderMenuChangeRequest request);
+        /// <summary>YCD-2 (D-230 u, v): bước 3 Kế hoạch tuần "Khách hàng và món ăn" – một bữa, khách × điểm giao × 7 ngày (menu, món, định lượng, FC, nhãn chốt / yêu cầu). Chỉ đọc.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderCustomerMenuModel>> GetCustomerMenu(DateTime weekStart, string? mealType, Guid? branchId);
+        public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> ApplyChangeMenu(AppDelicare.Model.Model.OrderMenuChangeRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderMenuChangeModel>> UndoChangeMenu(Guid batchId);
+        public Task<IResults<AppDelicare.Model.Model.OrderMenuChangeLastModel>> GetChangeMenuLast(Guid? customerId, DateTime weekStart);
         // MENU-SET-3 (D-207 f, g): menu thêm theo điểm giao.
         public Task<IResults<AppDelicare.Model.Model.MenuWeekSetOptionModel>> GetWeekSetOptions(AppDelicare.Model.Request.Custom.OrderWeekSetRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekSet(AppDelicare.Model.Request.Custom.OrderWeekSetRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekCopySetModel>> CopyPreviousSets(AppDelicare.Model.Request.Custom.OrderWeekRequest request, bool apply);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> FillWeekFromForecast(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipBatchResultModel>> ImportWeekSlips(DateTime? weekStart, IReadOnlyList<(string Name, System.IO.Stream File)> files);
         /// <summary>UI-6.15 (D-96): đơn hàng theo ngày + thêm đơn phát sinh.</summary>
@@ -74,5 +89,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>KD-1.3 (D-165 d): phiếu báo suất ngày mai theo khách + ghi đã báo.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderNoticeModel>> GetNotice(AppDelicare.Model.Model.OrderNoticeRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderNoticeSentModel>> MarkNoticeSent(AppDelicare.Model.Model.OrderNoticeSentRequest request);
+        /// <summary>MKT-4 (D-227 k): Đơn hàng theo ngày – chế độ Tuần (một lần gọi cả tuần).</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekMealsModel>> GetWeekMeals(AppDelicare.Model.Model.OrderWeekMealsRequest request);
+        public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportWeekMeals(AppDelicare.Model.Model.OrderWeekMealsRequest request);
     }
 }

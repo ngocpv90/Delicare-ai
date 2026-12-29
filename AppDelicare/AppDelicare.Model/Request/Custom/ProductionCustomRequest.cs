@@ -235,6 +235,18 @@ namespace AppDelicare.Model.Request.Custom
         public string? Note { get; set; }
     }
 
+    /// <summary>KHO-FIX-1.2 (D-220): QA kết luận lô thô quá hạn khi đang sơ chế. Decision = USE (Dùng được – bắt buộc hạn mới sau hôm nay) · DISCARD (Không dùng); Note = lý do (bắt buộc).</summary>
+    public class MaterialLotExpiryDecideRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        public string Decision { get; set; } = string.Empty;
+        public DateTime? NewExpiryDate { get; set; }
+        [MaxLength(500)]
+        public string? Note { get; set; }
+    }
+
     /// <summary>UI-6.23 (D-104): màn "7 ngày tới" – kỳ From..To (tối đa 14 ngày; trống = 7 ngày từ hôm nay).</summary>
     public class ProductionPlanDaysRequest
     {

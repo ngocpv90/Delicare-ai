@@ -1,0 +1,490 @@
+/* NÉT-2: ba màn mẫu, mỗi nhóm một màn. Chỉ là CSS, nạp sau net.css. Bỏ lớp "net" ở <html> là về như cũ.
+   A. Hiện trường: Việc kho hôm nay › Xuất cho bếp   B. Kế hoạch: Đăng ký suất tuần   C. Còn lại: Trang chủ */
+/* ---- Chung ---- */
+.net .kpis.compact .card.kpi{box-shadow:none}
+.net .notice{color:#2B352E}
+.net .orange:not(.btn):not(.tag):not(.badge):not(.kpi-icon):not(.hm-dot):not(.hm-av):not(.ck-near){color:#A84A06}
+.net .good{color:#3F5A17}
+.net .bad{color:#A12B1F}
+.net .notice a,.net .hm-link{color:#3F5A17;text-decoration:underline}
+/* ================= A. XUẤT CHO BẾP ================= */
+.net .kw-chip{color:#36402B}
+.net .kw-chip.r{color:#A12B1F}
+.net .kw-chip.o{color:#A84A06}
+.net .kw-grp{color:#3F5A17}
+.net #kwBody>div:has(>#kwOutT){display:flex;flex-direction:column}
+.net #kwBody>div>#kwOutBar{order:0;margin:0;padding:10px 16px}
+.net #kwBody>div>#kwKdiff{order:1}
+.net #kwBody>div>#kwExtra{order:2}
+.net #kwBody>div>#kwOutT{order:3}
+.net #kwOutBar .select{flex:0 1 300px}
+.net #kwOutBar .seg-b{color:#45514A}
+.net #kwOutBar .seg-b.on{color:#3F5A17}
+.net #kwKdiff .notice{margin:0 16px!important;padding:8px 12px;border-radius:8px 8px 0 0;color:#7E2018}
+.net #kwKdiff .notice .small{color:#5B2A25}
+.net #kwKdiff .table-wrap{margin:0 16px 10px!important;border:1px solid #F0C9C4;border-top:0;border-radius:0 0 8px 8px}
+.net #kwExtra .kw-sec{margin:0;padding:0 16px 10px}
+.net #kwExtra .kw-sec h3{margin:0 0 4px}
+.net #kwOutT>.notice{margin:0 16px 10px;padding:8px 12px}
+.net #kwOutT>.small{padding:0 16px 14px}
+.net #kwOutT .kw-sec{margin:0 0 12px}
+.net #kwOutT .kw-gh{padding:8px 16px;background:#F3F6EE;border-top:1px solid #D5DCCB;border-bottom:1px solid #D5DCCB}
+.net #kwOutT .kw-gh h3{font-weight:700;color:#1C2414}
+.net #kwOutT .kw-gh .grow{flex:1}
+.net #kwOutT td,.net #kwKdiff td,.net #kwExtra td{color:#263238}
+.net #kwOutT td .muted{color:#55625A!important}
+@media(min-width:768px){
+  .net #kwOutT .dc-table{table-layout:fixed;width:100%}
+  .net #kwOutT .dc-table th{padding:7px 12px;color:#45514A;background:#fff}
+  .net #kwOutT .dc-table td{height:50px;padding:3px 12px;line-height:21px;vertical-align:middle}
+  .net #kwOutT .dc-table td:nth-child(4) b{color:#1C2414}
+  .net #kwOutT .dc-table td .small{line-height:17px}
+  .net #kwOutT .dc-table :is(th,td):first-child{padding-left:16px;width:21%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(2){width:15%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(3){width:11%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(4){width:13%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(5){width:24%}
+  /* Lô và nút quét cùng một hàng */
+  .net #kwOutT td:nth-child(5) .mt{float:right;margin:0}
+  .net #kwOutT td:nth-child(5):has(.mt){line-height:44px;white-space:nowrap}
+  .net #kwOutT td:nth-child(6)>*{display:inline-block;margin-right:6px}
+  .net #kwKdiff .dc-table th,.net #kwExtra .dc-table th{padding:5px 12px;color:#45514A}
+  .net #kwKdiff .dc-table td,.net #kwExtra .dc-table td{height:48px;padding:3px 12px;line-height:19px}
+  .net #kwWho{padding:6px 16px 0;margin:0}
+}
+@media(min-width:1200px){
+  .net #kwOutT .kw-gh{position:sticky;top:98px;z-index:3}
+  .net .page-heading:has(#kwChips) .subtitle{display:inline-block}
+}
+@media(max-width:1199.98px) and (min-width:768px){
+  .net #kwKdiff .dc-table :is(th,td):nth-child(5),.net #kwKdiff .dc-table :is(th,td):nth-child(6){white-space:normal}
+  .net #kwOutT .dc-table :is(th,td):first-child{width:20%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(5){width:31%}
+  .net #kwOutT .dc-table td:nth-child(5){padding:3px 6px}
+  .net #kwOutT .dc-table :is(th,td):nth-child(2){width:14%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(3){width:10%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(4){width:12%}
+  .net #kwOutT .kw-gh{position:sticky;top:50px;z-index:3}
+}
+@media(max-width:767.98px){
+  .net #kwWho{padding:6px 14px 0;margin:0}
+  .net #kwOutBar{padding:8px 12px!important;gap:8px}
+  .net #kwOutBar>.row-flex{flex:1 1 100%;display:flex}
+  .net #kwOutBar #kwDay{flex:1;width:auto!important}
+  .net #kwOutBar .select{flex:1 1 150px}
+  .net #kwOutBar .seg{flex:0 0 auto}
+  .net #kwKdiff .notice{margin:0 12px!important}
+  .net #kwKdiff .notice .small{display:none}
+  .net #kwKdiff .notice{padding:8px 10px}
+  .net #kwKdiff .table-wrap{margin:0 12px 10px!important}
+  .net #kwExtra .kw-sec{padding:0 12px 10px}
+  .net #kwOutT>.notice{margin:0 12px 10px}
+  .net #kwOutT .kw-gh{position:sticky;top:50px;z-index:5;padding:8px 12px;gap:4px 10px}
+  .net #kwOutT .kw-gh .small{flex:1 1 50%}
+  .net #kwOutT .kw-gh .grow{display:none}
+  .net #kwOutT .kw-gh .btn{justify-content:center}
+  /* Thẻ: tên + số xuất lần này lớn, một dòng số, một nút quét */
+  .net #kwOutT .dt-card tbody tr{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin:0;border:0;border-bottom:1px solid #D5DCCB;border-radius:0;padding:10px 12px;box-shadow:none}
+  .net #kwOutT .dt-card tbody td{display:block!important;padding:0!important;border:0!important;text-align:left!important;line-height:20px;min-height:0;width:auto}
+  .net #kwOutT .dt-card tbody td:before{content:none!important}
+  .net #kwOutT .dt-card tbody td:nth-child(1){grid-column:1/4;grid-row:1}
+  .net #kwOutT .dt-card tbody td:nth-child(4){grid-column:4;grid-row:1;text-align:right!important}
+  .net #kwOutT .dt-card tbody td:nth-child(4) b{color:#1C2414}
+  .net #kwOutT .dt-card tbody td:nth-child(4):before{content:"Xuất "!important;display:inline!important;color:#55625A;font-weight:400;position:static;width:auto}
+  .net #kwOutT .dt-card tbody td:nth-child(2){grid-column:1;grid-row:2}
+  .net #kwOutT .dt-card tbody td:nth-child(2):before{content:"Cần "!important;display:inline!important;color:#55625A;position:static;width:auto}
+  .net #kwOutT .dt-card tbody td:nth-child(3){grid-column:2;grid-row:2}
+  .net #kwOutT .dt-card tbody td:nth-child(3):before{content:"Đã xuất "!important;display:inline!important;color:#55625A;position:static;width:auto}
+  .net #kwOutT .dt-card tbody td:nth-child(6){grid-column:3/5;grid-row:2;text-align:right!important}
+  .net #kwOutT .dt-card tbody td:nth-child(6):has(.tag){grid-column:1/5;grid-row:3;text-align:left!important}
+  .net #kwOutT .dt-card tbody td:nth-child(6):has(.tag):before{content:"Còn thiếu "!important;display:inline!important;color:#55625A;position:static;width:auto}
+  .net #kwOutT .dt-card tbody td:nth-child(6)>*{display:inline-block}
+  .net #kwOutT .dt-card tbody td:nth-child(5){grid-column:1/5;grid-row:4;display:flex!important;align-items:center;gap:10px}
+  .net #kwOutT .dt-card tbody td:nth-child(5) .mt{margin:0 0 0 auto}
+  .net #kwOutT .dt-card tbody td:nth-child(5) .btn{justify-content:center}
+  .net #kwOutT .dt-card tbody td .small{line-height:17px}
+}
+/* ================= B. ĐĂNG KÝ SUẤT TUẦN ================= */
+.net .ow3-v.sug{color:#55625A;border-color:#B9C2AE}
+.net .ow3-v.off{color:#6B756E}
+.net .ow3-v.chg{color:#8A3B0B}
+.net .ow3-tag{color:#A84A06}
+.net .ow3-tag.g{color:#3F5A17}
+.net .ow3-st{color:#263238}
+.net .ow3-st .m,.net .ow3-old,.net .fw-chev{color:#55625A}
+.net .ow5-mlab{color:#36402B}
+.net .ow5-ex{color:#5A3F92}
+.net .ow4-pt{color:#1C2414}
+.net #owBand .kpis.compact{margin:0 0 8px;padding:0;border:1px solid #D5DCCB;border-radius:10px;background:#fff;gap:0;overflow:hidden}
+.net #owBand .card.kpi{border:0!important;border-radius:0;margin:0;background:none}
+.net #owBand .kpi-icon{display:none}
+@media(min-width:768px){
+  .net #owBand .kpis.compact{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .net #owBand .card.kpi{padding:7px 14px;border-right:1px solid #E4E9DC!important}
+  .net #owBand .card.kpi:last-child{border-right:0!important}
+  .net #owBand .kpi-value{line-height:24px!important}
+  .net #owBand .kpi-line{margin:0}
+}
+.net #owNote .notice,.net #owGap .notice{margin:0 0 8px;padding:6px 12px;border-radius:8px;align-items:center}
+.net #owNote .notice svg{margin:0}
+.net .ow4-foot{padding:8px 16px}
+.net .ow5-table th{color:#45514A;background:#F3F6EE}
+.net .ow5-table td{color:#263238;border-color:#E4E9DC}
+.net .ow5-table tr.fw-cus td{background:#EDF2E4;color:#1C2414}
+@media(min-width:768px){
+  .net .ow5-table th{padding:6px 4px}
+  .net .ow5-table td{padding:2px 4px;height:34px;line-height:17px}
+  .net .ow5-table tr.fw-cus td{height:32px}
+  .net .ow5-table tr.ow5-pt>td{height:40px}
+  .net .ow5-table td .ow3-v{padding:3px 6px;border-radius:5px;line-height:19px;text-align:center}
+  .net .ow5-table td .ow5-sum{text-align:center;padding:0}
+  /* Số gợi ý cũ và đơn phát sinh nằm góc ô, không đẩy cao dòng */
+  .net .ow5-table tr.fw-sub td:has(.ow3-old),.net .ow5-table tr.fw-sub td:has(.ow5-ex){position:relative}
+  .net .ow5-table td .ow3-old{line-height:12px}
+  .net .ow5-table td .ow5-ex{line-height:13px}
+  .net .ow5-table td .ow3-v:has(+.ow3-old){padding:1px 6px;line-height:17px}
+  .net .ow5-table .ow5-sub,.net .ow5-table .ow5-pt .ow5-sub{margin:0;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .net .ow5-table .ow4-mt{padding:0 5px;line-height:17px}
+  .net .ow5-table .ow4-ck{height:36px;margin:-4px -8px -4px -10px}
+  .net .ow5-table .ow3-st .w{white-space:nowrap}
+  .net .ow5-table .ow3-st .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
+  .net .ow5-table .ow3-st{line-height:17px}
+  .net .ow5-table col.name{width:236px}
+  .net .ow5-table col.cf{width:176px}
+  .net .ow5-table col.act{width:150px}
+  .net .ow5-table col.amt{width:96px}
+  .net .ow5-table col.tot{width:66px}
+  .net .ow5-table tr.fw-sub td.l:nth-child(2){padding-left:20px}
+  .net .ow5-table .ow5-mlab{padding-left:10px}
+}
+@media(min-width:1200px){
+  .net .page-heading:has(#owMain){margin-bottom:6px;flex-wrap:nowrap;align-items:center}
+  .net .page-heading:has(#owMain) h1{white-space:nowrap}
+  .net .page-heading:has(#owMain) .heading-actions{flex-wrap:nowrap}
+  .net .ow5-top{margin-bottom:8px}
+  .net .content:has(#owGap){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+  .net .content:has(#owGap)>*{grid-column:1/-1;min-width:0}
+  .net .content:has(#owGap)>#owTop{grid-column:1;align-self:center;margin:0 0 8px}
+  .net .content:has(#owGap)>#owBand{grid-column:2}
+  .net #owBody .table-wrap{overflow:visible;max-height:none}
+  .net .ow4-card{overflow:visible}
+  .net .ow5-table{min-width:0;width:100%}
+  .net .ow5-table thead th{position:sticky;top:49px;z-index:3;box-shadow:inset 0 -1px #D5DCCB}
+  .net .ow5-table tfoot td{position:sticky;bottom:0;z-index:2;background:#F3F6EE;box-shadow:inset 0 1px #D5DCCB}
+}
+@media(min-width:1200px) and (max-width:1439.98px){
+  .net .ow5-table col.name{width:200px}
+  .net .ow5-table col.cf{width:150px}
+  .net .ow5-table col.act{width:140px}
+  .net .ow5-table col.amt{width:88px}
+  .net .ow5-table col.tot{width:60px}
+}
+@media(min-width:768px) and (max-width:1199.98px){
+  .net .ow5-table{min-width:1080px}
+  .net .ow5-table td{height:44px}
+  .net .ow5-table td .ow3-v.ed{line-height:34px;padding:0 6px}
+  .net .ow5-table td .ow3-v:has(+.ow3-old){line-height:24px}
+  /* Tên điểm giao đứng yên khi kéo ngang */
+  .net .ow5-table :is(th,td):nth-child(1){position:sticky;left:0;z-index:2;background:#fff}
+  .net .ow5-table :is(th,td):nth-child(2){position:sticky;left:40px;z-index:2;background:#fff;box-shadow:inset -1px 0 #D5DCCB}
+  .net .ow5-table tr.fw-cus td:nth-child(-n/**/+2){background:#EDF2E4}
+  .net .ow5-table th:nth-child(-n/**/+2){background:#F3F6EE!important}
+  .net .ow5-table tr.ow5-pt>td:nth-child(-n/**/+2){background:#FAFBF8}
+}
+@media(max-width:767.98px){
+  .net #owBand .kpis.compact{grid-template-columns:1fr 1fr}
+  .net #owBand .card.kpi{padding:7px 12px!important;border-bottom:1px solid #E4E9DC!important}
+  .net #owBand .kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .net #owBand .kpi-value{line-height:22px!important}
+  .net #owBand .kpi-line{flex-wrap:nowrap;margin:0}
+  .net #owNote .notice div{line-height:19px!important}
+  .net #owNote .notice a{display:inline!important;min-height:0!important}
+  .net #owNote .notice{padding:8px 12px}
+  .net #owGap .notice{padding:8px 12px;gap:8px}
+  .net #owGap .notice .small{display:none}
+  .net .ow4-card .ow4-tool{gap:8px}
+  .net .fw-mob{padding:0}
+  .net .fw-card{border:0;border-top:1px solid #C9D1BF;border-radius:0;margin:0;padding:0}
+  .net .fw-card-h{background:#EDF2E4;margin:0;padding:10px 12px}
+  .net .fw-card-r{margin:0;padding:8px 12px;border-top:1px solid #D5DCCB}
+  .net .fw-card-r .spread{flex-wrap:nowrap;align-items:center}
+  .net .fw-card-r .spread>.small{white-space:nowrap}
+  .net .fw-card-r .ow3-st{margin:0;display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline}
+  .net .ow5-mc{margin-top:6px;padding-top:6px;border-top:1px solid #EDF0E8}
+  /* Cả tuần trên một hàng 7 ô */
+  .net .fw-days{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+  .net .fw-days label{gap:1px}
+  .net .fw-days label>.small{line-height:16px;color:#45514A!important}
+  .net .fw-days .ow3-v{padding:0!important;height:44px;line-height:42px;min-height:0;text-align:center;display:block}
+  .net .ow3-old{line-height:14px}
+  .net .ow3-mact{margin-top:8px}
+}
+/* ================= C. TRANG CHỦ ================= */
+.net .hm-dot.red,.net .hm-ar.bad .hm-an b,.net .hm-ar.bad .hm-sv,.net .hm-late{color:#A12B1F}
+.net .hm-dot.orange,.net .hm-ar.warn .hm-an b,.net .hm-ar.warn .hm-sv{color:#A84A06}
+.net .hm-dot.green{color:#3F5A17}
+.net .hm-ms.o b{color:#A84A06}
+.net .hm-cal .m{color:#A84A06}
+.net .hm-cal .td{background:#4F6B1F}
+.net .hm-cal .v{color:#A12B1F}
+.net .hm-mt,.net .hm-at span,.net .hm-desc{color:#55625A}
+.net .hm-tt b,.net .hm-at b{color:#1C2414}
+.net .hm-ms span,.net .hm-tlb,.net .hm-leg,.net .hm-an span{color:#4A564E}
+@media(min-width:821px){
+  .net .page-heading:has(+[data-hm-kpi]){margin-bottom:10px;align-items:center}
+  /* Bốn thẻ số thành một dải */
+  .net .hm-kpis.kpis.compact{gap:0;margin:0 0 12px;border:1px solid #D5DCCB;border-radius:10px;background:#fff;overflow:hidden}
+  .net .hm-kpis .card.kpi{border:0!important;border-right:1px solid #E4E9DC!important;border-radius:0;margin:0;padding:8px 14px;background:none}
+  .net .hm-kpis .card.kpi:last-child{border-right:0!important}
+  .net .hm-kpis .kpi-icon{width:32px;height:32px;border-radius:8px}
+  .net .hm-kpis .kpi-icon svg.i{width:17px;height:17px}
+  .net .hm-kpis .kpi-body{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline}
+  .net .hm-kpis .kpi-label{grid-column:1/3;line-height:17px}
+  .net .hm-kpis .kpi-line{margin:0}
+  .net .hm-kpis .kpi .kpi-value{line-height:25px!important}
+  .net .hm-kf{margin:0;gap:0 8px;justify-content:flex-end}
+  .net .hm-grid{gap:12px;grid-template-columns:minmax(0,1fr) 400px}
+  .net .hm-col{gap:12px}
+  .net .hm-side>[data-hm-asg]{order:-1}
+  .net .hm-ph{padding:10px 16px 6px}
+  .net .hm-pic.kpi-icon{width:28px;height:28px;border-radius:8px}
+  .net .hm-pic.kpi-icon svg.i{width:16px;height:16px}
+  .net .hm-pt{display:flex;align-items:baseline;gap:10px}
+  .net .hm-pt h2{white-space:nowrap;font-weight:700}
+  .net .hm-pb{padding:0 16px 10px}
+  /* Mỗi việc một dòng */
+  .net .hm-ar{padding:5px 8px;margin:0 -8px;gap:10px;min-height:44px;border-radius:0}
+  .net .hm-sv{width:26px;height:26px;border-radius:7px}
+  .net .hm-at{flex-direction:row;align-items:baseline;gap:10px}
+  .net .hm-at span{margin:0;font-weight:400;white-space:nowrap}
+  .net .hm-an{flex-direction:row;align-items:baseline;gap:5px}
+  .net .hm-tabs{margin-bottom:0}
+  .net .hm-tabs .tab{min-height:38px;padding:6px 10px;color:#45514A}
+  .net .hm-tabs .tab.active{color:#3F5718}
+  .net .hm-task{padding:5px 0;min-height:46px;gap:10px}
+  .net .hm-task .hm-tt{display:flex;align-items:center;gap:12px}
+  .net .hm-task .hm-tt b{flex:1;min-width:0}
+  .net .hm-task .hm-mt{margin:0;flex:none;flex-wrap:nowrap}
+  .net .hm-task .btn{justify-content:center}
+  .net .hm-more{padding-top:8px}
+  .net .hm-asg{grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:8px 0}
+  .net .hm-asg .hm-av{width:30px;height:30px}
+  .net .hm-asg .hm-mt{gap:2px 6px;margin-top:2px}
+  .net .hm-asg .hm-acts{grid-column:2;justify-content:flex-start;margin-top:5px}
+  .net .hm-today{padding:8px 12px;border-radius:8px}
+  .net .hm-mstats{gap:6px;margin-top:8px}
+  .net .hm-ms{padding:5px 10px;border-radius:8px}
+  .net .hm-cal{margin-top:8px;gap:3px}
+  .net .hm-cal span{height:23px;border-radius:5px}
+  .net .hm-leg{margin-top:6px}
+  .net .hm-lv{margin:8px 0 0}
+}
+@media(min-width:821px) and (max-width:1399.98px){
+  .net .hm-grid{grid-template-columns:minmax(0,1fr) 360px}
+}
+@media(max-width:820px){
+  .net .hm-hero{padding:10px 14px!important;border-radius:12px;margin-bottom:10px;align-items:center}
+  .net .hm-hero-t span{display:none}
+  .net .hm-hero-t small{margin:0;opacity:1}
+  .net .hm-root .hm-card.panel{padding:10px 14px;border-radius:12px;margin-bottom:10px}
+  .net .hm-root .panel-head{margin-bottom:4px;align-items:center}
+  .net .hm-root .panel-title{font-weight:700}
+  .net .hm-tabs .tab{color:#45514A}
+  .net .hm-tabs .tab.active{color:#3F5718}
+  .net .hm-task{padding:8px 0;gap:10px}
+  .net .hm-task .hm-tt b{line-height:20px}
+  .net .hm-quick{gap:8px;margin-bottom:10px}
+  .net .hm-qt{min-height:0!important;padding:8px 4px!important;border-radius:10px}
+  .net .hm-qt span{color:#263238}
+  .net .hm-verdict{padding:8px 12px!important;margin-bottom:8px!important;border-radius:8px!important}
+  .net .hm-verdict .vi{width:28px!important;height:28px!important}
+  .net .hm-root .hm-ch{flex-direction:row;padding:6px 8px;gap:6px;min-height:44px;border-radius:8px;text-align:left}
+  .net .hm-root .hm-ch .ci{width:20px;height:20px}
+  .net .hm-root .hm-ch .cn{color:#263238;line-height:15px;hyphens:none}
+  .net .hm-root .hm-pi{padding:7px 10px;gap:10px}
+  .net .hm-root .hm-gi{padding:8px 10px}
+  .net .hm-root .hm-lg{color:#45514A}
+}
+/* ---- Chỉnh sau khi xem ảnh ---- */
+.net .dl-card:has(#kwWho){display:flex;flex-direction:column}
+.net .dl-card>#kwWho{order:9;padding:0 16px 12px!important}
+.net .dl-card>#kwTabs{flex:none}
+.net #kwOutT{display:flex;flex-direction:column}
+.net #kwOutT>.notice.info{order:8;margin-top:4px}
+.net #kwOutT>.small{order:9}
+.net #kwKdiff .table-wrap,.net #kwExtra .table-wrap{overflow-x:auto!important}
+.net #kwKdiff .dc-table,.net #kwExtra .dc-table{margin:0}
+.net #kwKdiff .notice svg{width:18px;height:18px}
+.net .hm-kpis .kpi-icon{display:none}
+@media(min-width:768px){
+  .net .page-heading:has(#kwChips)>div:first-child{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+  .net .page-heading:has(#kwChips) .kw-chips{margin:0}
+  .net #kwKdiff .notice{padding:5px 12px;align-items:center}
+  .net #kwKdiff .notice b,.net #kwKdiff .notice .small{display:inline}
+  .net #kwKdiff .notice b{margin-right:10px}
+  .net #kwKdiff .dc-table td.small,.net #kwKdiff .dc-table td:nth-child(1){white-space:normal}
+  .net #kwKdiff td .btn+.btn,.net #kwExtra td .btn+.btn{margin-left:6px}
+  .net #kwExtra .dc-table{table-layout:auto}
+  .net #kwOutT>.notice.info>div>*{display:inline}
+  .net #kwOutT>.notice.info b{margin-right:8px}
+  .net #owGap .notice b{display:inline}
+  .net #kwOutT .dc-table :is(th,td):nth-child(1){width:18%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(2){width:14%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(3){width:9%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(4){width:11%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(5){width:25%}
+  .net .ow5-table .ow3-st .m{white-space:normal;overflow:visible}
+}
+@media(min-width:1200px){
+  .net .ow5-table col.name{width:200px}
+  .net .ow5-table col.cf{width:196px}
+  .net .ow5-table col.act{width:118px}
+  .net .ow5-table col.amt{width:86px}
+  .net .ow5-table col.tot{width:58px}
+  .net .ow5-table td.r{padding-right:10px}
+  .net .ow5-table td.l:has(.ow3-st){padding-left:10px}
+}
+@media(min-width:1200px) and (max-width:1439.98px){
+  .net .ow5-table col.name{width:184px}
+  .net .ow5-table col.cf{width:170px}
+  .net .ow5-table col.act{width:108px}
+  .net .ow5-table col.amt{width:80px}
+}
+/* ---- Vòng 2 ---- */
+.net .ow5-table col{display:table-column!important}
+.net #kwTabs .tab{padding-left:10px;padding-right:10px}
+.net #kwOutT td:nth-child(6){white-space:normal}
+.net .ow3-old{z-index:1;pointer-events:none}
+@media(min-width:768px){
+  .net .ow5-table td:has(>.ow3-old){position:relative}
+  .net .ow5-table td .ow3-v.ow3-v:has(+.ow3-old){height:32px;line-height:17px;padding:1px 6px;display:inline-block}
+  .net .ow5-table td .ow3-old{position:absolute;left:0;right:0;bottom:4px;line-height:12px;color:#4A3A2C}
+  .net #owNote .notice div{line-height:20px}
+  .net #owBand .kpis.compact{grid-template-columns:repeat(4,auto)}
+}
+@media(min-width:1200px) and (max-width:1439.98px){
+  .net .page-heading:has(#owMain) .heading-actions{gap:6px}
+  .net .page-heading:has(#kwChips){flex-wrap:nowrap}
+  .net .page-heading:has(#kwChips) .heading-actions{flex:none}
+  .net #kwTabs .tab{padding-left:7px;padding-right:7px}
+}
+@media(min-width:768px) and (max-width:1199.98px){
+  .net #kwOutT .dc-table :is(th,td):nth-child(1){width:16%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(2){width:14%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(3){width:10%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(4){width:11%}
+  .net #kwOutT .dc-table :is(th,td):nth-child(5){width:31%}
+  .net #kwOutT .dc-table th{padding:7px 6px;white-space:normal;line-height:16px;vertical-align:bottom}
+  .net #kwOutT .dc-table td{padding:3px 6px}
+  .net #kwOutT .dc-table td:nth-child(5),.net #kwOutT .dc-table th:nth-child(5){padding-left:14px}
+  .net .ow5-table{min-width:1180px}
+  .net .ow5-table col.name{width:200px}
+  .net .ow5-table col.cf{width:200px}
+  .net .ow5-table col.act{width:150px}
+  .net .ow5-table col.amt{width:90px}
+  .net .ow5-table td{padding:2px 3px}
+  .net .ow5-table td .ow3-v.ow3-v{display:inline-block;height:40px;min-height:40px;line-height:36px;padding:1px 4px}
+  .net .ow5-table td .ow3-v.ow3-v:has(+.ow3-old){height:40px;line-height:22px}
+  .net .ow5-table td .ow3-old{bottom:6px}
+  .net .ow5-table .ow4-ck{height:44px}
+}
+@media(min-width:600px) and (max-width:820px){
+  .net .hm-root .hm-chain{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:767.98px){
+  .net #kwBody>div>#kwKdiff{order:4;padding-top:8px}
+  .net #kwOutT .dt-card tbody td:nth-child(5){justify-self:stretch;width:100%!important}
+  .net #kwOutT .dt-card tbody td:nth-child(5) .mt{margin-left:auto!important}
+  .net #kwOutT .dt-card tbody td:nth-child(6):has(.tag)>*{margin-right:6px}
+  .net #owGap .notice{flex-wrap:nowrap!important}
+  .net #owGap .notice .btn{flex:none}
+  .net #owGap .notice .row-flex{width:auto!important;flex:none}
+  .net #owGap .notice b{display:inline}
+  .net .ow4-cut{display:inline-flex;margin:0 0 0 6px}
+  .net .fw-days label>.small{line-height:14px;height:28px;text-align:center;overflow:hidden}
+  .net .fw-days label{position:relative}
+  .net .fw-days .ow3-v:has(+.ow3-old){line-height:26px}
+  .net .fw-days .ow3-old{position:absolute;left:0;right:0;top:55px;line-height:14px}
+  .net .fw-card-r .ow4-pt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0!important}
+  .net .fw-card-r .spread{flex-wrap:wrap;gap:0 8px}
+}
+/* ---- Vòng 3 ---- */
+.net .ow5-table td:nth-child(n/**/+3):nth-child(-n/**/+11){white-space:nowrap;padding-left:2px;padding-right:2px}
+.net #kwOutT td .small{white-space:normal}
+@media(min-width:768px){
+  .net .ow5-table td .ow3-old{bottom:auto;top:calc(50% + 2px)}
+}
+@media(min-width:1200px) and (max-width:1439.98px){
+  .net .ow5-table col.name{width:192px}
+  .net .ow5-table col.amt{width:84px}
+  .net .ow5-table col.act{width:100px}
+  .net .ow5-table col.cf{width:168px}
+  .net .ow5-table tr.fw-sub td.l:nth-child(2){padding-left:14px}
+}
+@media(max-width:767.98px){
+  .net #kwOutT .dt-card tbody td:nth-child(5){max-width:none!important;justify-content:space-between!important}
+  .net #kwKdiff .notice .small{display:block}
+  .net #owGap .notice .small{display:block}
+}
+@media(max-width:820px){
+  .net .hm-hero-t span{display:block;opacity:1}
+}
+/* ---- Vòng 4: hết chữ dưới chuẩn; khối lệch xuống dưới bảng ở mọi cỡ ---- */
+.net #kwBody>div>#kwKdiff{order:4;padding-top:8px}
+.net .tag.blue,.net .badge.blue{color:#2A5784}
+.net .ow3-v.new{color:#A84A06}
+.net .hm-tabs .badge:not(.red){color:#45514A}
+.net .hm-av.purple{color:#5A3F92}
+.net .hm-ms.p b{color:#5A3F92}
+.net .hm-root .panel-desc{color:#55625A}
+.net .hm-root .vi,.net .hm-root .s-bad .ci{background:#A12B1F!important}
+.net .hm-root .s-ok .vi{background:#4F6B1F!important}
+.net .hm-root .s-warn .vi,.net .hm-root .s-warn .ci{background:#A84A06!important}
+.net .hm-root .s-run .ci{background:#2F5F8C!important}
+.net .hm-root .s-off .ci{background:#5F6B63!important}
+.net .hm-root .hm-pi.s-bad .pn,.net .hm-root .hm-pi.s-bad .pn b{color:#A12B1F!important}
+.net .hm-root .hm-pi.s-warn .pn,.net .hm-root .hm-pi.s-warn .pn b{color:#A84A06!important}
+@media(min-width:1200px) and (max-width:1339.98px){
+  .net .page-heading:has(#owMain),.net .page-heading:has(#kwChips){flex-wrap:wrap}
+  .net #owBody .table-wrap{overflow-x:auto}
+  .net .ow5-table{min-width:1080px}
+  .net .ow5-table thead th,.net .ow5-table tfoot td{position:static}
+  .net #owBand .kpi-line{flex-wrap:wrap}
+}
+.net .hm-root .tabs .tab:not(.active){color:#45514A}
+.net .hm-root .tabs .badge:not(.red){color:#45514A}
+@media(min-width:821px){
+  .net .hm-kpis.kpis.compact{grid-template-columns:repeat(4,auto)}
+  .net .hm-kpis .card.kpi{justify-content:flex-start;padding:8px 14px!important}
+  .net .hm-kpis .kpi-body{flex:1 1 auto;overflow:visible}
+  .net .hm-kf{max-width:none;flex-wrap:nowrap}
+}
+@media(min-width:821px) and (max-width:1559.98px){
+  .net .hm-kf{grid-column:1/3;justify-content:flex-start;gap:0 10px}
+}
+/* Ô tích theo màu ứng dụng */
+html.net body .content input[type=checkbox]{accent-color:#4F6B1F}
+html.net #kwOutT .kw-gh{padding-top:6px;padding-bottom:6px}
+@media(max-width:767.98px){
+  html.net #kwOutBar>.row-flex{flex:0 0 auto}
+  html.net #kwOutBar #kwDay{flex:0 0 150px;width:150px!important}
+  html.net #kwOutBar .select{flex:1 1 180px}
+  html.net #kwOutT .kw-gh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center}
+  html.net #kwOutT .kw-gh h3{grid-column:1;grid-row:1}
+  html.net #kwOutT .kw-gh .small{grid-column:1;grid-row:2}
+  html.net body .content #kwOutT .kw-gh .btn{grid-column:2;grid-row:1/3}
+  html.net #kwOutT table.dt-card tbody tr>td:nth-child(5):has(.mt){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;width:100%!important;max-width:none!important}
+  html.net #kwOutT table.dt-card tbody tr>td:nth-child(5)>.mt{justify-self:end}
+}
+/* Cột, dòng: chỉ chỉnh khung chứa, nút giữ cỡ gốc */
+@media(min-width:768px){
+  html.net #kwOutT .dc-table td{height:40px;padding-top:3px;padding-bottom:3px;line-height:18px}
+  html.net #kwOutT td:nth-child(5):has(.mt){line-height:30px}
+  html.net #kwOutT .kw-gh .btn{margin:0}
+  html.net #kwOutBar .select{max-width:300px!important}
+  html.net .ow5-table td.r .btn{white-space:nowrap}
+}
+@media(min-width:768px) and (max-width:1199.98px) and (pointer:coarse){html.net #kwOutT td:nth-child(5):has(.mt){line-height:44px}}
+@media(min-width:1200px){html.net .ow5-table col.name{width:192px}html.net .ow5-table col.cf{width:180px}html.net .ow5-table col.act{width:158px}}
+@media(min-width:1200px) and (max-width:1439.98px){html.net .ow5-table col.name{width:190px}html.net .ow5-table col.cf{width:140px}html.net .ow5-table col.act{width:156px}html.net .ow5-table col.amt{width:78px}html.net .ow5-table col.tot{width:54px}html.net .page-heading:has(#owMain){flex-wrap:wrap}html.net .page-heading:has(#owMain) .heading-actions{margin-left:auto}}
+@media(max-width:767.98px){html.net #owBand .kpi-line{flex-wrap:wrap}html.net #kwOutBar .select{max-width:none!important}}

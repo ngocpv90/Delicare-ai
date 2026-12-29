@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Model
         public int PointsTotal { get; set; }
         public decimal PortionsPacked { get; set; }
         public decimal PortionsTotal { get; set; }
+        /// <summary>DLM-7 (D-230 x): phiếu chia suất theo định lượng – dòng điểm giao xin riêng đứng trên dòng chuẩn của món. null = công tắc tắt (màn như trước).</summary>
+        public List<PackingServeRowModel>? ListServe { get; set; }
         public decimal DamagedTotal { get; set; }
         public List<PackingBoardDishModel> ListDish { get; set; } = [];
         public List<PackingBoardRowModel> ListRow { get; set; } = [];
@@ -65,6 +67,8 @@ namespace AppDelicare.Model.Model
 
     public class PackingBoardCellModel
     {
+        /// <summary>DLM-7: định lượng riêng đã duyệt của ô ("350 g", "3 cái") – null = theo chuẩn.</summary>
+        public string? SizeText { get; set; }
         public Guid DishId { get; set; }
         /// <summary>NA | WAITING | READY | PACKED | DAMAGED.</summary>
         public string Status { get; set; } = "NA";

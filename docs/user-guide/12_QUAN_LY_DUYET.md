@@ -68,6 +68,16 @@ updated: 2026-12-23
 - **Không duyệt yêu cầu về chính mình** (D-82 i): đơn nghỉ / đổi ca / tài khoản của chính nhân viên gắn với tài khoản người duyệt bị chặn – *Không duyệt yêu cầu về chính mình* – kể cả khi người khác lập hộ.
 - **3 loại duyệt tài khoản (HR-ACC-1, D-82):** thẻ duyệt ghi nhân viên, đơn vị, chức danh, trạng thái làm việc, nhóm gợi ý theo chức danh, tên đăng nhập sẽ tạo (cảnh báo nếu trùng). Với **Cấp tài khoản** / **Đổi nhóm quyền**, IT **tích / bỏ nhóm quyền** ngay trên thẻ (ô *Nhóm quyền sẽ cấp*) rồi **Duyệt** – nhóm đã chọn được lưu vào yêu cầu. Duyệt **Cấp tài khoản** xong hiện hộp **Đã cấp tài khoản** (mật khẩu tạm 1 lần nếu nhân viên chưa liên kết bot). Từ chối: không tạo / giữ nguyên. Người duyệt nghỉ việc: yêu cầu đang giữ chuyển bậc kế ngay khi tài khoản bị khóa.
 
+### Thực đơn tuần và đổi món (TDM, D-224)
+- **Duyệt & công bố** thực đơn tuần: xem thanh cảnh báo (ô trống, Không phục vụ, trùng món, FC > 65 %) → tích **Tôi đã xem các cảnh báo** → Duyệt & công bố (hoặc Trả lại có lý do). Chỉ món chưa có công thức khóa làm không duyệt được. Không duyệt được thực đơn chính mình lập.
+- Thứ Sáu tuần trước 09:00 hệ thống nhắc COO; chưa duyệt đến **15:00** thì **CEO duyệt thay** được.
+- Yêu cầu **đổi món / đổi cả menu** vượt luật (khác nhóm, FC > 65 %, vượt trần, sau giờ chốt) và mọi yêu cầu **bổ sung món** về hộp Phê duyệt › Đổi món: tóm tắt ghi món / menu cũ → mới, ngày, bữa, số suất; duyệt xong thực đơn và đơn của mọi khách đổi theo.
+
+### Kế hoạch tuần (KHT, D-228 – khi bật Kế hoạch tuần)
+- **Thực đơn tuần – cấp COO / cấp Tổng giám đốc:** COO duyệt trước (chưa công bố), Tổng giám đốc duyệt sau (công bố). Một người không duyệt cả hai cấp. Nhóm duyệt thay Tổng giám đốc (nếu quản trị cấu hình) chỉ duyệt được từ 15:00 thứ Sáu tuần trước: từ giờ đó yêu cầu hiện trong **Chờ tôi duyệt** của họ với nhãn **Duyệt thay** (trước giờ đó không hiện); có cảnh báo thì ghi chú "đã xem" khi duyệt. Lịch sử ghi "Duyệt thay".
+- **Kế hoạch tuần – cấp COO / cấp Tổng giám đốc:** mở thẳng Kế hoạch tuần › bước 4. Số đã đổi từ lúc trình (vd. khách trả lời) → bảng thay đổi hiện trước, phải tích **Tôi đã xem các thay đổi** mới duyệt được. Có cảnh báo → tích **Tôi đã xem các cảnh báo**. Trả lại bắt buộc lý do.
+- Quá 20:00 thứ Sáu mà kế hoạch chưa duyệt: hệ thống **vẫn** mua / nấu / giao như thường; COO + Tổng giám đốc nhận một cảnh báo đỏ.
+
 ## 4. Thao tác từng bước – màn Phê duyệt (`wf-inbox`)
 
 1. Bấm **Phê duyệt** trên sidebar. Đầu màn: 4 thẻ **Chờ tôi duyệt** (số có cảnh báo / bình thường) · **Quá hạn** · **Hết hạn trong 8 giờ** · **Tôi gửi đang chờ** (lâu nhất bao lâu). Ô **Tìm** (số chứng từ, khách, NCC, người gửi) lọc ngay tại chỗ. Danh sách tự làm mới 30 giây.

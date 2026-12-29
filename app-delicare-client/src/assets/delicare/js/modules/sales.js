@@ -77,8 +77,8 @@
       onRow: id => { if (APP.D360.rememberList) APP.D360.rememberList(); APP.go('crm-customer-360?id=' + encodeURIComponent(id)); },
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
         { k: 'DisplayName', label: 'Khách hàng', text: r => disp(r) + ' ' + legal(r), sortv: disp, render: r => `<span class="dl-nm">${esc(disp(r))}</span>${legal(r) && legal(r) !== disp(r) ? `<div class="muted small">${esc(legal(r))}</div>` : ''}` },
-        { k: 'pc', label: 'Liên hệ chính', col: false, text: pcName, sortv: pcName, render: r => { const c = pcOf(r); return c ? `${esc(c.FullName || c.Name || '')}${c.Phone ? `<div class="muted small">${esc(c.Phone)}</div>` : ''}` : '<span class="muted">–</span>'; } },
-        { k: 'CustomerType', label: 'Loại', text: r => tpVi(r.CustomerType), sortv: r => tpVi(r.CustomerType), render: r => `<span class="nw">${esc(tpVi(r.CustomerType) || '')}</span>` },
+        { k: 'pc', label: 'Liên hệ chính', hide: 'md', col: false, text: pcName, sortv: pcName, render: r => { const c = pcOf(r); return c ? `${esc(c.FullName || c.Name || '')}${c.Phone ? `<div class="muted small">${esc(c.Phone)}</div>` : ''}` : '<span class="muted">–</span>'; } },
+        { k: 'CustomerType', label: 'Loại', hide: 'lg', text: r => tpVi(r.CustomerType), sortv: r => tpVi(r.CustomerType), render: r => `<span class="nw">${esc(tpVi(r.CustomerType) || '')}</span>` },
         { k: 'hd', label: 'Hợp đồng hiệu lực', col: false, text: r => (hdOf(r) ? hdOf(r).no : ''), sortv: r => (hdOf(r) ? hdOf(r).to : ''),
           render: r => { const h = hdOf(r); if (!h) return act(r) ? UI.tag('Chưa có', 'orange') : '<span class="muted">–</span>'; return `${esc(h.no)}${h.left !== null ? `<div class="muted small">đến ${U.date(h.to)}${h.left <= CONTRACT_EXPIRING_DAYS ? ' ' + UI.tag('còn ' + h.left + ' ngày', 'orange') : ''}</div>` : '<div class="muted small">không thời hạn</div>'}`; } },
         { k: 'loc', label: 'Điểm giao', col: false, num: true, text: () => '', sortv: nLoc, render: r => (nLoc(r) ? U.num(nLoc(r)) : act(r) ? UI.tag('0', 'orange') : '<span class="muted">0</span>') },
@@ -190,7 +190,8 @@
     const canLock = perm.edit !== false && Store.canApprove && Store.canApprove('crm-order');
     el.innerHTML = APP.header(f, `<button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Thêm đơn phát sinh</button><button class="btn" id="odWeek">Mở Đăng ký suất tuần</button><button class="btn" id="odXls">${I('export')} Xuất Excel</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + `
       <div id="odGap"></div><div class="card panel dl-card dl-in od2-card"><div class="tabs dl-tabs" id="odTabs" role="tablist"></div><div id="odTool"></div><div id="odBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
-    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="odCut" class="ow4-cut"></span>');
+    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', (APP.orderWeekTable ? '<span class="od-mode" role="group" aria-label="Chế độ xem"><button type="button" class="btn sm on" aria-pressed="true">Ngày</button><button type="button" class="btn sm" id="odModeWeek" aria-pressed="false">Tuần</button></span>' : '') + '<span id="odCut" class="ow4-cut"></span>'); // MKT-FIX-1.2 (D-227 p): nút Ngày / Tuần ngay sau tên màn, nhãn Tự chốt đứng sau – nút không nhảy chỗ giữa hai chế độ
+    if (el.querySelector('#odModeWeek')) el.querySelector('#odModeWeek').onclick = () => { location.hash = APP.href('crm-order?mode=week&week=' + mondayOf(od.day)); };
     const g = s => el.querySelector(s);
     g('#odNew').onclick = () => odExtra(el, f);
     g('#odWeek').onclick = () => APP.go('crm-order-week?week=' + mondayOf(od.day));
@@ -337,7 +338,7 @@
       return `<span class="od-prog" title="${esc(lb)}">${OD_STEPS.map((s, i) => `<i class="${i < r.progress ? 'on' : ''}"></i>`).join('')}</span> <span class="small">${esc(lb)}</span>`;
     };
     // KD-1.0 (D-165 ③): "Hết hạn duyệt" (nhãn thường) · "Bot đã từ chối" (đỏ).
-    const attTone = a => a.code === 'BOT_REFUSED' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
+    const attTone = a => a.code === 'BOT_REFUSED' || a.tone === 'bad' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
     const canEdit = Store.perm('crm-order').edit !== false, canAdd = Store.perm('crm-order').add !== false;
     const att = r => r.listAttention.map(a => `<span class="tag ${attTone(a)}">${esc(a.label)}</span>${a.action === 'CONFIRM' && canEdit ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && a.approvalRequestId && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(a.approvalRequestId)}" data-odlbl="${esc(r.locationName || '')}">Duyệt</button>` : ''}`).join(' ');
     // Nút cuối dòng: Đổi số (dòng có đơn, chưa hủy, chưa giao – kể cả Đang nấu khi còn hạn 23:59, SALES3-E05-1) · Nhập số (điểm chưa có đơn).
@@ -353,9 +354,9 @@
     const mxKey = r => r.orderId || r.deliveryLocationId;
     const menuLine = r => r.menuText ? `<div class="small od-menu"><button type="button" class="lk od-mxb" data-odmx="${esc(mxKey(r))}" aria-expanded="${od.mx.has(mxKey(r))}" title="Xem số theo menu">${od.mx.has(mxKey(r)) ? '▾' : '▸'} Menu</button>: ${esc(r.menuText)}</div>` : '';
     const menuSub = (c, r) => {
-      const ms = (r.listMeal || []).filter(m => (m.listOption || []).some(o => o.setName));
+      const ms = (r.listMeal || []).filter(m => (m.listOption || []).some(o => o.setName || o.noDish));
       const canSet = canEdit && win === 'FREE' && r.status !== 'Cancelled' && r.source !== 'EXTRA';
-      return `<tr class="od-sub"><td class="od-mt"></td><td colspan="${meals.length + 5}"><div class="od-mxs">${ms.map(m => `<div class="od-mxm"><b>${OD_MEAL[m.mealType] || m.mealType}</b>${m.listOption.map(o => `<span class="od-mxo${o.isDefault ? '' : ' x'}"><span>${esc(o.setName || 'Lựa chọn ' + o.optionNo)}</span><span class="small muted">${o.isDefault ? 'mặc định' : 'menu thêm'}</span><b>${U.num(o.quantity)}</b>${o.fcPct != null ? `<span class="ow-fc${o.fcOver ? ' over' : ''}" title="Giá nguyên liệu suất so với giá khách – chỉ cảnh báo">FC ${U.num(o.fcPct, 0)}%</span>` : ''}</span>`).join('')}</div>`).join('')}${canSet ? `<button class="btn sm" data-odset="${esc(r.deliveryLocationId)}" title="Mở chi tiết điểm giao ở Đăng ký suất tuần để thêm / đổi menu – số chuyển từ menu mặc định">+ Thêm / đổi menu</button>` : `<span class="small muted">${win === 'FREE' ? '' : 'Đã qua giờ chốt – đổi menu dùng Đổi số / Đổi món'}</span>`}</div></td></tr>`;
+      return `<tr class="od-sub"><td class="od-mt"></td><td colspan="${meals.length + 5}"><div class="od-mxs">${ms.map(m => `<div class="od-mxm"><b>${OD_MEAL[m.mealType] || m.mealType}</b>${m.listOption.map(o => `<span class="od-mxo${o.isDefault ? '' : ' x'}"><span>${o.noDish ? UI.tag('chưa có món', 'red') : esc(o.setName || 'Lựa chọn ' + o.optionNo)}${o.dishText && o.dishText !== o.setName ? `<span class="small muted od-mxd">${esc(o.dishText)}</span>` : ''}</span><span class="small muted">${o.isDefault ? 'mặc định' : 'menu thêm'}</span><b>${U.num(o.quantity)}</b>${o.fcPct != null ? `<span class="ow-fc${o.fcOver ? ' over' : ''}" title="Giá nguyên liệu suất so với giá khách – chỉ cảnh báo">FC ${U.num(o.fcPct, 0)}%</span>` : ''}</span>`).join('')}</div>`).join('')}${canSet && APP.weekPlanOn() && APP.owMenuDialog ? `<button class="btn sm" data-odmk="${esc(c.customerId)}|${esc(r.deliveryLocationId)}|${esc((ms[0] || {}).mealType || '')}" title="Đổi menu cho điểm giao này – Trưa, Tối sang menu khác phải được Tổng giám đốc duyệt">Đổi menu</button>` : canSet ? `<button class="btn sm" data-odset="${esc(r.deliveryLocationId)}" title="Mở chi tiết điểm giao ở Đăng ký suất tuần để thêm / đổi menu – số chuyển từ menu mặc định">+ Thêm / đổi menu</button>` : `<span class="small muted">${win === 'FREE' ? '' : 'Đã qua giờ chốt – đổi menu dùng Đổi số / Đổi món'}</span>`}</div></td></tr>`;
     };
     const list = odRows();
     // ‹ n / N › của trang chi tiết đơn: các đơn đang hiện theo tab / lọc (D-178 f).
@@ -392,6 +393,8 @@
     body.querySelectorAll('.ow4-ck').forEach(l => l.onclick = e => e.stopPropagation());
     body.querySelectorAll('[data-odmx]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.odmx; od.mx.has(k) ? od.mx.delete(k) : od.mx.add(k); odDraw(el, f); });
     body.querySelectorAll('[data-odwk]').forEach(a => a.onclick = e => { e.stopPropagation(); location.hash = APP.href(`crm-order-week?week=${mondayOf(od.day)}&loc=${a.dataset.odwk}`); });
+    // YCD-5 (D-230 k – q): bật Kế hoạch tuần → hộp Đổi menu dùng chung (bước 2, bước 3) – chọn sẵn ngày + điểm giao; Trưa / Tối sang menu khác thành yêu cầu chờ Tổng giám đốc duyệt.
+    body.querySelectorAll('[data-odmk]').forEach(b => b.onclick = e => { e.stopPropagation(); const [cid, loc, meal] = b.dataset.odmk.split('|'); APP.owMenuDialog(mondayOf(od.day), cid, { meal: meal || undefined, day: { [od.day]: '' }, only: loc }, () => odReload(el, f)); });
     body.querySelectorAll('[data-odset]').forEach(b => b.onclick = e => { e.stopPropagation(); location.hash = APP.href(`crm-order-week?week=${mondayOf(od.day)}&loc=${b.dataset.odset}`); });
     body.querySelectorAll('[data-ods]').forEach(c => c.onchange = () => { c.checked ? od.sel.add(c.dataset.ods) : od.sel.delete(c.dataset.ods); odDraw(el, f); });
     if (body.querySelector('#odSelAll')) body.querySelector('#odSelAll').onchange = e => { vis.forEach(r => e.target.checked ? od.sel.add(r.orderId) : od.sel.delete(r.orderId)); odDraw(el, f); };
@@ -458,7 +461,7 @@
         const warn = () => {
           const loc = sel('#exL').value, box = sel('#exWarn'); box.innerHTML = '';
           const l = tpl && (tpl.listLocation || []).find(x => x.deliveryLocationId === loc);
-          if (l && l.existingOrderId) box.innerHTML = `<div class="notice warn">${I('alert')}<div>Điểm này đã có đơn <b>${esc(l.existingOrderNumber || '')}</b> từ đăng ký tuần – đơn này là đơn thêm.</div></div>`;
+          if (l && l.existingOrderId) box.innerHTML = `<div class="notice warn">${I('alert')}<div><div>Điểm này đã có đơn <b>${esc(l.existingOrderNumber || '')}</b> từ đăng ký tuần – đơn này là đơn thêm.</div></div></div>`;
           sum();
         };
         const load = () => {
@@ -499,6 +502,8 @@
   // ---------- Đơn hàng (chế độ DEMO – bảng Kanban cũ; chế độ API dùng orderDay ở trên) ----------
   const os = { view: 'board', date: null };   // date: null = chưa chọn, '' = Tất cả
   APP.register('crm-order', (el, f, params) => {
+    // MKT-4 (D-227 k, m): ?mode=week → bảng tuần (modules/order-week-table.js); màn ngày giữ nguyên.
+    if (Store.isLive && APP.orderWeekTable && /(^|&)mode=week(&|$)/.test(location.hash.split('?')[1] || '')) return APP.orderWeekTable(el, f);
     if (Store.isLive) { if (params && params.id) setTimeout(() => APP.openDetail('Order', params.id), 50); return orderDay(el, f, params); }
     const perm = Store.perm(f.id);
     const dates = [...new Set(Store.rows('Order').map(o => U.day(o.MealDate)))].sort();
@@ -579,7 +584,7 @@
         if (acts.includes('requestChange')) info.push('Sau giờ chốt, thay đổi số lượng phải gửi yêu cầu duyệt.');
         (d.listWarning || []).forEach(w => info.push(esc(w)));
         const box = dw.querySelector('[data-odlive]');
-        if (box && info.length) box.innerHTML = `<div class="notice ${d.isAfterCutoff || d.pendingApprovalNo || (d.listWarning || []).length ? 'warn' : 'info'} mt">${I('alert')}<div>${info.join('<br>')}</div></div>`;
+        if (box && info.length) box.innerHTML = `<div class="notice ${d.isAfterCutoff || d.pendingApprovalNo || (d.listWarning || []).length ? 'warn' : 'info'} mt">${I('alert')}<div><div>${info.join('<br>')}</div></div></div>`;
         // Bảng OrderLine chưa tải về (mở ngay sau khi tạo đơn / từ màn khác) → dựng dòng từ Order/GetDetail.
         if (!lines.length && (d.listLine || []).length) {
           const tb = [...dw.querySelectorAll('table')].find(t => t.querySelector('th') && /Lựa chọn/.test(t.querySelector('thead').innerText));
@@ -824,7 +829,7 @@
     const chartDay = `<div class="card panel"><div class="panel-title">Đặt – Giao – Nhận theo ngày ăn <span class="rc-desc">% = khách nhận so với đặt · chấm cam = ngày còn đơn chưa chốt · bấm cột để lọc đơn ngày đó</span></div>` + UI.combo(dk.map(k => U.date(k).slice(0, 5)),
       [{ name: 'Đặt', type: 'bar', role: 'order', values: ord }, { name: 'Giao', type: 'line', role: 'deliver', values: days.map(x => Number(x.delivered) || 0) }, { name: 'Khách nhận', type: 'line', role: 'receive', dashed: true, values: acc }],
       { title: 'Đặt – Giao – Nhận theo ngày ăn', unit: 'suất', h: 250,
-        topText: i => { if (!ord[i]) return null; const p = (acc[i] - ord[i]) / ord[i] * 100; return Math.abs(p) >= 0.05 ? { t: (p > 0 ? '+' : '') + U.num(p, 2) + '%', c: p < 0 ? '#B42318' : '#4F6B1F' } : null; },
+        topText: i => { if (!ord[i]) return null; const p = (acc[i] - ord[i]) / ord[i] * 100; return Math.abs(p) >= 0.05 ? { t: (p > 0 ? '+' : '') + U.num(p, 2) + '%', c: p < 0 ? '#B42318' : 'var(--net-green-t,#4F6B1F)' } : null; },
         marks: i => open[i] > 0, onPick: i => dk[i] && rcSetF(el, f, canEdit, canClose, 'day', dk[i]),
         tipExtra: i => { const g = acc[i] - ord[i]; return 'Nhận − Đặt: ' + (g > 0 ? '+' : '') + U.num(g) + (ord[i] ? ' (' + U.num(g / ord[i] * 100, 2) + '%)' : '') + (dFault[i] ? '\nLỗi Delicare: ' + U.num(dFault[i]) + ' suất' : '') + (open[i] ? '\n' + U.num(open[i]) + ' đơn chưa chốt' : '') + '\nBấm để lọc đơn ngày này'; } }) + '</div>';
     // Chuỗi 5 khâu (giữ) + số hụt / dư giữa khâu; bấm Giao / Khách nhận → lọc đơn hụt ở khâu đó (khâu sản xuất chỉ có số tổng).
@@ -1500,7 +1505,7 @@
       const a = x.data, rows = a.listCustomer || [], warn = a.warningPct;
       const pct = v => v === null || v === undefined ? '–' : U.num(v) + '%';
       el.innerHTML = UI.kpis([UI.kpi('Sai số dự báo', pct(a.errorPct), U.date(U.day(a.from)).slice(0, 5) + ' – ' + U.date(U.day(a.to)).slice(0, 5), 'calc', a.errorPct > warn ? 'red' : 'green'), UI.kpi('Lệch chung', pct(a.biasPct), a.biasPct > 0 ? 'dự báo cao' : a.biasPct < 0 ? 'dự báo thấp' : '', 'chart', 'blue'), UI.kpi('Khách sai số > ' + U.num(warn) + '%', U.num(a.customerOverWarning || 0), '/ ' + U.num(a.customerCount || 0) + ' khách', 'alert', a.customerOverWarning ? 'orange' : 'green')])
-        + (rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng</th><th class="num">Số ngày</th><th class="num">Dự báo</th><th class="num">Thực nhận</th><th class="num">Sai số</th><th class="num">Lệch</th></tr></thead><tbody>${rows.map(r => { const wk = (a.listWeek || []).filter(w => w.customerId === r.customerId); return `<tr title="${esc(wk.map(w => 'Tuần ' + U.date(U.day(w.weekStart)).slice(0, 5) + ': ' + pct(w.errorPct)).join(' · '))}"><td>${esc(r.customerName || r.customerCode || '')}</td><td class="num">${r.days}</td><td class="num">${U.num(r.forecast)}</td><td class="num">${U.num(r.actual)}</td><td class="num">${r.errorPct > warn ? `<b style="color:var(--red,#D64545)">${pct(r.errorPct)}</b>` : pct(r.errorPct)}</td><td class="num">${pct(r.biasPct)}</td></tr>`; }).join('')}</tbody></table></div><div class="small muted mt">So dự báo đã công bố với suất thực nhận (đối soát → POD → số đặt đã chốt). Rê chuột vào dòng để xem từng tuần.</div>` : '<div class="muted small">Chưa có dự báo đã công bố cho các ngày đã qua.</div>');
+        + (rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng</th><th class="num">Số ngày</th><th class="num">Dự báo</th><th class="num">Thực nhận</th><th class="num">Sai số</th><th class="num">Lệch</th></tr></thead><tbody>${rows.map(r => { const wk = (a.listWeek || []).filter(w => w.customerId === r.customerId); return `<tr title="${esc(wk.map(w => 'Tuần ' + U.date(U.day(w.weekStart)).slice(0, 5) + ': ' + pct(w.errorPct)).join(' · '))}"><td>${esc(r.customerName || r.customerCode || '')}</td><td class="num">${r.days}</td><td class="num">${U.num(r.forecast)}</td><td class="num">${U.num(r.actual)}</td><td class="num">${r.errorPct > warn ? `<b style="color:var(--net-red-t,var(--red,#D64545))">${pct(r.errorPct)}</b>` : pct(r.errorPct)}</td><td class="num">${pct(r.biasPct)}</td></tr>`; }).join('')}</tbody></table></div><div class="small muted mt">So dự báo đã công bố với suất thực nhận (đối soát → POD → số đặt đã chốt). Rê chuột vào dòng để xem từng tuần.</div>` : '<div class="muted small">Chưa có dự báo đã công bố cho các ngày đã qua.</div>');
     });
   }
   // Chế độ API: nhập dự báo theo khách × loại suất × khoảng ngày (Forecast/Import) → bản Nháp phiên bản mới.

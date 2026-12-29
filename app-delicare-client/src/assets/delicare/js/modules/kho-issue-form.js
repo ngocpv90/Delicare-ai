@@ -36,7 +36,8 @@
   }
 
   /**
-   * o: { kind: 'EXTRA' | 'OTHER', warehouseId, batchId, batches, lines: [{ ingredientId, qty, unitId, unitName, materialLotId }], reason, req (IssueExtraRequestModel), done }
+   * o: { kind: 'EXTRA' | 'OTHER', warehouseId, batchId, batches, lines: [{ ingredientId, qty, unitId, unitName, materialLotId }], reason, req (IssueExtraRequestModel), done,
+   *      warn (html – KHO-FIX-2.2: ca còn phiếu chưa ghi sổ), shiftDraft ({ [ingredientId]: { qty, unitName, name, shiftName } } – cảnh báo xuất dư từng nguyên liệu) }
    */
   APP.issueForm = (o = {}) => {
     const req = o.req || null, day = U.day(Store.ctx.date || new Date());
@@ -52,14 +53,16 @@
       const whDef = (req && req.warehouseId) || o.warehouseId || ksWh || (APP.rawWarehouseId && APP.rawWarehouseId()) || '';
       const ingSel = v => `<select class="select" data-f="ing"><option value="">Chọn nguyên liệu</option>${opts('Ingredient', v)}</select>`;
       const lotSel = l => `<select class="select" data-f="lot" data-no-search><option value="">Tự chọn theo hạn dùng gần nhất</option>${(l.picks || (l.lot ? [l.lot] : [])).filter(p => p.materialLotId).map(p => `<option value="${p.materialLotId}" ${p.materialLotId === l.materialLotId ? 'selected' : ''}>${esc(p.lotNumber || '')}${p.expiryDate ? ' · HSD ' + U.date(p.expiryDate) : ''} · còn ${U.num(p.availableQuantity, 2)}</option>`).join('')}</select>`;
+      // KHO-FIX-2.2 (nghi vấn xuất dư): nguyên liệu còn nằm trong phiếu ca chưa ghi sổ → nhắc ghi sổ phiếu ca trước.
+      const draftWarn = l => { const d = o.shiftDraft && l.ingredientId && o.shiftDraft[l.ingredientId]; return d ? `<div class="small orange">${esc(d.name || '')} đang có ${U.num(d.qty, 2)} ${esc(d.unitName || '')} trong phiếu ${esc(d.shiftName || 'ca')} chưa ghi sổ. Nên ghi sổ phiếu ca trước để không xuất dư.</div>` : ''; };
       const rowHtml = (l, i) => `<div class="if-ln" data-i="${i}"><div>${ingSel(l.ingredientId)}</div><div><input class="input" type="number" min="0" step="0.001" data-f="q" value="${has(l.qty) ? l.qty : ''}" placeholder="Số lượng" aria-label="Số lượng xuất"><div class="u">${esc(l.unitName || '')}</div></div>`
-        + `<div>${lotSel(l)}<div class="sg">${l.sg || '<span class="muted">Chọn nguyên liệu và số lượng để xem lô nên xuất</span>'}</div></div><div>${lines.length > 1 ? `<button type="button" class="btn xs" data-del="${i}" aria-label="Bỏ dòng">${I('trash')}</button>` : ''}</div></div>`;
+        + `<div>${lotSel(l)}<div class="sg">${l.sg || '<span class="muted">Chọn nguyên liệu và số lượng để xem lô nên xuất</span>'}</div>${draftWarn(l)}</div><div>${lines.length > 1 ? `<button type="button" class="btn xs" data-del="${i}" aria-label="Bỏ dòng">${I('trash')}</button>` : ''}</div></div>`;
       const batchOpt = b => `<option value="${b.productionBatchId}" ${b.productionBatchId === o.batchId ? 'selected' : ''}>${esc(b.batchNumber || '')} · ${esc(b.dishName || '')}${b.shiftName ? ' · ' + esc(b.shiftName) : ''}</option>`;
       const title = req ? 'Lập phiếu xuất – bếp xin xuất thêm' : 'Lập phiếu xuất';
       const sub = req ? `Mẻ <b>${esc(req.batchNumber || '')}</b> ${esc(req.dishName || '')} · ${esc(req.requestedByName || '')} xin lúc ${new Date(req.requestedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · Lý do: ${esc(req.reason || '')}`
         : 'Mọi lần xuất kho đều có phiếu: Bổ sung cho bếp (gắn mẻ) hoặc Khác (ghi lý do). Xuất theo ca dùng nút Ghi sổ xuất ca.';
       UI.modal({ title, sub, size: 'lg',
-        body: (req ? '' : `<div class="field mb"><label>Loại phiếu xuất <span class="req">*</span></label><div class="if-kind" id="ifKind"><label data-k="EXTRA"><input type="radio" name="ifk" value="EXTRA"> Bổ sung cho bếp</label><label data-k="OTHER"><input type="radio" name="ifk" value="OTHER"> Khác (mẫu thử, hàng hỏng, xuất trả…)</label></div></div>`)
+        body: (o.warn ? `<div class="notice warn mb">${I('alert')}<div><div>${o.warn}</div></div></div>` : '') + (req ? '' : `<div class="field mb"><label>Loại phiếu xuất <span class="req">*</span></label><div class="if-kind" id="ifKind"><label data-k="EXTRA"><input type="radio" name="ifk" value="EXTRA"> Bổ sung cho bếp</label><label data-k="OTHER"><input type="radio" name="ifk" value="OTHER"> Khác (mẫu thử, hàng hỏng, xuất trả…)</label></div></div>`)
           + `<div class="form-grid mb">${fld('Kho xuất', req ? `<div class="input" style="display:flex;align-items:center">${esc(req.warehouseName || '')}</div><select id="ifWh" hidden data-no-search><option value="${esc(whDef)}" selected></option></select>` : `<select class="select" id="ifWh">${opts('Warehouse', whDef)}</select>`, true)}`
           + (req ? '' : `<div class="field" id="ifBatchF"><label>Mẻ nhận hàng <span class="req">*</span></label><select class="select" id="ifBatch"><option value="">Chọn mẻ đang nấu / sắp nấu</option>${batches.map(batchOpt).join('')}</select></div>`)
           + fld('Lý do', `<input class="input" id="ifReason" maxlength="500" value="${esc(o.reason || '')}" placeholder="">`, false, true) + '</div>'
@@ -92,7 +95,8 @@
           };
           const refreshLots = () => { sync(); Promise.all(lines.map(suggest)).then(r => { if (r.some(Boolean)) { sync(); draw(); } }); };
           function wire() {
-            box.querySelectorAll('[data-f="ing"], [data-f="q"]').forEach(x => x.onchange = refreshLots);
+            box.querySelectorAll('[data-f="q"]').forEach(x => x.onchange = refreshLots);
+            box.querySelectorAll('[data-f="ing"]').forEach(x => x.onchange = () => { if (o.shiftDraft) { sync(); draw(); } refreshLots(); });
             box.querySelectorAll('[data-f="lot"]').forEach(x => x.onchange = sync);
             box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { sync(); lines.splice(+b.dataset.del, 1); draw(); });
           }

@@ -8,7 +8,7 @@
  * Nút đầu màn hình: Order/LockByMealDate · ProductionBatch/GetStageBoard · InventoryTransaction/GetLedger · AnalyticsRefreshLog/GetList ·
  *                Common/GetStatusSummary (số trên chip lọc nhanh)
  * Màn hình mới:  hr-my "Việc của tôi" (ShiftAssignment/GetMine · GetSwapCandidates · LeaveRequest/GetMine · ShiftSwapRequest/GetMine ·
- *                DeliveryRoute/GetMine) · adm-job "Job tự động" (Job/GetAll · Run) · sys-import "Nhập dữ liệu gốc" (ImportExcel/GetTemplateList · GetTemplate · Import)
+ *                DeliveryRoute/GetMine) · adm-job "Job tự động" (Job/GetAll · Run) (sys-import: master-import.js)
  * Tài liệu: docs/frontend-handoff (P3, P4, P5, P7, P8, BE2.1, BE2.2, BE2.3, BE2.4, BE2.7, BE3.4, BOT-1.1, BOT-1.2, BOT-1.5a–c, T23). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -194,7 +194,7 @@
     const lines = Store.by('OrderLine', 'OrderId', row.Id);
     // KD-1.1 (D-165 e): lý do theo danh mục; Trưởng phòng KD / COO duyệt trước 23:59 hôm trước ngày ăn, quá hạn giao theo số đã chốt.
     const REASONS = [['KHACH_BAO_MUON', 'Khách báo muộn'], ['KD_QUEN_NHAP', 'KD quên nhập'], ['SU_CO_KHACH', 'Sự cố phía khách'], ['KHAC', 'Khác']];
-    dialog('Yêu cầu sửa sau chốt – ' + esc(Store.label('Order', row)), `<div class="notice warn mb">${I('alert')}<div>Đã quá giờ chốt. Thay đổi chưa ghi ngay – gửi Trưởng phòng Kinh doanh hoặc COO duyệt. <b>Hạn duyệt 23:59 hôm trước ngày ăn</b>; quá hạn thì giao theo số đã chốt. Từ 00:00 ngày ăn không sửa được nữa.</div></div>
+    dialog('Yêu cầu sửa sau chốt – ' + esc(Store.label('Order', row)), `<div class="notice warn mb">${I('alert')}<div><div>Đã quá giờ chốt. Thay đổi chưa ghi ngay – gửi Trưởng phòng Kinh doanh hoặc COO duyệt. <b>Hạn duyệt 23:59 hôm trước ngày ăn</b>; quá hạn thì giao theo số đã chốt. Từ 00:00 ngày ăn không sửa được nữa.</div></div></div>
       <div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Suất ăn</th><th class="num">Đang đặt</th><th>Số mới</th></tr></thead><tbody>${lines.map(l => `<tr><td>${esc(Store.label('ContractMeal', l.ContractMealId) || Store.label('OrderLine', l))}</td><td class="num">${U.num(l.Quantity)}</td><td><input type="number" min="0" class="input gxQ" data-l="${esc(l.Id)}" data-o="${l.Quantity}" style="width:120px" value="${l.Quantity}"></td></tr>`).join('')}</tbody></table></div>
       <div class="mt">${fld('Lý do *', `<select class="select" id="gxRc"><option value="">– Chọn lý do –</option>${REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`)}</div>
       <div class="mt">${fld('Chi tiết (bắt buộc khi chọn Khác)', '<textarea class="input" id="gxR" rows="2"></textarea>')}</div>`, 'Gửi yêu cầu', (m, close) => {
@@ -476,7 +476,7 @@
       const o = el.querySelector('[data-mylink]'); if (!o || !x.ok || !x.data || x.data.linked) return;
       const d = x.data;
       o.innerHTML = `<div class="notice warn mb">${I('alert')}<div><b>Tài khoản chưa gắn với nhân viên</b> – ${d.guessed
-        ? `hệ thống đang tạm nhận bạn là <b>${esc((d.employeeCode || '') + ' ' + (d.employeeName || ''))}</b> theo mã / SĐT; nhờ phòng Nhân sự gắn chính thức (màn Nhân viên › Đối chiếu tài khoản) để không bị mất khi đổi mã, SĐT hoặc tên đăng nhập.`
+        ? `hệ thống đang tạm nhận bạn là <b style="display:inline">${esc((d.employeeCode || '') + ' ' + (d.employeeName || ''))}</b> theo mã / SĐT; nhờ phòng Nhân sự gắn chính thức (màn Nhân viên › Đối chiếu tài khoản) để không bị mất khi đổi mã, SĐT hoặc tên đăng nhập.`
         : 'chưa chấm công, lập đơn nghỉ / đổi ca hay nhận ca được. Liên hệ phòng Nhân sự để gắn tài khoản với hồ sơ nhân viên (màn Nhân viên › Đối chiếu tài khoản).'}</div></div>`;
     });
     fill(el, 'myRoute', 'DeliveryRoute/GetMine', null, x => { const lr = (x.data && x.data.listRoute) || []; return lr.length ? lr.map(r => `<div class="mb"><div class="spread"><b>${esc((r.route && (r.route.routeNo || r.route.routeNumber)) || '')} · ${esc(r.licensePlate || '')}</b><span class="badge gray">${esc(r.statusName || '')}</span></div><div class="small muted">${U.num(r.loadMeals || 0)} suất${r.departureTemperatureC !== null && r.departureTemperatureC !== undefined ? ' · xuất phát ' + U.num(r.departureTemperatureC, 1) + ' °C' : ''}</div>${stopsHtml(r.listStop || [])}</div>`).join('') + `<a class="btn sm primary" href="#/log-execution?mode=driver">Mở chuyến – bàn giao tại điểm →</a>` : ''; }, 'Hôm nay không có chuyến giao nào của bạn');
@@ -514,38 +514,5 @@
       });
     });
     load();
-  });
-
-  // UG-1 C-03: nhập dữ liệu gốc từ Excel (ImportExcel/GetTemplateList · GetTemplate · Import). Chỉ hiện loại file tài khoản có quyền Nhập (Import) ở màn đích.
-  APP.FN['sys-import'] = { extra: true, ph: 'P0', grp: 'Quản trị hệ thống', fn: 'Nhập dữ liệu gốc (Excel)', id: 'sys-import', name: 'Nhập dữ liệu gốc (Excel)', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const importResult = APP.importResult = (title, d) => {   // UI-6.36: dùng lại ở màn Nhân viên (Nhập từ Excel)
-    const errs = (d && d.listError) || [], notes = (d && d.listNote) || [];
-    UI.modal({ title: 'Kết quả nạp – ' + title, size: 'lg', body: `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px">${[['Số dòng đọc', d.totalRows], ['Thêm mới', d.inserted], ['Cập nhật', d.updated], ['Bỏ qua (không đổi)', d.skipped], ['Dòng lỗi', errs.length]].map(([k, v]) => `<div><span class="muted small">${k}</span><div><b>${esc(v == null ? 0 : v)}</b></div></div>`).join('')}</div>`
-      + (notes.length ? `<div class="mt"><b>Ghi chú</b><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : '')
-      + (errs.length ? `<div class="mt"><b>Dòng lỗi (bị bỏ qua – sửa trong file rồi nạp lại)</b><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Dòng</th><th>Lý do</th></tr></thead><tbody>${errs.map(e => `<tr><td>${esc(e.row)}</td><td>${esc(e.message)}</td></tr>`).join('')}</tbody></table></div></div>` : '') });
-  };
-  APP.register('sys-import', (el, f) => {
-    if (!Store.isLive) return onlyLive(el, f);
-    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Nạp danh mục từ file Excel: tải file mẫu, điền dữ liệu, rồi Nạp file. Nạp lại cùng file không tạo trùng (khớp theo mã); dòng lỗi bị bỏ qua và liệt kê sau khi nạp. Mã trống → hệ thống tự cấp mã.' }) + `<div class="card panel"><div id="impList">${LOADING}</div><input type="file" id="impFile" hidden accept=".xlsx,.xlsm"></div>`;
-    const inp = el.querySelector('#impFile'); let cur = null;
-    inp.onchange = () => {
-      const file = inp.files && inp.files[0]; inp.value = ''; const t = cur;
-      if (!file || !t) return;
-      if (!/\.(xlsx|xlsm)$/i.test(file.name)) return UI.toast('Chỉ nhận tệp .xlsx / .xlsm', 'err');
-      UI.confirm(`Nạp <b>${esc(file.name)}</b> vào <b>${esc(t.title)}</b>?`, () => {
-        const fd = new FormData(); fd.append('TableName', t.tableName); fd.append('File', file);
-        Store.act('ImportExcel/Import', { json: fd, tables: [t.tableName] }).then(r => { if (r.ok && !r.demo) importResult(t.title, r.data || {}); });
-      }, { ok: 'Nạp file' });
-    };
-    const o = el.querySelector('#impList');
-    o._bind = x => {
-      const by = {}; (x.list || []).forEach(t => by[t.tableName] = t);
-      o.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => Store.download('ImportExcel/GetTemplate', { tableName: b.dataset.tpl }).then(r => { if (r.ok) UI.toast('Đã tải ' + esc(r.fileName || 'file mẫu'), 'ok'); }));
-      o.querySelectorAll('[data-imp]').forEach(b => b.onclick = () => { cur = by[b.dataset.imp]; inp.click(); });
-    };
-    fill(el, 'impList', 'ImportExcel/GetTemplateList', null, x => {
-      const list = (x.list || []).filter(t => Store.perm(t.screen).imp);
-      return list.length ? `<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Danh mục</th><th>Cột trong file (* bắt buộc)</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.title)}</b><span class="sub">${esc(t.hasTemplate ? 'Theo file mẫu' : 'File vận hành' + (t.sheetName ? ' – sheet ' + t.sheetName : ''))}</span></td><td style="white-space:normal">${(t.listColumn || []).map(c => `<span class="tag" title="${esc(c.note || '')}">${esc(c.header)}${c.required ? ' *' : ''}</span>`).join(' ')}</td><td class="actions" style="white-space:nowrap">${t.hasTemplate ? `<button class="btn xs" data-tpl="${esc(t.tableName)}">${I('download')} File mẫu</button> ` : ''}<button class="btn xs primary" data-imp="${esc(t.tableName)}">${I('plus')} Nạp file</button></td></tr>`).join('')}</tbody></table></div>` : '';
-    }, 'Tài khoản chưa có quyền Nhập ở danh mục nào');
   });
 })();

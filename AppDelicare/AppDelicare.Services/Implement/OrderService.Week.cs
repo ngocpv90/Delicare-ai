@@ -10,7 +10,9 @@ using AppDelicare.Model.Option;
 using AppDelicare.Model.Request.Custom;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using AppDelicare.Services.Interface;
 using Serilog;
 
 namespace AppDelicare.Services.Implement
@@ -99,7 +101,7 @@ namespace AppDelicare.Services.Implement
             {
                 CustomerId = customerId, CustomerName = customer.DisplayName ?? customer.Name, DeliveryLocationId = locationId,
                 LocationCode = location.Code, LocationName = location.Name, WeekStart = monday, WeekEnd = sunday, Deadline = CutoffOf(monday),
-                MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
+                MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.Menu.FcWarnPct,
             };
             DateTime next = sunday.AddDays(1);
             // DKT-3.1b (D-211 o): lưới tuần = đơn tuần (ExtraReasonCode null, sớm nhất mỗi ngày); đơn phát sinh (Đơn hàng theo ngày) không đè số đăng ký, chỉ báo riêng.
@@ -166,9 +168,11 @@ namespace AppDelicare.Services.Implement
                     model.ContractNumber ??= contract.ContractNumber ?? contract.ContractNo;
                     var meals = await db.ContractMeal.AsNoTracking()
                         .Where(m => m.ContractId == contract.Id && !m.IsDeleted && (m.Status == null || m.Status == ActiveStatus) && m.MealType != null).ToListAsync();
+                    var noServe = await _services.GetRequiredService<IMenuService>().NoServeMealsAsync(date);
                     foreach (var meal in meals)
                     {
                         mealsById.TryAdd(meal.Id, meal);
+                        bool mealNoServe = noServe.Contains(meal.MealType!.Trim().ToUpperInvariant());
                         if (!defaultShift.TryGetValue(meal.MealType!, out var shift))
                         {
                             shift = await DefaultShiftAsync(meal.MealType);
@@ -190,6 +194,8 @@ namespace AppDelicare.Services.Implement
                             cell.UnitPrice = unitPrice;
                             cell.MenuCode = menu?.MenuCode;
                             cell.MenuLevel = menu?.Level;
+                            cell.NoServe = mealNoServe;
+                            cell.NoDish = !mealNoServe;
                             continue;
                         }
                         // MENU-SET-3 (D-207 f): hàng Mặc định = LC1 (lựa chọn nhỏ nhất); lựa chọn khác = menu thêm của khách khác → chỉ hiện ngày điểm này có suất.
@@ -211,10 +217,13 @@ namespace AppDelicare.Services.Implement
                             cell.SetId = option.SetId;
                             cell.SetCode = option.SetCode;
                             cell.SetName = option.SetName;
+                            cell.IsWeekOption = option.IsWeekOption;
+                            model.LcWeek |= option.IsWeekOption;
                             cell.SetCost = option.Cost > 0 ? option.Cost : null;
                             // Báo FC theo giá suất của khách (giá NL menu ÷ đơn giá) – chỉ báo, không chặn.
                             cell.FcPct = unitPrice is > 0 && option.Cost > 0 ? Math.Round(option.Cost / unitPrice.Value * 100m, 1) : null;
                             cell.FcOver = cell.FcPct > model.FcTargetPct;
+                            cell.NoServe = mealNoServe;
                         }
                     }
                 }
@@ -236,17 +245,33 @@ namespace AppDelicare.Services.Implement
                 day.Locked = day.LockReason != null;
                 foreach (var row in rows.Values)
                 {
-                    row.ListCell[i].Locked = day.Locked;
+                    row.ListCell[i].Locked = day.Locked || row.ListCell[i].NoServe;
                 }
                 model.ListDay.Add(day);
+            }
+            if (model.LcWeek)
+            {
+                // NLC-4 (D-229 i): tuần nhiều lựa chọn – tối đa 5 menu một bữa của một điểm giao (gồm menu chính).
+                model.MaxSetsPerMeal = Math.Max(model.MaxSetsPerMeal, MenuService.WeekOptionMax);
             }
             // Hàng tạo sau (ngày sau) cũng phải khóa đúng các ngày trước.
             foreach (var row in rows.Values)
             {
                 for (int i = 0; i < 7; i++)
                 {
-                    row.ListCell[i].Locked = model.ListDay[i].Locked;
+                    row.ListCell[i].Locked = model.ListDay[i].Locked || row.ListCell[i].NoServe;
+                    // Ô có dòng đơn mà thực đơn không có món ngày đó (dòng lựa chọn khác / dòng chưa gắn thực đơn) cũng là "chưa có món".
+                    var cl = row.ListCell[i];
+                    cl.NoDish = cl.Available && !cl.NoServe && string.IsNullOrWhiteSpace(cl.DishText) && string.IsNullOrWhiteSpace(cl.SetName);
                 }
+            }
+            // TDM-4 (D-224 g, AC 8): bữa chưa có món (ngày còn sửa được) → cảnh báo đỏ đầu phiếu; vẫn cho nhập suất.
+            var noDish = rows.Values.OrderBy(r => MenuService.MealRank(r.MealType)).SelectMany(r => r.ListCell.Select((c, idx) => (r, c, idx))).Where(x => x.c.NoDish && !model.ListDay[x.idx].Locked)
+                .GroupBy(x => x.idx).OrderBy(g => g.Key)
+                .Select(g => $"{string.Join(", ", g.Select(x => MenuService.MealName(x.r.MealType)).Distinct())} {model.ListDay[g.Key].MealDate:dd/MM}").ToList();
+            if (noDish.Count > 0)
+            {
+                model.ListNoDish = noDish;
             }
             model.ListRow = rows.Values.OrderBy(r => MenuService.MealRank(r.MealType)).ThenBy(r => r.MealName).ThenBy(r => r.ShiftName)
                 .ThenBy(r => r.MenuOptionNo ?? 0).ToList();
@@ -261,6 +286,19 @@ namespace AppDelicare.Services.Implement
         /// ORD-OPT-1.4: lưu nháp / xác nhận cả tuần – từng ngày độc lập: chưa có đơn → Create (dòng số &gt; 0); có đơn sửa được → thêm dòng mới + UpdateLines
         /// (0 = bỏ dòng; đơn Đã xác nhận lệch &gt; ngưỡng → gửi duyệt như sửa đơn thường). Ngày khóa bỏ qua và báo lại. Confirm → Nháp: gửi + xác nhận; Đã gửi: xác nhận.
         /// </summary>
+        /// <summary>
+        /// KHT-5 (D-228): Kinh doanh nhập / sửa số trên màn (Order/SaveWeek) – kế hoạch tuần đang chờ duyệt thì khóa. <see cref="SaveWeek"/> là hàm lõi
+        /// (khách trả lời, chép tuần, gửi khách, đổi menu) nên KHÔNG đặt khóa ở đó.
+        /// </summary>
+        public async Task<IResult<OrderWeekSaveModel>> SaveWeekManual(OrderWeekSaveRequest request)
+        {
+            if (await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart)) is { } planLock)
+            {
+                return Result<OrderWeekSaveModel>.Fail(planLock);
+            }
+            return await SaveWeek(request);
+        }
+
         public async Task<IResult<OrderWeekSaveModel>> SaveWeek(OrderWeekSaveRequest request)
         {
             try
@@ -270,6 +308,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekPast);
                 }
+                var mealNotes = new List<string>();
                 // DKT-3.1b (D-211 l, m): ô bữa × ngày của màn tuần → dòng của chính bữa đó (menu thêm giữ, Mặc định bù); ngày quá giờ chốt / khóa → sửa ở Đơn hàng theo ngày.
                 if ((request.ListMealTotal ?? []).Count > 0)
                 {
@@ -299,6 +338,14 @@ namespace AppDelicare.Services.Implement
                         }
                         expanded.RemoveAll(x => x.MealDate.Date == m.MealDate.Date && x.ContractMealId == m.ContractMealId);
                         expanded.AddRange(mc);
+                        // MKT-1 (D-227 c): bữa đã về 0 (menu thêm đã bỏ) rồi nhập lại mà khách có ăn menu khác ngày khác → báo rõ số đang tính vào menu mặc định.
+                        var mealRows = mw.ListRow.Where(r => r.ContractMealId == m.ContractMealId).ToList();
+                        if (m.Quantity > 0 && mealRows.Sum(r => r.ListCell[idx].Quantity) == 0 && mealRows.Any(r => !r.IsDefault && r.ListCell.Any(c => c.Quantity > 0)))
+                        {
+                            var defRow = mealRows.FirstOrDefault(r => r.IsDefault);
+                            mealNotes.Add(string.Format(ConstantHelper.Message.OrderMealZeroToDefault, DayCodes[idx], MenuService.MealName(defRow?.MealType ?? mealRows[0].MealType),
+                                DeliveryRules.Num(m.Quantity), defRow?.ListCell[idx].SetName ?? defRow?.ListCell[idx].DishText ?? "–"));
+                        }
                     }
                     if (mealLocked.Count > 0)
                     {
@@ -320,6 +367,9 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekSaveModel>.Fail(error);
                 }
+                // YCD-1 (D-230 s): phiếu Excel của khách – suất menu phải duyệt nhận vào menu chính, phần đổi menu thành yêu cầu chờ Tổng giám đốc.
+                var (menuRequests, menuMoved) = string.IsNullOrWhiteSpace(request.MenuRequestReason) ? ([], 0m) : CellsToMenuRequests(request, week!, monday);
+                cells = request.ListCell ?? [];
                 // FIX-E2E-1.4 (#51): xác nhận điểm mà cả tuần (ngày chưa khóa) 0 suất → bắt chọn lý do (ReferenceLists:OrderZeroWeekReason), ghi nhật ký điểm giao.
                 string? zeroReason = null;
                 if (request.Confirm && cells.Sum(c => c.Quantity) == 0
@@ -439,6 +489,14 @@ namespace AppDelicare.Services.Implement
                 if (zeroDays.Count != 0)
                 {
                     await CleanupWeekSetOptionsAsync(request.DeliveryLocationId, zeroDays);
+                }
+                result.ListWarning.AddRange(mealNotes);
+                if (menuRequests.Count > 0)
+                {
+                    var (pending, submission, sendError) = await SubmitMenuRequestsAsync(request.CustomerId, request.MenuRequestReason, menuRequests);
+                    result.PendingCount = pending;
+                    result.SubmissionId = submission;
+                    result.ListWarning.Add(sendError ?? string.Format(ConstantHelper.Message.MenuChangeExcelPending, DeliveryRules.Num(menuMoved), pending));
                 }
                 (result.Week, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
                 if (zeroReason != null)
@@ -568,27 +626,56 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekModel>.Fail(error);
                 }
-                var (previous, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday.AddDays(-7));
+                // NLC-5 (D-229 k, l, m): tuần gần nhất có số theo từng bữa, từng thứ – hàm chung với số gợi ý ban đêm (LatestWeekRules); tổng mọi menu → menu chính.
+                var latest = await LatestWeekRules.LatestAsync(_unitOfWork.DbContext, monday, [request.CustomerId], [request.DeliveryLocationId]);
+                bool any = latest.Count > 0;
                 int copied = 0;
-                foreach (var row in week!.ListRow)
+                var picked = new List<(OrderWeekCellModel Cell, DateTime Source)>();
+                // MKT-1 (D-227 c): số cả bữa chia vào các hàng của bữa tuần này bằng hàm chung – tuần này đã đổi toàn bộ sang menu khác thì số đi theo menu đó.
+                var groups = week!.ListRow.GroupBy(r => (r.ContractMealId, r.ShiftId)).ToList();
+                foreach (var group in groups)
                 {
-                    var sources = previous?.ListRow.Where(r => r.ContractMealId == row.ContractMealId && r.ShiftId == row.ShiftId).ToList() ?? [];
-                    if (sources.Count == 0)
-                    {
-                        sources = previous?.ListRow.Where(r => string.Equals(r.MealType, row.MealType, StringComparison.OrdinalIgnoreCase) && r.ShiftId == row.ShiftId).ToList() ?? [];
-                    }
+                    var rows = group.OrderByDescending(r => r.IsDefault).ToList();
+                    string meal = (rows[0].MealType ?? string.Empty).Trim().ToUpperInvariant();
+                    bool oneShift = groups.Count(g => string.Equals((g.First().MealType ?? string.Empty).Trim(), meal, StringComparison.OrdinalIgnoreCase)) == 1;
                     for (int i = 0; i < 7; i++)
                     {
-                        var cell = row.ListCell[i];
-                        if (cell.Locked || !cell.Available)
+                        var open = rows.Where(r => !r.ListCell[i].Locked && r.ListCell[i].Available).ToList();
+                        if (open.Count == 0)
                         {
                             continue;
                         }
-                        cell.Quantity = row.IsDefault ? sources.Sum(s => s.ListCell[i].Quantity) : 0m;
-                        copied += cell.Quantity > 0 ? 1 : 0;
+                        var pick = latest.GetValueOrDefault(new LatestWeekRules.Key(request.CustomerId, request.DeliveryLocationId, meal, i));
+                        // Bữa một ca: lấy tổng bữa; nhiều ca: theo đúng ca.
+                        decimal source = pick == null ? 0m : oneShift ? pick.Total : pick.ByShift.GetValueOrDefault(group.Key.ShiftId ?? Guid.Empty);
+                        var def = open.FirstOrDefault(r => r.IsDefault);
+                        var extras = open.Where(r => !r.IsDefault).ToList();
+                        var split = MealSplitRules.Distribute(def?.ListCell[i].Quantity ?? 0m, extras.Select(r => r.ListCell[i].Quantity).ToList(), source, def != null);
+                        if (pick != null && source > 0)
+                        {
+                            picked.Add(((def ?? open[0]).ListCell[i], pick.SourceDate));
+                        }
+                        if (def != null)
+                        {
+                            def.ListCell[i].Quantity = split.Default;
+                        }
+                        for (int e = 0; e < extras.Count; e++)
+                        {
+                            extras[e].ListCell[i].Quantity = split.Extras[e];
+                        }
+                        copied += open.Count(r => r.ListCell[i].Quantity > 0);
                     }
                 }
-                if (previous == null || copied == 0)
+                // D-229 k: ô lấy từ tuần cũ hơn tuần nguồn mới nhất → ghi tuần nguồn (chữ nhỏ dưới ô) để người dùng biết số đó từ tuần nào.
+                if (picked.Count > 0)
+                {
+                    DateTime newest = picked.Max(p => MondayOf(p.Source));
+                    foreach (var (cell, src) in picked.Where(p => MondayOf(p.Source) < newest))
+                    {
+                        cell.CopySourceDate = src;
+                    }
+                }
+                if (!any || copied == 0)
                 {
                     week.ListWarning.Add(ConstantHelper.Message.OrderWeekNothingToCopy);
                 }
@@ -611,6 +698,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 (D-228 d): tải phiếu gửi khách chỉ khi thực đơn tuần đã công bố.
+                if (await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart), "tải phiếu gửi khách") is { } planBlock)
+                {
+                    return Result<FileContentModel>.Fail(planBlock);
+                }
                 var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, request.WeekStart);
                 if (error != null)
                 {
@@ -664,7 +756,8 @@ namespace AppDelicare.Services.Implement
                     string meal = MenuService.MealLabel(row.MealType);
                     bool sameShift = string.IsNullOrWhiteSpace(row.ShiftName) || MenuService.NormName(row.ShiftName) == MenuService.NormName(meal);
                     ws.Range(r, 1, r + 1, 1).Merge().Value = meal + (sameShift ? string.Empty : $" ({row.ShiftName})");
-                    ws.Cell(r, 2).Value = row.MenuOptionNo == null ? "Món" : row.IsDefault ? "Menu mặc định" : "Menu thêm";
+                    // NLC-4 (D-229): tuần nhiều lựa chọn – ghi đúng tên lựa chọn (Menu chính, Menu phụ 1, Lựa chọn 3, Menu riêng 6).
+                    ws.Cell(r, 2).Value = row.MenuOptionNo == null ? "Món" : week.LcWeek && row.MenuOptionNo is int lcNo ? MenuService.OptionName(row.MealType, lcNo) : row.IsDefault ? "Menu mặc định" : "Menu thêm";
                     ws.Cell(r + 1, 2).Value = "Số suất ✎";
                     ws.Cell(r + 1, 2).Style.Font.SetFontColor(XLColor.FromHtml("#6F9131"));
                     // MENU-SET-3 (D-207 f): mã ẩn = suất hợp đồng|ca|lựa chọn|mã menu 7 ngày (đọc lại theo mã menu – số lựa chọn có thể đổi khi khách khác thêm / bỏ menu).

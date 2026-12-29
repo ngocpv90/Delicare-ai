@@ -59,6 +59,10 @@ namespace AppDelicare.Model.Model
         public Guid? SetId { get; set; }
         public string? SetCode { get; set; }
         public string? SetName { get; set; }
+        /// <summary>NLC-4 (D-229 f): thực đơn tuần nhiều lựa chọn – lựa chọn 1 – 5 của tuần (không phải menu riêng của khách); <c>SetName</c> = tên lựa chọn.</summary>
+        public bool IsWeekOption { get; set; }
+        /// <summary>Tên lựa chọn ("Menu chính", "Menu phụ 1", "Lựa chọn 3", "Menu riêng 6") – chỉ tuần nhiều lựa chọn.</summary>
+        public string? OptionName { get; set; }
         public decimal Cost { get; set; }
         /// <summary>"Tên menu: món · món" (in / đối soát / bù suất hiện tên menu); chưa gắn menu = DishText.</summary>
         public string? Label => SetName == null ? DishText : SetName + ": " + DishText;
@@ -69,6 +73,8 @@ namespace AppDelicare.Model.Model
         public Guid DishId { get; set; }
         public string? DishCode { get; set; }
         public string? DishName { get; set; }
+        /// <summary>TDM-4 (D-224): món chính (nhóm có chữ "chính" / món ăn sáng / món ăn đêm) – cột Menu của đơn ngày hiện món chính.</summary>
+        public bool IsMain { get; set; }
     }
 
     /// <summary>T13: chi tiết đơn + dòng + thao tác được phép + yêu cầu duyệt lệch suất đang chờ.</summary>

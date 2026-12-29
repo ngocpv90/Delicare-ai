@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
 using AppDelicare.Model.Request;
+using AppDelicare.Data.Repositories;
 using AppDelicare.Services.Interface;
 using Serilog;
 using System.Net;
@@ -19,6 +21,14 @@ namespace AppDelicare.WebApi.Controllers
         private readonly IMasterDataImportService _masterDataImportService = masterDataImportService;
         private readonly IPermissionService _permissionService = permissionService;
         private readonly ICurrentActor _currentActor = currentActor;
+
+        /// <summary>NAP-1.8 (D-222): chỉ 2 loại này còn nhập theo từng màn (Nhân viên, Chấm công). Danh mục khác nạp ở màn Nhập dữ liệu gốc (api/MasterImport).</summary>
+        private static readonly string[] ScreenImportTables = ["Employee", "AttendanceMachine"];
+        private const string MovedMessage = "Loại dữ liệu này nay nạp ở màn Nhập dữ liệu gốc bằng bộ mẫu DELICARE. Tải bộ mẫu tại màn đó rồi tải tệp lên.";
+
+        /// <summary>Loại có thật nhưng đã chuyển sang màn Nhập dữ liệu gốc (loại không tồn tại để service báo rõ).</summary>
+        private bool IsMoved(string? tableName)
+            => _masterDataImportService.ScreenOf(tableName) != null && !ScreenImportTables.Contains(tableName, StringComparer.OrdinalIgnoreCase);
 
         [HttpPost("Save")]
         public async Task<IActionResult> Save([FromForm] ImportExcelRequest request)
@@ -63,6 +73,10 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return StatusCode(Convert.ToInt32(HttpStatusCode.Forbidden));
                 }
+                if (IsMoved(tableName))
+                {
+                    return BadRequest(MovedMessage);
+                }
                 var bytes = _masterDataImportService.BuildTemplate(tableName);
                 if (bytes == null)
                 {
@@ -93,6 +107,10 @@ namespace AppDelicare.WebApi.Controllers
                 if (!await CanImportAsync(request.TableName))
                 {
                     return StatusCode(Convert.ToInt32(HttpStatusCode.Forbidden));
+                }
+                if (IsMoved(request.TableName))
+                {
+                    return Ok(Result<ImportResultModel>.Fail(MovedMessage));
                 }
                 string extension = Path.GetExtension(request.File.FileName).ToLowerInvariant();
                 if (extension is not (".xlsx" or ".xlsm"))

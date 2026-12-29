@@ -22,6 +22,8 @@ namespace AppDelicare.Model.Model
         public string? Reason { get; set; }
         /// <summary>Cảnh báo (tối đa 3) – rỗng = Bình thường.</summary>
         public List<ApprovalFlagModel> Flags { get; set; } = [];
+        /// <summary>MUA-01.2: dòng bất thường khiến DUYỆT phải ghi lý do (đủ mọi dòng, không cắt 3 như Flags); rỗng = duyệt như thường. Máy chủ kiểm lại khi duyệt.</summary>
+        public List<string> ListReasonLine { get; set; } = [];
         public List<ApprovalInfoModel> Info { get; set; } = [];
         public List<string> LineHeaders { get; set; } = [];
         public List<ApprovalLineModel> Lines { get; set; } = [];

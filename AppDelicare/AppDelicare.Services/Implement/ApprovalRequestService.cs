@@ -306,6 +306,20 @@ namespace AppDelicare.Services.Implement
         private IEnumerable<string> ScreensOf(IApprovalHandler handler)
             => handler.ApprovalScreenIds.Concat(_rules.ApprovalSteps.TryGetValue(handler.BusinessType, out var configured) ? configured : []);
 
+        /// <summary>
+        /// KHT-FIX-1.3 (D-228 u): bật Kế hoạch tuần → yêu cầu duyệt thực đơn tuần (MENU_WEEK) mọi cấp có hạn = hạn bước 1 (hết ngày Thứ Tư tuần trước),
+        /// để Việc của tôi / hộp Phê duyệt / Kế hoạch tuần cùng một hạn. Không phải mốc (không tự hết hạn yêu cầu). Tắt công tắc → null (giữ hạn theo giờ như cũ).
+        /// </summary>
+        private async Task<DateTime?> WeekPlanDueAsync(string? businessType, Guid businessId)
+        {
+            if (businessType != WeekPlanRules.MenuBusinessType || !WeekPlanRules.On(_rules))
+            {
+                return null;
+            }
+            var from = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == businessId).Select(m => m.EffectiveFrom).FirstOrDefaultAsync();
+            return from == null ? null : WeekPlanRules.MenuDueAt(OrderService.MondayOf(from.Value));
+        }
+
         /// <summary>Hạn của 1 bước (giờ theo BusinessType, không có → mặc định; 0 = không hạn).</summary>
         private DateTime? DueOf(string? businessType, DateTime from)
         {
@@ -406,7 +420,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, string.Format(ConstantHelper.Message.ApprovalMilestonePassed, ApprovalMilestones.Describe(ApprovalMilestones.KindOf(_rules, businessType), milestone.Value)));
             }
-            DateTime? due = milestone ?? DueOf(businessType, now);
+            DateTime? due = milestone ?? await WeekPlanDueAsync(businessType, businessId) ?? DueOf(businessType, now);
             int skipped = await SelfOnlyLeadingStepsAsync(steps, actor);
             var request = new ApprovalRequest
             {
@@ -486,7 +500,9 @@ namespace AppDelicare.Services.Implement
                 return (false, null);
             }
             var perms = await _permissionService.GetAsync(me.UserId);
-            return !_permissionService.IsAllowed(perms, p.ScreenId ?? string.Empty, PermissionAction.Approve) ? (false, ConstantHelper.Message.ApprovalNoRight)
+            // KHT-ALL U4: nhiều cấp, chưa tới cấp của người xem → nói rõ đang chờ cấp nào (không báo "không có quyền").
+            return !_permissionService.IsAllowed(perms, p.ScreenId ?? string.Empty, PermissionAction.Approve)
+                    ? (false, p.StepCount > 1 && p.StepNo < p.StepCount ? string.Format(ConstantHelper.Message.ApprovalWaitStep, p.StepNo, p.StepCount) : ConstantHelper.Message.ApprovalNoRight)
                 : p.SelfBlocked ? (false, ConstantHelper.Message.ApprovalSelfBlocked)
                 : (true, null);
         }
@@ -534,7 +550,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var handlers = Handlers
                     .Where(h => string.IsNullOrEmpty(type) || ScreensOf(h).Contains(type, StringComparer.OrdinalIgnoreCase))
-                    .Where(h => ScreensOf(h).Any(screen => _permissionService.IsAllowed(perms, screen, PermissionAction.Approve)))
+                    .Where(h => h.MayDelegate || ScreensOf(h).Any(screen => _permissionService.IsAllowed(perms, screen, PermissionAction.Approve)))
                     .ToList();
                 var types = handlers.Select(h => h.BusinessType).ToList();
                 foreach (var aud in handlers.OfType<IApprovalAudience>())
@@ -549,6 +565,7 @@ namespace AppDelicare.Services.Implement
                 var routes = await RoutesAsync(rowIds);
                 var userIds = rows.Where(r => r.RequestedBy != null).Select(r => r.RequestedBy!.Value).Distinct().ToList();
                 var names = await UserNamesAsync(userIds);
+                var pre = await PrefetchSummaryAsync(rows); // PERF-1: cảnh báo + tiêu đề đọc 1 lần cho cả danh sách
                 DateTime now = _clock.Now;
                 var list = new List<ApprovalPendingModel>();
                 foreach (var r in rows)
@@ -560,8 +577,14 @@ namespace AppDelicare.Services.Implement
                     var route = routes[r.Id];
                     // T15.1 / BE2.3: mục quyền theo bước đang chờ (vd. scm-pr-l1 → scm-pr-l2; PO ≥ ngưỡng GĐ → scm-po-director); lọc type theo mục đó.
                     string screen = await StepScreenAsync(h, r.BusinessId, stepNo, route);
+                    bool allowed = _permissionService.IsAllowed(perms, screen, PermissionAction.Approve), delegated = false;
+                    if (!allowed && h.MayDelegate && r.BusinessId is { } dId && (string.IsNullOrEmpty(type) || screen.Equals(type, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        // KHT-FIX-1.4 (c), D-228 (o): nhóm duyệt thay Tổng giám đốc – chỉ khi đã tới giờ duyệt thay (DelegateAsync trả Note).
+                        delegated = allowed = (await h.DelegateAsync(dId, stepNo, me)).Note != null;
+                    }
                     if ((!string.IsNullOrEmpty(type) && !screen.Equals(type, StringComparison.OrdinalIgnoreCase))
-                        || !_permissionService.IsAllowed(perms, screen, PermissionAction.Approve)
+                        || !allowed
                         || IsSelfBlocked(r, me, perms)
                         || (_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.Any(s => s.StepNo != stepNo && s.ApproverUserId == me))
                         || (h is IApprovalAudience aud && r.BusinessId is { } audId && !await aud.IsForAsync(audId, perms)))
@@ -571,16 +594,16 @@ namespace AppDelicare.Services.Implement
                     DateTime? due = step?.DueAt ?? r.DueAt;
                     int stepCount = Math.Max(route?.Count ?? 0, Math.Max(steps.Count, 1));
                     // APR-1.2 / 1.3 (D-81): khuôn tóm tắt chung + sắp hết hạn + duyệt nhiều được không.
-                    var summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen);
+                    var summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen, pre);
                     list.Add(new ApprovalPendingModel
                     {
                         Summary = summary, DueSoon = DueSoon(due), CanBulk = h.BulkBlockReason == null, BulkBlockReason = h.BulkBlockReason,
                         Id = r.Id, RequestNo = r.RequestNo, BusinessType = r.BusinessType, BusinessId = r.BusinessId, ScreenId = screen,
-                        Title = r.BusinessId is { } bid ? await h.DescribeAsync(bid) : null,
+                        Title = r.BusinessId is { } bid ? await TitleOf(h, bid, pre) : null,
                         RequestedAt = r.RequestedAt, RequestedBy = r.RequestedBy,
                         RequestedByName = r.RequestedBy is { } uid ? names.GetValueOrDefault(uid) : null,
                         RequestStatus = r.RequestStatus, StepNo = stepNo, StepCount = Math.Max(route?.Count ?? 0, Math.Max(steps.Count, 1)),
-                        DueAt = due, IsOverdue = due != null && due < now,
+                        DueAt = due, IsOverdue = due != null && due < now, IsDelegate = delegated,
                     });
                 }
                 var stepNames = await StepNamesAsync(list.Select(x => x.ScreenId!));
@@ -729,9 +752,18 @@ namespace AppDelicare.Services.Implement
             Guid actor = _currentActor.RequireActor().UserId;
             var perms = await _permissionService.GetAsync(actor);
             string screen = await StepScreenAsync(handler, businessId, stepNo, route);
+            string? delegated = null;
             if (!_permissionService.IsAllowed(perms, screen, PermissionAction.Approve))
             {
-                return (ConstantHelper.Message.ApprovalNoRight, null);
+                // KHT (D-228 o): nhóm duyệt thay theo cấu hình của loại duyệt (mặc định không ai).
+                var (delegateNote, delegateError) = await handler.DelegateAsync(businessId, stepNo, actor);
+                if (delegateNote == null)
+                {
+                    return (delegateError ?? (stepCount > 1 && stepNo < stepCount
+                        ? string.Format(ConstantHelper.Message.ApprovalWaitStep, stepNo, stepCount)
+                        : ConstantHelper.Message.ApprovalNoRight), null);
+                }
+                delegated = delegateNote;
             }
             if (IsSelfBlocked(approval, actor, perms))
             {
@@ -748,7 +780,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (ConstantHelper.Message.ApprovalSubjectSelf, null);
             }
-            if (_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.FirstOrDefault(s => s.StepNo != stepNo && s.ApproverUserId == actor) is { } mine)
+            if (((_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin) || handler.RequireDistinctApprovers) && steps.FirstOrDefault(s => s.StepNo != stepNo && s.ApproverUserId == actor) is { } mine)
             {
                 return (string.Format(ConstantHelper.Message.ApprovalAlreadyDecidedStep, mine.StepNo), null);
             }
@@ -764,7 +796,11 @@ namespace AppDelicare.Services.Implement
                 return (string.Format(ConstantHelper.Message.ApprovalStepOverdue, stepNo, due), null);
             }
             string? note = request.Note?.Trim();
-            if (!request.Approve && string.IsNullOrEmpty(note))
+            if (delegated != null)
+            {
+                note = string.IsNullOrEmpty(note) ? $"[{delegated}]" : $"[{delegated}] {note}";
+            }
+            if (!request.Approve && string.IsNullOrEmpty(request.Note?.Trim()))
             {
                 return (ConstantHelper.Message.RejectReasonRequired, null);
             }
@@ -775,6 +811,10 @@ namespace AppDelicare.Services.Implement
             if (request.Approve && Hash(current) != submittedHash)
             {
                 return (ConstantHelper.Message.ApprovalPayloadChanged, null);
+            }
+            if (request.Approve && (request.Note?.Trim().Length ?? 0) < 3 && await handler.ApproveNoteRequiredAsync(businessId) is { } noteRequired)
+            {
+                return (noteRequired, null); // MUA-01.2
             }
             // HR-ACC-1.6 (D-82 f): người duyệt sửa đề xuất trước khi Duyệt (vd. đổi nhóm quyền của tài khoản) – lưu lại vào PayloadJson.proposal.
             if (request.Approve && !string.IsNullOrWhiteSpace(request.Proposal))
@@ -828,7 +868,8 @@ namespace AppDelicare.Services.Implement
                 }
                 next.AssignedAt = now;
                 // FIX-E2E-1.2: loại có mốc giữ nguyên mốc cho mọi cấp; loại khác hạn theo giờ từ lúc giao cấp.
-                next.DueAt = await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, approval.BusinessType, businessId, approval.RequestedAt) ?? DueOf(approval.BusinessType, now);
+                next.DueAt = await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, approval.BusinessType, businessId, approval.RequestedAt)
+                    ?? await WeekPlanDueAsync(approval.BusinessType, businessId) ?? DueOf(approval.BusinessType, now);
                 approval.RequestStatus = InProgress;
                 approval.CurrentStepNo = next.StepNo;
                 approval.DueAt = next.DueAt;
@@ -1167,14 +1208,20 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 string? screen = handler == null ? null : screens.GetValueOrDefault(open ? currentNo : stepCount);
-                bool canApproveCurrent = open && screen != null && _permissionService.IsAllowed(perms, screen, PermissionAction.Approve)
+                bool delegated = false;
+                if (open && screen != null && handler!.MayDelegate && approval.BusinessId is { } dId && !_permissionService.IsAllowed(perms, screen, PermissionAction.Approve))
+                {
+                    // KHT-FIX-1.4 (c), D-228 (o): nhóm duyệt thay Tổng giám đốc (đã tới giờ) – xem + duyệt được, gắn nhãn "Duyệt thay".
+                    delegated = (await handler.DelegateAsync(dId, currentNo, actor)).Note != null;
+                }
+                bool canApproveCurrent = open && screen != null && (delegated || _permissionService.IsAllowed(perms, screen, PermissionAction.Approve))
                     && !IsSelfBlocked(approval, actor, perms)
                     && !(_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.Any(s => s.StepNo != currentNo && s.ApproverUserId == actor))
                     && !(handler is IApprovalAudience aud && approval.BusinessId is { } audId && !await aud.IsForAsync(audId, perms));
                 bool canApproveAny = screens.Values.Any(s => _permissionService.IsAllowed(perms, s, PermissionAction.Approve));
                 // Xem được: người gửi, người có quyền Duyệt một cấp của yêu cầu, admin, hoặc người có quyền Xem hộp duyệt chung #/wf-inbox
                 // (MENU-5.1 / D-79: quyền Xem #/wf-inbox nay chỉ CEO / CEO-PMO / COO / FIN-IT – dữ liệu UserRole, không gán theo tên nhóm trong code).
-                if (approval.RequestedBy != actor && !perms.IsAdmin && !canApproveAny && !_permissionService.IsAllowed(perms, "wf-inbox", PermissionAction.View))
+                if (approval.RequestedBy != actor && !perms.IsAdmin && !canApproveAny && !delegated && !_permissionService.IsAllowed(perms, "wf-inbox", PermissionAction.View))
                 {
                     return Result<ApprovalDetailModel>.Fail(ConstantHelper.Message.ApprovalNoRight);
                 }
@@ -1213,6 +1260,7 @@ namespace AppDelicare.Services.Implement
                     StepCount = stepCount,
                     DueAt = due,
                     IsOverdue = due != null && due < now,
+                    IsDelegate = delegated && canApproveCurrent,
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -1227,7 +1275,32 @@ namespace AppDelicare.Services.Implement
         /// nghiệp vụ về Nháp qua handler (<see cref="IApprovalHandler.CancelAsync"/>), bước đang chờ → Cancelled, các cấp sau → Skipped, ghi thêm ApprovalDecision
         /// <c>CANCEL</c> (sổ chỉ ghi thêm, PayloadHash nội dung đã gửi), yêu cầu → Cancelled (PROPOSED – GAP-APR-01).
         /// </summary>
-        public async Task<IResult<bool>> Cancel(ApprovalCancelRequest request)
+        public Task<IResult<bool>> Cancel(ApprovalCancelRequest request) => CancelCoreAsync(request, false);
+
+        /// <summary>
+        /// KHT-5 (D-228 – AC8): nội dung đổi sau khi gửi (vd. khách trả lời số) – người duyệt đã xem bảng khác biệt và xác nhận → ghi lại nội dung
+        /// hiện tại vào yêu cầu (giữ đề xuất) để engine duyệt theo nội dung mới. Không mở transaction (người gọi lưu). Trả lỗi hoặc null.
+        /// </summary>
+        public async Task<string?> RefreshStateAsync(Guid requestId, string? proposalJson = null)
+        {
+            var approval = await _unitOfWork.DbContext.ApprovalRequest.FirstOrDefaultAsync(a => a.Id == requestId && !a.IsDeleted);
+            if (approval == null || !OpenStatuses.Contains(approval.RequestStatus) || HandlerOf(approval.BusinessType) is not { } handler || approval.BusinessId is not { } businessId)
+            {
+                return string.Format(ConstantHelper.Message.CommonRecordNotFound, "yêu cầu duyệt");
+            }
+            var (_, oldProposal) = UnwrapPayload(approval.PayloadJson);
+            approval.PayloadJson = WrapPayload(await handler.BuildPayloadAsync(businessId), proposalJson ?? oldProposal);
+            await _unitOfWork.DbContext.SaveChangesAsync();
+            return null;
+        }
+
+        /// <summary>
+        /// KHT-2 (D-228): rút lại thực đơn / kế hoạch tuần – như "Rút lại để sửa" cũ, ai có quyền Sửa của màn (controller kiểm) đều rút được, không chỉ người gửi.
+        /// </summary>
+        public Task<IResult<bool>> CancelForBusinessAsync(Guid requestId, string reason)
+            => CancelCoreAsync(new ApprovalCancelRequest { Id = requestId, Reason = reason }, true);
+
+        private async Task<IResult<bool>> CancelCoreAsync(ApprovalCancelRequest request, bool businessRecall)
         {
             using var tran = await _unitOfWork.OpenTransaction();
             try
@@ -1244,7 +1317,7 @@ namespace AppDelicare.Services.Implement
                 }
                 Guid actor = _currentActor.RequireActor().UserId;
                 var perms = await _permissionService.GetAsync(actor);
-                if (approval.RequestedBy != actor && !perms.IsAdmin)
+                if (approval.RequestedBy != actor && !perms.IsAdmin && !businessRecall)
                 {
                     return Fail(ConstantHelper.Message.ApprovalCancelOnlyRequester);
                 }

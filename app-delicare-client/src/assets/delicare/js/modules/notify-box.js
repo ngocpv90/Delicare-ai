@@ -21,6 +21,9 @@
     ['KSHOLD', 'scm-kstore'], ['KLEFT', 'scm-kstore'], ['KRECV', 'scm-kstore'], ['PCHK', 'scm-prep'], ['WASTEALERT', 'prod-waste']];
   const hit = (map, v) => { const k = String(v || '').toUpperCase(); const m = k && map.find(x => k.startsWith(x[0])); return m ? m[1] : ''; };
   function target(m) {
+    // U21 (KHT-ALL): tin có link nội bộ (#/màn?tuần&bước) → mở đúng chỗ; không có quyền màn đó → theo bảng khóa / mẫu như cũ.
+    const own = /^#\/[\w-]+/.test(m.link || '') ? m.link.slice(2) : '';
+    if (own && APP.FN && APP.FN[own.split('?')[0]] && Store.perm(own.split('?')[0]).access !== false) return own;
     const to = hit(BY_KEY, m.eventKey) || hit(BY_TYPE, m.messageType) || 'home';
     const id = to.split('?')[0];
     return APP.FN && APP.FN[id] && Store.perm(id).access !== false ? to : 'home';

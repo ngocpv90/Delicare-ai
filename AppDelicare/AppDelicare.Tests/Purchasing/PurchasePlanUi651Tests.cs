@@ -196,7 +196,7 @@ namespace AppDelicare.Tests.Purchasing
             var draft = await AsSystemAsync(f, async sp => (await sp.GetRequiredService<IPurchasePlanService>().GetSlipDraft(new PurchaseSlipDraftRequest { Scope = "ALL" })).Data!);
             using var c = f.CreateAuthorizedClient();
             await c.CreateSlipAsync([.. draft.ListLine.Where(l => l.Date == Need && l.Quantity > 0).Select(l => new PurchaseSlipTestHelpers.SlipLine(l.IngredientId, l.Date, l.Quantity, l.UnitId, l.SupplierId!.Value))]);
-            var lines = await f.QueryAsync(db => ProductionRules.SelectRecipeAsync(db, w.Dish, Need));
+            var lines = await f.QueryAsync(db => ProductionRules.SelectRecipeAsync(db, w.Dish, Need, dishPortionOn: false));
             lines.Lines.Single(l => l.IngredientId == w.Vai).Quantity.Should().BeApproximately(7.5m, 0.0001m);
             lines.Lines.Single(l => l.IngredientId == w.Mong && l.Substituted).Quantity.Should().BeApproximately(2.5m, 0.0001m);
             (await f.QueryAsync(db => db.PurchaseRequestLine.CountAsync(l => l.IngredientId == w.Mong && !l.IsDeleted))).Should().Be(1);
@@ -210,7 +210,7 @@ namespace AppDelicare.Tests.Purchasing
             var s = (await HorizonAsync(f)).ListSubstitution.Single(x => x.Date == Need);
             s.SharePct.Should().Be(0);
             s.Reason.Should().Contain("không đạt");
-            var lines = await f.QueryAsync(db => ProductionRules.SelectRecipeAsync(db, w.Dish, Need));
+            var lines = await f.QueryAsync(db => ProductionRules.SelectRecipeAsync(db, w.Dish, Need, dishPortionOn: false));
             lines.Lines.Should().ContainSingle().Which.IngredientId.Should().Be(w.Vai, "chưa có quyết định đã lưu / giữ chuẩn – dòng khai thay thế không vào sản xuất");
         }
 

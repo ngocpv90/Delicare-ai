@@ -90,7 +90,7 @@ namespace AppDelicare.Services.Implement
                     result.ListReason.Add(string.Format(ConstantHelper.Message.SupplementExists, orderNo));
                     return result;
                 }
-                var (demands, _, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, [delta ? OrderStatus.InProduction : OrderStatus.Locked], _rules);
+                var (demands, demandOrders, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, [delta ? OrderStatus.InProduction : OrderStatus.Locked], _rules);
                 var own = demands.Where(d => d.OrderId == orderId).ToList();
                 List<(Guid DishId, Guid ShiftId, decimal Quantity)> decreases = [];
                 if (delta)
@@ -109,6 +109,16 @@ namespace AppDelicare.Services.Implement
                     if (decreases.Count != 0 || removed != 0)
                     {
                         await NotifyDecreaseAsync(db, date, orderNo, decreases, removed, reason);
+                        // XNK-1.1 (D-218 f): ghi phần giảm lên lệnh SX (AuditChange, chỉ ghi thêm) – màn Xuất cho bếp hiện "bếp cần X, phiếu đang Y", kho chọn Lấy số mới / Giữ số cũ.
+                        if (decreases.Count != 0)
+                        {
+                            var actor = _currentActor.RequireActor();
+                            foreach (var (dishId, shiftId, qty) in decreases)
+                            {
+                                await ShiftIssueSyncService.RecordDecreaseAsync(db, plan.Id, dishId, shiftId, qty, orderNo, reason, actor.UserId, _clock.Now);
+                            }
+                            await db.SaveChangesAsync(ConstantHelper.TypeSave.Insert);
+                        }
                         result.ListWarning.Add(string.Format(ConstantHelper.Message.SupplementDecreaseNotified, orderNo));
                     }
                 }
@@ -129,13 +139,13 @@ namespace AppDelicare.Services.Implement
                 var missing = new List<string>();
                 foreach (Guid dishId in dishIds)
                 {
-                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date);
+                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date, _rules.DishPortion.Enabled);
                     if (recipe == null || !locked || snapshot.Count == 0)
                     {
                         missing.Add(dishNames.GetValueOrDefault(dishId) ?? dishId.ToString());
                         continue;
                     }
-                    recipes[dishId] = (recipe, !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
+                    recipes[dishId] = (recipe, !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 && (_rules.DishPortion.Enabled || ProductionRules.ParseSnapshot(recipe.SnapshotJson).All(l => l.YieldPercent is null or <= 100m)) ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
                 }
                 bool compensation = order.CustomerComplaintId != null;
                 string label = compensation ? "🔴 Đơn bù" : delta ? "🔴 Tăng suất sau chốt" : "🔴 Bổ sung sau chốt";
@@ -152,6 +162,9 @@ namespace AppDelicare.Services.Implement
                     }
                 }
 
+                // DLM-5: phần định lượng riêng của suất bổ sung – chênh lệch sau chốt chỉ áp yêu cầu toàn bộ suất (phần một phần đã nằm ở lệnh trước).
+                var special = await SpecialPortions.LoadAsync(db, _rules, date, own, SpecialPortions.OwnerOf(demandOrders), allPortionsOnly: delta);
+                var dishUnits = await special.DishUnitsAsync(db, dishIds);
                 var newOrders = new List<ProductionOrder>();
                 var shiftCodes = new Dictionary<Guid, string?>();
                 var warnings = new List<string>();
@@ -195,7 +208,8 @@ namespace AppDelicare.Services.Implement
                                 {
                                     Id = Guid.NewGuid(), ProductionOrderNumber = number, ProductionOrderNo = number, ProductionPlanId = plan.Id, DishId = item.DishId, RecipeId = recipe.Id,
                                     ShiftId = shift.Id, ProductionLineId = itemLine?.Id, PlannedQty = item.Quantity, Status = ProductionOrderStatus.Released,
-                                    PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End), RecipeSnapshotJson = snapshot,
+                                    PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End),
+                                    RecipeSnapshotJson = special.Snapshot(item.DishId, item.ShiftId, item.Quantity, recipe, dishUnits.GetValueOrDefault(item.DishId), snapshot, _rules),
                                     SourceOrderId = order.Id,
                                     Note = $"{label} – đơn {orderNo} – ca {shift.Name ?? shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
                                 };

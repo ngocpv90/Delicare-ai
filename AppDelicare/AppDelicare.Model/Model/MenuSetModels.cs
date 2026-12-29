@@ -162,6 +162,8 @@ namespace AppDelicare.Model.Model
         public List<MenuSetMealFcModel> ListFc { get; set; } = [];
         public List<MenuSetDishModel> ListDish { get; set; } = [];
         public List<string> ListError { get; set; } = [];
+        /// <summary>TDM-2 (D-224 f): cảnh báo không chặn lưu (vượt trần / FC).</summary>
+        public List<string> ListWarning { get; set; } = [];
     }
 
     /// <summary>Món chọn được cho menu (chỉ món có công thức khóa) – GET Menu/GetSetDishes.</summary>

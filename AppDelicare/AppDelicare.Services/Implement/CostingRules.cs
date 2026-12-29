@@ -28,9 +28,22 @@ namespace AppDelicare.Services.Implement
 
         private static decimal Money(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
-        /// <summary>Giá thành chuẩn / phần đang hiệu lực của món (StandardCost Active mới nhất, không có thì Dish.StandardCost).</summary>
-        public static async Task<decimal?> StandardPerPortionAsync(DatabaseContext db, Guid dishId)
+        /// <summary>Giá thành chuẩn / phần đang hiệu lực của món (StandardCost Active mới nhất, không có thì Dish.StandardCost).
+        /// KHT-ALL U25 (D-230 – U17, cùng cách MenuOptionRules U19): có <paramref name="onDate"/> (ngày ăn / ngày sản xuất) thì lấy bản giá chuẩn có hiệu lực ĐÚNG ngày đó
+        /// (EffectiveFrom ≤ ngày ≤ EffectiveTo; bản cũ đã hết hạn vẫn dùng cho ngày trước ngày áp dụng bản mới); không bản nào phủ ngày đó thì như cũ.</summary>
+        public static async Task<decimal?> StandardPerPortionAsync(DatabaseContext db, Guid dishId, DateTime? onDate = null)
         {
+            if (onDate is { } on)
+            {
+                DateTime d0 = on.Date;
+                var dated = await db.StandardCost.AsNoTracking().Where(s => !s.IsDeleted && s.DishId == dishId
+                        && (s.EffectiveFrom == null || s.EffectiveFrom <= d0) && (s.EffectiveTo == null || s.EffectiveTo >= d0))
+                    .OrderByDescending(s => s.EffectiveFrom).ThenByDescending(s => s.CreatedDate).FirstOrDefaultAsync();
+                if (dated != null)
+                {
+                    return dated.CostPerServing != 0 ? dated.CostPerServing : dated.TotalCost;
+                }
+            }
             var sc = await db.StandardCost.AsNoTracking().Where(s => !s.IsDeleted && s.DishId == dishId && s.Status != "Inactive")
                 .OrderByDescending(s => s.EffectiveFrom).ThenByDescending(s => s.CreatedDate).FirstOrDefaultAsync();
             if (sc != null)
@@ -116,10 +129,10 @@ namespace AppDelicare.Services.Implement
                 material[t.BatchId] += t.ReferenceType == InventoryReferenceType.KitchenSupply ? value : -Math.Abs(value);
             }
             var stages = rules.ProductionLaborCostPerHour > 0 ? await ProductionStageRules.StagesAsync(db, batchIds, rules) : [];
-            decimal? standard = await StandardPerPortionAsync(db, order.DishId);
+            var plan = await db.ProductionPlan.AsNoTracking().FirstOrDefaultAsync(p => p.Id == order.ProductionPlanId);
+            decimal? standard = await StandardPerPortionAsync(db, order.DishId, plan?.ProductionDate);
             var shifts = await db.Shift.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Code);
             var dish = await db.Dish.AsNoTracking().Where(d => d.Id == order.DishId).Select(d => d.Name).FirstOrDefaultAsync();
-            var plan = await db.ProductionPlan.AsNoTracking().FirstOrDefaultAsync(p => p.Id == order.ProductionPlanId);
             bool warnedStandard = false;
             var result = new List<(ProductionBatch, ActualCostModel)>();
             foreach (var b in batches)
@@ -249,7 +262,7 @@ namespace AppDelicare.Services.Implement
             foreach (var group in rows.GroupBy(r => r.ProductionOrderId!.Value))
             {
                 var order = orders[group.Key];
-                decimal? standard = await StandardPerPortionAsync(db, order.DishId);
+                decimal? standard = await StandardPerPortionAsync(db, order.DishId, plans.TryGetValue(order.ProductionPlanId, out var pd) ? pd : null);
                 var parts = group.Where(r => batches.ContainsKey(r.ProductionBatchId)).Select(r =>
                 {
                     var b = batches[r.ProductionBatchId];

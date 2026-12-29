@@ -120,7 +120,7 @@ namespace AppDelicare.Services.Implement
                 decimal? std = _rules.Menu.StandardPrice(m) is > 0 and var p ? p : null;
                 model.ListCap.Add(new MenuWeekMealCapModel
                 {
-                    MealType = m, MealName = MealName(m), StandardPrice = std, Cap = std is { } s ? Math.Round(s * _rules.KpiIngredientToRevenueMaxPct / 100m, 0) : null,
+                    MealType = m, MealName = MealName(m), StandardPrice = std, Cap = std is { } s ? Math.Round(s * _rules.Menu.FcWarnPct / 100m, 0) : null,
                     FcPrice = std ?? (prices.TryGetValue(m, out var avg) && avg > 0 ? avg : null),
                 });
             }
@@ -140,21 +140,41 @@ namespace AppDelicare.Services.Implement
             }
             model.PublishedAt = marks.LastOrDefault(x => x.Mark == ApprovePublishMark)?.At;
             model.ListHistory = marks.Select(x => new MenuWeekHistoryModel { At = x.At, By = x.By, Action = MarkAction(x.Mark), Note = x.Text }).Reverse().ToList();
+            // KHT-ALL U4: duyệt hai cấp – cấp trước cấp cuối (COO) chỉ ghi ở ApprovalDecision (không có dấu trong Menu.Note) → đưa vào Lịch sử.
+            var midSteps = await (from dc in db.ApprovalDecision.AsNoTracking()
+                                  join s in db.ApprovalStep.AsNoTracking() on dc.ApprovalStepId equals s.Id
+                                  join a in db.ApprovalRequest.AsNoTracking() on dc.ApprovalRequestId equals a.Id
+                                  where !dc.IsDeleted && dc.DecisionCode == "APPROVE" && a.BusinessType == WeekPlanRules.MenuBusinessType && a.BusinessId == menu.Id
+                                        && db.ApprovalStep.Any(s2 => s2.ApprovalRequestId == a.Id && !s2.IsDeleted && s2.StepNo > s.StepNo)
+                                  select new { dc.DecidedAt, dc.DecidedBy, dc.Comment, s.StepNo, Count = db.ApprovalStep.Count(s2 => s2.ApprovalRequestId == a.Id && !s2.IsDeleted) }).ToListAsync();
+            if (midSteps.Count > 0)
+            {
+                var names = await CommonAccess.UserNamesAsync(db, [.. midSteps.Select(x => (Guid?)x.DecidedBy).Distinct()]);
+                // Dấu trong Menu.Note chỉ tới phút → so theo phút; cùng phút thì cấp giữa đứng trước (cũ hơn) cấp cuối. Tên đổi [ ] → ( ) như dấu ghi chú.
+                static DateTime? Minute(DateTime? t) => t is { } v ? new DateTime(v.Year, v.Month, v.Day, v.Hour, v.Minute, 0) : null;
+                var mids = midSteps.Select(x => (Mid: true, H: new MenuWeekHistoryModel
+                {
+                    At = x.DecidedAt, By = names.GetValueOrDefault(x.DecidedBy)?.Replace('[', '(').Replace(']', ')'), Action = $"Duyệt cấp {x.StepNo}/{x.Count}", Note = string.IsNullOrWhiteSpace(x.Comment) ? null : x.Comment,
+                }));
+                model.ListHistory = [.. model.ListHistory.Select(h => (Mid: false, H: h)).Concat(mids).OrderByDescending(x => Minute(x.H.At)).ThenBy(x => x.Mid).Select(x => x.H)];
+            }
             if (menu.CreatedBy is { } cb)
             {
-                model.CreatedByName = (await CommonAccess.UserNamesAsync(db, [cb])).GetValueOrDefault(cb);
+                model.CreatedByName = (_weekPre?.UserNames ?? await CommonAccess.UserNamesAsync(db, [cb])).GetValueOrDefault(cb);
             }
 
             var setIds = lines.Where(l => l.SourceMenuId != null).Select(l => l.SourceMenuId!.Value).Distinct().ToList();
-            var sets = await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToDictionaryAsync(m => m.Id);
-            var dishes = await SetDishesAsync(lines.Select(l => l.DishId));
-            var recent = await RecentSetsAsync(monday, menu.Id);
+            // PERF-1 đợt 3: danh sách tuần (_weekPre) – lấy từ dữ liệu đọc trước cho cả trang, cùng điều kiện.
+            var sets = _weekPre?.Sets ?? (await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToListAsync()).ToDictionary(m => m.Id, m => (m.Code, m.Name));
+            var dishes = _weekPre?.SetDishes ?? await SetDishesAsync(lines.Select(l => l.DishId));
+            var recent = _weekPre != null ? RecentSetsOf(_weekPre, monday, menu.Id) : await RecentSetsAsync(monday, menu.Id);
             DateTime end = monday.AddDays(7);
-            var changes = await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
+            var changes = _weekPre != null ? _weekPre.ChangesOf(menu.Id, monday) : await db.MenuChangeRequest.AsNoTracking().Where(r => !r.IsDeleted && r.MenuId == menu.Id && r.OrderId == null && r.MealDate >= monday && r.MealDate < end
                 && (r.RequestStatus == MenuChangeStatus.Approved || r.RequestStatus == MenuChangeStatus.Pending)).ToListAsync();
             var newIds = changes.Where(c => c.RequestedDishId != null).Select(c => c.RequestedDishId!.Value).Distinct().ToList();
-            var newNames = await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var newNames = _weekPre?.DishNames ?? await db.Dish.AsNoTracking().Where(d => newIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
             bool Meal(MenuLine l, string m) => string.Equals(l.MealType, m, StringComparison.OrdinalIgnoreCase);
+            bool lcWeek = IsLc(menu);
 
             foreach (string m in MenuSetRules.Meals)
             {
@@ -163,7 +183,8 @@ namespace AppDelicare.Services.Implement
                 {
                     var l1 = lines.Where(l => Meal(l, m) && l.DayOfWeek == day && (l.SequenceNo ?? 1) == 1).OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ToList();
                     var cell = new MenuWeekSetCellModel { Day = day, Date = monday.AddDays(day - 1), MealType = m, MealName = MealName(m) };
-                    cell.ExtraCount = lines.Where(l => Meal(l, m) && l.DayOfWeek == day && (l.SequenceNo ?? 1) >= 2).Select(l => l.SequenceNo).Distinct().Count();
+                    // NLC-4 (D-229 f): tuần nhiều lựa chọn – lựa chọn 2 – 5 là của tuần, chỉ menu riêng 6 – 9 là "menu thêm theo khách".
+                    cell.ExtraCount = lines.Where(l => Meal(l, m) && l.DayOfWeek == day && (l.SequenceNo ?? 1) >= 2 && IsCustomerOption(lcWeek, l.SequenceNo ?? 1)).Select(l => l.SequenceNo).Distinct().Count();
                     if (l1.Count > 0)
                     {
                         Guid? sid = l1.Select(l => l.SourceMenuId).FirstOrDefault(x => x != null);
@@ -180,7 +201,9 @@ namespace AppDelicare.Services.Implement
                         {
                             dishes.TryGetValue(l.DishId, out var d);
                             var dm = new MenuWeekSetDishModel { LineId = l.Id, DishId = l.DishId, DishName = d?.Name, CategoryId = d?.CategoryId, CategoryName = d?.CategoryName, HasRecipe = d?.Locked ?? false };
-                            var ch = changes.Where(c => c.OriginalDishId == l.DishId && MenuDayOf(c.MealDate) == day).OrderByDescending(c => c.CreatedDate).FirstOrDefault();
+                            // TDM-1: chỉ yêu cầu đúng bữa (ô kiểu menu = lựa chọn 1); yêu cầu cũ không nhãn – như trước.
+                            var ch = changes.Where(c => c.OriginalDishId == l.DishId && MenuDayOf(c.MealDate) == day && MenuChangeScope.Matches(c.Reason, m, 1))
+                                .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
                             if (ch != null)
                             {
                                 dm.ChangePending = ch.RequestStatus == MenuChangeStatus.Pending;
@@ -201,6 +224,14 @@ namespace AppDelicare.Services.Implement
                         cell.FcPct = cell.Cost is { } cc && cap.FcPrice is > 0 ? Math.Round(cc / cap.FcPrice.Value * 100m, 1) : null;
                         cell.Over = cap.Cap != null && cell.Cost > cap.Cap;
                         cell.UsedRecently = sid is { } r && recent.Contains(r);
+                        // TDM-8: yêu cầu đổi cả menu của ô (lựa chọn 1).
+                        var swap = changes.Where(c => MenuChangeScope.ParseSwap(c.Reason) != null && MenuDayOf(c.MealDate) == day && MenuChangeScope.Matches(c.Reason, m, 1))
+                            .OrderByDescending(c => c.CreatedDate).FirstOrDefault();
+                        if (swap != null)
+                        {
+                            cell.SwapPending = swap.RequestStatus == MenuChangeStatus.Pending;
+                            cell.SwapNote = $"{(cell.SwapPending ? "Chờ duyệt đổi menu" : "Đã đổi menu")} {swap.RequestNo}: {MenuChangeRequestService.SwapNames(swap.Reason)}";
+                        }
                     }
                     model.ListSetCell.Add(cell);
                 }
@@ -229,7 +260,19 @@ namespace AppDelicare.Services.Implement
             model.DuplicateMain = model.DupMainCells;
             var fcs = model.ListSetCell.Where(c => c.FcPct != null).Select(c => c.FcPct!.Value).ToList();
             model.AvgFcPct = fcs.Count > 0 ? Math.Round(fcs.Average(), 1) : null;
-            model.ListExtra = await WeekExtrasAsync(menu.Id, monday, lines, sets.ToDictionary(x => x.Key, x => (x.Value.Code, x.Value.Name)));
+            model.ListExtra = await WeekExtrasAsync(menu.Id, monday, lines, sets, lcWeek);
+        }
+
+        /// <summary>PERF-1 đợt 3: cùng phép lọc với <see cref="RecentSetsAsync"/> trên dòng đã đọc trước (điều kiện chữ đã lọc trong SQL).</summary>
+        private HashSet<Guid> RecentSetsOf(WeekPre pre, DateTime monday, Guid? exceptMenuId)
+        {
+            DateTime since = monday.AddDays(-7 * Math.Max(0, _rules.Menu.NoRepeatWeeks));
+            if (since >= monday)
+            {
+                return [];
+            }
+            return pre.Recent.Where(r => r.MenuId != exceptMenuId && r.From < monday && r.From >= since.AddDays(-6))
+                .Where(r => r.From.Date.AddDays(r.Day - 1) >= since && r.From.Date.AddDays(r.Day - 1) < monday).Select(r => r.SetId).ToHashSet();
         }
 
         /// <summary>Menu đã dùng trong <c>NoRepeatWeeks</c> tuần trước tuần đang lập (không tính chính thực đơn này).</summary>
@@ -250,20 +293,23 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Tab Menu thêm theo khách: dòng đơn của tuần theo lựa chọn LC2.. (MENU-SET-3 ghi; đây chỉ đọc).</summary>
-        private async Task<List<MenuWeekExtraModel>> WeekExtrasAsync(Guid menuId, DateTime monday, List<MenuLine> lines, Dictionary<Guid, (string? Code, string? Name)> sets)
+        private async Task<List<MenuWeekExtraModel>> WeekExtrasAsync(Guid menuId, DateTime monday, List<MenuLine> lines, Dictionary<Guid, (string? Code, string? Name)> sets, bool lc = false)
         {
             var db = _unitOfWork.DbContext;
             DateTime end = monday.AddDays(7);
-            var rows = await (from l in db.OrderLine.AsNoTracking()
+            int minOption = lc ? CustomerOptionMin : 2; // NLC-4: tuần nhiều lựa chọn – suất ăn lựa chọn 2 – 5 không phải menu thêm theo khách
+            var rows = _weekPre != null
+                ? _weekPre.Extras.Where(r => r.MenuId == menuId && r.MealDate >= monday && r.MealDate < end).Select(r => (r.MealDate, r.MealType, r.Option, r.Customer, r.Location, r.Quantity)).ToList()
+                : (await (from l in db.OrderLine.AsNoTracking()
                               join o in db.Order.AsNoTracking() on l.OrderId equals o.Id
                               join c in db.Customer.AsNoTracking() on o.CustomerId equals c.Id
                               join dl in db.CustomerDeliveryLocation.AsNoTracking() on o.DeliveryLocationId equals dl.Id into dlj
                               from dl in dlj.DefaultIfEmpty()
-                              where !l.IsDeleted && !o.IsDeleted && l.MenuId == menuId && l.MenuOptionNo >= 2 && o.Status != OrderStatus.Cancelled
+                              where !l.IsDeleted && !o.IsDeleted && l.MenuId == menuId && l.MenuOptionNo >= minOption && o.Status != OrderStatus.Cancelled
                                     && o.MealDate >= monday && o.MealDate < end && l.Quantity > 0
                               select new { o.MealDate, l.MealType, Option = l.MenuOptionNo!.Value, Customer = c.DisplayName ?? c.Name, Location = dl != null ? dl.Name : null, l.Quantity })
-                             .ToListAsync();
-            return rows.GroupBy(r => (r.MealDate.Date, Meal: (r.MealType ?? string.Empty).ToUpperInvariant(), r.Option, r.Customer, r.Location))
+                             .ToListAsync()).Select(r => (r.MealDate, r.MealType, r.Option, r.Customer, r.Location, r.Quantity)).ToList();
+            return rows.Where(r => r.Option >= minOption).GroupBy(r => (r.MealDate.Date, Meal: (r.MealType ?? string.Empty).ToUpperInvariant(), r.Option, r.Customer, r.Location))
                 .Select(g =>
                 {
                     int day = MenuDayOf(g.Key.Date);
@@ -273,7 +319,7 @@ namespace AppDelicare.Services.Implement
                     return new MenuWeekExtraModel
                     {
                         Date = g.Key.Date, Day = day, MealType = g.Key.Meal, MealName = MealName(g.Key.Meal), OptionNo = g.Key.Option, SetId = sid, SetCode = set.Code,
-                        SetName = set.Name ?? $"Lựa chọn {g.Key.Option}", CustomerName = g.Key.Customer, LocationName = g.Key.Location, Quantity = g.Sum(x => x.Quantity),
+                        SetName = set.Name ?? (lc ? OptionName(g.Key.Meal, g.Key.Option) : $"Lựa chọn {g.Key.Option}"), CustomerName = g.Key.Customer, LocationName = g.Key.Location, Quantity = g.Sum(x => x.Quantity),
                     };
                 })
                 .OrderBy(x => x.Date).ThenBy(x => MealRank(x.MealType)).ThenBy(x => x.OptionNo).ThenBy(x => x.CustomerName).ToList();
@@ -308,7 +354,7 @@ namespace AppDelicare.Services.Implement
                 var ls = setLines.Where(l => l.MenuId == s.Id).Select(l => (l.DishId, l.PortionQty, l.StandardQuantity)).ToList();
                 var (cost, incomplete, list) = SetCost(ls.Select(l => (l.DishId, l.PortionQty)), dishes);
                 var meals = MenuSetRules.ParseMeals(s.MealTypes);
-                bool usable = s.Status == MenuSetRules.Active && ls.Count > 0 && ls.All(l => dishes.TryGetValue(l.DishId, out var d) && d.Locked && d.Active);
+                bool usable = (s.Status == MenuSetRules.Active || s.Status == MenuSetRules.OverCap) && ls.Count > 0 && ls.All(l => dishes.TryGetValue(l.DishId, out var d) && d.Locked && d.Active);
                 return new SetCandidate(s.Id, s.Code, s.Name, meals, ls, list.Select(x => x.DishName ?? string.Empty).ToList(), incomplete ? null : cost, usable,
                     SetFc(cost, MenuSetRules.Meals).ToDictionary(x => x.MealType));
             }).ToList();
@@ -358,11 +404,8 @@ namespace AppDelicare.Services.Implement
                 return (null, ConstantHelper.Message.RecordNotFoundMessage);
             }
             var status = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == setId).Select(m => m.Status).FirstOrDefaultAsync();
-            if (status == MenuSetRules.OverCap || (set.Fc.TryGetValue(meal, out var fc) && fc.Over))
-            {
-                return (null, string.Format(ConstantHelper.Message.MenuWeekSetOverCap, set.Name));
-            }
-            if (status != MenuSetRules.Active || !set.Usable)
+            // TDM-2 (D-224 f): vượt trần / FC chỉ cảnh báo (thanh cảnh báo tuần) – không chặn chọn menu.
+            if ((status != MenuSetRules.Active && status != MenuSetRules.OverCap) || !set.Usable)
             {
                 return (null, string.Format(ConstantHelper.Message.MenuWeekSetUnusable, set.Name));
             }
@@ -389,6 +432,17 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuCellInvalid);
                 }
+                // TDM-2 (D-224 a, b, g): tuần kiểu món không chọn menu; ngày khóa; bữa Không phục vụ.
+                if (await CellGuardAsync(menu!, meal, request.Day, false, null, 0) is { } guard)
+                {
+                    return Result<MenuWeekModel>.Fail(guard);
+                }
+                bool lc = IsLc(menu);
+                // NLC-1 (D-229 d, f): tuần nhiều lựa chọn – menu soạn sẵn điền đúng một lựa chọn, không chạm lựa chọn khác.
+                if (lc && LcCellError(meal, request.OptionNo, 1) is { } badOption)
+                {
+                    return Result<MenuWeekModel>.Fail(badOption);
+                }
                 SetCandidate? set = null;
                 if (request.SetId is { } sid)
                 {
@@ -400,9 +454,24 @@ namespace AppDelicare.Services.Implement
                 }
                 using (var tran = await _unitOfWork.OpenTransaction())
                 {
-                    await ApplySetCellAsync(menu!.Id, meal, request.Day, set);
-                    await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                    _unitOfWork.CommitTransaction();
+                    try
+                    {
+                        if (lc)
+                        {
+                            await LcApplySetAsync(menu!.Id, meal, request.OptionNo, request.Day, set);
+                        }
+                        else
+                        {
+                            await ApplySetCellAsync(menu!.Id, meal, request.Day, set);
+                            await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                        }
+                        _unitOfWork.CommitTransaction();
+                    }
+                    catch
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        throw;
+                    }
                 }
                 return Result<MenuWeekModel>.Success(await BuildWeekAsync(OrderService.MondayOf(menu.EffectiveFrom ?? _clock.Today)), ConstantHelper.Message.SaveSuccess);
             }
@@ -480,13 +549,14 @@ namespace AppDelicare.Services.Implement
                 {
                     foreach (string meal in pair)
                     {
-                        var list = cands.Where(s => s.Meals.Contains(meal) && !(s.Fc.GetValueOrDefault(meal)?.Over ?? false))
-                            .OrderBy(s => recent.Contains(s.Id)).ThenBy(s => last.TryGetValue(s.Id, out var lu) ? lu : DateTime.MinValue).ThenBy(s => s.Code).ToList();
+                        // TDM-2 (D-224 e, f): vượt FC chỉ cảnh báo (xếp sau); thiếu menu → xoay đều (menu dùng ít nhất trong tuần).
+                        var list = cands.Where(s => s.Meals.Contains(meal))
+                            .OrderBy(s => s.Fc.GetValueOrDefault(meal)?.Over ?? false).ThenBy(s => recent.Contains(s.Id)).ThenBy(s => last.TryGetValue(s.Id, out var lu) ? lu : DateTime.MinValue).ThenBy(s => s.Code).ToList();
                         var dayUsed = grid.Where(g => g.Key.Item2 == day && g.Value != null).Select(g => g.Value!.Id).ToHashSet();
                         var pick = list.FirstOrDefault(s => !used.Contains(s.Id) && !dayUsed.Contains(s.Id));
                         if (pick == null)
                         {
-                            pick = list.FirstOrDefault(s => !dayUsed.Contains(s.Id));
+                            pick = list.Where(s => !dayUsed.Contains(s.Id)).OrderBy(s => grid.Values.Count(v => v?.Id == s.Id)).FirstOrDefault();
                             if (pick != null)
                             {
                                 forced++;
@@ -503,10 +573,17 @@ namespace AppDelicare.Services.Implement
             return (grid, forced);
         }
 
-        private async Task<(int Filled, int Forced)> ApplySuggestionAsync(Menu menu)
+        private async Task<(int Filled, int Forced)> ApplySuggestionAsync(Menu menu, bool onlyEmpty = false)
         {
             DateTime monday = OrderService.MondayOf(menu.EffectiveFrom ?? _clock.Today);
             var (grid, forced) = await SuggestGridAsync(monday, menu.Id);
+            // TDM-2 (D-224 a, e, g): bỏ ngày đã khóa, bữa Không phục vụ; "Chỉ điền ô trống" giữ ô đã có menu.
+            int locked = LockedDaysOf(monday);
+            var noServe = NoServeOf(menu);
+            var filledCells = onlyEmpty ? (await _unitOfWork.DbContext.MenuLine.AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted && (l.SequenceNo ?? 1) == 1)
+                .Select(l => new { l.MealType, l.DayOfWeek }).Distinct().ToListAsync()).Select(x => NoServeKey(x.DayOfWeek ?? 0, x.MealType)).ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
+            grid = grid.Where(g => g.Key.Day > locked && !noServe.Contains(NoServeKey(g.Key.Day, g.Key.Meal)) && !filledCells.Contains(NoServeKey(g.Key.Day, g.Key.Meal)))
+                .ToDictionary(g => g.Key, g => g.Value);
             int filled = grid.Count(g => g.Value != null);
             using var tran = await _unitOfWork.OpenTransaction();
             try
@@ -538,7 +615,25 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(error);
                 }
-                var (filled, forced) = await ApplySuggestionAsync(menu!);
+                if (IsLc(menu))
+                {
+                    // NLC-2 (D-229 e): Gợi ý cả tuần (4 bữa) / Gợi ý bữa đang mở; chỉ điền ô trống hoặc gợi ý lại.
+                    var (lf, lforced) = await LcSuggestAsync(menu!, CellMeal(request.MealType), request.OnlyEmpty);
+                    var lw = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                    return Result<MenuWeekModel>.Success(lw, string.Format(ConstantHelper.Message.MenuLcSuggested, lf, lforced));
+                }
+                if (ModeOf(menu) == ModeDish)
+                {
+                    // TDM-2 (D-224 e): kiểu chọn từng món – gợi ý món theo nhóm.
+                    var (df, dforced) = await SuggestDishWeekAsync(menu!, request.OnlyEmpty);
+                    var entity = _unitOfWork.MenuRepository.GetSingle(m => m.Id == menu!.Id && !m.IsDeleted)!;
+                    entity.Note = AppendNote(entity.Note, await MarkLineAsync(SuggestMark, string.Format(ConstantHelper.Message.MenuWeekDishSuggested, df, dforced > 0 ? $" – {dforced} món buộc trùng (thiếu món, đã xoay đều)" : string.Empty)));
+                    _unitOfWork.MenuRepository.Update(entity);
+                    await _unitOfWork.MenuLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    var dw = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                    return Result<MenuWeekModel>.Success(dw, string.Format(ConstantHelper.Message.MenuWeekDishSuggested, df, dforced > 0 ? $" – {dforced} món buộc trùng vì thiếu món (đã xoay đều)" : string.Empty));
+                }
+                var (filled, forced) = await ApplySuggestionAsync(menu!, request.OnlyEmpty);
                 var w = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
                 return Result<MenuWeekModel>.Success(w, string.Format(ConstantHelper.Message.MenuWeekSuggested, filled, forced, 28 - filled));
             }
@@ -558,11 +653,20 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(error);
                 }
+                int lockedDays = LockedDaysOf(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                if (IsLc(menu))
+                {
+                    using var ltran = await _unitOfWork.OpenTransaction();
+                    await LcClearAsync(menu!.Id, lockedDays);
+                    _unitOfWork.CommitTransaction();
+                    return Result<MenuWeekModel>.Success(await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today)), ConstantHelper.Message.MenuWeekLcCleared);
+                }
                 using (var tran = await _unitOfWork.OpenTransaction())
                 {
                     foreach (string meal in MenuSetRules.Meals)
                     {
-                        for (int day = 1; day <= 7; day++)
+                        // TDM-2 (D-224 a): giữ ngày đã khóa của tuần đang chạy.
+                        for (int day = lockedDays + 1; day <= 7; day++)
                         {
                             await ApplySetCellAsync(menu!.Id, meal, day, null);
                         }
@@ -609,6 +713,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → hủy yêu cầu (handler ghi dấu Rút lại).
+                if (await RecallByEngineAsync(request) is { } byEngine)
+                {
+                    return byEngine;
+                }
                 return await AddWeekMarkAsync(request, StateSubmitted, RecallMark, request.Note, ConstantHelper.Message.MenuWeekRecalled);
             }
             catch (Exception ex)
@@ -628,6 +737,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuWeekReturnNeedReason);
                 }
+                // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → từ chối qua engine (ở cấp đang chờ).
+                if (await ReturnByEngineAsync(request) is { } byEngine)
+                {
+                    return byEngine;
+                }
                 return await AddWeekMarkAsync(request, StateSubmitted, ReturnMark, request.Note.Trim(), ConstantHelper.Message.MenuWeekReturned);
             }
             catch (Exception ex)
@@ -646,7 +760,13 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-2 (D-228 c): có yêu cầu duyệt 2 cấp → cấp 1 COO chỉ chuyển cấp, cấp cuối Tổng giám đốc mới công bố (PublishFromApprovalAsync).
+                if (await ApproveByEngineAsync(request) is { } byEngine)
+                {
+                    return byEngine;
+                }
                 var note = request.Note;
+                bool seen = request.Seen;
                 request.Note = null;
                 return await ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Published, "duyệt và công bố", async menu =>
                 {
@@ -660,10 +780,16 @@ namespace AppDelicare.Services.Implement
                         return string.Format(ConstantHelper.Message.MenuWeekStateInvalid, WeekStateLabel(state));
                     }
                     var w = await BuildWeekAsync(OrderService.MondayOf(menu.EffectiveFrom.Value));
-                    if (w.MenuId == menu.Id && (w.EmptyCells > 0 || w.MissingRecipe > 0))
+                    // TDM-2 (D-224 g, h): chỉ thiếu công thức khóa chặn; cảnh báo khác → người duyệt tick "đã xem".
+                    if (w.MenuId == menu.Id && w.MissingRecipe > 0)
                     {
-                        return string.Format(ConstantHelper.Message.MenuWeekBlocked, w.EmptyCells, w.MissingRecipe, string.Empty);
+                        return string.Format(ConstantHelper.Message.MenuWeekMissingRecipeBlock, w.MissingRecipe, string.Join(", ", w.ListMissingRecipe.Take(10)));
                     }
+                    if (w.MenuId == menu.Id && w.ListWarn.Count > 0 && !seen)
+                    {
+                        return string.Format(ConstantHelper.Message.MenuWeekNeedSeen, w.ListWarn.Count);
+                    }
+                    note = SeenText(w, note);
                     string error = await ApproveCheckAsync(menu);
                     if (error.Length > 0)
                     {

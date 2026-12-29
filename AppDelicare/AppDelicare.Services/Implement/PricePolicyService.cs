@@ -297,5 +297,44 @@ namespace AppDelicare.Services.Implement
                 throw;
             }
         }
+
+        public async Task<Dictionary<DateTime, decimal?>> ResolveDays(Guid? customerId, Guid? contractId, string? mealType, IReadOnlyCollection<DateTime> days)
+        {
+            var result = new Dictionary<DateTime, decimal?>();
+            if (days.Count == 0)
+            {
+                return result;
+            }
+            DateTime from = days.Min().Date, to = days.Max().Date;
+            // Cùng điều kiện với Resolve, mở rộng theo khoảng ngày; chọn theo từng ngày trong bộ nhớ (thứ tự ưu tiên giữ nguyên).
+            var rows = await _unitOfWork.PricePolicyRepository.GetAll().AsNoTracking().Where(p => !p.IsDeleted
+                    && (p.Status == null || p.Status == ActiveStatus)
+                    && (p.EffectiveFrom == null || p.EffectiveFrom <= to) && (p.EffectiveTo == null || p.EffectiveTo >= from)
+                    && (mealType == null || p.MealType == mealType || p.MealType == null) && p.UnitPrice > 0
+                    && ((contractId != null && p.ContractId == contractId) || (p.CustomerId == customerId && p.ContractId == null)))
+                .Select(p => new { p.ContractId, p.CustomerId, p.MealType, p.EffectiveFrom, p.EffectiveTo, p.UnitPrice }).ToListAsync();
+            decimal? mealPrice = null;
+            bool mealLoaded = false;
+            foreach (var d in days.Select(x => x.Date).Distinct())
+            {
+                var eff = rows.Where(p => (p.EffectiveFrom == null || p.EffectiveFrom <= d) && (p.EffectiveTo == null || p.EffectiveTo >= d)).ToList();
+                var hit = (contractId == null ? null : eff.Where(p => p.ContractId == contractId).OrderByDescending(p => p.MealType != null).ThenByDescending(p => p.EffectiveFrom).FirstOrDefault())
+                    ?? eff.Where(p => p.CustomerId == customerId && p.ContractId == null).OrderByDescending(p => p.MealType != null).ThenByDescending(p => p.EffectiveFrom).FirstOrDefault();
+                if (hit != null)
+                {
+                    result[d] = hit.UnitPrice;
+                    continue;
+                }
+                if (contractId is { } cid && !mealLoaded)
+                {
+                    mealPrice = (await _unitOfWork.ContractMealRepository.GetAll().AsNoTracking()
+                        .Where(m => !m.IsDeleted && m.ContractId == cid && (mealType == null || m.MealType == mealType) && m.UnitPrice > 0)
+                        .FirstOrDefaultAsync())?.UnitPrice;
+                    mealLoaded = true;
+                }
+                result[d] = mealPrice;
+            }
+            return result;
+        }
     }
 }

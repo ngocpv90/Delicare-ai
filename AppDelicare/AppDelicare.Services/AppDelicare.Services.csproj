@@ -22,6 +22,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Fonts\NotoSans-Regular.ttf" LogicalName="AppDelicare.Fonts.NotoSans-Regular.ttf" />
     <EmbeddedResource Include="Fonts\NotoSans-Bold.ttf" LogicalName="AppDelicare.Fonts.NotoSans-Bold.ttf" />
+    <!-- NAP-1.1: bộ mẫu nhập dữ liệu gốc (bản giống hệt docs/frontend-handoff/assets/nhap-du-lieu-goc – test chặn lệch). -->
+    <EmbeddedResource Include="Templates\DELICARE_Mau_nhap_du_lieu_that.xlsx" LogicalName="AppDelicare.Services.Templates.DELICARE_Mau_nhap_du_lieu_that.xlsx" />
     <None Update="Fonts\OFL.txt" Link="Fonts\NotoSans-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

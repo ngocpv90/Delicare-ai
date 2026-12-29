@@ -6,6 +6,8 @@ namespace AppDelicare.Model.Option
         public const string Section = "BusinessRules";
 
         public string TimeZone { get; set; } = "Asia/Ho_Chi_Minh";
+        /// <summary>KHT-ALL (UAT): giờ giả cho bản thử, dạng "yyyy-MM-dd HH:mm" giờ Việt Nam; đồng hồ chạy tiếp từ mốc này. Trống = giờ thật. Bị bỏ qua khi môi trường là Production.</summary>
+        public string? TestClockNow { get; set; }
         /// <summary>BE2.6 (T21): quy tắc nhân sự – section <c>BusinessRules:Hr</c> (PROPOSED – D-55).</summary>
         public HrRulesOptions Hr { get; set; } = new();
         /// <summary>BE2.7: giới hạn API dùng chung (xuất danh sách, in hàng loạt, lịch sử) – section <c>BusinessRules:Common</c> (PROPOSED – D-56).</summary>
@@ -48,6 +50,10 @@ namespace AppDelicare.Model.Option
         public MenuLockOptions Menu { get; set; } = new();
         /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần – <c>BusinessRules:Order</c>.</summary>
         public OrderWeekOptions Order { get; set; } = new();
+        /// <summary>KHT (D-228): Kế hoạch tuần – một màn 4 bước, thực đơn + kế hoạch duyệt COO → Tổng giám đốc. Tắt (mặc định) = chạy y như trước.</summary>
+        public WeekPlanOptions WeekPlan { get; set; } = new();
+        /// <summary>DLM (D-230): định lượng 1 suất đổi nhanh ở công thức + yêu cầu định lượng riêng của khách. Tắt (mặc định) = số mua, giá thành, kế hoạch nấu y như trước.</summary>
+        public DishPortionOptions DishPortion { get; set; } = new();
         /// <summary>GH-1 (D-194): giao hàng theo ca – BusinessRules:Delivery.</summary>
         public DeliveryRulesOptions Delivery { get; set; } = new();
         /// <summary>XK-1 (D-195 d): cấu hình phiếu xuất kho lập tay – <c>BusinessRules:Issue</c>.</summary>
@@ -94,6 +100,7 @@ namespace AppDelicare.Model.Option
         /// <summary>KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; <see cref="RecipePackUnitPerPortionMax"/> / suất
         /// → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp / hũ) không áp. PROPOSED – BA/PO CONFIRM.</summary>
         public string[] RecipePackUnitCodes { get; set; } = ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG", "CAN", "BINH", "BAO"]; // mảng: cấu hình thay hẳn danh sách
+        /// <summary>MUA-01: đơn vị bao gói trong công thức nhiều dòng &gt; ngưỡng này / suất → cảnh báo ở công thức, bảng thiếu, phiếu mua; gửi / khóa công thức và duyệt phiếu phải ghi lý do. PROPOSED – BA/PO CONFIRM.</summary>
         public decimal RecipePackUnitPerPortionMax { get; set; } = 0.2m;
         /// <summary>KIT4-E08-1 (UAT-FULL-4): đơn vị đo lường (UnitMeasure.Code, không phân biệt hoa thường) → định lượng tối đa / suất trước khi cảnh báo
         /// (vd "Bún tươi 28.000 kg / 100 suất" = 280 kg / suất do số gam bị coi là kg). Đơn vị trong danh sách này không áp luật đơn vị đếm. PROPOSED – BA/PO CONFIRM.</summary>
@@ -138,7 +145,7 @@ namespace AppDelicare.Model.Option
         /// 0 = tắt). Lệch lớn thường là giá theo đơn vị khác (kg / hộp) bị nhân với số cái. PROPOSED – BA/PO CONFIRM.
         /// </summary>
         public decimal PurchaseLinePriceDeviationPct { get; set; } = 30m;
-        /// <summary>SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
+        /// <summary>SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM. MUA-01: dòng vượt → duyệt phiếu bắt buộc lý do.</summary>
         public decimal PurchaseLineAmountMultiple { get; set; } = 5m;
         /// <summary>SCM4-E08-1: cảnh báo mọi dòng có tiền dòng ≥ ngưỡng này (đ), kể cả nguyên liệu chưa có lịch sử mua (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
         public decimal PurchaseLineAmountWarnMax { get; set; } = 100_000_000m;
@@ -487,6 +494,13 @@ namespace AppDelicare.Model.Option
         public int FefoToleranceDaysFresh { get; set; } = 1;
         /// <summary>LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động.</summary>
         public bool RequireScanFresh { get; set; } = true;
+        /// <summary>XNK-1 (D-218 c, f): hàng vào tồn (nhận hàng khô, nhập kho sau sơ chế) / tăng suất → phần còn thiếu của ca tự giữ chỗ + tự thêm vào phiếu xuất ca Nháp (đã ghi sổ → phiếu Nháp mới). Tắt = như cũ (D-77 C4).</summary>
+        public bool ShiftAutoTopUp { get; set; } = true;
+        /// <summary>XNK-1.8 (D-218 c): số ngày tới (tính từ hôm nay) mà hàng vào tồn / chạy bù màn Xuất cho bếp còn tự giữ chỗ + tự thêm vào phiếu ca – mặc định 1 = hôm nay + ngày mai (như XNK-1.1).
+        /// Ngưỡng nghiệp vụ đọc từ cấu hình (CLAUDE.md §3.3). PROPOSED – BA/PO CONFIRM. Môi trường đóng vai (UAT) đặt lớn để thử ngày ăn ở xa.</summary>
+        public int ShiftTopUpDaysAhead { get; set; } = 1;
+        /// <summary>XNK-1 (D-218 h): bếp nhận lệch quá <c>Prep:KitchenReceiveTolerancePercent</c> → báo các nhóm này xử lý (Kho xuất sai / Hao hụt). Mặc định Nhân viên kho + Quản lý kho.</summary>
+        public string[] KitchenDiffAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM-HEAD"];
     }
 
     public sealed class PrepRulesOptions
@@ -500,6 +514,11 @@ namespace AppDelicare.Model.Option
         public DateTime? FullSince { get; set; }
         /// <summary>D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D.</summary>
         public bool KitchenReceiveWeigh { get; set; }
+        /// <summary>
+        /// KHO-FIX-2.8 (D-222 f): Cân sau sơ chế + Nhập kho có ô quét tem hàng nhận (rổ sơ chế có tem). Mặc định <c>false</c> – chọn tay là chính, không hiện ô quét,
+        /// không nhắc tem. Bật khi kho dán tem lên rổ sơ chế; vẫn giữ chọn tay. Không đổi luật: hàng lệch hao hụt vẫn cân kiểm, lô quá hạn chờ QA không nhập, người nhập ≠ người cân.
+        /// </summary>
+        public bool ScanAfterPrep { get; set; }
         /// <summary>SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2).</summary>
         public decimal KitchenReceiveTolerancePercent { get; set; } = 2m;
         /// <summary>SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho).</summary>
@@ -590,6 +609,8 @@ namespace AppDelicare.Model.Option
     /// <summary>KHO-3.7 (D-186 a – d): nhận hàng theo ngoại lệ.</summary>
     public sealed class ReceivingRulesOptions
     {
+        /// <summary>XNK-1.5 (D-218 l): hạn dùng còn dưới số ngày này khi nhận → cảnh báo, không chặn (đã quá hạn → chặn cứng). Mặt hàng có hạn dùng ngắn hơn số này không cảnh báo. Mặc định 30.</summary>
+        public int NearExpiryWarnDays { get; set; } = 30;
         /// <summary>D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt.</summary>
         public int SpotCheckCount { get; set; } = 2;
         /// <summary>D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân.</summary>
@@ -680,6 +701,44 @@ namespace AppDelicare.Model.Option
         public bool RetailExpire { get; set; } = true;
     }
 
+    /// <summary>
+    /// KHT (D-228 – anh chốt 2026-12-26): <c>BusinessRules:WeekPlan</c>. <see cref="Enabled"/> = false (mặc định) → luật duyệt thực đơn, gửi khách, nhắc việc
+    /// chạy y như trước (D-224); màn Kế hoạch tuần vẫn mở được nhưng chỉ đọc theo luật cũ.
+    /// </summary>
+    public sealed class WeekPlanOptions
+    {
+        /// <summary>Công tắc chung. Tắt = như trước D-228.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>Mục quyền duyệt cấp 1 (COO) thực đơn tuần – <c>#/wf-inbox?type=&lt;id&gt;</c>.</summary>
+        public string MenuLevel1Screen { get; set; } = "week-plan-menu-l1";
+        /// <summary>Mục quyền duyệt cấp 2 (Tổng giám đốc – công bố) thực đơn tuần.</summary>
+        public string MenuLevel2Screen { get; set; } = "week-plan-menu-l2";
+        /// <summary>Mục quyền duyệt cấp 1 (COO) kế hoạch tuần (bước 4).</summary>
+        public string PlanLevel1Screen { get; set; } = "week-plan-l1";
+        /// <summary>Mục quyền duyệt cấp 2 (Tổng giám đốc) kế hoạch tuần.</summary>
+        public string PlanLevel2Screen { get; set; } = "week-plan-l2";
+        /// <summary>D-228 (o): mã nhóm được duyệt thay cấp Tổng giám đốc. Trống (mặc định) = chỉ người có quyền cấp 2 duyệt.</summary>
+        public List<string> CeoDelegateGroups { get; set; } = [];
+        /// <summary>D-228 (o): "&lt;thứ&gt; HH:mm" tuần trước – từ mốc này nhóm duyệt thay được duyệt cấp Tổng giám đốc.</summary>
+        public string CeoDelegateFrom { get; set; } = "Friday 15:00";
+        /// <summary>D-228 (i): nhắc bước 1 (thực đơn chưa công bố) – các mốc "&lt;thứ&gt; HH:mm" tuần trước, đúng người đang giữ.</summary>
+        public List<string> MenuRemindTimes { get; set; } = ["Wednesday 09:00", "Thursday 09:00", "Friday 09:00"];
+    }
+
+    /// <summary>DLM (D-230 – anh chốt 2026-12-27): <c>BusinessRules:DishPortion</c>.</summary>
+    public sealed class DishPortionOptions
+    {
+        /// <summary>Công tắc chung (D-230 h). Tắt = nhập công thức, tính nguyên liệu, chia suất y như trước.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>Định lượng mới nhỏ nhất / lớn nhất so với định lượng đang dùng (%), chặn gõ nhầm (300 → 3000). PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal MinPct { get; set; } = 50m;
+        public decimal MaxPct { get; set; } = 200m;
+        /// <summary>D-230 (k): nhóm món khách được xin đổi định lượng (món chính 1, 2, món phụ; sáng / đêm là món của bữa đó). Rỗng = mọi nhóm.</summary>
+        public string[] RequestDishGroups { get; set; } = [];
+        /// <summary>Phút giữa hai lần quét yêu cầu quá hạn 20:00 (AppDelicare.Job).</summary>
+        public int ExpireCheckMinutes { get; set; } = 5;
+    }
+
     public sealed class OrderWeekOptions
     {
         /// <summary>KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc.</summary>
@@ -704,6 +763,18 @@ namespace AppDelicare.Model.Option
         public int NoRepeatWeeks { get; set; } = 1;
         /// <summary>MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm).</summary>
         public int MaxSetsPerMeal { get; set; } = 3;
+        /// <summary>TDM-2 (D-224 f): ngưỡng cảnh báo FC % dùng chung cho thực đơn tuần / menu / đổi món – chỉ cảnh báo, tính trên giá hợp đồng bình quân.</summary>
+        public decimal FcWarnPct { get; set; } = 65m;
+        /// <summary>TDM-2 (D-224 i): nhóm duyệt thay (mã nhóm) – chỉ được duyệt từ <see cref="BackupApproveTime"/> của thứ Sáu tuần trước. Chỉ THU HẸP (quyền duyệt vẫn theo ma trận quyền).</summary>
+        public List<string> BackupApproverGroups { get; set; } = ["CEO"];
+        /// <summary>TDM-2 (D-224 i): "&lt;thứ&gt; HH:mm" tuần trước – từ mốc này nhóm duyệt thay được duyệt (mặc định Thứ 6 15:00).</summary>
+        public string BackupApproveTime { get; set; } = "Friday 15:00";
+        /// <summary>TDM-4 (D-224 i): "&lt;thứ&gt; HH:mm" tuần trước – nhắc nhóm duyệt chính (COO) khi thực đơn tuần sau còn chờ duyệt.</summary>
+        public string ApproverRemindTime { get; set; } = "Friday 09:00";
+        /// <summary>TDM-4: nhóm duyệt chính (mã nhóm) – nhận nhắc duyệt.</summary>
+        public List<string> ApproverGroups { get; set; } = ["COO"];
+        /// <summary>TDM-2 (D-224 h): nhóm Bếp trưởng (mã nhóm) – nhận tin góp ý khi thực đơn gửi duyệt (không chặn).</summary>
+        public List<string> KitchenNotifyGroups { get; set; } = ["OPS-KIT-HEAD", "OPS-KIT"];
 
         /// <summary>Giá suất chuẩn của bữa (SANG / TRUA / TOI / DEM); null = chưa đặt.</summary>
         public decimal? StandardPrice(string? meal) => meal?.ToUpperInvariant() switch { "SANG" => StandardPriceSang, "TRUA" => StandardPriceTrua, "TOI" => StandardPriceToi, "DEM" => StandardPriceDem, _ => null };

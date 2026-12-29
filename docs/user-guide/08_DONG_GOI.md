@@ -33,6 +33,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | X |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | — | X |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | X | X |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | S | — |
 | Kho › Việc kho hôm nay | `scm-today` | X | — |
 | Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | — |
@@ -103,6 +104,13 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 4. Điện thoại: bảng thành thẻ từng điểm giao. Mẻ còn dư dưới 1 phần của món đếm được (vd 1.630,7 phần nấu, chia 1.630) vẫn coi là **đã đóng gói xong** – không chặn Xuất bến.
 - Lỗi: *Món … chưa đủ mẻ đạt – chưa chia được*; lập tay: *Lệnh đóng gói do hệ thống tự sinh khi mẻ đạt.*
 - Mục "Kết quả đóng gói" đã ẩn (link cũ mở màn này).
+
+### 4.1b Phiếu chia theo gam (DLM, D-230 – chỉ khi quản trị bật)
+
+- Tab **Phiếu chia** cho biết mỗi món chia bao nhiêu gam (hoặc mấy cái) một suất, bao nhiêu suất, tổng cân và giao cho ai.
+- Dòng **nền cam** là điểm giao có định lượng riêng đã được duyệt: chia trước, để riêng thùng. Dòng dưới là phần chuẩn của **Các điểm còn lại**.
+- **In phiếu** ra giấy A4, kèm **tem dán thùng** cho từng điểm có định lượng riêng.
+- Số suất trên phiếu luôn là số suất của đơn. 200 suất × 350 g vẫn là 200 suất.
 
 ## 5. Trạng thái
 

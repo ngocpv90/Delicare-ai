@@ -33,6 +33,9 @@
   const typeOf = i => sum(i).typeName || i.stepName || TYPE_VI[i.businessType] || 'Yêu cầu duyệt';
   const noOf = i => sum(i).documentNo || i.requestNo || '';
   const isPlan = i => i.source === 'PLAN';
+  // NAP-1 (D-222): đợt nạp dữ liệu gốc duyệt ở màn riêng (xem từng số khác thường + đánh dấu đã sao lưu) – không duyệt / từ chối tại đây.
+  const isImport = i => i.businessType === 'MASTER_IMPORT';
+  const importLink = i => sum(i).openLink || 'sys-import?batch=' + (i.businessId || '');
   const byId = id => (H.mine || []).find(x => x.id === id);
 
   // ---------- dữ liệu ----------
@@ -94,7 +97,7 @@
     if (!tabs.some(t => t[0] === H.tab)) H.tab = 'mine';
     el.innerHTML = APP.header(f, `<label class="apr-search">${I('search')}<input type="search" id="aprQ" placeholder="Số chứng từ, khách, NCC, người gửi" value="${esc(H.q)}" aria-label="Tìm yêu cầu duyệt"></label>`,
       { noNote: true, sub: `Duyệt ngay trên dòng, chọn nhiều để duyệt một lần. Bấm "Xem chi tiết" khi cần đọc kỹ · ${esc(user.fullName || user.userName || '')}${user.fullName || user.userName ? ' · ' : ''}cập nhật ${new Date(H.mineAt || Date.now()).toTimeString().slice(0, 5)}` })
-      + `<div class="kpis apr-kpis">${UI.kpi('Chờ tôi duyệt', U.num(mine.length), `${flagged} cảnh báo · ${mine.length - flagged} bình thường`, 'approve', 'orange')}${UI.kpi('Quá hạn', U.num(over), over ? 'đã leo thang theo hạn' : '', 'alert', over ? 'red' : 'green')}${UI.kpi('Hết hạn trong 8 giờ', U.num(soon.length), soon[0] ? typeOf(soon[0]) : '', 'clock', soon.length ? 'orange' : 'green')}${UI.kpi('Tôi gửi đang chờ', U.num(sent.length), sent.length ? 'lâu nhất ' + hrs(maxWait) : '', 'export', 'blue')}</div>`
+      + `${UI.kpis([UI.kpi('Chờ tôi duyệt', U.num(mine.length), `${flagged} cảnh báo · ${mine.length - flagged} bình thường`, 'approve', 'orange'), UI.kpi('Quá hạn', U.num(over), over ? 'đã leo thang theo hạn' : '', 'alert', over ? 'red' : 'green'), UI.kpi('Hết hạn trong 8 giờ', U.num(soon.length), soon[0] ? typeOf(soon[0]) : '', 'clock', soon.length ? 'orange' : 'green'), UI.kpi('Tôi gửi đang chờ', U.num(sent.length), sent.length ? 'lâu nhất ' + hrs(maxWait) : '', 'export', 'blue')], 'compact hm-kpis')}`
       + `<section class="card apr-main"><div class="apr-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${H.tab === k}" class="${H.tab === k ? 'on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div id="aprBody"></div></section>`;
     const body = el.querySelector('#aprBody');
     if (H.tab === 'mine') mineTab(el, body, p);
@@ -112,10 +115,12 @@
     const counts = {}; mine.forEach(i => { const m = sum(i).moduleName || 'Khác'; counts[m] = (counts[m] || 0) + 1; });
     const pickable = list.filter(i => i.canBulk);
     const allOn = pickable.length > 0 && pickable.every(i => H.picked.has(i.id));
-    body.innerHTML = `<div class="apr-chips">${typ ? `<span class="tag orange">Đang lọc: ${esc(APP.aprTypeName(typ))}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>` : ''}
+    body.innerHTML = `<div id="aprSp"></div><div class="apr-chips">${typ ? `<span class="tag orange">Đang lọc: ${esc(APP.aprTypeName(typ))}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>` : ''}
         <button class="chip ${H.g ? '' : 'active'}" data-g="" aria-pressed="${!H.g}">Tất cả <b>${mine.length}</b></button>${MODULES.concat(Object.keys(counts).filter(m => !MODULES.includes(m))).filter(m => counts[m]).map(m => `<button class="chip ${H.g === m ? 'active' : ''}" data-g="${esc(m)}" aria-pressed="${H.g === m}">${esc(m)} <b>${counts[m]}</b></button>`).join('')}</div>
       ${list.length ? `<div class="apr-allbar">${pickable.length ? `<label class="apr-all"><input type="checkbox" id="aprAll" ${allOn ? 'checked' : ''}> Chọn tất cả ${pickable.length} / ${list.length} yêu cầu đang hiện</label>${pickable.length < list.length ? `<span class="small muted" style="margin-left:8px">· ${list.length - pickable.length} yêu cầu phải mở duyệt từng cái (rê chuột vào ô chọn để xem lý do)</span>` : ''}` : (list.length ? `<span class="small muted">${list.length} yêu cầu đang hiện đều phải mở duyệt từng cái</span>` : '<span></span>')}<span class="grow"></span><span class="apr-sortnote">Xếp: quá hạn → sắp hết hạn → cũ nhất</span></div>` : ''}
       <div class="apr-rows" id="aprRows">${list.length ? list.map(rowHtml).join('') : `<div class="empty apr-empty">${I('ok')}<div class="mt">${mine.length ? 'Không có yêu cầu khớp bộ lọc' : 'Không còn yêu cầu nào chờ bạn duyệt'}</div></div>`}</div>`;
+    // YCD-3 (D-230 n): yêu cầu đặc biệt (tăng định lượng / đổi menu) của Tổng giám đốc – thẻ riêng đầu tab (approval-special.js).
+    if (APP.aprSpecial && !typ) APP.aprSpecial(body.querySelector('#aprSp'));
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { H.g = b.dataset.g; APP.refresh(); });
     const all = body.querySelector('#aprAll');
     if (all) all.onchange = () => { pickable.forEach(i => all.checked ? H.picked.add(i.id) : H.picked.delete(i.id)); APP.refresh(); };
@@ -133,15 +138,15 @@
       <div class="apr-line">
         <label class="apr-pick">${pick}</label>
         <div class="apr-what">
-          <div class="apr-type"><b>${esc(typeOf(i))}</b><span class="small muted">${esc(noOf(i))}</span><span class="apr-flag ${warn ? 'warn' : 'okf'}">${warn ? `⚠ ${fl.length} cảnh báo` : '✓ Bình thường'}</span></div>
+          <div class="apr-type"><b>${esc(typeOf(i))}</b><span class="small muted">${esc(noOf(i))}</span><span class="apr-flag ${warn ? 'warn' : 'okf'}">${warn ? `⚠ ${fl.length} cảnh báo` : '✓ Bình thường'}</span>${i.isDelegate ? '<span class="apr-flag warn" title="Anh/chị không có quyền duyệt cấp này – được duyệt thay theo nhóm duyệt thay (Lịch sử ghi «Duyệt thay»)">Duyệt thay</span>' : ''}</div>
           <div class="apr-title">${esc(s.title || i.title || '')}</div>
           <div class="small muted">${esc(i.requestedByName || '–')} · gửi ${esc(U.dt(i.requestedAt))} · cấp ${i.stepNo}/${i.stepCount}</div>
         </div>
         <span class="apr-due ${d.c}">${d.t}</span>
         <div class="apr-btns">
           <button type="button" class="btn apr-more" data-tog aria-expanded="${open}">${open ? 'Ẩn chi tiết ▴' : 'Xem chi tiết ▾'}</button>
-          ${isPlan(i) ? `<a class="btn" href="${APP.href(s.openLink || 'prod-plan')}">Sửa kế hoạch</a>` : '<button type="button" class="btn danger" data-rej>Từ chối</button>'}
-          <button type="button" class="btn primary" data-ok>${okText}</button>
+          ${isImport(i) ? `<a class="btn primary" href="${APP.href(importLink(i))}">Mở để duyệt</a>` : `${isPlan(i) ? `<a class="btn" href="${APP.href(s.openLink || 'prod-plan')}">Sửa kế hoạch</a>` : '<button type="button" class="btn danger" data-rej>Từ chối</button>'}
+          <button type="button" class="btn primary" data-ok>${okText}</button>`}
         </div>
       </div>
       ${open ? detailHtml(i) : ''}
@@ -160,12 +165,12 @@
       ${changes.length ? `<div class="apr-changes"><div class="apr-cap">Thay đổi</div>${changes.map(c => `<div><span class="muted">${esc(c.label)}:</span> ${esc(c.before || '–')} → <b>${esc(c.after || '–')}</b></div>`).join('')}</div>` : ''}
       ${editHtml(i, s)}
       <div class="small muted" data-progress>Tiến trình: ${esc(i.stepName || '')} – cấp ${i.stepNo}/${i.stepCount}, đang chờ bạn</div>
-      <div class="apr-decide">
-        <label class="apr-note">Ý kiến ${plan ? '' : '(bắt buộc khi từ chối)'}<textarea rows="2" data-note maxlength="1000" placeholder="Ctrl + Enter = Duyệt &amp; mở việc tiếp">${esc(H.notes[i.id] || '')}</textarea></label>
+      ${isImport(i) ? '' : `<div class="apr-decide">
+        <label class="apr-note">Ý kiến ${plan ? '' : reasonLines(i).length ? '(bắt buộc – có dòng bất thường)' : '(bắt buộc khi từ chối)'}<textarea rows="2" data-note maxlength="1000" placeholder="Ctrl + Enter = Duyệt &amp; mở việc tiếp">${esc(H.notes[i.id] || '')}</textarea></label>
         ${fl.length ? `<label class="apr-seen"><input type="checkbox" data-seen ${H.seen.has(i.id) ? 'checked' : ''}> Tôi đã xem cảnh báo</label>` : ''}
         ${s.openLink ? `<a class="apr-doc" href="${APP.href(s.openLink)}">Mở chứng từ ↗</a>` : ''}
       </div>
-      <div class="apr-dacts">${plan ? '' : '<button type="button" class="btn danger" data-rej-confirm>Xác nhận từ chối</button>'}<span class="grow"></span><button type="button" class="btn primary" data-ok-next>${I('approve')} Duyệt &amp; mở việc tiếp</button></div>
+      <div class="apr-dacts">${plan ? '' : '<button type="button" class="btn danger" data-rej-confirm>Xác nhận từ chối</button>'}<span class="grow"></span><button type="button" class="btn primary" data-ok-next>${I('approve')} Duyệt &amp; mở việc tiếp</button></div>`}
     </div>`;
   }
   // HR-ACC-1.8 (D-82 f): người duyệt sửa đề xuất trước khi Duyệt – hiện tại: nhóm quyền của tài khoản (summary.edit.kind = groups).
@@ -219,7 +224,7 @@
     q('[data-tog]').onclick = () => { if (H.open.has(id)) { H.open.delete(id); redrawRow(id, list); } else openRow(id, list); };
     const warn = flags(i).length > 0;
     const rej = q('[data-rej]'); if (rej) rej.onclick = () => openRow(id, list, '[data-note]');
-    q('[data-ok]').onclick = () => {
+    if (!isImport(i)) q('[data-ok]').onclick = () => {
       if (warn && !(H.open.has(id) && H.seen.has(id))) { openRow(id, list, '[data-seen]'); UI.toast('Yêu cầu có cảnh báo – đọc và tích "Tôi đã xem cảnh báo" rồi bấm Duyệt', 'warn'); return; }
       decide(i, true, list, false);
     };
@@ -230,6 +235,7 @@
       const steps = x.data.listStepInfo || [];
       if (steps.length) pg.innerHTML = 'Tiến trình: ' + steps.map(st => `${st.stepNo}. ${esc(st.stepName || '')} – ${esc(st.decisionStatusName || '')}${st.approverName ? ' (' + esc(st.approverName) + ')' : ''}${st.isCurrent ? ' <b>← đang chờ bạn</b>' : ''}`).join(' → ');
     });
+    if (isImport(i)) return;
     const note = q('[data-note]');
     note.oninput = () => { H.notes[id] = note.value; };
     note.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); q('[data-ok-next]').click(); } };
@@ -245,8 +251,16 @@
   }
 
   // ---------- duyệt / từ chối 1 yêu cầu ----------
+  // MUA-01.2: yêu cầu có dòng bất thường (summary.listReasonLine) → duyệt phải ghi lý do; hộp xác nhận liệt kê đủ dòng. Máy chủ kiểm lại.
+  const reasonLines = i => sum(i).listReasonLine || [];
+  const reasonList = rows => `<div class="apr-blist">${rows.map(i => reasonLines(i).map(t => `<div class="apr-bwarn"><b>${esc(noOf(i))}</b> ⚠ ${esc(t)}</div>`).join('')).join('')}</div>`;
+  const REASON_OPT = { size: 'md', ok: 'Vẫn duyệt', input: 'Lý do vẫn duyệt', required: true, minLength: 3, placeholder: 'vd: đã hỏi Bếp trưởng, đúng lọ nhỏ 1 suất' };
   function decide(i, ok, list, next) {
     const note = (H.notes[i.id] || '').trim();
+    if (ok && reasonLines(i).length && note.length < 3) {
+      UI.confirm(`Duyệt <b>${esc(typeOf(i))} ${esc(noOf(i))}</b>? Có <b>${reasonLines(i).length}</b> dòng bất thường:${reasonList([i])}`, v => { H.notes[i.id] = v; decide(i, ok, list, next); }, Object.assign({ title: 'Duyệt yêu cầu có dòng bất thường' }, REASON_OPT));
+      return;
+    }
     if (!ok && !note) { UI.toast('Nhập lý do từ chối', 'err'); openRow(i.id, list, '[data-note]'); return; }
     const proposal = ok ? editedProposal(i) : null;
     if (ok && proposal && !(JSON.parse(proposal).groups || []).length) { UI.toast('Chọn ít nhất 1 nhóm quyền', 'err'); return; }
@@ -296,6 +310,12 @@
     bar.querySelector('[data-b="no"]').onclick = () => UI.confirm(`Từ chối <b>${rows.length}</b> yêu cầu đã chọn với một lý do chung?<div class="apr-blist">${rows.map(i => `<div>• ${esc(typeOf(i))} <b>${esc(noOf(i))}</b> – ${esc(sum(i).title || '')}</div>`).join('')}</div>`,
       note => runBulk(rows, false, note, false), { title: 'Từ chối hàng loạt', input: 'Lý do từ chối (gửi cho từng người gửi)', required: true, danger: true, ok: 'Từ chối ' + rows.length });
     bar.querySelector('[data-b="ok"]').onclick = () => {
+      const need = rows.filter(i => reasonLines(i).length), other = warn.filter(i => !reasonLines(i).length);
+      if (need.length) {
+        UI.confirm(`Duyệt <b>${rows.length}</b> yêu cầu đã chọn? Có <b>${need.length}</b> yêu cầu chứa dòng bất thường:${reasonList(need)}${other.length ? `<div class="mt">Cảnh báo khác:</div><div class="apr-blist">${other.map(i => `<div class="apr-bwarn"><b>${esc(typeOf(i))} ${esc(noOf(i))}</b>${flags(i).map(x => `<div>⚠ ${esc(x.text)}</div>`).join('')}</div>`).join('')}</div>` : ''}`,
+          v => runBulk(rows, true, v, true), Object.assign({ title: 'Duyệt hàng loạt – có dòng bất thường' }, REASON_OPT, { ok: 'Vẫn duyệt ' + rows.length }));
+        return;
+      }
       if (!warn.length) { UI.confirm(`Duyệt <b>${rows.length}</b> yêu cầu đã chọn?<div class="small muted mt">Máy chủ kiểm lại quyền và quy tắc của từng yêu cầu – cái nào không duyệt được sẽ báo riêng và giữ lại.</div>`, () => runBulk(rows, true, null, false), { title: 'Duyệt hàng loạt', ok: 'Duyệt ' + rows.length }); return; }
       UI.modal({ title: 'Duyệt hàng loạt – có yêu cầu cảnh báo', size: 'md',
         body: `<p style="margin-top:0">Trong <b>${rows.length}</b> yêu cầu đã chọn có <b>${warn.length}</b> yêu cầu có cảnh báo:</p>

@@ -1,5 +1,658 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- TDM-START -->
+## ▶ KHT-ALL – ALL-1 → ALL-6 (DLM, YCD, KHT-GO, UAT U1 → U31, lên thật) – TỰ CHẠY D-126 – DONE (29/12/2026)
+
+**Tình trạng 29/12/2026 (cập nhật sau mỗi mục):**
+
+| Mục | Tình trạng | Ghi chú |
+|---|---|---|
+| ALL-1 Gộp feat/DLM | XONG | 35d11bd9 (phiên 2 đã commit hết); gộp thêm main (7f75958a) và KHT-LIST-1 (5ced789d) |
+| ALL-2 DLM-0 → DLM-7 | XONG mã + UAT | Migration duy nhất `20261227_01` (Recipe.PortionSize + bảng MealSpecialRequest – D-230 y); Excel cho bếp `docs/dlm/DLM0_BEP_XAC_NHAN_DINH_LUONG.xlsx` (chờ bếp xác nhận cân chín / cân sống) |
+| ALL-3 YCD-0 → YCD-6 | XONG mã + UAT | e314b661, 5293f380, 0fbfcfd6, 0ed9928f…; điểm chờ #5, #8, #20, #35 làm theo đề xuất đã ghi |
+| ALL-4 KHT-GO-1 → 4 | XONG | dc3a0f76, 1f0b813f (công tắc tắt → menu như product, U30) |
+| ALL-5 UAT U1 → U31 | XONG | Lượt cuối = lần thử 5 (bản build b1cd96ef, mã = da79fa34, DB AppDelicare_KHTFIN3): **133 Đạt, 0 Không đạt, 0 Chưa chạy**, trọn 31 dòng một lượt. Kết quả từng dòng: `docs/claude/UAT_KE_HOACH_TUAN.md` mục 2 |
+| ALL-6 Lên thật | XONG tài liệu | 912975a1 – `docs/claude/LEN_THAT_KHT.md`, công tắc `WEEKPLAN_ENABLED` / `DISHPORTION_ENABLED` trong compose (mặc định tắt) |
+
+**Sửa lỗi do UAT tìm ra (mỗi lỗi có test, chạy lại dòng liên quan):** U4, U5, U10, U11, U12, U15, U18, U19, U20, U21, U22, U25 (c52086f9 – giá chuẩn hiệu lực đúng ngày ăn), U26 (3ed9b915 – chặn gửi trùng yêu cầu đổi món), U28, U30; X: D-224 (n) (6564efb1, a7c12f6e – thứ Tư kiểm thực đơn đã công bố tuần sau), D-228 (s) (36179066 – dòng thông tin cùng hàng tab).
+
+**Đang làm:** không – KHT-ALL xong, chờ anh ra lệnh gộp / triển khai. **Lượt cuối U1 → U31 = lần thử 5: 133 Đạt, 0 Không đạt**, bản build b1cd96ef (mã = da79fa34), bản sao AppDelicare_KHTFIN3. Lịch sử: lần 1 bỏ (QĐ 56), lần 2 dừng U10 (QĐ 57), lần 3 130 Đạt / 5 Không đạt (4 do kịch bản – QĐ 59, 60, 61, 63; 1 do ứng dụng U30 – QĐ 64, sửa 85c00ce4), lần 4 dừng U16 (U13 d do ứng dụng – QĐ 65, sửa da79fa34), lần 5 trọn vẹn.
+
+**Kiểm cuối trên commit cuối (mã = da79fa34):**
+- `dotnet test`: 1.681 test – lượt đầy đủ 1.492 đạt + 138 lỗi do máy tải (136 hết giờ HttpClient 100 s, 2 giới hạn 429 phụ thuộc thời gian) → chạy lại riêng 4 lượt **150/150 đạt**; 51 bỏ qua (test SQL Server có điều kiện, như trước).
+- `ng build` sạch; kiểm cú pháp js engine 0 lỗi.
+- full-flow `seed-demo` trên KHTFIN3: **260/260 bật** (2028-03-16), **260/260 tắt** (2028-03-17); ngày 2028-03-15 đã có dữ liệu lượt trước → 170/260 do luật chặn đúng (QĐ 66).
+- responsive-audit (FE 4291 → API 5141, công tắc bật): 60 lượt (10 màn) + 108 lượt (Kế hoạch tuần bước 1 → 4 × 4 vai, Chia suất & đóng gói) – **0 lượt lỗi**.
+- CHECK_menu_permission: KHTFIN3 = 0; DB dev AppDelicare 7 → 0 sau seed hội tụ (QĐ 67, chạy lần 2 = 0).
+
+**Bị chặn / chờ anh:** không. Quyết định tự chọn 1 → 67 ghi ở `UAT_KE_HOACH_TUAN.md` mục 6.
+
+**Chưa làm / còn rủi ro:**
+- Bảng đối chiếu D-224, D-227 → D-230 → mã → bằng chứng: 91 dòng, 87 có bằng chứng, 4 không áp dụng (`UAT_KE_HOACH_TUAN.md` mục 7).
+- Bếp chưa xác nhận cân chín / cân sống (Excel `docs/dlm/DLM0_BEP_XAC_NHAN_DINH_LUONG.xlsx`) → giữ `DishPortion:Enabled = false` khi lên thật tới khi bếp xác nhận.
+- Chưa kiểm trên SQL Server 2022 thật (Docker) – bắt buộc trước khi gộp main (D-61).
+- API Catalog cột J–M chưa cập nhật (không dùng được Python).
+- Dữ liệu thử lạc chỉ trên bản sao (không phải DB dev): KHTFIN – Forecast [UAT-X] 19/10, tuần 06/12/2027 COO trả lại; KHTFIN2 / KHTFIN3 – dữ liệu [UAT-E2E] / [DEMO] của các lần thử. Có thể xóa 3 bản sao khi anh không cần đối chiếu nữa.
+
+## ▶ KHT-LIST-1 – KẾ HOẠCH TUẦN: TÌM, LỌC NĂM / THÁNG, PHÂN TRANG (anh giao 28/12/2026) – DONE
+
+**Yêu cầu:** màn Kế hoạch tuần thêm phân trang, ô tìm, lọc theo năm / tháng, mặc định năm hiện tại; bộ lọc giống màn Thực đơn tuần.
+
+**Đã làm (chỉ giao diện, API `WeekPlan/GetList` không đổi):**
+- `modules/week-plan.js` – danh sách chuyển sang khung chung `UI.table` list2 (như Thực đơn tuần): ô tìm không dấu (tuần, ngày, tình trạng, việc tiếp theo, mã menu / yêu cầu duyệt); **ô chọn Năm** (chọn một năm, không bỏ trống được, mặc định năm nay; vào lại màn từ menu / màn khác → về năm nay, quay lại từ một tuần → giữ năm đang chọn – anh sửa 28/12), nút lọc **Tháng** (Tháng 1…12 của năm đang chọn – tuần chạm tháng đó), **Tình trạng**; thẻ lọc ✕ + Xóa tất cả; 6 tab có số theo lọc; sắp xếp cột; phân trang 10/20/50/100. Lọc / tìm / trang giữ khi mở tuần rồi quay lại; tab vẫn ghi trên địa chỉ (?tab=), tab Đã qua vẫn tải nốt số tuần cũ.
+- Sửa lỗi có từ trước: bộ `MutationObserver` của trang tuần không tắt khi quay về danh sách → gắn lại thanh chọn tuần + 4 bước lên danh sách (điện thoại hiện "Tuần 53 · – NaN-N").
+- `tools/uat/kht-list-1.mjs` – kịch bản trình duyệt (admin + uat.sal-head).
+
+**Kiểm:** `kht-list-1.mjs` 40/40 (gồm: Năm một lựa chọn, Xóa tất cả giữ Năm, đổi năm → phân trang 47 tuần, vào lại từ màn khác → năm nay; trước đó 34/34 hai lần liên tiếp, admin + uat.sal-head – không phải admin); `responsive-audit --screen week-plan` 8 lượt (2 vai trò có quyền × 390/820/1180/1440) · 0 lỗi; `js-syntax` 110 tệp · 0 lỗi; không lỗi JS / 500. Ảnh 1440 + 390 ở scratchpad (dữ liệu DB dev, không commit).
+
+**Chưa làm / còn rủi ro:** lọc chạy ở trình duyệt trên danh sách máy chủ trả về (toàn bộ tuần, ~77 dòng) – chưa phân trang phía máy chủ vì một năm chỉ ≤ 53 tuần; nếu sau này danh sách nhiều năm làm chậm thì thêm Year/Month vào `GetList` (máy chủ đã có sẵn tham số Year). Tuần cũ hơn 4 tuần ở tab Tất cả vẫn chưa có số suất / tiền cho tới khi mở tab Đã qua (như trước, QĐ14). Chưa kiểm SQL Server 2022 thật (không đổi SQL).
+
+## ▶ UAT-MAIN – GỘP TOÀN BỘ NHÁNH VÀO MAIN + UAT TOÀN LUỒNG (anh giao 27/12/2026) – XONG, CÒN 2 KỊCH BẢN THIẾU DỮ LIỆU
+
+- **Gộp vào main:**
+  - `feat/KHT` (17015af4), `ghep/2026-11-17` (f705fd60).
+  - `feat/CICD-3-hermes-api-server`, `release/pilot`: gộp kiểu `-s ours`, vì thay đổi đã chép vào main và Hermes đã bỏ (D-214).
+  - **Không gộp** `origin/feat/GHEP-FE-mockup-shell`: chỉ có tệp nén dữ liệu DB dev 19 MB, gồm cả bảng User (mã băm mật khẩu), Person, Employee, Customer – trái CLAUDE.md §3.2.
+- **DB dev:** chạy `Deploy-Database.ps1` đầy đủ (migration `20261227_01_dish_portion_size.sql` của DLM + SP + seed). Chạy lại lần 2: 0 migration chờ. CHECK menu / quyền: 0 lệch.
+- **Kiểm:**
+  - `dotnet test` 1656 test: chạy chung, 196 test hết giờ chờ HTTP do máy tải; chạy lại theo nhóm 20 → 196/196 đạt.
+  - full-flow (seed-demo, ngày 2028-03-15): 260/260 đạt.
+  - Kịch bản theo vai:
+
+    | Kịch bản | Kết quả |
+    |---|---|
+    | home-flow | 43/43 |
+    | nlc-6-flow | 28/28 |
+    | mkt-5-flow | 32/32 |
+    | kht-7-flow (tuần 2027-08-02 / 08-09) | 36/36 |
+    | tdm-6-week | 13/13 |
+    | menu-set-week | 19/19 |
+    | mh-1-10-e2e | 46/46 |
+    | xnk-1-9-full (2028-04-26) | 114/115 – bước còn lại do kịch bản, đã sửa |
+    | gv-2 | 35/35 |
+    | kho-day | 21/23 – dữ liệu |
+    | kd-day | dừng ở 1/3 – DB dev không có đơn ngày mai của khách `uat.sal-sales` |
+
+  - `responsive-audit` 20 tài khoản × 62 màn × 4 cỡ: 428 lượt, 2 lỗi → đã sửa, kiểm lại 0.
+  - `net-audit --admin`: 165 lượt, tương phản / lệch / tràn / lỗi JS 0. Có 2 lượt "đổi cỡ": nút Quét tìm lô 36 / 44 px – đúng chuẩn nút, chỉ theo dõi.
+  - js-syntax 110 tệp: 0 lỗi. `ng build` xanh.
+- **Sửa:**
+  - UAT-MAIN-1 – công cụ:
+    - `browser.mjs` đọc `UAT_FE`.
+    - `xnk-1-9-full` tính hạn dùng theo khoảng cách tới ngày thử; tìm hàng chờ in tem theo mã `--key`.
+  - UAT-MAIN-2 – giao diện:
+    - Chuyến của tôi: hàng tab không xuống dòng ở 390.
+    - Trang có nút robot nổi có thêm khoảng trống dưới, để nút Duyệt cuối danh sách cuộn ra được.
+    - `responsive-audit` không tính nút robot che một nút khi cuộn ra được.
+- **Không phải lỗi:**
+  - Mặc định của kht-7-flow (tuần 2028-01-03) không có khách thử trong danh sách.
+  - Tuần 2027-06-16 đã có thực đơn chung.
+  - kho-day: không còn phiếu sơ chế chờ nhập; phiếu ca Trưa 26/12 trỏ lô đã hết – máy chủ chặn ghi sổ là đúng.
+- **Chưa làm / còn rủi ro:**
+  - kd-day chưa chạy trọn: cần dựng đơn ngày mai cho khách `uat.sal-sales`.
+  - Chưa kiểm SQL Server 2022 thật (máy chưa có Docker).
+  - Chưa chạy UAT khi bật `DishPortion:Enabled` trên DB dev (DLM tự kiểm trên DB thử riêng; test DLM xanh).
+  - Chưa push.
+
+## ▶ YCD – YÊU CẦU ĐẶC BIỆT THEO ĐIỂM GIAO, TGĐ DUYỆT (D-230 phần B, C) – CHỜ DLM
+
+### YCD-0 (PARTIAL – bảng đối chiếu xong, chưa gộp DLM)
+- 27/12/2026: `git show feat/DLM:docs/claude/BAN_GIAO_DLM.md` → **tệp chưa có** (feat/DLM ở 1ca3f41e). Theo lệnh anh: chỉ làm bảng đối chiếu, không sửa code, dừng và báo.
+- Kết quả: `docs/claude/YCD_DOI_CHIEU.md`.
+  - Mục 1: 120 phần tử bước 2, 3, 4 (mockup ke-hoach-tuan, thuc-don-nhieu-lua-chon, dinh-luong-mon so với code). Kết luận Giữ / Thêm / Đổi / Bỏ; 4 điểm D-230 (w) đánh dấu [w1] … [w4].
+  - Mục 2: 14 đường ghi `OrderLine.MenuOptionNo` (W1 – W14). Đề xuất kiểm chung ở `SaveWeek`, `BuildOrderAsync` và bước áp sau giờ chốt.
+  - Mục 3: 4 điểm chờ anh chốt (#5, #8, #20, #35), mỗi điểm kèm đề xuất.
+- Lưu ý: nhánh mới chép D-230 tới mục (n). Các mục (o) → (y) của D-230 đối chiếu theo bản ở repo chính; khi gộp DLM phải chép nốt.
+- **Chưa làm / còn rủi ro:** gộp `feat/DLM` vào `feat/KHT`, chạy test cả hai phần; YCD-1 → YCD-6.
+
+## ▶ NLC – THỰC ĐƠN TUẦN NHIỀU LỰA CHỌN, ĐĂNG KÝ SUẤT MẶC ĐỊNH MENU CHÍNH, CHÉP SỐ TUẦN GẦN NHẤT (D-229) – TỰ CHẠY – NLC-0 … 5 DONE, NLC-6 PARTIAL
+
+Nhánh `feat/KHT`, worktree `wt-kht`. Bị ngắt: đọc mục này, làm tiếp mục đang `ĐANG LÀM`.
+
+| Mục | Trạng thái | Commit |
+|---|---|---|
+| NLC-0 Rà + bảng đối chiếu + test đỏ | DONE | f4015708 (chép D-229, mục ROADMAP, mockup) · NLC-0 |
+| NLC-1 Máy chủ lưu nhiều lựa chọn | DONE | NLC-1 |
+| NLC-2 Gợi ý + cảnh báo | DONE | NLC-2 |
+| NLC-3 Màn lập (bước 1) | DONE | NLC-3 |
+| NLC-4 Đăng ký suất + Đổi menu | DONE (kiểm trình duyệt hộp đổi menu dời sang NLC-6 – cần tuần đã công bố) | 192be08c · NLC-4 |
+| NLC-5 Chép số tuần gần nhất | DONE | fd21bd26 |
+| NLC-6 Duyệt, thử trọn luồng, tài liệu | PARTIAL (giao / đối soát tuần LC chưa chạy trên DB dev; DB dev 124 điểm) | 9bb9cd9c |
+
+### NLC-0 (DONE)
+- Bảng Giữ / Sửa / Kiểm mọi chỗ đọc, ghi số lựa chọn: `docs/claude/NLC_DOI_CHIEU.md` (≈ 120 chỗ; 10 chỗ Sửa quan trọng nhất ở cuối báo cáo rà).
+- Test đỏ `AppDelicare.Tests/Menu/NlcOptionsTests.cs` (3 test, đều ĐỎ đúng lỗi trên code hiện tại):
+  - `Cleanup_at_zero_portions_keeps_week_options_1_to_5_and_removes_customer_menus_6_to_9` – LC3 từ menu soạn sẵn, 0 suất → bị xóa (0 dòng còn lại).
+  - `Setting_a_menu_for_one_option_keeps_the_other_options_of_the_cell` – đặt menu LC1 → LC2 (menu) và LC3 (nhập tay) mất.
+  - `Copy_after_kitchen_off_10_days_takes_each_weekday_from_the_latest_week_with_numbers` – bếp nghỉ từ thứ Tư: chép ra `200, 201, 0, 0, 0, 0, 0` (kỳ vọng `200, 201, 102 … 106`).
+- DB dev: món kèm sáng nằm lẫn trong "Món ăn sáng" và "Món phụ" → không tách theo nhóm món; chọn cách 1 (vị trí dòng) – bảng 3 cách trong `NLC_DOI_CHIEU.md`.
+
+
+### NLC-1 (DONE)
+- `MenuService.Options.cs` (mới): quy ước dòng món (`LcSlots`), danh sách lựa chọn (`[Lựa chọn]`), `LcSetDishAsync` (một ô, đúng một lựa chọn), `LcApplySetAsync` (menu soạn sẵn điền một lựa chọn), `LcSyncDayAsync` (bản chép theo menu chính / đồ uống cả ngày – chạy lại ra cùng kết quả), `AddOption` / `RemoveOption` (bỏ → suất về lựa chọn 1, cùng giao dịch, hỏi trước khi có suất), `LcBuildMeals` (bảng cho GetWeek: tên lựa chọn, dòng, ô lấy theo menu chính, giá thành / FC từng lựa chọn từng ngày, ô trống / trùng).
+- Rẽ nhánh ở hàm cũ (chỉ khi dấu `[Kiểu lập] LC`): `SaveCell`, `SetCell` (thêm `OptionNo`), `ClearWeek`, `SuggestWeek`, `GetWeek`; `EnsureSetOptionAsync` đánh số menu riêng 6 – 9; `CleanupSetOptionsAsync` chỉ bỏ 6 – 9. `CreateWeek`: Mode `LC`; bật công tắc → SUGGEST / BLANK / DISH thành LC; chép tuần LC giữ lựa chọn, bỏ menu riêng 6 – 9.
+- API mới: `POST api/Menu/AddOption`, `POST api/Menu/RemoveOption` (form, quyền Sửa màn Thực đơn tuần).
+- Test: `NlcOptionsTests` 2 test đỏ NLC-0 → xanh (test chép số đỏ tới NLC-5); `NlcPlanTests` 2 test mới xanh (AC 4: menu phụ theo menu chính; AC 5: 100 + 20 suất → món chính A 100, B 20, canh / rau / cơm 120 – `ProductionRules.DishDemandsAsync` không sửa).
+- Menu + Sales + Approval: 307/310 xanh; đỏ: test chép số (NLC-5) + 2 test KHT tạo tuần SUGGEST khi bật công tắc → giờ là tuần LC, gợi ý LC làm ở NLC-2.
+
+### NLC-2 (DONE)
+- Máy chủ: `MenuService.OptionsSuggest.cs` – `LcSuggestAsync` (cả tuần / một bữa, chỉ ô trống / gợi ý lại); sáng, đêm: món chính không trùng nhau trong ngày giữa các lựa chọn, đồ uống cả ngày không lặp ngày liền trước, món kèm học từ tuần LC + menu bộ sáng / đêm (không học từ tuần cũ – món kèm ở tuần cũ không phân biệt được); trưa, tối: menu chính đủ 7 dòng, món chính tránh lặp trong tuần và tránh món chính T5–CN tuần trước ở T2–T4, menu phụ khác món chính menu chính; sau đó đồng bộ dòng chép (menu phụ theo menu chính, đồ uống cả ngày).
+- Cảnh báo (`FillWarningsAsync` nhánh LC): thiếu / lặp đồ uống cả ngày; ô trống, trùng món ghi "Sáng T3 · Lựa chọn 2: …"; FC, thiếu công thức khóa ghi tên lựa chọn.
+- Test mới `NlcPlanTests.Suggest_fills_every_option_without_same_day_main_repeats_and_only_touches_the_open_meal` (AC 3: gợi ý bữa Trưa không đổi một dòng nào của 3 bữa kia; chỉ điền ô trống không đổi ô đã có món; cảnh báo ghi tên lựa chọn).
+- 2 test `KhtWeekPlanTests` đỏ ở NLC-1 → xanh lại (không phải sửa kỳ vọng). Menu + Sales + Approval + Forecast + Production: 399/400 xanh, đỏ còn test chép số (NLC-5).
+
+### NLC-3 (DONE)
+- Giao diện `menu-week.js` – `lcGrid` (tuần kiểu LC, cả màn Thực đơn tuần và bước 1 Kế hoạch tuần): tab bữa có số lựa chọn; sáng / đêm dòng Đồ uống cả ngày + Lựa chọn 1 … 5 (Món chính, Món kèm – để trống không báo); trưa / tối Menu chính 7 dòng + Menu phụ (ô chưa khai "Như menu chính" chữ mờ, dòng ẩn → "Giống menu chính: … Đổi thêm: + Món chính 2 / + Cơm / + Tráng miệng"); dòng đầu mỗi lựa chọn giá thành · FC từng ngày; nút − bỏ lựa chọn (có món → hỏi; máy chủ báo có suất → hỏi lần hai, suất về menu chính); + Thêm lựa chọn / menu phụ; Gợi ý bữa đang mở + Gợi ý cả tuần (chỉ ô trống / gợi ý lại toàn bộ); hộp chọn món `lcPick` (máy chủ lọc theo vị trí dòng – `SuggestDish.Slot`), menu phụ có "Như menu chính", nút "Điền bằng menu có sẵn…" (SetCell theo lựa chọn). Tuần cũ (Theo menu / Từng món) không đổi đường vẽ.
+- Sau công bố: Đổi món / Đổi cả menu / Bổ sung món gửi đúng `optionNo` của ô. Máy chủ: đổi món của menu chính → suất menu phụ đang chép món đó cũng tính vào (`ScopeAsync alsoOptions`), `ProductionRules` áp đổi món lựa chọn 1 cho dòng chép, ô menu phụ hiện "đã đổi"; Đổi cả menu cho tuần LC (trước chỉ tuần Theo menu) xếp món vào đúng dòng, chỉ chạm lựa chọn đó (`LcApplyLines`); Bổ sung món vào dòng món thêm 110+, menu phụ chép theo (đồng bộ chép nay gồm món thêm ≥ 10).
+- Excel: `GetWeekTemplate` / `ImportWeek` tuần LC theo dạng tệp thực đơn (mỗi bữa một sheet, cột Thứ · Món · Lựa chọn 1 … 5) – xem GAP-NLC-02; bản in gửi khách tuần LC ghi tên lựa chọn, đồ uống một lần, menu phụ chỉ món khác.
+- Hộp Lập thực đơn: công tắc bật (`lcNewWeeks`) → 3 cách: Gợi ý cả tuần · Khung trống · Nhân bản tuần khác (bỏ cách Từng món – cùng bảng mới).
+- Test `NlcScreenTests` (3): hộp chọn món theo dòng; **AC 1** (nhập sáng T2, T3 5 lựa chọn, LC 1 và 4 T3 chỉ món chính + sữa → không báo thiếu; 20 ô khớp + 1 ô lỗi), xuất rồi nhập lại tuần khác ra cùng món; sau công bố đổi canh menu chính → 120 suất (100 + 20 menu phụ chép canh), nấu canh mới 120 / cũ 0; đổi cả menu menu phụ 1 đúng dòng; bổ sung món SortOrder 110 + bản chép menu phụ.
+- DB dev (API KHT 5135, công tắc bật ở tiến trình này): `uat.sal-sales` tạo tuần LC **26/07/2027 NU-270726-002** – gợi ý 266 ô (buộc lặp 80 – ít món), tạo 1,9 s, GetWeek 78 ms; chọn món trong hộp → lưu đúng ô. Ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\nlc\` (sáng / trưa 1440, sáng 390, hộp chọn món, Kế hoạch tuần bước 1). `responsive-audit --screen menu-menu --routes menu-menu?week=2027-07-26 --user uat.sal-sales`: **12 lượt, 0 lỗi**. js-syntax 0 lỗi, `ng build` xanh.
+- Menu + Sales + Approval + Forecast + Production + Purchas: 608/609 (đỏ: test chép số – NLC-5).
+- Thấy khi chạy thật, sửa ở NLC-4: thông báo "Bữa có nhiều hơn 3 menu" và tab "Menu thêm theo khách 63" đang đếm lựa chọn 2 – 5 của tuần là menu thêm của khách.
+
+### NLC-4 (DONE – phần trình duyệt hộp đổi menu kiểm ở NLC-6)
+- Hàm chung `MenuOptionRules.ForMenusAsync`: thực đơn tuần nhiều lựa chọn → lựa chọn 1 – 5 có `IsWeekOption`, `SetName` = tên lựa chọn ("Menu chính", "Menu phụ 1", "Lựa chọn 3"), menu riêng 6 – 9 "Menu riêng n" khi không có tên menu. Mọi màn dùng hàm này (đăng ký suất, chữ cam dưới số, phiếu Excel, đơn theo ngày, đối soát, in) tự ghi đúng tên lựa chọn; tuần cũ không đổi.
+- Đăng ký suất (D-229 g): mặc định khách ăn lựa chọn 1; danh sách mỗi điểm một dòng tổng (giữ); trang điểm giao: hàng "Menu chính · mặc định của khách", hàng lựa chọn của tuần chỉ hiện khi có suất ("Menu phụ 1 · lựa chọn của tuần"); phiếu Excel cột 2 ghi tên lựa chọn.
+- Đổi menu (D-229 h) – mở rộng hộp D-227, không hộp thứ hai: nút **Đổi menu** ở từng điểm giao (chỉ tuần nhiều lựa chọn), **Đổi cả khách** ở dòng khách khi có ≥ 2 điểm; danh sách: nhóm "Lựa chọn của tuần" đầu, "Menu riêng của khách" sau; ngày không có lựa chọn đó không chọn được; điền sẵn Menu phụ 1 · mọi ngày có lựa chọn · toàn bộ suất · điểm đang bấm (Đổi cả khách: mọi điểm); "Về menu chính"; Hoàn tác, lọc "Có đổi menu", chữ cam dùng lại. Máy chủ: lựa chọn của tuần có khóa theo số lựa chọn (`OrderService.WeekOptionKey`), ghi đúng số lựa chọn – không tạo menu riêng 6 – 9, 0 suất không xóa lựa chọn tuần. "+ Thêm menu" ở trang điểm giao cũng có lựa chọn của tuần đầu danh sách.
+- Hai việc tách riêng (anh yêu cầu 27/12 cho YCD-1): máy chủ `SubmitChangeMenuAsync` (gửi yêu cầu – kiểm) → `ApplyMenuChangePlanAsync` (áp dụng); giao diện `mkSend` → `mkApplied`. Chỗ chèn bước duyệt ghi chú `YCD-1` trong `ApplyChangeMenu`.
+- (i) Tối đa 5 menu / bữa / điểm giao ở tuần nhiều lựa chọn (đăng ký suất, đổi menu); tuần cũ giữ `MaxSetsPerMeal`.
+- Màn Thực đơn tuần: tuần nhiều lựa chọn chỉ đếm menu riêng 6 – 9 là "menu thêm theo khách" (tab, số, cảnh báo "Bữa có nhiều hơn 3 menu") – hết lỗi "Menu thêm theo khách 63" thấy ở NLC-3.
+- "Lấy menu riêng tuần trước" và "Lấy menu tuần trước" trong hộp đổi menu **không** lấy lựa chọn 1 – 5 của tuần cũ (ROADMAP NLC-5).
+- Test `NlcOrderTests` (2): hộp đổi menu – Menu phụ 1 đầu danh sách, T7/CN không có → lý do; áp dụng 5 ngày điểm 1: menu chính 0 / Menu phụ 1 100, không có dòng thực đơn số ≥ 6, lựa chọn tuần còn 10 dòng; danh sách chữ cam "Menu phụ 1"; Hoàn tác về 100 menu chính; một phần 30 → 70 / 30; về menu chính → 100 / 0, lựa chọn tuần còn nguyên; Thêm menu: Menu phụ 1 đầu, 40 rồi +10 = 50, menu soạn sẵn → số ≥ 6, T7 báo "không có Menu phụ 1"; tối đa 5; Thực đơn tuần chỉ 1 menu thêm (10 suất); tuần sau chép chỉ menu C. Nhóm Nlc + Mkt + MenuSet + TdmCopy 40/41 (đỏ: chép số – NLC-5). Bộ rộng Menu + Sales + Approval + Forecast + Production + Purchas + Order 690/692: đỏ thêm `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` (chạy trên DB dev, đếm phiếu mua 12 ≠ 14 – dữ liệu DB dev đổi, không liên quan thực đơn; ghi rủi ro).
+- Trình duyệt (`uat.sal-sales`, tuần 26/07/2027 – chưa công bố): danh sách có "Đổi cả khách", nút "Đổi menu" ở điểm giao (ảnh `nlc\order-week-lc-1440.png`, `-390.png`). Hộp đổi menu tuần chưa công bố không có lựa chọn của tuần (máy chủ chỉ đọc thực đơn đã công bố; áp dụng cũng bị D-228 e chặn) → kiểm đủ ở NLC-6 sau khi duyệt, công bố.
+- Bàn giao cho DLM: NLC-4 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js.
+
+### NLC-5 (DONE)
+- **Một hàm chung** `LatestWeekRules.LatestAsync` (D-229 k, l, m) cho số gợi ý ban đêm (`ForecastService.ComputeSuggestionsAsync`) và nút **Chép số tuần gần nhất** (`OrderService.CopyPreviousWeek`, đổi tên nút từ "Chép số tuần trước"). Theo từng khách × điểm giao × bữa × thứ: tuần gần nhất có số; tuần điểm đó không có suất nào của bữa không tính; ngày bếp nghỉ (cả công ty không có suất) không tính cho thứ đó → lùi tiếp, **không giới hạn số tuần** (đọc theo lô 8 tuần – số câu truy vấn không tăng theo số điểm; lùi 5 tuần = 1 lô). Thứ trống ở 2 tuần gần nhất có số → để trống (m). Tổng mọi lựa chọn / menu của bữa → menu chính (l). Không lấy đơn đã hủy, đơn phát sinh (`ExtraReasonCode`). Áp cả khi tắt công tắc (o).
+- Số đã gửi khách / đã đăng ký không tự đổi: nút chép chỉ điền ô trống (giữ cách cũ); số gợi ý giữ luật bản Nháp đã sửa / bản đã công bố (DKT-1.1).
+- Ô lấy từ tuần cũ hơn tuần nguồn mới nhất có `CopySourceDate` → dưới ô hiện chữ nhỏ "lấy từ dd/MM" (rê chuột: ngày nguồn đầy đủ).
+- `CopyPreviousSets` / "Lấy menu riêng tuần trước" không chép lựa chọn 1 – 5 (đã làm, test ở NLC-4).
+- Lịch sử 4 tuần (cột "TB 4 tuần", cảnh báo lệch 30 %) giữ nguyên – chỉ phần **số gợi ý** đổi sang hàm chung.
+- Test `NlcOptionsTests` (+5): bếp nghỉ 10 ngày (nghỉ từ giữa tuần A+1) → [200, 201, 102 … 106], ô T4 – CN ghi ngày nguồn, **số gợi ý ra đúng cùng dãy**; nghỉ 5 tuần → số tuần A; thứ Bảy trống 1 tuần → lùi lấy 60, trống 2 tuần liền (khách khác vẫn ăn T7) → 0; đơn hủy, đơn phát sinh không chép; 400 + 160 → 560 menu chính.
+- Kiểm: `dotnet test` toàn bộ 1627 – lượt chạy chung máy đang mở ~10 API / FE nên 72 test hết giờ chờ HTTP 100 giây (bản gốc 5a9ddb18 không có NLC-5 cũng 163 test hết giờ – lỗi do máy tải, không do NLC-5); chạy lại 74 test đó theo nhóm 20: 73 đạt, còn 1 đỏ cũ `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` (đọc DB dev, 12 ≠ 14 phiếu – dữ liệu DB dev đổi, đỏ cả ở bản gốc). Test cũ phải sửa kỳ vọng: **không có** (ForecastSuggestTests giữ nguyên, vẫn xanh – thứ Ba 11/05 vẫn 100 theo 27/04).
+- Bàn giao cho DLM: NLC-5 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js.
+
+### NLC-6 (PARTIAL – giao / đối soát tuần LC chưa chạy trên DB dev, DB dev 124 điểm < 136)
+- **Duyệt (D-229 n):** `WeekPlanService.SnapAsync` chụp tuần LC theo từng lựa chọn (`SnapMenu.O`, bỏ khi rỗng → ảnh chụp tuần cũ y nguyên JSON cũ); `Diff` ghi "Menu phụ 2, Trưa T4" cho tuần LC, tuần cũ giữ "Thứ Tư · Bữa trưa". Test `NlcOrderTests.Plan_snapshot_names_the_option_whose_dish_changed` (đổi món B → C ở Menu phụ 1 thứ Tư → đúng 1 dòng "Menu phụ 1, Trưa T4") + `Diff_on_lc_week_names_the_option_and_old_weeks_keep_the_old_label`.
+- **Điền sẵn "các ngày có suất" (D-229 h)** – thấy khi thử trình duyệt: hộp đổi menu tích cả T7, CN không có suất → thêm `OrderMenuChangeDayModel.ListLocationWithQty` (điểm có suất ngày đó – chỉ thêm trường), giao diện chỉ tích ngày có suất của điểm đã chọn (không điểm nào có suất → như cũ).
+- **Danh sách tuần LC:** nhãn điểm "Có đổi menu" thay "+5 menu" (đổi sang Menu phụ 1 không phải thêm menu); chữ cam dưới số rút gọn *Phụ 1* / *Riêng 6* (ở 1366 px bị cắt "Menu …" không phân biệt được phụ 1 / phụ 2), rê chuột hiện đủ tên + món.
+- **Khóa → nấu (fixed clock):** `NlcOrderTests.Lock_cooks_each_dish_for_the_portions_of_the_options_that_have_it` – 2 điểm × 100, điểm 1 chuyển 20 sang Menu phụ 1, xác nhận, `Order/LockByMealDate` → kế hoạch sản xuất Đã phát hành, lệnh sản xuất: món A **180**, món B **20**, cơm (chép theo menu chính) **200** = tính tay.
+- **Thử trọn trên DB dev** (`tools/uat/nlc-6-flow.mjs --yes`, API KHT 5135 bật công tắc, tuần LC 26/07/2027 NU-270726-002; trước đó thay món kèm thiếu công thức "Bánh bao chay sốt bò băm" (Lựa chọn 2 Sáng T4) bằng "Trứng luộc" qua `Menu/SaveCell` để gửi duyệt được): lượt 1 **35/35 đạt**, lượt 2 (sau sửa điền sẵn) **28/28 đạt** – Sáng 5 lựa chọn · Trưa Menu chính + 2 menu phụ; gửi duyệt → TGĐ trước COO bị chặn → COO → TGĐ → công bố; mỗi điểm 1 dòng menu chính; Đổi cả khách sang Menu phụ 1 (điền sẵn, 2 lần bấm) 20 ô, bỏ qua 15 (X5 chưa có số, T7 / CN) – tổng {500, 500, 500, 0, 500} và trạng thái không đổi, thực đơn vẫn 3 lựa chọn, Hoàn tác trùng như cũ; X2 cả tuần Menu phụ 1, X3 T4 70 / 30 Menu phụ 2; xác nhận 20 đơn; **nấu 47/47 món-ngày = tính tay**; **mua T2 – T6 80/80 nguyên liệu-ngày = tính tay**; trình kế hoạch → TGĐ trước COO bị chặn → COO → TGĐ → Đã duyệt.
+- **Tốc độ (DB dev, 124 điểm):** Thực đơn tuần 50 – 55 ms · Đăng ký suất tuần 106 – 131 ms · Kế hoạch tuần 947 – 1107 ms · Chép số tuần gần nhất 405 – 471 ms · hộp đổi menu 279 – 351 ms · Áp dụng đổi cả khách 20 ô 3,4 – 3,7 s · Kế hoạch mua tuần 1,4 – 1,9 s.
+- **Trình duyệt** (`uat.sal-sales`, FE 4280): hộp Đổi menu điểm X3 ở 1366 / 820 / 390 – "Đổi menu – [UAT-E2E] MKT Xưởng 3 · …", nhóm Lựa chọn của tuần / Menu riêng của khách, chọn sẵn Menu phụ 1, 5 ngày, Xem trước "Đổi 4 ô · bỏ qua 1 ô" (T4 đã có Menu phụ 2), 0 lỗi JS. Ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\nlc\nlc6-*.png`, `ovf-*.png`.
+- **Kiểm giao diện:** `responsive-audit` (`uat.sal-sales`, 390 / 820 / 1180 / 1440): Đăng ký suất tuần 12 lượt, Thực đơn tuần 12, Kế hoạch tuần 8 → **0 lượt lỗi**; 320 và 1920: không tràn ngang cả 3 màn (công cụ không có 2 cỡ này – đo bằng Chrome headless); `net-audit` 9 lượt 0 lỗi; js-syntax 110 tệp 0 lỗi; `ng build` xanh.
+- **full-flow:** `FullFlowSqlServerTests` xanh cả **tắt** và **bật** `BusinessRules__WeekPlan__Enabled` (DB dev, giao dịch ngoài rollback).
+- Tài liệu: BUSINESS_FLOW_MAP (bản 1.57 + ảnh hưởng chéo NLC), BUSINESS_RULES §20, CONFIG_KEYS (`WeekPlan:Enabled`), HDSD 02 §4.4d + nút Chép số tuần gần nhất, HDSD 03 §4.4a, KHT_DOI_CHIEU B.7 (B63 – B68).
+- Bàn giao cho DLM: NLC-6 không sửa ProductionRules, MaterialRequirementService, Recipe*, PackingOrder*, menu.js (chỉ gọi `Order/LockByMealDate` trong test).
+- **Chưa làm / còn rủi ro:** giao hàng, đối soát của tuần LC chưa chạy trên DB dev (tuần 26/07/2027 ở tương lai – đồng hồ thật không cho khóa; dùng test đồng hồ cố định cho khóa → kế hoạch sản xuất; giao / đối soát tính theo tổng suất đơn, không theo lựa chọn – không đổi ở NLC); DB dev có 124 điểm (AC 12 nêu ≥ 136); Áp dụng đổi cả khách 20 ô mất 3,4 – 3,7 s; ảnh chụp kế hoạch tuần LC đã trình **trước** NLC-6 (không có số lựa chọn) so với ảnh mới sẽ báo khác ở mọi ô thực đơn một lần – chỉ tuần LC trên DB dev.
+- `dotnet test` toàn bộ 1628: chạy chung 84 hết giờ chờ HTTP do máy tải (như NLC-5) → chạy lại 84 test theo nhóm 20: **84/84 đạt**. Test cũ phải sửa kỳ vọng: **không có**.
+
+### Quyết định tự chọn (NLC)
+1. **Lưu nhiều lựa chọn không thêm cột** – quy ước ở đầu `NLC_DOI_CHIEU.md`: dấu `[Kiểu lập] LC` + `[Lựa chọn] …` trong `Menu.Note`; vị trí dòng trong `SortOrder`; dòng theo menu chính / đồ uống cả ngày là dòng chép có dấu ở `MenuLine.Note`.
+   - Phương án khác: (2) chỉ lưu món tự khai của menu phụ, khi mua / nấu ghép với menu chính – phải sửa mọi chỗ tính số mua, nấu, giao (≈ 15 chỗ "Kiểm"), dễ sai; (3) thêm cột `MenuLine.RowCode` – trái giới hạn.
+   - Đổi lại: thay hàm ghi dòng chép bằng ghép lúc đọc trong `MenuOptionRules`.
+2. **Bỏ một lựa chọn không đánh số lại** các lựa chọn sau (Lựa chọn 4 vẫn là 4) – dòng đơn đã chốt giữ đúng số; tên hiện theo số. Phương án khác: đánh số lại cả dòng đơn (sửa dòng đơn đã chốt – rủi ro sai số); khóa không cho bỏ (trái D-229 d/mockup).
+3. **Món kèm sáng**: cách 1 ở trên.
+4. **Ô món = nút mở hộp chọn món có ô tìm** (không phải ô chọn thả xuống như mockup). Lý do: D-98 e "ô chọn có tìm"; danh mục món thật hàng trăm món – 140 ô thả xuống làm màn nặng; hộp chọn có nhãn "đã dùng T3 Trưa", FC sau khi chọn, thiếu công thức. Phương án khác: ô thả xuống (đúng mockup, nặng, không tìm được); ô gõ tìm tại chỗ (nhiều code mới). Đổi lại: thay `lcPick` bằng `<select>` trong `btnCell`.
+5. **Dạng Excel** theo GAP-NLC-02 (mỗi bữa một sheet, cột Lựa chọn). Phương án khác: một sheet, cột Bữa · Lựa chọn · Món · 7 thứ (dễ máy đọc, khác mô tả "cột Lựa chọn 1 … 5"); sheet theo thứ (giống tệp W3 cũ, mỗi tuần 7 sheet – khó sửa hàng loạt). Đổi lại: `LcExportAsync` / `LcImportAsync`.
+6. **Sau công bố, đổi món của menu chính áp cho menu phụ đang chép món đó** (D-229 c "sửa menu chính thì menu phụ đổi theo"); bổ sung món cho menu chính menu phụ cũng nhận. Phương án khác: chỉ đổi suất của menu chính (menu phụ ăn món cũ – bếp nấu 2 món, trái D-229 c); bắt gửi 2 yêu cầu (thêm thao tác). Đổi lại: bỏ `alsoOptions` ở `PreviewAsync` và nhánh dòng chép ở `ProductionRules.LinePortions`.
+7. **Lựa chọn của tuần trong hộp đổi menu dùng khóa theo số lựa chọn** (không phải mã menu soạn sẵn). Lý do: menu phụ có thể tự khai từng món (không có menu nguồn); khóa theo số giữ đúng D-229 f (ghi vào lựa chọn 2 – 5, không sinh menu riêng). Phương án khác: thêm trường "số lựa chọn" vào yêu cầu (đổi hợp đồng API hộp D-227, FE + test cũ phải sửa); tạo menu soạn sẵn cho mỗi menu phụ (thêm dữ liệu rác vào Menu món ăn). Đổi lại: `OrderService.WeekOptionKey` / `WeekOptionOfKey`.
+8. **Tên hiển thị của lựa chọn tuần = tên lựa chọn**, kể cả khi điền bằng menu có sẵn ("Menu phụ 1" thay vì "Menu Gà nấu nấm"). Lý do: khách, phiếu, tin gửi khách cần đúng tên lựa chọn (ROADMAP NLC-4); tên menu nguồn vẫn còn ở dòng thực đơn. Phương án khác: "Menu phụ 1 (Menu Gà…)" (dài, tràn ô 390 px); giữ tên menu nguồn (sai D-229). Đổi lại: `MenuOptionRules` dòng `SetName = week ? optionName : …`.
+9. **Khách 1 điểm giao không hiện "Đổi cả khách"** (đã có "Đổi menu" ở điểm) – D-229 h "khi có từ 2 điểm giao". Chỉ tuần nhiều lựa chọn; tuần cũ giữ "Đổi menu cả khách".
+10. **Ghi tuần nguồn khi ô lấy từ tuần cũ hơn tuần nguồn MỚI NHẤT** (không phải "cũ hơn tuần nguồn của đa số ô"). Lý do: bếp nghỉ từ giữa tuần → T4 – CN lấy từ 2 tuần trước, đa số ô là tuần cũ – nếu so với đa số thì chính các ô cũ không được ghi, người dùng không biết (D-229 m "ghi nhỏ tuần nguồn"). Phương án khác: ghi tuần nguồn cho mọi ô (rối, 136 điểm × 28 ô); ghi một dòng chung trên bảng (không biết ô nào). Đổi lại: `CopyPreviousWeek` dòng `newest`.
+11. **Đọc lịch sử theo lô 8 tuần, nhảy qua khoảng không có đơn** (truy vấn ngày ăn gần nhất trước lô), chặn 50 lô, bỏ ngày ăn trước 2000. Lý do: "không giới hạn 4 tuần" (D-229 k) nhưng không được lặp theo từng tuần rỗng – bản đầu lặp tới đơn cũ nhất làm test có ngày ăn rất cũ chạy hàng phút. Phương án khác: lặp từng tuần (chậm theo số tuần lùi – trái AC 12); đọc cả lịch sử một lần (nặng khi DB lớn). Đổi lại: hằng `BatchWeeks` / `MaxBatches` ở `LatestWeekRules`.
+12. **Nút đổi tên "Chép số tuần gần nhất"** (D-229 k gọi đúng tên này), vẫn chỉ điền ô trống như cũ.
+13. **Giao hàng, đối soát tuần LC kiểm bằng test đồng hồ cố định + luồng chung, không chạy trên DB dev.** Lý do: tuần LC duy nhất trên DB dev ở 07/2027 – đồng hồ thật không cho khóa; giao / đối soát tính theo tổng suất đơn (không theo lựa chọn). Phương án khác: (2) tạo tuần LC cho tuần đang chạy trên DB dev – đụng đơn thật của tuần này của 190 khách; (3) sửa ngày ăn đơn bằng SQL – trái luật "chỉ qua API". Đổi lại: chạy `nlc-6-flow.mjs` cho tuần LC gần hơn khi có.
+14. **Ảnh chụp kế hoạch tuần LC thêm số lựa chọn `O` (bỏ khi rỗng)** thay vì (2) ghép tên lựa chọn vào chuỗi món (đổi JSON cả tuần cũ → mọi tuần cũ đã trình báo khác) hay (3) bảng so sánh riêng cho LC (code thứ hai). Đổi lại: bỏ `O` ở `SnapMenu`.
+15. **Điền sẵn "ngày có suất" bằng trường mới `ListLocationWithQty`** (chỉ thêm, không đổi API cũ) thay vì (2) để giao diện gọi `GetWeek` từng điểm (thêm n lượt gọi) hay (3) giữ tích mọi ngày (trái D-229 h, xem trước báo bỏ qua T7 / CN). Đổi lại: bỏ điều kiện `listLocationWithQty` ở `mkDialog`.
+16. **Nhãn "Có đổi menu" + chữ cam rút gọn "Phụ 1"** chỉ ở tuần LC (tuần cũ giữ "+n menu", "B …"). Đổi lại: hai biểu thức ở `setTags` / dòng 488 `orderweek.js`.
+
+## ▶ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u) – TỰ CHẠY – XONG
+
+Nhánh `feat/KHT` (worktree `wt-kht`). Nguồn: ROADMAP «★ KHT-FIX-1», DECISIONS D-228 (p → u), mockup `docs/frontend-handoff/assets/ke-hoach-tuan-gon/index.html` (chép sang nhánh – commit 7d14c0a2).
+
+**Kế hoạch:**
+1. Ảnh + số đo trước (4 bước × 7 tình trạng ở 1680, 3 tình trạng ở 1366 / 390; hai màn cũ mở riêng: ảnh cả trang + vân tay nút / tab / thông báo) – `D:\Duan\Delicare\MKT-anh\kht-anh\fix1\truoc\`.
+2. FIX-1.1: màn cũ nhận cờ `f.embed` (Kế hoạch tuần truyền khi nhúng) → không vẽ thanh tuần / ‹ Danh sách / trạng thái / dải Nháp › Chờ COO › Đã công bố / hạn / ô chỉ số lớn; hàng đầu = tên màn · ‹ ô chọn tuần (tuần gần đó + Xem danh sách tuần) › · một nhãn tình trạng + hạn · nút của màn cũ (respHead ≤ 3 + ⋯); thanh 4 bước một hàng ≤ 48 px; bước 1 bỏ tab Menu thêm theo khách / Giá vốn & biên khi nhúng (địa chỉ cũ ?tab=extra / margin → bước 3 / 4).
+3. FIX-1.2: thông tin phụ thành một dòng chữ cùng hàng tab (bước 1: kiểu lập, FC TB, người lập; bước 2: tổng suất, thành tiền, lập, sửa gần nhất, chốt tuần); hàng cảnh báo chỉ loại > 0, bấm để lọc, ô lặp menu thành nút trong hàng; cảnh báo đỏ / lý do trả lại / lý do không duyệt được vẫn hiện đủ; nút «Lấy menu riêng tuần trước cho tất cả khách» lên hàng đầu bước 3.
+4. FIX-1.3: một hàm máy chủ `WeekPlanRules.MenuDueAt` (hết ngày Thứ Tư tuần trước) cho danh sách, chi tiết, yêu cầu duyệt (Việc của tôi / hộp Phê duyệt), thông báo nhắc; FE hiện «T4 dd/MM» không giờ; test trước / trong / sau Thứ Tư; tắt công tắc giữ hạn cũ.
+5. FIX-1.4: (a) danh sách tuần ≤ 1,5 s với ≥ 136 điểm, đếm câu truy vấn; (b) thử A15, A17, A38 + 8 dòng gián tiếp; (c) nhãn «duyệt thay» ở hộp Phê duyệt; (d) kiểm cú pháp JS engine trong bước kiểm.
+6. FIX-1.5: đủ 9 AC, ảnh sau, HDSD, KHT_DOI_CHIEU, PROGRESS.
+
+**Số đo trước (uat.coo, DB dev, từ mép trên tên màn tới mép trên bảng):**
+| Cỡ | Tình huống | Bước 1 (bảng món) | Bước 2 (thanh lọc) | Thanh 4 bước (cả khối thẻ tuần) |
+|---|---|---|---|---|
+| 1680 | Đang lập 2027-03-08 | 456 | 386 | 97 (165) |
+| 1680 | Chờ COO 2027-11-22 | 561 | 428 | 97 (165) |
+| 1680 | Đang nhập suất 2027-01-04 | 554 | 441 | 81 (148) |
+| 1680 | Đã duyệt 2027-12-20 | 491 | 370 | 81 (148) |
+| 1680 | Đang chạy 2026-12-21 | 534 | 428 | 81 (148) |
+| 1680 | Quá mốc chưa duyệt 2026-12-28 | 570 | 514 | 97 (165) |
+| 1366 | Đang lập / Nhập suất / Đã duyệt | 482 / 619 / 536 | 472 / 527 / 455 | 97 / 81 / 81 |
+| 390 | Đang lập / Nhập suất / Đã duyệt | 843 / 1178 / 929 | 741 / 865 / 705 | 70 (223) |
+
+### KHT-FIX-1.1 – Đầu trang gọn (p, q, r) – XONG (commit sau mục này)
+- **Đã làm:** `week-plan.js` vẽ hàng đầu một hàng (tên màn · ‹ Tuần N · dd/mm – dd/mm ▾ › · một nhãn tình trạng + hạn · nút) + thanh 4 bước `nav.wp-gs` một hàng (số / ✓ / ổ khóa · tên · chữ phụ; khóa: lý do ngắn "Chờ bước 1" / "Chưa bật", câu đầy đủ ở `title` và hiện thành dòng báo khi mở bước khóa). Ô chọn tuần: tuần ±3 kèm tình trạng + "Xem danh sách tuần" (nạp danh sách khi mở lần đầu), Esc / bấm ngoài để đóng.
+  Màn cũ nhận `f.embed = {step, tab, lockAt, due}` (`menu-week.js`, `orderweek.js`, `material-gap.js`) → không vẽ tiêu đề tuần, ‹ Danh sách, nhãn, hạn, dải Nháp › Chờ COO › Đã công bố, ô chỉ số; bước 1 không có tab Menu thêm theo khách / Giá vốn & biên. Không ẩn bằng CSS, không chép mã: `draw()` / `weekView()` rẽ nhánh tại chỗ, nhánh mở riêng giữ nguyên.
+  Địa chỉ cũ `#/week-plan?step=1&tab=extra` → bước 3, `tab=margin` → bước 4 (Theo khách hàng); link nội bộ `menu-menu?tab=extra|margin`, `crm-order-week?tab=NL` ở lại trong khung đúng bước.
+  Máy chủ: `WeekPlanStepModel.LockShort`; bước 3 / 4 khóa "Chưa bật" khi công tắc tắt (câu `WeekPlanStepNotOn`), "Chờ bước 1" khi thực đơn chưa công bố.
+- **Sửa lỗi gặp khi kiểm:** chi tiết tuần lấy thực đơn bằng `CommonMenuAsync` (bản tạo sau cùng) còn danh sách lấy bản của danh sách Thực đơn tuần → tuần 28/12 danh sách "Chưa duyệt kế hoạch", chi tiết "Đang lập thực đơn", bước 3 báo sai "chưa duyệt công bố". Nay chi tiết dùng đúng `MenuId` của danh sách; `CommonMenuAsync` chọn bản Đã công bố trước (cùng thứ tự `MenuService.WeekPicksAsync`). Chỉ dùng trong Kế hoạch tuần + 2 chặn khi công tắc bật – công tắc tắt không đổi.
+- **Số đo sau (uat.coo, 1680):** bước 1 tới bảng món: Đang lập / Đã duyệt / Đang chạy / Đã qua **205** (đích ≤ 220; trước 456–534); Chờ COO 267 (dòng báo đang chờ duyệt), Nhập suất 286 và Quá mốc 338 (cảnh báo đỏ "bữa đã đặt suất nhưng chưa có món" – D-228 t giữ đủ; AC1 chỉ tính tuần bình thường). 1366: Đang lập / Đã duyệt / Đang chạy **257** (đích ≤ 260; trước 482–536), Chờ COO 338, Nhập suất / Quá mốc 358. Bước 2 tới thanh lọc 1680: **200–208** (Đã qua 156, Quá mốc 300 – có dải thiếu nguyên liệu; trước 370–514), 1366: 252. Thanh bước **48 px** mọi tình trạng (trước 81–97). 390: bước 1 412–472 tuần bình thường (trước 843–929), thanh bước 70 (mỗi ô ≥ 56 px để bấm). Không tràn ngang ở 1680 / 1366 / 390; 0 lỗi JS (đo `m2.mjs`, 21 lượt).
+- **AC3 (hai màn cũ mở riêng):** `hdr.mjs sau` so với `truoc` – vân tay (h1, nút, tab, thông báo, độ dài HTML) **giống** ở 10/13 trang; 3 trang khác chỉ ở chữ đếm ngược "Chốt tuần sau 5 ngày 11 giờ → 10 giờ" (thời gian trôi) và `ow-nhap` thiếu ‹ n/N › vì phiên chụp "trước" đã ghi danh sách tuần (UI._nav) trước khi mở – kiểm riêng: mở danh sách Đăng ký suất tuần rồi vào tuần 04/01 → có ‹ 38 / 54 ›. 7/13 ảnh trùng từng byte; ảnh khác là trang có đồng hồ / số theo giờ. 0 lỗi JS.
+- **Kiểm:** `dotnet build` 0 lỗi; KHT test 17/17; `node --check` 4 tệp JS; ảnh `D:\Duan\Delicare\MKT-anh\kht-anh\fix1\sau\`.
+
+### KHT-FIX-1.2 – Thông tin phụ và cảnh báo (s, t) – XONG
+- **Đã làm (phần lớn mã nằm trong commit 1.1, vì cùng chỗ vẽ):** bước 1 – dòng chữ cùng hàng tab: kiểu lập · FC trung bình / mục tiêu (đỏ khi vượt) · Người lập · mã thực đơn; bước 2 – tổng suất · thành tiền · Lập · Sửa gần nhất (tên ở chú thích) · Chốt tuần (bỏ khi trùng hạn của nhãn) · nút ⓘ mở ghi chú. Hàng cảnh báo một hàng, chỉ loại > 0, bấm để lọc; ô "Menu lặp" thành nút trong hàng; "Bữa quá N menu" → bước 3. Dải thiếu nguyên liệu bước 2 gọn một hàng, không thiếu thì không hiện. Nút "Lấy menu riêng tuần trước cho tất cả khách" lên hàng đầu bước 3 (xám + lý do khi khóa).
+  Thêm ở mục này: **lý do trả lại kế hoạch** hiện đủ ở bước 4 mọi tab (`backNote()` – lấy lần "Trả lại" mới nhất của Lịch sử duyệt, ai / lúc nào / góp ý); điện thoại: nút đầu trang ≥ 44 px, nút "?" mở rộng vùng bấm 44 px bằng `::after` (không đổi hình).
+  Sửa máy chủ: `CommonMenuAsync` nhận thực đơn **bắt đầu trong tuần** (cách nhóm của danh sách Thực đơn tuần) – tuần 19/04 có thực đơn hiệu lực từ thứ Sáu 23/04: trước đây chi tiết báo đã công bố nhưng "Trình kế hoạch" báo "chưa có thực đơn chung". Hai job dùng hàm này (nhắc bước 1, cảnh báo mốc chốt) chỉ chạy khi bật công tắc.
+- **Dựng đủ tình trạng trên DB dev (qua API, đúng vai, ghi chú `[UAT KHT-FIX-1]`):** 19/07 Thực đơn bị trả lại · 05/07 Chờ TGĐ duyệt thực đơn · 05/04 Chờ COO duyệt kế hoạch · 12/04 Chờ TGĐ duyệt kế hoạch · 19/04 Kế hoạch bị trả lại · 26/04 Đã duyệt → đổi 1 ô suất (+5) → Đang điều chỉnh (tất cả năm 2027).
+- **AC2 (14 tình trạng × 4 bước):** uat.coo 1440 **56/56**, 390 **56/56**, uat.sal-sales 1440 **56/56** – đúng 1 tên tuần, 1 cặp ‹ ›, 1 nhãn, ≤ 1 hạn, 0 phần đầu cũ (`.mws-nav/.mws-top/#owSt/#owCut/.mws-band/‹ Danh sách`), không tràn ngang, 0 lỗi JS, nút điện thoại ≥ 44 px. "Chưa bật" kiểm ở FIX-1.5 (API tắt công tắc).
+- **AC5:** cảnh báo đỏ "bữa đã đặt suất nhưng chưa có món", lý do trả lại thực đơn (bước 1), lý do trả lại kế hoạch (bước 4), lý do khóa bước 3 / 4 đều là chữ hiện sẵn trên 390 (không cần rê chuột) – `ac2-390.json`.
+
+### KHT-FIX-1.4 (a) – Tốc độ danh sách tuần – XONG
+- **Đo trước (uat.coo, 70 tuần, tuần nhiều nhất 144 điểm giao, DB dev):** GetList 2,42–2,52 s (trung vị 2,51 s); Đã qua 2,31 s. Phân rã: danh sách Thực đơn tuần 620 ms → danh sách Đăng ký suất tuần (13 tuần × tổng quan tuần) 1.070 ms → vòng 70 tuần 560 ms (1 truy vấn yêu cầu duyệt / tuần + quyền duyệt + so khác biệt) → giá vốn 13 tuần 350 ms. **1.136 câu truy vấn EF** / lần mở.
+- **Đã làm (`WeekPlanService.GetList`, không sửa hàm / SP / chỉ mục dùng chung):** gọi hai hàm cũ như trước nhưng **song song** trong scope DI riêng (DbContext riêng, cùng người dùng): (A) danh sách Thực đơn tuần + thực đơn → giá vốn từng tuần (`GetWeekMargin`); (B) yêu cầu duyệt của mọi thực đơn bằng **1 truy vấn** (trước 1 / tuần) + quyền duyệt + khác biệt (`FactsAsync` nạp trước); (C) nửa sau cửa sổ Đăng ký suất tuần [tuần sau, +8 tuần] ‖ nửa đầu [−4 tuần, tuần này] ở scope của yêu cầu. Lọc năm / tab Đã qua giữ một lần gọi cả khoảng.
+- **Kết quả không đổi:** JSON GetList bản mới = bản cũ **từng byte** cho 3 vai (uat.coo, uat.sal-sales, uat.ops-kit) × 3 tab (Tất cả, Đã qua, Chờ duyệt) – chạy bản cũ (tệp lưu trước khi sửa) rồi bản mới trên cùng DB dev; 12/12 tuần trong cửa sổ khớp GetDetail.
+- **Đo sau:** Tất cả **1,06–1,12 s** (trung vị 2 lượt 6 lần: 1,06 / 1,12 s; lượt ngay sau khởi động 1,57 s); Đã qua 1,59 s (một lần gọi cả khoảng – ngoài AC). **1.067 câu truy vấn** (−69: phần còn lại nằm trong hai hàm danh sách cũ – không sửa vì dùng chung màn cũ; GAP PROPOSED dưới).
+- **GAP PROPOSED – BA/PO CONFIRM (KHT-FIX-1.4):** `OrderService.GetWeeks` tính tổng quan tuần bằng ~70 câu / tuần (UserClaim, User, OrderLine… lặp theo khách) và `MenuService.GetWeeks` tính FC / cảnh báo cho mọi tuần dù Kế hoạch tuần chỉ cần vài cột. Đề xuất: gom truy vấn trong `WeekOverviewCoreAsync` (một lượt cho mọi khách) – cần đối chiếu lại toàn bộ màn Đăng ký suất tuần nên để task riêng; DB dev có tải từ phiên khác nên số đo dao động ±0,4 s.
+- **Quyết định tự chọn (8):** chạy song song bằng scope DI riêng thay cho (b) viết truy vấn gọn riêng cho Kế hoạch tuần (bản thứ hai của cách đếm – dễ lệch số) hoặc (c) thu cửa sổ tính số từ 4 tuần trước xuống 1 tuần (mất số của 3 tuần đã qua). Ưu: không đổi kết quả, không đụng hàm cũ. Nhược: 4 DbContext cùng lúc / lần mở (tải DB tăng nhẹ). Đổi lại: thay khối 3 nhánh trong GetList bằng gọi tuần tự (giữ nạp yêu cầu duyệt 1 truy vấn).
+
+### KHT-FIX-1.4 (b, c, d) – Thử nốt bảng đối chiếu · nhãn Duyệt thay · kiểm cú pháp JS – XONG
+- **(b) 11 dòng KHT_DOI_CHIEU** thử trên giao diện thật bằng `tools/uat/kht-fix1-dt.mjs` (uat.sal-sales, uat.fin-it; FE 4280 → API công tắc bật; chỉ mở / Hủy hộp, không ghi): A15, A17, A38, B35, B36, B47, B60, D15, F3, F11 **đạt**; B37 **đạt một phần** (DB dev không có điểm Chờ khách để thấy dòng «Im lặng → tự xác nhận»). A17 và B47 dùng giả lập dữ liệu trả về (cờ tuần đang chạy / ô `lateOpen`) vì phụ thuộc giờ thật. Bảng: **197 đạt · 1 một phần · 1 không áp dụng · 0 chưa thử**. 0 lỗi JS, 0 lỗi 5xx.
+- **Lỗi tìm ra ở (b):** Bước 1 Kế hoạch tuần thiếu dải «Tuần đang chạy: hôm nay và các ngày đã qua đã khóa» (màn cũ có) → thêm vào `embedNotices` (menu-week.js).
+- **(c) Duyệt thay (D-228 o):** trước đây người trong nhóm `CeoDelegateGroups` **không thấy** yêu cầu trong hộp Phê duyệt (hộp lọc theo quyền mục) – chỉ duyệt được nếu biết Id. Nay `IApprovalHandler.MayDelegate` (thực đơn tuần + kế hoạch tuần = có khai nhóm) → `GetMyPending` / `GetDetail` hỏi `DelegateAsync` cho người không có quyền mục: đã tới giờ duyệt thay (15:00 thứ Sáu) thì hiện, `IsDelegate = true`, `CanDecide = true`; dòng hộp Phê duyệt gắn nhãn **Duyệt thay** (approval.js). Lịch sử vẫn ghi «Duyệt thay Tổng giám đốc». Không khai nhóm (mặc định, DB dev) → không đổi gì, không thêm truy vấn. Test mới `Ceo_delegate_group_sees_request_in_inbox_with_delegate_label_from_friday_15h` (14:59 không thấy / chi tiết bị chặn; 15:00 thấy + nhãn + duyệt → công bố, quyết định ghi chú duyệt thay; COO không thấy cấp 2).
+- **(d)** `tools/ui-check/js-syntax.mjs` – `node --check` mọi tệp JS engine (110 tệp, 0 lỗi; thử tệp hỏng → exit 1); thêm vào bước 2 của `/verify` (`.claude/commands` + `docs/claude/claude-config`).
+- **Quyết định tự chọn (9):** duyệt thay hiện trong hộp Phê duyệt chung (cách 1) thay vì (2) chỉ ghi nhãn ở Lịch sử – người duyệt thay vẫn không tìm thấy việc, trái D-228 o; (3) cấp tạm quyền mục cấp 2 cho nhóm duyệt thay qua seed – thành quyền thường trực, mất mốc 15:00. Đổi lại: bỏ `MayDelegate` ở hai handler.
+- **Còn rủi ro:** người duyệt thay bấm **Duyệt & công bố** ngay trên màn Thực đơn tuần / Bước 1 bị 403 (action đó đòi quyền Duyệt mục thực đơn) – họ duyệt qua hộp Phê duyệt (ghi chú đã xem cảnh báo ≥ 3 ký tự). Mặc định không ai trong nhóm duyệt thay nên chưa ảnh hưởng.
+
+### KHT-FIX-1.5 – Kiểm đủ 9 AC + tài liệu – XONG
+- **Lỗi tìm ra và sửa trong lúc kiểm:** (1) **AC6 – hàng đầu nhảy:** bước 1 / 2 ở 1366–1440 dải bước 146 → 198 px sau khi tải (nút màn nhúng vẽ muộn, tiêu đề + 4 nút không vừa một hàng; có một khung hình 4 nút chưa gom ⋯ ép tiêu đề xuống 2 dòng → 213 px); điện thoại 241 → 273 → 281 (khối nút chưa có lúc tải, nhãn «Đang tải…» ngắn nằm cạnh tuần). Sửa CSS chỉ trong `.page-heading:has(>.wp-title)`: ≥ 1200 một hàng nowrap, 1200–1799 chỉ nút chính + ⋯ (bản sao nút phụ trong ⋯ như điện thoại), < 1200 nút hàng riêng, khối nút giữ chỗ 36 / 44 px, ẩn nút phụ khi `respHead` chưa xếp (`:not([data-rc])`); điện thoại nhãn tình trạng luôn hàng riêng. `week-plan.js mount()` thêm khối nút rỗng nếu màn nhúng chưa có. (2) **AC9 bàn phím:** mở ô chọn tuần bằng Enter thì tiêu điểm không vào danh sách (danh sách tải muộn) → tiêu điểm vào tuần đang chọn sau khi tải. (3) **A17:** dải «Tuần đang chạy… đã khóa» thiếu ở Bước 1 (mục 1.4 b).
+- **AC1 (m2.mjs, uat.coo):** bước 1 tới bảng món, tuần bình thường (Đang lập / Đã duyệt / Đang chạy / Đã qua): **1920 · 1680 · 1366 = 205 px** (đích ≤ 220 / ≤ 260; trước 456–534 / 482–536). Tuần có dòng báo: Chờ COO 267 (1366: 286), Nhập suất 286 (306), Quá mốc 322 / 286 (341) – dải đỏ D-228 t giữ đủ. Bước 2: 156–204 (1680), 156–248 (1366). Thanh bước **48 px** mọi cỡ máy tính (trước 81–97); 390: 70 px, bước 1 420–480 (trước 843–929).
+- **AC2 / AC5 (ac2.mjs, 14 tình trạng × 4 bước):** uat.coo 1440 **56/56**, uat.coo 390 **56/56**, uat.sal-sales 1440 **56/56** (chạy lại sau khi đổi CSS).
+- **AC3 (hai màn cũ mở một mình):** chạy bản giao diện trước KHT-FIX-1 (commit 7d14c0a2, worktree tạm, cổng 4290) và bản mới (4280) **cùng lúc, cùng API**: vân tay (h1, nút, tab, thông báo, độ dài HTML) **12/13 giống**; `ow-nhap` khác ở ‹ n/N › – do bản cũ để lọt danh sách điều hướng từ Kế hoạch tuần sang màn cũ trong cùng phiên; mở thẳng `crm-order-week?week=2027-01-04` ở phiên mới: hai bản **cùng hàng nút**. Ảnh khác byte ngay cả giữa 2 lần chụp cùng một bản (thanh menu trái đang chuyển động, số Phê duyệt tải muộn) → so ảnh byte không dùng làm bằng chứng; vùng nội dung giống nhau. Worktree tạm đã gỡ.
+- **AC4:** bảng đối chiếu 197 đạt · 1 một phần (B37 – thiếu dữ liệu) · 0 chưa thử; nút đã dời chỗ ghi ở báo cáo cuối.
+- **AC6 (ac6.mjs – ghi vị trí dải bước mỗi khung hình khi tải lại F5, đổi bước 1→2→3→4→1, ‹ › tuần, Quay lại của trình duyệt):** **10/10 ở 320, 360, 390, 820, 1366, 1440, 1920**. Khung chung (sidebar / nội dung) có hiệu ứng dãn bề ngang 0,2 s lúc tải lại ở cỡ máy tính bảng / điện thoại – có ở mọi màn, không phải của Kế hoạch tuần; kiểm bỏ qua các khung hình đó và ghi số khung bỏ qua.
+- **AC7:** test `Menu_step_deadline_is_end_of_wednesday_before_the_week` + `Menu_deadline_is_the_same_in_list_detail_and_approval_and_switch_off_keeps_old` (mục 1.3) xanh.
+- **AC8 (công tắc tắt – API 5135 chạy lại với Enabled=false):** `kht-7-off.mjs --yes` **5/5**; giao diện: danh sách có dải «Kế hoạch tuần đang tắt – … luật cũ (một cấp duyệt)», bước 3 / 4 khóa «Chưa bật», Thực đơn tuần duyệt một cấp (không có Tổng giám đốc), 0 lỗi JS (ảnh `fix1\tat\`). Bật lại công tắc sau khi kiểm.
+- **AC9:** ac9.mjs – 11 cỡ (320 → 1920) × 4 bước = **44/44** không tràn ngang, nút điện thoại ≥ 44 px; bàn phím: Tab qua ‹ / tên tuần / › / bước 1 / bước 2, Enter mở bước 2, Enter trên › đổi tuần, Enter mở ô chọn tuần (tiêu điểm vào tuần đang chọn), Esc đóng; 0 lỗi JS. `responsive-audit` (week-plan, menu-menu, crm-order-week + 6 địa chỉ bước, 390 / 820 / 1180 / 1440) uat.coo **44 lượt, 0 lỗi**, uat.sal-sales **44 lượt, 0 lỗi**; `net-audit` uat.coo **18 lượt, 0 lỗi**. `node tools/ui-check/js-syntax.mjs` 110 tệp, 0 lỗi; `ng build` xanh.
+- **dotnet test:** 1.610 test – 1.479 đạt + 80 hết giờ HttpClient 100 s (máy chạy 14 API / FE của phiên khác) → chạy lại riêng **86/86 đạt**; 51 bỏ qua (test SQL Server có điều kiện, như trước). **Full-flow:** `seed-demo` cần mật khẩu admin (không đọc được theo giới hạn) → dùng `FullFlowSqlServerTests` (toàn luồng R1 qua HTTP thật trên SQL Server dev, cùng thứ tự `full-flow.http`, rollback): công tắc **tắt đạt**, **bật đạt** (biến môi trường `BusinessRules__WeekPlan__Enabled=true`).
+- **Hồi quy UAT-E2E luồng KHT (DoD 9, công tắc bật, tài khoản uat.*):** `kht-7-flow.mjs --yes --a 2027-08-02 --b 2027-08-09` (2 tuần mới: Theo menu + Chọn từng món, lập → duyệt 2 cấp → nhập suất → menu riêng → trình → điều chỉnh → tiền theo vai → số khớp giữa các màn) **71/71 đạt**; `kht-7-ui.mjs` **24 ngữ cảnh, 0 lỗi JS, 0 lỗi 5xx**; `kht-7-off.mjs` 5/5 (AC8); `tools/uat/kht-fix1-dt.mjs` 11 dòng đối chiếu.
+- **Tài liệu:** `BUSINESS_FLOW_MAP.md` 2.7 (hạn bước 1, duyệt thay trong hộp Phê duyệt, ảnh hưởng chéo KHT-FIX-1); HDSD `02_KINH_DOANH.md` 4.4a (hàng đầu một hàng, hạn bước 1 hết thứ Tư, cảnh báo hiện sẵn), `12_QUAN_LY_DUYET.md` (Duyệt thay hiện trong Chờ tôi duyệt); `KHT_DOI_CHIEU.md`; GAP-KHT-01 vào DECISIONS mục D.
+- **Ảnh:** trước `D:\Duan\Delicare\MKT-anh\kht-anh\fix1\truoc\` (4 bước × 7 tình trạng 1680, 3 tình trạng 1366 / 390), sau `…\fix1\fe-moi2\` (cùng bộ, bản cuối), công tắc tắt `…\fix1\tat\` (ngoài repo – dữ liệu thật).
+- **Quyết định tự chọn (KHT-FIX-1, gom đủ):** (1) chi tiết tuần dùng đúng `MenuId` của danh sách, `CommonMenuAsync` ưu tiên bản Đã công bố (thay vì bản tạo sau cùng – lệch tình trạng giữa danh sách và chi tiết); (2) `CommonMenuAsync` nhận thực đơn bắt đầu trong tuần (cùng cách nhóm của danh sách Thực đơn tuần); (3) hạn bước 1 = 23:59:59 thứ Tư + cờ `NextDueAllDay` để hiện «T4 dd/MM» không giờ (thay vì T5 00:00 – người dùng đọc nhầm sang thứ Năm); (4) 2 yêu cầu duyệt đang mở trên DB dev: rút lại + gửi lại qua API (thay vì script sửa `DueAt` hay để hạn cũ); (5) địa chỉ cũ `tab=extra` → bước 3, `tab=margin` → bước 4; (6) lý do khóa ngắn `LockShort` do máy chủ trả (một chỗ cho chữ); (7) lý do trả lại kế hoạch lấy từ Lịch sử duyệt (không cột mới); (8) danh sách song song (mục 1.4 a); (9) duyệt thay trong hộp Phê duyệt (mục 1.4 c); (10) AC6: nút phụ vào ⋯ ở 1200–1799 px (thay vì (b) chỉ vẽ hàng đầu khi có dữ liệu – trang trắng lâu hơn, hay (c) giữ chỗ 2 hàng – trái AC1); đổi lại: bỏ khối `@media (min-width:1200px) and (max-width:1799.98px)` trong app.css; (11) AC3 so bản cũ / mới chạy cùng lúc (ảnh sáng nay lệch vì dữ liệu + đồng hồ); (12) full-flow bằng `FullFlowSqlServerTests` thay `seed-demo` (cần mật khẩu admin).
+- **Chưa làm / còn rủi ro:** (a) người duyệt thay bấm **Duyệt & công bố** ngay trên Thực đơn tuần / Bước 1 bị 403 – duyệt được qua hộp Phê duyệt (mặc định không ai trong nhóm duyệt thay); (b) B37 dòng «Im lặng → tự xác nhận» chưa thấy trên giao diện (DB dev không có điểm Chờ khách); (c) A17 / B47 kiểm bằng giả lập dữ liệu trả về (phụ thuộc giờ thật), phần máy chủ có test; (d) GAP-KHT-01 (truy vấn của hai hàm danh sách dùng chung) chờ anh duyệt; (e) `seed-demo` (full-flow.http qua HTTP ngoài) chưa chạy trong đợt này – cần anh chạy với mật khẩu admin nếu muốn đúng lệnh cũ; (f) chưa kiểm trên SQL Server 2022 thật (máy không có Docker – không đổi SQL / SP trong đợt này).
+
+### KHT-FIX-1.3 – Hạn bước 1 (u) – XONG (commit 7a9641bf)
+- **Một hàm máy chủ:** `WeekPlanRules.MenuDueAt(monday)` = hết ngày Thứ Tư tuần trước (23:59:59). Dùng ở: `WeekPlanService.BuildItem` (danh sách + chi tiết; Nháp / Bị trả lại / Chờ COO / Chờ TGĐ – trước đây Nháp = T4 00:00, Chờ duyệt = T5 00:00) + cờ mới `NextDueAllDay`; `ApprovalRequestService` – yêu cầu duyệt MENU_WEEK lúc tạo và lúc lên cấp 2 có `DueAt` = hạn bước 1 (Việc của tôi + hộp Phê duyệt; không phải mốc nên không tự hết hạn yêu cầu); thẻ "Sửa thực đơn tuần – COO trả lại" (`MyTaskService.MenuSet`); tin nhắc bước 1 (`MenuApproveNotify.RunWeekPlanAsync`) thêm "Hạn T4 dd/MM" (+ "đã quá hạn").
+- **Giao diện:** nhãn + cột Việc tiếp theo của danh sách hiện "hạn T4 17/11" (không giờ); hạn chốt tuần vẫn "T6 dd/MM 20:00"; Việc của tôi hiện "hạn 17/11" (23:59 coi là cả ngày, như 00:00 trước đây).
+- **Công tắc tắt:** BuildItem chỉ chạy trong Kế hoạch tuần; `WeekPlanDueAsync` trả null khi tắt (hạn theo giờ như cũ); thẻ trả lại giữ `monday − 4`; job nhắc bước 1 chỉ chạy khi bật (tắt → nhắc D-224 cũ, không đổi).
+- **Test mới (`KhtWeekPlanTests`):** `Menu_step_deadline_is_end_of_wednesday_before_the_week` – 3 tình trạng bước 1 × (T3 09:00, T4 09:00, T4 23:00, T4 23:59 chưa quá hạn; T5 00:01 quá hạn), ví dụ AC7 tuần 08/03 → T4 03/03 23:59:59, hạn chốt tuần vẫn có giờ; `Menu_deadline_is_the_same_in_list_detail_and_approval_and_switch_off_keeps_old` – DueAt yêu cầu duyệt = nextDue chi tiết = nextDue danh sách = dueAt Việc của tôi, cấp 2 giữ cùng hạn; tắt: không có yêu cầu duyệt, thẻ cũ = PublishDeadline. KhtWeekPlan 13/13; nhóm MyTask / Approval / Menu đạt.
+- **DB dev:** 2 yêu cầu duyệt thực đơn đang mở tạo trước khi sửa (22/11, 05/07) – rút lại + gửi lại qua API (05/07 COO duyệt lại cấp 1) để nhận hạn mới. Kiểm thật: 22/11 chi tiết / danh sách / Việc của tôi (uat.coo) cùng 17/11 23:59:59; 05/07 cùng 30/06 (uat.ceo). Giao diện: "Chờ COO duyệt thực đơn · hạn T4 17/11", cột danh sách "Hạn T4 17/11", Việc của tôi "hạn 17/11"; 0 lỗi JS.
+
+## ▶ KHT – KẾ HOẠCH TUẦN: MỘT MÀN 4 BƯỚC, TỔNG GIÁM ĐỐC DUYỆT HAI LẦN (D-228) – TỰ CHẠY D-126 – PARTIAL
+
+Nhánh `feat/KHT` (worktree `D:\Duan\Delicare\wt-kht`, tách từ `feat/MKT` 0c70b8e5 – feat/MKT chưa vào `product`). Công tắc `BusinessRules:WeekPlan:Enabled` **mặc định tắt**.
+
+**Kế hoạch (rà code 26/12):**
+1. KHT-0: chép D-228 (+ điểm o Tổng giám đốc vắng) / mục ★ KHT / mockup; D-228 chưa dùng ở nhánh nào (đã quét mọi nhánh local + origin). Bảng `docs/claude/KHT_DOI_CHIEU.md`.
+2. KHT-1: `WeekPlanOptions` (Enabled, 4 mục quyền duyệt, nhóm duyệt thay TGĐ, mốc nhắc). `WeekPlanService.StateAsync` – một hàm tính tình trạng + Việc tiếp theo + hạn + lý do khóa, dùng cho danh sách / chi tiết / Việc của tôi; danh sách đọc theo lô (Menu/GetWeeks + Order/GetWeeks + yêu cầu duyệt một truy vấn).
+3. KHT-2: thực đơn chung tuần **khi bật**: `SubmitWeek` tạo thêm yêu cầu duyệt `MENU_WEEK` (2 cấp `week-plan-menu-l1` COO → `week-plan-menu-l2` TGĐ) trong cùng giao dịch; `ApprovePublish` / `ReturnWeek` / `RecallWeek` đi qua engine (`Decide` / `Cancel`); cấp cuối gọi phần kiểm + công bố cũ (`ApproveWeekCheckAsync`, `PublishCheckAsync`, dấu Lịch sử). Thực đơn đã gửi theo luật cũ (không có yêu cầu) → đường cũ. Tắt `MenuBackupApproveJob` + nhắc thứ Sáu cũ khi bật; job mới nhắc bước 1 thứ Tư / Năm / Sáu 09:00 đúng người giữ.
+4. KHT-3: màn `#/week-plan` (FE `modules/week-plan.js`): danh sách tab + khung 4 bước; bước 1 / 2 gọi đúng `APP.SCREENS['menu-menu']` / `['crm-order-week']`.
+5. KHT-4: chặn ở máy chủ (khi bật, thực đơn tuần chưa công bố): gửi khách, tải phiếu gửi khách, đổi menu khách, thêm menu / chép menu riêng; bước 3 + "Lấy menu riêng tuần trước cho tất cả khách" (gọi `CopyPreviousSets` từng điểm, có xem trước).
+6. KHT-5: bước 4 (GetWeekMargin + bảng tuần D-227 + tab Nguyên liệu), loại duyệt `WEEK_PLAN` (BusinessId = thực đơn chung của tuần) lưu bản tóm tắt; số khác lúc trình → hiện phần khác, bắt xem rồi duyệt; sau duyệt trước mốc 20:00 thứ Sáu số khác → Đang điều chỉnh.
+7. KHT-6: mục quyền mới (Seeds.Menu5 → sinh lại D-134), quyền xem tiền (D-228 l) kiểm ở máy chủ; thông báo / Việc của tôi / Phê duyệt mở đúng tuần, bước khi bật.
+8. KHT-7: chạy trọn luồng DB dev, bật rồi tắt; tài liệu.
+
+**Quyết định tự chọn** (luật: không sai suất / mua / nấu → không mất tính năng cũ → khớp D-228 → ít code → dễ hoàn tác):
+- **QĐ1 – Duyệt thực đơn 2 cấp.** Vấn đề: thực đơn cũ duyệt 1 bước bằng dấu trong `Menu.Note`. (1) engine duyệt nhiều cấp sẵn có, loại `MENU_WEEK`, giữ dấu Note cũ song song; (2) thêm cấp bằng dấu Note thứ hai; (3) bảng trạng thái mới (cấm). Chọn (1): đúng D-228 c "qua engine sẵn có", Lịch sử / hộp Phê duyệt / bot / Việc của tôi tự có, cấp cuối gọi đúng phần kiểm + công bố cũ. Thực đơn gửi theo luật cũ (không có yêu cầu) vẫn duyệt đường cũ. Hoàn tác: tắt công tắc (yêu cầu đang mở vẫn duyệt / rút được).
+- **QĐ2 – Không thêm mã job.** (1) gắn hành vi vào job sẵn có theo công tắc (`MenuApproverReminderJob` nhắc 09:00 T4/T5/T6 người đang giữ, `MenuBackupApproveJob` tắt khi bật, `OrderWeekCloseJob` báo đỏ); (2) 2 job mới (test `JobTests` có danh sách mã cố định – phải sửa kỳ vọng cũ); (3) cron ngoài. Chọn (1). Hoàn tác: tắt công tắc.
+- **QĐ3 – Rút lại.** Engine chỉ cho người gửi hủy. (1) `CancelForBusinessAsync` – ai có quyền Sửa màn (như "Rút lại để sửa" cũ); (2) chỉ người gửi; (3) admin. Chọn (1): giữ hành vi cũ. Hoàn tác: gọi `Cancel`.
+- **QĐ4 – Link cũ.** D-228 n "link cũ chuyển về đúng tuần, bước". (1) giữ hai màn cũ chạy song song 2 tuần thật, KHÔNG chuyển hướng link cũ; chỉ thông báo / Việc của tôi / Phê duyệt mới (khi bật) mở Kế hoạch tuần; (2) chuyển hướng ngay khi bật (mất màn cũ trong 2 tuần chạy song song – trái D-228 n "chạy song song"); (3) chuyển hướng theo cờ riêng. Chọn (1) – ghi đề xuất: sau 2 tuần anh duyệt thì thêm dòng chuyển hướng ở `core/app.js` (MENU6_OLD).
+- **QĐ5 – Nội dung duyệt kế hoạch.** (1) BusinessId = Menu.Id thực đơn chung; nội dung băm = món từng bữa + số suất / menu từng điểm × ngày × bữa (đọc `GetWeekOverview` – cùng số với màn Đăng ký suất tuần); tiền để ở phần đề xuất (không băm); (2) băm cả tiền (đổi đơn giá làm hỏng duyệt); (3) ảnh chụp riêng (cần bảng – cấm). Chọn (1).
+- **QĐ6 – Khóa sửa khi chờ duyệt.** `SaveWeek` / `SaveWeekSet` được gọi cả từ đường khách trả lời, chép tuần, đổi menu. (1) khóa ở hàm vào của Kinh doanh (`SaveWeekManual` cho `Order/SaveWeek`, `SaveWeekTotals`, `SaveWeekSet`, `ApplyChangeMenu`, `CopyPreviousSets` áp dụng, `ImportWeekSlips`); (2) khóa trong hàm lõi (chặn cả khách – trái D-228); (3) cờ trên request. Chọn (1). Không khóa: khách trả lời, xác nhận thay khách, Đơn hàng theo ngày.
+- **QĐ7 – Số đổi sau khi trình (AC8).** (1) người duyệt xem bảng khác biệt + tích "đã xem thay đổi" → engine ghi lại nội dung hiện tại (`RefreshStateAsync`) rồi duyệt; (2) tự trả lại khi khác (người trình phải trình lại mỗi lần khách trả lời); (3) bỏ kiểm. Chọn (1).
+- **QĐ8 – Duyệt thay Tổng giám đốc (D-228 o).** (1) móc `DelegateAsync` trong engine: nhóm cấu hình (`CeoDelegateGroups`, trống mặc định) duyệt cấp cuối từ `CeoDelegateFrom`, ghi "[Duyệt thay Tổng giám đốc]"; vẫn không một người duyệt cả hai cấp; không tự công bố; (2) cấp quyền mục duyệt cấp 2 cho nhóm thay (không giới hạn giờ); (3) không làm. Chọn (1). Người duyệt thay không thấy thẻ trong hộp duyệt (chỉ duyệt khi mở Kế hoạch tuần) – ghi rủi ro.
+- **QĐ9 – Quyền xem tiền.** (1) mục quyền ẩn `week-plan-money` (Ui6HiddenLinks, giữ dòng quyền) cho CEO, COO, SAL-HEAD, FIN-ACC, FIN-ACC-HEAD – máy chủ bỏ doanh thu / lãi / FC% khỏi dữ liệu trả về (Kế hoạch tuần + `Menu/GetWeekMargin` khi bật); (2) dùng quyền `cost-meal` (đang cấp cả SAL-SALES, OPS-PLAN – sai D-228 l); (3) theo tên nhóm trong code (cấm). Chọn (1). Test D79 có danh sách mục ẩn được miễn – thêm `#/week-plan-money` vào danh sách đó (không đổi kỳ vọng cũ).
+- **QĐ10 – Vị trí menu.** Test D-212 b bắt nhóm "Kế hoạch kinh doanh" bắt đầu bằng 6 mục cũ. (1) đặt "Kế hoạch tuần" sau 6 mục đó; (2) đặt đầu nhóm + sửa test (trái AC1); (3) nhóm mới. Chọn (1).
+- **QĐ11 – Bước 4 tab Theo khách hàng / Theo menu.** (1) cả hai dùng tab Giá vốn & biên cũ (đã có bảng theo khách + theo menu); (2) viết 2 bảng mới (trùng logic); (3) gộp 1 tab (lệch D-228 f). Chọn (1).
+
+- **QĐ12 – Gửi khách khi kế hoạch đang chờ duyệt.** (1) cho gửi (D-228 d chỉ khóa khi thực đơn chưa công bố; số khác lúc trình → bảng khác biệt + bắt "đã xem thay đổi"); (2) khóa gửi khi chờ duyệt (khách không nhận được số, trái "không khóa khách"); (3) gửi nhưng tự rút yêu cầu duyệt (mất bản đã trình). Chọn (1).
+- **QĐ13 – Thành tiền ở bước 2 (Đăng ký suất tuần nhúng).** (1) giữ cột thành tiền như màn cũ cho Kinh doanh, chỉ che lãi / biên / FC % (D-228 l nói doanh thu – lãi lỗ ở bước 4); (2) che cả thành tiền (mất tính năng cũ của KD); (3) tách 2 bản màn. Chọn (1).
+- **QĐ14 – Tốc độ danh sách.** (1) chỉ tính số cho 4 tuần trước → 8 tuần tới, tab Đã qua tải khi bấm, tuần xa tính khi mở ("Mở tuần để xem số suất"); (2) tính hết mọi tuần (5,6 s); (3) bảng tổng hợp lưu sẵn (cần bảng mới – cấm). Chọn (1). Kèm: lọc trước điểm ở "Lấy menu riêng tuần trước" theo `ExtraSets > 0` (22 s → 0,19 s), bản chụp duyệt gồm đổi món đã duyệt (MenuChangeRequest), `#/week-plan-money` vào HiddenKeepRights.
+- **QĐ15 – Màn mới vào nhóm bố cục B.** Bước 1 / 2 nhúng màn nhóm B (kế hoạch) nhưng `#content[data-net]` lấy theo màn chủ. (1) thêm `week-plan` vào nhóm B + biểu tượng lịch; (2) đổi `data-net` theo bước (vẽ lại cả khung khi đổi bước); (3) để trống (phần nhúng mất khuôn NET). Chọn (1).
+
+**Trạng thái (27/12/2026):**
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| KHT-0 Bảng đối chiếu | DONE | 518dfc5d, 6535c54e |
+| KHT-1 Công tắc + trạng thái chung | DONE | a3797e46 |
+| KHT-2 Duyệt thực đơn 2 cấp | DONE | a3797e46, 885dba09 |
+| KHT-3 Màn Kế hoạch tuần | DONE | 3c58a01d, 8d37e016, 82ef286f, 13381792 |
+| KHT-4 Khóa theo điều kiện + bước 3 | DONE | a3797e46 |
+| KHT-5 Bước 4 + trình toàn bộ | DONE | a3797e46, 885dba09, 13381792 (giải thích chênh tab Nguyên liệu) |
+| KHT-6 Quyền, nhắc việc, liên kết | DONE | a3797e46, 885dba09 |
+| KHT-7 Thử trọn luồng + tài liệu | **PARTIAL** | 885dba09, 946faca5, 13381792, (commit tài liệu này) |
+
+**Kiểm tra (DB dev, API 5135 bật công tắc ↔ giao diện 4280):**
+- `tools/uat/kht-7-flow.mjs` (2 tuần liền 20/12 Gợi ý + 27/12 Tự chọn món): **37 / 37**; `kht-7-off.mjs` (tắt): **11 / 11**; `kht-7-probe.mjs`: 9 / 9 (Khung trống, Nhân bản, + / − dòng món 6 → 7 → 6, ClearWeek, GetMaterialShortage, lịch sử đơn, Việc của tôi COO / KD); `kht-7-ui.mjs`: 26 ngữ cảnh (9 hộp thoại) 0 lỗi JS / 0 lỗi 5xx; địa chỉ cũ `?week / ?loc / ?tab / ?flag / crm-forecast`: **10 / 10**.
+- `dotnet test`: 1 606 test – lượt đầy đủ 1 370 đạt + 185 hết giờ HttpClient 100 s do máy tải (14 API / FE của phiên khác chạy cùng) → chạy lại riêng **206 / 206 đạt**; KHT 11 / 11 (thêm test AC7 sau mốc). full-flow 260 / 260 (tắt) + 260 / 260 (bật). `ng build` xanh; mọi tệp JS engine qua `node --check`.
+- `responsive-audit` (week-plan + 5 trang con + Thực đơn tuần + Đăng ký suất tuần · uat.sal-sales / coo / ceo / sal-head · 390 / 820 / 1180 / 1440): **160 lượt, 0 lỗi**; thêm tab Nguyên liệu bước 4: 40 lượt, 0 lỗi. 320 → 1920: 25 lượt không tràn ngang. `net-audit` week-plan 15 lượt: tương phản **0** (đã sửa dấu ✓ bước xong 1,19 và chữ hạn trễ 3,75), lệch 0, nút đặc thừa 0; 14 "đổi cỡ" là ô lịch nhúng – **giống hệt màn cũ** `menu-menu?week=` (có từ trước).
+- Bảng `KHT_DOI_CHIEU.md` 199 dòng: **187 đạt · 8 đạt gián tiếp / một phần · 1 không áp dụng · 3 chưa thử** (A15, A17, A38).
+- Tốc độ (trung vị, máy đang tải, tuần 124 điểm): WeekPlan/GetList 5,6 → **2,39 s** (Order/GetWeeks cửa sổ 1,15 s + Menu/GetWeeks 0,59 s; Order/GetWeeks cũ tất cả 3,6 s) · GetDetail 3 → **0,86 s** · Xem trước lấy menu riêng 22 → 0,19 s · tab Nguyên liệu (API cũ GetMaterialShortage) 5,2 s – tải khi bấm tab.
+- Ảnh (ngoài repo, có dữ liệu thật): `D:\Duan\Delicare\MKT-anh\kht-anh\sizes\` (list / b1–b4 × 390 / 820 / 1366 + mockup-390 / 820 / 1366 để đặt cạnh, b4-nl-1440), `...\<vai>\`, `...\net\`.
+
+**Tiêu chí (14 AC):** đạt 1, 3, 4, 5, 6, 7, 8, 9 (test – không dời giờ API thật), 10 (test), 11, 12 · **chưa đạt 2** (3 dòng chưa thử + 8 gián tiếp), **13** (danh sách 2,39 s > 1,5 s; DB dev 124 điểm < 136; chưa đo số câu truy vấn theo số điểm), **14 một phần** (chưa ghép ảnh cạnh mockup thành bảng; chưa kiểm SQL Server 2022 Docker).
+
+**Bật công tắc trên DB dev:** biến môi trường tiến trình API `BusinessRules__WeekPlan__Enabled=true` (hoặc `appsettings.Development.local.json` → `BusinessRules:WeekPlan:Enabled: true`), khởi động lại API. Duyệt thay TGĐ: `BusinessRules__WeekPlan__CeoDelegateGroups__0=<mã nhóm>` (trống = chỉ TGĐ), mốc `CeoDelegateFrom` mặc định "Friday 15:00". Tắt = bỏ biến, khởi động lại – dữ liệu duyệt đã có giữ nguyên.
+
+**Chưa làm / còn rủi ro:**
+- AC13: danh sách 2,39 s (mục tiêu 1,5 s) – phần chậm là `Order/GetWeeks` (SP danh sách tuần của Đăng ký suất tuần). Đề xuất: index không unique / tách SP đếm tuần cho cửa sổ 12 tuần – làm task riêng (đụng SP dùng chung màn cũ).
+- 3 dòng đối chiếu chưa thử: A15 nhớ trang danh sách, A17 dải "tuần đang chạy" (tuần này đã có thực đơn), A38 dải "Cần xem ngay" (không có dữ liệu bữa Không phục vụ có suất); 8 dòng chỉ kiểm gián tiếp (B35, B36, B37 thấy nhưng chưa bấm; B47 cần giờ 20:00–00:00 thật; B60 hộp Đổi menu cả khách chưa mở vì tuần thử đã duyệt; D15, F3, F11 soát tĩnh).
+- AC9 / AC10 chỉ kiểm bằng test (không dời được giờ API thật).
+- Duyệt thay TGĐ chưa hiện nhãn riêng ở hộp Phê duyệt (Lịch sử có "[Duyệt thay Tổng giám đốc]").
+- Link cũ (Việc của tôi, thông báo, bot) vẫn mở màn cũ trong thời gian chạy song song (QĐ4) – chuyển hướng khi anh quyết bỏ màn cũ.
+- Không có bước tự động kiểm cú pháp JS engine (`ng build` không quét assets) – lỗi `orderweek.js` ở KHT-3 chỉ lộ nhờ responsive-audit; đề xuất thêm `node --check` vào /verify.
+- Lọc trước "Lấy menu riêng tuần trước" dựa vào `ExtraSets` của tổng quan tuần trước.
+- Tuần xa (> 8 tuần tới) không hiện số suất ở danh sách cho tới khi mở.
+- Chưa kiểm SQL Server 2022 thật (máy chưa có Docker); DB dev mức tương thích 160.
+- Dữ liệu thử tạo trên DB dev (gắn [UAT]): tuần 2027-12-20 / 27, 2031-01-06 / 13 / 20 / 27, 2031-02-03.
+
+## ▶ MKT-FIX-1 – ĐƠN HÀNG THEO NGÀY: CHỌN TUẦN BẤT KỲ, TÔ ĐẬM NÚT NGÀY / TUẦN, NHÃN TỰ CHỐT ĐỨNG SAU (D-227 o, p, q) – DONE
+
+> Lưu ý tên: commit `c5af1374` (sửa chồng chữ tên menu trong bảng tuần, đã gộp main theo lệnh anh) lỡ đặt tiền tố "MKT-FIX-1" trước khi có task này – trong tài liệu gọi là **MKT-FIX-0**.
+
+| Mục | Trạng thái | Việc |
+|---|---|---|
+| MKT-FIX-1.0 | DONE | Chép mục MKT-FIX-1, D-227 (o, p, q), mockup bản 4 vào nhánh (`73bd4c34`) |
+| MKT-FIX-1.1 Chọn tuần | DONE | `UI.weekPick` + tùy chọn `allowPast` / `thisWeek` (mặc định khóa như cũ); tên tuần thành nút mở hộp chọn; ‹ › giữ; Esc / bấm ngoài đóng; hộp Hiển thị và hộp chọn tuần đóng nhau; hộp tự dịch trái khi sắp lòi mép phải (máy tính bảng) |
+| MKT-FIX-1.2 Nút Ngày / Tuần | DONE | Quy tắc chung cuối `net.css`: `.btn` đang chọn (`.on` / `.active` / `aria-pressed="true"`) nền `#468524` chữ trắng đậm, giữ khi rê chuột / chọn bằng phím; `app.css` `.od-mode .btn.on` cùng màu (khi không bật net); nhãn Tự chốt chuyển ra sau nút (`sales.js`), điện thoại xuống dòng gọn |
+| MKT-FIX-1.3 Theo khách hàng | DONE | Ô ngày ở dòng tên khách canh giữa như dòng điểm giao, chữ số đều cột; ô lọc khách hàng 260 px, tên dài "…" (rê chuột xem đủ) |
+| MKT-FIX-1.4 Kiểm + tài liệu | DONE | Kịch bản 24 điểm, ảnh trước / sau, HDSD 02 §4.4c + §4.5, biên bản `docs/uat-e2e/2026-12-26/MKT-FIX-1.md` |
+
+**Màn có nút đang chọn đã sửa** (dò thật 122 màn bằng `tools/uat/mkt-fix-btnon.mjs` + rà mã mọi nút `.btn` có `.on` / `.active` / `aria-pressed`):
+1. **Đơn hàng theo ngày** (`crm-order`) – nút **Ngày** (chế độ Ngày): trước nền trắng như nút thường → sau `#468524`.
+2. **Đơn hàng theo ngày › Tuần** (`crm-order?mode=week`) – nút **Tuần**: như trên.
+3. **Trợ lý** (màn Trợ lý và khung trợ lý nổi) – nút **Đọc to** khi bật (`.vc-spk.on`): trước nền trắng (chỉ khác màu chữ) → sau `#468524` (đo bằng cách gắn nút cùng lớp lên màn thật: trước `rgb(255,255,255)`, sau `rgb(70,133,36)`).
+- Không đổi: nút "Lọc (n)" trên điện thoại (`.f-btn` – nút báo số lọc, giữ kiểu riêng); các nút chọn dạng `.chip`, `.seg-b`, `.cf-role`, `.mw-opt-btn`… không mang lớp `.btn` nên không bị quy tắc nền trắng ghi đè.
+
+**Kiểm tra (DB dev, giao diện wt-mkt 4270 ↔ API 5133):**
+- `tools/uat/mkt-fix-1.mjs`: **24 / 24 đạt** – AC1 tới tuần cách 3 tháng **4 lần bấm** (Tuần 12 · 22/03/2027), tuần 53/2026, tuần đã qua 09/11 (*Đã qua, xem lại*), lùi năm 2025, Tuần này, Esc / bấm ngoài / hai hộp đóng nhau · AC2 Lập tuần + Lập thực đơn vẫn khóa tuần đã qua (năm trước khóa, không có nút Tuần này) · AC3 đổi tab / tải lại / lùi trình duyệt / Mở Đăng ký suất tuần đúng tuần, bấm nhanh 5 tuần → bảng tuần cuối · AC4 vị trí Ngày / Tuần **lệch 0 px** qua 10 lần chuyển ở 1366 và 1920, nhãn Tự chốt dài không đẩy nút, điện thoại xuống dòng · AC5 nền `rgb(70,133,36)` chữ trắng 700, giữ khi rê chuột / focus, 4,53 : 1, `aria-pressed` · AC6 8 khách × 8 cột: canh giống nhau, lệch tâm **0 px** · AC7 50 lượt 320 → 1920 không tràn, hộp chọn tuần không bị cắt, 0 lỗi JS / máy chủ.
+- `responsive-audit` (crm-order, crm-order-week, menu-menu + 3 trang con Tuần · uat.sal-sales, uat.ops-kit-head): **36 lượt, 0 lỗi** (lần đầu 4 lượt "chữ bị cắt" ở tên menu 2 dòng → khai `text-overflow: ellipsis` cho phần cắt chủ ý).
+- `net-audit` cùng màn: **9 lượt, 0 lỗi** (tương phản, nút đặc thừa). `ng build` xanh. Không đổi API / số liệu / quyền → không chạy lại dotnet test, full-flow (lần MKT-5: 260 / 260).
+- Ảnh trước (giao diện main 4200, chưa sửa) / sau: `D:\Duan\Delicare\MKT-anh\fix-1\truoc\`, `...\sau\` – 01 đầu trang Ngày, 02 đầu trang Tuần, 03 Theo khách hàng, 04 hộp chọn tuần (1366 / 390), 05 nhãn Tự chốt dài 390.
+
+**Quyết định tự chọn:**
+- **MKT-QĐ15 – Hộp chọn tuần xem lại tuần đã qua:** (1) thêm tùy chọn `allowPast` / `thisWeek` vào `UI.weekPick` dùng chung, mặc định giữ khóa ← **chọn** (một hộp chọn cho 3 màn, Lập tuần / Lập thực đơn không đổi – AC2 kiểm bằng giao diện thật); (2) viết hộp riêng cho bảng tuần như mockup – trùng mã, lệch dần; (3) bỏ khóa tuần đã qua ở `UI.weekPick` – sai D-224 a cho màn lập.
+- **MKT-QĐ16 – Nút đang chọn bị net.css ghi đè:** (1) một quy tắc chung cuối `net.css` cho `.btn` `.on` / `.active` / `aria-pressed="true"`, trừ `.f-btn` ← **chọn** (đúng "sửa chung một chỗ", thắng cả :hover / :focus / khối @media); (2) sửa từng màn – sót; (3) chỉ tăng độ ưu tiên `.od-mode` – còn lỗi ở nút Đọc to.
+- **MKT-QĐ17 – Hộp chọn tuần lòi mép phải ở máy tính bảng (768 / 820):** (1) đo sau khi mở, dịch trái vừa đủ ← **chọn** (giữ hộp ngay dưới nút); (2) luôn canh phải – lệch xa nút ở máy tính; (3) mở thành hộp thoại giữa màn – thêm bước, khác mockup.
+- **MKT-QĐ18 – Bấm chọn tuần: thay địa chỉ (replaceState), không thêm lịch sử:** như ‹ › đã làm ở MKT-4; tải lại / gửi liên kết đúng tuần, lùi trình duyệt về màn trước (AC3 kiểm: từ chi tiết ngày lùi về đúng tuần đang chọn).
+
+**Chưa làm / còn rủi ro:**
+- Chưa kiểm SQL Server 2022 thật (máy chưa có Docker) – task chỉ đổi giao diện.
+- Nút Đọc to của Trợ lý giờ nền xanh đặc khi bật (theo quy tắc chung D-226 c) – anh xem lại khi UAT nếu muốn giữ nền nhạt riêng cho nút này.
+
+## ▶ PERF-WASTE-1 – TĂNG TỐC HAO HỤT & NHÀ CUNG CẤP (anh báo 26/12: bấm vào tải rất lâu) – DONE
+
+- **Nguyên nhân:** `WasteReportService.BuildIssueVarianceAsync` (tab Lệch xuất kho, và tab Nguyên liệu qua `StagesAsync`) gọi `ProductionRules.MaterialsAsync` **riêng từng mẻ** – mỗi mẻ ~10 câu truy vấn; tháng 12 trên DB dev 549 mẻ ≈ 5.500 câu → ~3 giây mỗi lần (20.000 suất/ngày còn chậm hơn).
+- **Sửa:** `ProductionRules.MaterialsManyAsync` nạp công thức, nguyên liệu, đơn vị, phiếu Đã xuất, dòng xuất, mẻ cùng lệnh, dạng sơ chế (theo ngày) **một lần cho cả danh sách**, rồi tính từng mẻ bằng một hàm thuần `MaterialsOf`; `MaterialsAsync` (1 mẻ) gọi qua bản nhiều mẻ → mọi màn dùng chung một cách tính. Đổi thêm phiếu in sản xuất (vòng lặp mẻ) sang bản nạp chung.
+- **Số đo (API main cũ 5125 ↔ nhánh mới 5135, cùng DB dev, lần 2):** GetIssueVariance tháng 12 **3.043 → 82 ms**; GetDashboard **3.116 → 168 ms**; GetIssueVariance tuần 14–20/12 1.848 → 75 ms; tháng 11 436 → 52 ms. **Kết quả JSON khớp từng số** ở cả 6 lượt so (tháng 10 / 11 / 12, khoảng ngày).
+- **Kiểm tra:** test mới `PerfWaste1MaterialsManyTests` 2/2 (nhiều lệnh, nhiều ngày, phiếu ca chia theo suất, phiếu riêng mẻ, không lẫn phiếu giữa lệnh = tính lẻ từng mẻ); nhóm sản xuất / xuất kho / hao hụt / phiếu in 118/118; full-flow `--day 2027-03-02` **260/260**. Không đổi API, không đổi giao diện, không đổi DB.
+- **Quyết định tự chọn:** (1) nạp chung + hàm tính thuần dùng cho cả 1 mẻ ← **chọn** (một cách tính, số câu truy vấn không tăng theo số mẻ); (2) nhớ đệm kết quả 5 phút – nhanh lần 2 nhưng lần đầu vẫn 3 s và số liệu trễ; (3) viết SP SQL – nhanh nhưng nhân đôi quy tắc sơ chế / chia phiếu ca ở 2 nơi. Ghi chú phiếu riêng mẻ so khớp số mẻ không phân biệt hoa thường (như LIKE trên SQL Server).
+- **Chưa làm / còn rủi ro:** chưa kiểm SQL Server 2022 thật (máy chưa có Docker); chưa chụp màn (không đổi giao diện); GetOverview lần đầu không nhớ đệm vẫn ~0,4 s.
+
+## ▶ MKT – ĐỔI MENU CHO CẢ KHÁCH MỘT LẦN + ĐƠN HÀNG THEO NGÀY CHẾ ĐỘ TUẦN (D-227) – TỰ CHẠY D-126
+
+Nhánh `feat/MKT` từ `origin/product` = `0472de11`, worktree `D:\Duan\Delicare\wt-mkt`. Không push, không gộp `product` / `main`, không triển khai.
+
+| Task | Trạng thái | Commit |
+|---|---|---|
+| MKT-0 Rà và tái hiện | DONE | (MKT-0) |
+| MKT-1 Quy tắc tăng / giảm suất | DONE | (MKT-1) |
+| MKT-2 Máy chủ đổi menu cả khách | DONE | (MKT-2) |
+| MKT-3 Màn Đăng ký suất tuần | DONE | (MKT-3) |
+| MKT-4 Đơn hàng theo ngày chế độ Tuần | DONE | (MKT-4) |
+| MKT-5 Thử trọn luồng + tài liệu | DONE | (MKT-5) |
+
+**Kế hoạch:** (1) chép D-227 / mục MKT / mockup, kiểm số D-227 · (2) test đỏ lỗi tăng suất · (3) một hàm chia số cho mọi đường sửa số · (4) API Xem trước / Áp dụng / Hoàn tác (dùng chung bộ kiểm, đọc theo lô) · (5) màn Đăng ký suất tuần · (6) API + màn tuần của Đơn hàng theo ngày (món dùng chung hàm sản xuất) · (7) thử trọn luồng DB dev, tài liệu.
+
+### MKT-0 – Rà và tái hiện (code `origin/product` 0472de11)
+
+- **Số D-227:** quét `DECISIONS.md` của mọi nhánh cục bộ + `origin/*` – chưa nhánh nào có D-227 → giữ số.
+- Đã chép vào nhánh: D-227 (`DECISIONS.md` cuối file), mục ★ MKT (`ROADMAP.md` đầu), mockup `docs/frontend-handoff/assets/doi-menu-va-don-tuan/index.html`.
+
+**Bảng Giữ / Thêm / Bỏ / Xung đột (mockup bản 3 ↔ code thật):**
+
+| Chỗ | Giữ | Thêm | Bỏ | Xung đột → xử lý |
+|---|---|---|---|---|
+| Đăng ký suất tuần – bảng khách × điểm (`orderweek.js` drawOv) | Ô bữa sửa tại chỗ, Gửi khách, xác nhận, nhãn trạng thái | Nút **Đổi menu cả khách** ở dòng khách; tên menu khác (cam) dưới số suất; dải **Hoàn tác**; nút **Đơn hàng cả tuần** | Không | Mockup có ô tìm riêng – bảng thật đã có thanh lọc → dùng thanh lọc có sẵn |
+| Trang điểm giao (`drawPoint`) | + Thêm menu, Lấy menu tuần trước, lưới hàng mặc định + menu thêm | **Áp cho điểm khác** (mở cùng hộp, điền sẵn menu của điểm) | Không | – |
+| Đơn hàng theo ngày (`sales.js` crm-order) | Toàn bộ màn ngày | Nút **Ngày / Tuần**; bảng tuần 3 tab, 4 ô chỉ số, lọc, Hiển thị, Excel, in A3 | Không | Mockup không có bữa Đêm → làm đủ 4 bữa theo AC |
+| `MealTotalToCells` (`OrderService.WeekSend.cs`) | Giảm theo tỉ lệ | – | Dồn phần tăng vào mặc định khi đã đổi toàn bộ | **Lỗi** → MKT-1 |
+| `CopyPreviousWeek` | Chép số tuần trước | – | Dồn vào mặc định, xóa menu thêm tuần này | **Lỗi** → MKT-1 |
+| `SaveWeekSet` sửa ô menu thêm | Chuyển suất từ mặc định | – | Báo "mặc định không đủ" khi đã đổi toàn bộ mà tăng | **Lỗi** → MKT-1 |
+| Bot / agent (`AgentCommands.Customer/Ops`) | Duyệt 2 bước, sau giờ chốt → yêu cầu sửa | – | Ghi số cả bữa vào **dòng đầu tiên** của bữa | **Lỗi có sẵn**: bữa có mặc định + menu thêm thì cộng trùng → MKT-1 |
+
+**Mọi đường sửa số suất (đối chiếu D-227 c):**
+
+| # | Đường | API / hàm | Kiểu số | Trước MKT-1 | Sau MKT-1 |
+|---|---|---|---|---|---|
+| 1 | Màn tuần – ô bữa × ngày | `SaveWeek.ListMealTotal` → `MealTotalToCells` | cả bữa | tăng → mặc định | hàm chung |
+| 2 | Màn tuần – ô tổng ngày; Việc của tôi (điểm chưa có đơn) | `SaveWeekTotals` → `DayTotalsOneMeal` → `MealTotalToCells` | cả ngày (1 bữa) | tăng → mặc định | hàm chung |
+| 3 | Trang điểm – hàng mặc định | `SaveWeek.ListCell` | từng hàng (người dùng chọn hàng) | đúng | giữ |
+| 4 | Trang điểm – ô menu thêm | `SaveWeekSet` (MenuOptionNo) | từng menu | đã đổi toàn bộ mà tăng → bị chặn | mặc định = 0 → tổng tăng theo |
+| 5 | Màn ngày / chi tiết đơn / Việc của tôi (có đơn) | `UpdateLines` | từng dòng (hiện "Lựa chọn n") | đúng | giữ |
+| 6 | Khách sửa số qua Zalo | `ReplyWeek` → `DayTotalsOneMeal` | cả ngày | tăng → mặc định | hàm chung |
+| 7 | Bot / agent (khách Zalo, SALES) | `AgentCommands` → `UpdateLines` | cả bữa | **dòng đầu tiên = cả bữa (cộng trùng)** | hàm chung chia dòng |
+| 8 | Phiếu Excel | `ImportWeekSlip(s)` | từng hàng (mã ẩn lựa chọn) | đúng | giữ |
+| 9 | Chép tuần trước | `CopyPreviousWeek` | cả bữa | dồn mặc định | hàm chung |
+| 10 | Điền gợi ý | `FillWeekFromForecast` / `FillEmptyDaysAsync` | ngày chưa có đơn (chưa có menu thêm) | đúng | giữ |
+| 11 | Lấy menu tuần trước | `CopyPreviousSets` | chuyển từ mặc định | đúng | giữ |
+
+**Test đỏ trước** (`Tests/Menu/MktMealSplitTests.cs`, dữ liệu `MktTestSeed.cs`): đổi toàn bộ 100 → tăng 120 qua ô tổng ngày → **đỏ** (menu B 100, mặc định 20); chép tuần trước khi tuần này đã đổi toàn bộ → **đỏ** (mặc định 120). Bảng `Distribute_follows_D227c` (10 trường hợp) xanh – hàm `MealSplitRules` viết trước, chưa nối.
+
+### MKT-1 – Một quy tắc tăng / giảm suất cho mọi đường sửa số (D-227 c)
+
+- `Services/Implement/MealSplitRules.cs`: `Distribute` (mặc định, menu thêm, số mới) + `SplitLines` (dòng đơn của 1 bữa). Mặc định = 0 và có menu thêm → đã đổi toàn bộ: số mới chia theo tỉ lệ menu thêm, phần dư vào menu nhiều suất nhất. Đổi một phần: tăng → mặc định; giảm giữ cách cũ.
+- Nối vào: `MealTotalToCells` (đường 1, 2, 6), `CopyPreviousWeek` (đường 9), `SaveWeekSet` sửa ô menu thêm khi mặc định = 0 (đường 4), bot `AgentCommands.Customer` + `.Ops` (đường 7 – sửa luôn lỗi cộng trùng dòng đầu).
+- Bữa về 0 rồi nhập lại (ô bữa) mà khách có ăn menu khác ngày khác → cảnh báo `OrderMealZeroToDefault` nói rõ số đang tính vào menu mặc định nào.
+- Kiểm: `MktMealSplitTests` (10 trường hợp chia + đường 1, 2, 4 + đổi một phần 30/100 → 90/30 + hai menu 60/40 → 75/50 + chép tuần trước) xanh (2 test đỏ ở MKT-0 nay xanh); `AgentWriteAi10Tests.Order_change_splits_meal_total…` xanh; 262 test Order / MenuSet / Tdm / Agent liên quan xanh.
+
+### MKT-2 – Máy chủ đổi menu cả khách (D-227 a – i)
+
+- API (`OrderController`, quyền như `SaveWeekSet` = `crm-order` Sửa; đọc = Xem): `POST Order/PreviewChangeMenu` (JSON – có danh sách ngày / phần; không ghi; gọi không có ngày → trả ngày + menu mặc định, điểm giao + nhãn "đã xác nhận" / "có menu riêng" / "khách mới", danh sách menu có FC theo giá khách, menu tuần trước), `POST Order/ApplyChangeMenu` (JSON), `POST Order/UndoChangeMenu` (form `batchId`), `GET Order/GetChangeMenuLast` (dải Hoàn tác).
+- `Services/Implement/OrderService.MenuChange.cs`: đọc theo lô (khách, điểm, đơn tuần, dòng của bữa, yêu cầu duyệt đang mở, gợi ý, phiếu mua – số truy vấn theo **ngày**, không theo điểm); **một bộ kiểm** `PlanMenuChange` cho cả Xem trước và Áp dụng; Áp dụng khóa `MenuChangeLock` rồi đọc + kiểm lại từ đầu, ghi từng điểm qua chính `SaveWeek` (mỗi điểm một giao dịch, lỗi một điểm ghi lỗi ô, điểm khác vẫn áp), lựa chọn mới qua `EnsureSetOptionAsync` (hai điểm cùng menu → một lựa chọn), dọn lựa chọn không dùng.
+- Lý do từng ô: ngày đã qua · đã chốt (dùng Đổi món) · không hợp đồng / không đặt bữa · Không phục vụ · chưa có món · đơn đã khóa / đang chờ duyệt sửa số · khách mới chưa có số · đã có menu riêng (giữ, trừ Ghi đè) · đã là menu này · tối đa n menu mỗi bữa · 9 lựa chọn / bữa / ngày toàn công ty · số phần lớn hơn tổng. Cảnh báo không chặn: FC > 65 % giá khách, ngày đã có phiếu mua, điểm đã xác nhận (giữ Đã xác nhận), lấy số gợi ý (lưu nháp).
+- Lịch sử: mỗi đơn một dòng `AddOrderLog` "Đổi menu cả khách: mặc định 100 → Menu B 100". Lần đổi (trước / sau từng ô) lưu `AuditChange` (EntityName `ORDER_MENU_CHANGE`, Action APPLY / UNDO) – chỉ ghi thêm.
+- Hoàn tác: so số từng ô hiện tại với "sau khi đổi"; khác ở ô nào → từ chối, nêu điểm + ngày; ô đã chốt → hết hiệu lực; trả đúng menu cũ kể cả menu riêng bị ghi đè.
+- Việc của tôi: `MENU_CHANGE_NOTIFY` – **một việc cho một khách** (gộp mọi lần đổi chưa báo), cho người phụ trách khách (không có → người đổi); tự đóng khi đã gửi khách sau lần đổi hoặc đã hoàn tác.
+- Test `Tests/Menu/MktChangeMenuTests.cs` 6/6: AC 1 (5 điểm × 5 ngày: Xem trước 19 đổi / 6 bỏ qua = Áp dụng), AC 4 (tổng suất, thành tiền, Đã xác nhận không đổi), một lựa chọn cho menu B, bấm lần 2 không cộng trùng, Lịch sử, một việc nhắc; AC 5 (Ghi đè → Hoàn tác về C 30 / mặc định 70; sửa tiếp → từ chối nêu "Xưởng 2 T3"); AC 6 (đã chốt, 9 lựa chọn, chưa có món, Không phục vụ, tối đa 1 menu – gọi thẳng API chỉ ghi ô hợp lệ); AC 3 (một phần 30/100 rồi 120 → 90 / 30); hai người bấm cùng lúc → 1 thành công, 1 báo không còn ô; quyền (chỉ Xem → 403 khi đổi, vẫn xem được dải Hoàn tác; Sửa → đổi được). Nhóm Order / MenuSet / MyTask / MktMealSplit 47/47.
+
+**Quyết định tự chọn (MKT-2):**
+- MKT-QĐ1 – Lưu lần đổi để Hoàn tác: ① bảng mới (cấm – luật 7) ② `IntegrationLog` (sổ tích hợp, sai nghĩa) ③ **`AuditChange` JSON trước / sau, chỉ ghi thêm** (chọn – đúng nghĩa nhật ký thay đổi, không thêm cột; Hoàn tác ghi thêm dòng UNDO, không sửa dòng cũ).
+- MKT-QĐ2 – Chống bấm hai lần / hai người: ① khóa lạc quan theo RowVersion (không có cột) ② khóa SQL `sp_getapplock` (không chạy được với DB thử InMemory) ③ **khóa trong tiến trình + kiểm lại từ đầu sau khi vào khóa** (chọn – một máy chủ api D-60; lần 2 thấy "Đã là menu này" nên không ghi). Rủi ro: chạy nhiều bản api thì cần đổi sang ②.
+- MKT-QĐ3 – "Một phần": ① số phần trăm ② số chuyển thêm (cộng dồn) ③ **số tuyệt đối suất của menu mới trên ô** (chọn – đúng mockup "30 / 100", bấm lại không cộng dồn).
+- MKT-QĐ4 – Ghi số: ① ghi thẳng OrderLine (trùng luật với SaveWeek) ② gọi SaveWeekSet từng menu (nhiều lần lưu, số trung gian sai) ③ **một lần `SaveWeek` mỗi điểm với đủ ô mặc định + menu thêm** (chọn – dùng lại giờ chốt, duyệt lệch, Lịch sử, tính tiền có sẵn).
+- MKT-QĐ5 – Phiếu mua đã có: chỉ cảnh báo ở Xem trước "Mua hàng cần lập lại phần nguyên liệu thay đổi" (D-227 h), không tự hủy phiếu.
+
+### MKT-3 – Màn Đăng ký suất tuần (D-227 a, b, d, e, f)
+
+- `orderweek.js`: nút **Đổi menu cả khách** ở dòng tên khách (máy tính + điện thoại; chỉ người có quyền Sửa, tuần chưa qua) → hộp 2 bước: (1) Bữa · menu từng ngày (ô chọn nhanh + Điền mọi ngày + Lấy menu tuần trước; mỗi ngày: Giữ nguyên / menu / Về menu mặc định; ngày không đổi được hiện lý do) · Toàn bộ / Một phần (số từng điểm) · chọn điểm (nhãn đã xác nhận / có menu riêng / khách mới) · Ghi đè → (2) **Xem trước** bảng điểm × ngày (số đổi / tổng, ô bỏ qua có lý do, cảnh báo FC / phiếu mua / đã xác nhận) → **Áp dụng n ô**. Dải **Hoàn tác** đầu màn (`Order/GetChangeMenuLast` – lần đổi gần nhất còn hoàn tác được, tối đa 3).
+- Ô số: tên menu khác dưới số suất (bỏ chữ "Menu "; kèm số khi chỉ một phần) – máy chủ thêm `ListSet` vào ô (`OrderWeekCellSetModel`, `AttachMenuSetStatsAsync` – cùng lần đọc đang có, không thêm truy vấn).
+- Trang điểm giao: nút **Áp cho điểm khác** (trong ⋯ theo D-172) → hộp Đổi menu cả khách điền sẵn menu của điểm đang xem cho bữa nhiều ô nhất, bỏ chọn điểm này.
+- Đầu màn: nút **Đơn hàng cả tuần** → `crm-order?mode=week&week=…` (MKT-4).
+- CSS `app.css` khối MKT-3 (+ hàng nút trang điểm giao xuống dòng ở 320px – lỗi tràn 18px có sẵn trên `main`, AC 14).
+- Kiểm (DB dev, API 5133 + FE 4270, `uat.sal-sales`): `tools/uat/mkt-shots.mjs` – hộp bước 1, Xem trước, trang điểm, Áp cho điểm khác ở 1366 / 820 / 390: 0 lỗi JS / HTTP, tràn ngang 0; `tools/uat/mkt-overflow.mjs` 320 → 1920 (10 cỡ × 5 trang) 0 lỗi; responsive-audit `crm-order-week` (màn, chi tiết dòng đầu, `?week=`) 4 cỡ đạt. Áp dụng / Hoàn tác thật chạy qua API ở MKT-5 (`mkt-5-flow.mjs`). Ảnh: `D:\Duan\Delicare\MKT-anh\01–04b-*`, mockup cạnh bên `MKT-anh\mockup\`.
+
+**Quyết định tự chọn (MKT-3):**
+- MKT-QĐ6 – Chỗ đặt "Áp cho điểm khác": ① nút riêng ngoài đầu trang (vượt 3 nút D-172) ② trong hộp + Thêm menu ③ **nút thứ tư → tự vào ⋯ theo `respHead`** (chọn – đúng D-172, không dựng menu riêng).
+- MKT-QĐ7 – Lấy menu điền sẵn khi Áp cho điểm khác: ① mọi bữa (hộp chỉ một bữa) ② bữa đầu tiên ③ **bữa có nhiều ô menu khác nhất** (chọn – đúng ý "menu của điểm này").
+
+### MKT-4 – Đơn hàng theo ngày, chế độ Tuần (D-227 j – m)
+
+- API (`OrderController`, màn `crm-order`): `GET Order/GetWeekMeals` (Xem) · `GET Order/ExportWeekMeals` (Xuất – Excel 3 trang "Bữa và món" / "Theo món" / "Theo khách hàng", A3 ngang, vừa 1 trang ngang, cố định 3 dòng đầu). Lọc: khách, bữa, tìm (không dấu, tên khách + điểm), chỉ menu khác mặc định, gồm / bỏ suất chưa xác nhận, chi nhánh. Chỉ xem, không có tiền.
+- `OrderService.WeekMeals.cs`: 7 ngày × `ProductionRules.DishDemandsFullAsync` (bản mở rộng của hàm kế hoạch sản xuất / MRP / đóng gói – trả thêm dòng đơn + dòng thực đơn; `DishDemandsAsync` gọi lại nó nên mọi chỗ cũ không đổi) → món sau đổi món / đổi cả menu đã duyệt, đúng lựa chọn của dòng, PortionQty. Tên khách / điểm / món / nhóm món đọc **một lần**. Số truy vấn theo **ngày** (7 vòng), **không theo điểm giao**. Đủ 4 bữa (Sáng / Trưa / Tối / Đêm); đơn phát sinh cộng vào tổng + nhãn "+n phát sinh"; đơn hủy không tính; bữa Không phục vụ có nhãn; bữa có suất mà chưa có món → đỏ + thẻ chỉ số.
+- 4 thẻ: Tổng suất tuần (kèm **tuần trước** cùng phạm vi) · Khách · điểm giao · Bữa có suất nhưng chưa có món · Suất chưa xác nhận. Dưới tên ngày: **Đã chốt / Còn sửa được** (giờ chốt chung `CutoffOf`).
+- `order-week-table.js` (`APP.orderWeekTable`, nạp ở `delicare-shell.component.ts`; `sales.js` chuyển sang khi `?mode=week`): nút Ngày / Tuần ở tiêu đề (màn ngày + màn tuần), 3 tab, ô tìm, ‹ tuần ›, bữa, khách, **Hiển thị** (chỉ menu khác / gồm chưa xác nhận / hiện đủ món – nhớ trên máy `localStorage dc.orderWeek.show`), điện thoại chọn ngày bằng chip; bấm ô → hộp khách của ô + "Mở chi tiết ngày"; tên ngày → màn ngày; địa chỉ giữ `mode / week / tab` (`history.replaceState`, Quay lại của trình duyệt về đúng tab); In A3 ngang; nút Mở Đăng ký suất tuần.
+- Quyền (AC 13): Bếp trưởng (`OPS-KIT-HEAD`) + Quản lý kho / mua hàng (`OPS-SCM-HEAD`) thêm **Xem `crm-order`** ở nguồn `Seeds.Menu5.cs` → sinh lại `--layers security` (UserRole_seed, D79_permission_matrix, CHECK_menu_permission, PermissionStandard / ConfigCheckSql.Generated, MENU5_MATRIX, HDSD 04 / 05). COO, Kế toán, Giao vận đã có. Xuất Excel cần quyền Xuất (KD, Kế toán có; Bếp trưởng chỉ Xem → 403 – đúng ma trận).
+- **DB dev:** `D79_permission_matrix.sql` DryRun=1 → 3 ô (2 ô của MKT-4 + COO `#/sys-import` đã có trong nguồn main, DB dev chưa chạy) → DryRun=0 "Cập nhật: 3 dòng" → chạy lại 0. `CHECK_menu_permission.sql` = **7 dòng lệch có sẵn, không dòng nào về quyền**: `TDM5_drink_groups.sql` chưa ghi nhận (script TDM-5 chờ anh duyệt), `#/sys-import` đổi tên + 4 mục `wf-inbox` lệch thứ tự + thiếu `wf-inbox?type=sys-import` (của NAP-1.6, DB dev chưa chạy D79_menu_regroup) – không thuộc MKT, không chạy hộ.
+- Test `Tests/Menu/MktWeekMealsTests.cs` 4/4: tổng tuần = Đăng ký suất tuần = cộng các ngày; Bữa và món (A 300 + B 100; C 30); Theo món = món của menu từng ô × suất; tuần trước + Đã chốt / Còn sửa được; **đổi món đã duyệt** (A → D) hiện ở Theo món + tên món của menu; lọc chỉ menu khác (130), chỉ đã xác nhận (500), chưa xác nhận tính trên phạm vi (1.500 / 3 điểm), bữa Tối (0), tìm "xuong 1" (500), đơn hủy không tính; bữa có suất chưa có món (400 suất, thẻ 1 bữa); Excel 3 trang A3 ngang; Xem qua `crm-order` được, Xuất cần quyền Xuất, màn khác → 403.
+- Giao diện (DB dev, `uat.ops-kit-head` + `uat.sal-sales`): ảnh 3 tab + hộp chi tiết ô + Hiển thị ở 1366 / 820 / 390 (0 lỗi JS / HTTP, tràn 0); tên ngày → màn ngày → Quay lại về `?mode=week&tab=mon`; tràn ngang 320 → 1920 0 lỗi; responsive-audit `crm-order` + `crm-order-week` + 4 trang con: **32 lượt 0 lỗi**; net-audit 18 lượt: tương phản 0 · đổi cỡ 0 · lệch 0 · nút đặc thừa 0 (đã sửa: chữ "Còn sửa được", chip ngày, chữ tên menu cam, nút Ngày / Tuần đang chọn thành nền nhạt – D-226 a); ng build xanh. Tốc độ: xem MKT-5.
+
+**Quyết định tự chọn (MKT-4):**
+- MKT-QĐ8 – Bếp trưởng / Mua hàng xem tuần: ① quyền riêng trên action (gắn màn `prod-plan`) – lệch khung `ScreenMap` ② không cho xem ③ **thêm Xem `crm-order` cho OPS-KIT-HEAD + OPS-SCM-HEAD ở nguồn ma trận** (chọn – đúng AC 13 "xem nhờ quyền crm-order", cùng cách TDM-QĐ21). **Product cần chạy lại `D79_permission_matrix.sql`** (DryRun trước) khi anh cho triển khai.
+- MKT-QĐ9 – Lấy món: ① gọi `GetDay` 7 lần ② truy vấn riêng ③ **mở rộng hàm sản xuất `DishDemandsFullAsync`** (chọn – Theo món = kế hoạch sản xuất theo định nghĩa, AC 7 / 8).
+- MKT-QĐ10 – Số tuần trước: ① bỏ ② gọi lại cả hàm tuần ③ **một truy vấn tổng theo cùng phạm vi khách / bữa / chi nhánh / trạng thái**; đang tìm hoặc chỉ menu khác thì không so (chọn – nhẹ, đúng mockup).
+- MKT-QĐ11 – Nút Ngày / Tuần đang chọn: ① xanh đặc như mockup (net-audit báo 2 nút đặc – D-226 a) ② ẩn nút đang chọn ③ **nền xanh nhạt, chữ đậm** (chọn).
+
+### MKT-5 – Thử trọn luồng trên DB dev + tài liệu
+
+- Kịch bản `tools/uat/mkt-5-flow.mjs` (mọi thay đổi qua API theo vai, chạy lại được) trên DB dev, tuần 08/02/2027, khách [UAT-E2E] Thử Luồng 4: tạo 4 điểm `[UAT-E2E] MKT Xưởng 2..5` (DP-00824 → 00827) · Trưa 100 T2–T6 cho 4 điểm, Xưởng 5 trống · Xưởng 4 thứ 4 menu riêng C 30 · Xưởng 3 đã xác nhận → Xem trước / Áp dụng menu B T2–T5 → Hoàn tác → áp lại → tăng 120 → Hoàn tác bị từ chối → Một phần 30 menu D thứ 6 → tăng 120 → Đơn hàng cả tuần → Số mua so tính tay → tốc độ. **32 / 32 đạt** (chạy 3 lần liên tiếp đều đạt). Biên bản: `docs/uat-e2e/2026-12-26/MKT-5.md`.
+  - Xem trước 15 ô đổi / 5 bỏ qua (Xưởng 5 "Khách mới chưa có số", Xưởng 4 thứ 4 "Đã có menu riêng, giữ nguyên") = Áp dụng 15, từng ô trùng; tổng suất từng điểm + trạng thái (Xưởng 3 Đã xác nhận) không đổi; bấm lần 2 không đổi; một việc "Báo lại khách"; dải Hoàn tác 15 ô; Hoàn tác trả đúng; đổi toàn bộ rồi 100 → 120 = B 120; Hoàn tác sau khi sửa → 400 nêu "Xưởng 2 T2 08/02"; Một phần 70 / 30 → tăng 120 = 90 / 30.
+  - Đơn hàng cả tuần (uat.ops-kit-head): tổng 2.120 = Đăng ký suất tuần = cộng các ngày; lọc khách 2.040 = tổng khách; **Theo món = món của menu từng ô × suất tính tay: 50 / 50 món-ngày khớp**; Excel: KD 200, Kế toán 200, Bếp trưởng 403 (chỉ Xem); Quản lý kho xem 200; Nhân viên bếp 403.
+  - **Số mua** (Mua hàng › Kế hoạch mua tuần, uat.ops-scm-head) so với tính tay BIZ-1.1 trên **mọi khách có số tuần đó**: T2 15/15 · T3 9/9 · T4 27/27 · T5 9/9 · T6 16/16 nguyên liệu khớp, 0 lệch.
+  - **Tốc độ** (140 điểm × 7 ngày, DB dev, máy đang chạy nhiều server): bảng tuần 70–185 ms · Xem trước 101–170 ms · Áp dụng 15 ô / 4 điểm 1,9–2,1 s · Kế hoạch mua tuần 0,56–0,65 s. Số truy vấn của bảng tuần / Xem trước theo **ngày** (vòng 7 ngày, đọc theo lô), không theo điểm giao – theo cấu trúc mã; chưa đo bằng bộ đếm SQL.
+- Ảnh (ngoài repo): `D:\Duan\Delicare\MKT-anh\` – 01 Đăng ký tuần (tên menu trong ô), 02 hộp bước 1, 03 Xem trước, 04 trang điểm, 04b Áp cho điểm khác, 05–09 Đơn hàng cả tuần (3 tab, chi tiết ô, Hiển thị) × 1366 / 820 / 390; mockup cùng cỡ ở `mockup\`. `tools/uat/mkt-shots.mjs` 31 lượt 0 lỗi; `tools/uat/mkt-overflow.mjs` 320 → 1920 50 lượt 0 lỗi.
+- full-flow `seed-demo --base http://localhost:5133 --day 2027-03-01`: **260 / 260 đạt**.
+- Tài liệu: BUSINESS_FLOW_MAP bản 1.56 (2.2a Đổi menu cả khách, 2.2c Đơn hàng cả tuần, ảnh hưởng chéo), BUSINESS_RULES §17, HDSD 02 Kinh doanh §4.4b / 4.4c, HDSD 07 Bếp §4.7b, UAT_ROLES (bảng vai MKT), HDSD 04 / 05 + MENU5_MATRIX (sinh lại ở MKT-4).
+- `dotnet test`: toàn bộ 1.596 test – lần 1 (máy tải nặng, 4 luồng) 1.380 đạt, 165 lỗi **đều do quá giờ HttpClient 100 s** (164) / quá 10 giây hoàn tác (1), 51 bỏ qua (có sẵn); chạy lại riêng 165 lớp có lỗi (2 luồng): **680 / 680 đạt** → 0 lỗi thật. Nhóm MKT (MktMealSplit, MktChangeMenu, MktWeekMeals) + D79 / CatalogMenu / Permission: 125 / 125. ng build xanh.
+- Không có Docker → **chưa kiểm SQL Server 2022 thật** (test `SqlServer2022CompatibilityTests` nằm trong bộ test).
+
+**Quyết định tự chọn (MKT-5):**
+- MKT-QĐ12 – Dữ liệu thử 5 điểm: ① sửa khách [DEMO] thật nhiều điểm (không có – mọi khách thử 1 điểm) ② chèn SQL ③ **tạo 4 điểm `[UAT-E2E] MKT Xưởng n` cho khách [UAT-E2E] Thử Luồng 4 qua API** (chọn – đúng luật dữ liệu thử, chạy lại không tạo trùng).
+- MKT-QĐ13 – Phạm vi tính tay số mua: ① chỉ khách thử (lệch vì tuần có khách [DEMO] khác) ② bỏ ngày có khách khác ③ **cộng mọi điểm có số trong tuần từ Đăng ký suất tuần** (chọn – so đúng số Mua hàng thấy).
+- MKT-QĐ14 – "Số nấu" so tay: ① kế hoạch sản xuất tuần 08/02 (chưa sinh – chỉ sinh khi chốt ngày) ② chạy job chốt sớm (đổi dữ liệu ngày tương lai) ③ **tab Theo món (cùng hàm `DishDemandsFullAsync` với kế hoạch sản xuất) so với món × suất tính tay** (chọn – full-flow đã kiểm chuỗi chốt → kế hoạch → nấu → giao cùng hàm).
+
+**Chưa làm / còn rủi ro:**
+- Chưa kiểm SQL Server 2022 thật (máy không có Docker).
+- `DELICARE_API_Catalog.xlsx` chưa cập nhật (máy không có python / openpyxl; ghi xlsx bằng thư viện khác dễ mất định dạng) – 6 API mới: `Order/PreviewChangeMenu`, `ApplyChangeMenu`, `UndoChangeMenu`, `GetChangeMenuLast`, `GetWeekMeals`, `ExportWeekMeals`.
+- Product khi triển khai: chạy `DB/scripts/D79_permission_matrix.sql` (DryRun=1 → 0) để Bếp trưởng / Quản lý kho có Xem `crm-order`.
+- DB dev `CHECK_menu_permission.sql` còn 7 dòng lệch **có sẵn** (TDM-5 chờ duyệt, menu NAP-1.6 chưa regroup) – không thuộc MKT.
+- Chống bấm trùng dùng khóa trong tiến trình (MKT-QĐ2) – nếu chạy nhiều bản api phải đổi sang khóa SQL.
+- Ô đỏ "Chưa có món" trên giao diện chỉ kiểm bằng test (tuần DB dev không có bữa thiếu món).
+
+## ▶ TDM – LẬP THỰC ĐƠN TUẦN (D-224) – TỰ CHẠY D-126
+
+Nhánh `feat/TDM` (worktree `D:\Duan\Delicare\wt-tdm`, tách từ `origin/product` f6516522). Không push, không gộp, không triển khai. Ảnh ngoài repo: `D:\Duan\Delicare\TDM-anh\`.
+
+| Task | Kết quả | Commit | Ảnh | Quyết định tự chọn | Chưa làm / rủi ro |
+|---|---|---|---|---|---|
+| TDM-0 | DONE – chép tài liệu; số D-224 chưa dùng trên mọi nhánh; bảng Giữ / Thêm / Bỏ / Xung đột; chỗ lưu 3 dữ liệu; 3 test đỏ trước | 04b7a492 | – | TDM-QĐ1, QĐ2, QĐ3 | – |
+| TDM-1 | Xong code + test (hết Đợt 1) – đổi món đúng bữa + lựa chọn + mọi suất; một hàm `ProductionRules.LinesAfterChanges` / `PortionsAfterChanges` cho kế hoạch SX, MRP / nhu cầu mua, chia ca, tin báo khách; hộp đổi món báo số phiếu mua đã gom NL món cũ; tab Đổi món có cột Bữa; `MenuChangeRequest/Create` món ở nhiều bữa → bắt chọn bữa | c630708e | kiểm giao diện gộp ở TDM-6 | TDM-QĐ3 | Kế hoạch SX đã Nháp: `ApproveFromEngineAsync` vẫn chuyển đúng số suất lúc gửi (kế hoạch lập lại thì đúng theo hàm chung); yêu cầu cũ món ở nhiều bữa áp như cũ (tab ghi "Chưa rõ bữa") |
+| TDM-2 | Xong code + test – máy chủ D-224 a–i: tạo tuần bất kỳ (cả tuần 53, `ISOWeek`), chặn tuần đã qua + ngày đã qua / hôm nay của tuần đang chạy (SaveCell / SetCell / Không phục vụ / gợi ý / xóa trắng / chép tuần), một kiểu lập mỗi tuần (`ChangeWeekMode` chỉ ở Nháp, cần xác nhận), giới hạn dòng theo nhóm món (Sáng 5, chính / phụ / rau 3, Đêm 4, canh / cơm / tráng miệng 1), dòng thêm luôn lựa chọn 1, Không phục vụ (`SetNoServe`), cảnh báo `ListWarn` + “đã xem” bắt buộc khi gửi / duyệt (ghi Lịch sử), chỉ thiếu công thức khóa chặn (nêu tên món), người lập không tự duyệt, CEO duyệt thay từ 15:00 thứ Sáu tuần trước, bấm tạo đồng thời → 1 thực đơn; đường cũ `Menu/Approve` qua cùng kiểm tra người duyệt; FC 65 % dùng chung (`Menu:FcWarnPct`), menu vượt trần chỉ cảnh báo. 8 test mới `TdmWeekRulesTests` + 9 test cũ sửa theo D-224 | 4097d7d8 | – | TDM-QĐ4–QĐ12 | Bộ test đầy đủ: 1535 xanh + 20 lỗi hết giờ HttpClient do máy chạy 6 API / FE song song – chạy lại riêng 20 + 113 (lần 1) đều xanh; cần chạy lại khi máy rảnh |
+| TDM-3 | Xong giao diện theo mockup – danh sách tuần thêm cột Kiểu lập + Cảnh báo + lọc Kiểu lập; nút “+ Lập thực đơn” mở hộp năm ‹ › + tháng / cả năm + ô tuần ISO (tuần đã qua khóa, tuần đã có → mở) + 4 cách lập; kiểu “chọn từng món”: lưới nhóm món × 7 ngày, + / − dòng (dòng thêm trống chỉ ở giao diện), hộp chọn món (món chưa dùng lên trước, nhãn “đã dùng T3 Trưa”, FC cả bữa); Không phục vụ ở cả 2 kiểu; thanh cảnh báo 6 loại có lọc; hộp Gửi duyệt / Duyệt & công bố có ô “đã xem”, thiếu công thức → hộp “Chưa gửi được” nêu tên món; Hệ thống gợi ý (chỉ ô trống / cả tuần); Đổi kiểu lập; lưới kiểu menu giữ nguyên. Sửa khi thử: gợi ý bỏ trống cơm Tối (cơm được lặp trong ngày), cảnh báo trùng gộp mỗi món một dòng, nhãn bữa “Tối T2”. Thử DB dev: uat.sal-sales tạo tuần 22/11/2027 kiểu từng món → gợi ý → thêm dòng → Không phục vụ Đêm CN → gửi; uat.coo duyệt & công bố, Lịch sử ghi “Đã xem cảnh báo…”; 0 lỗi JS / HTTP; responsive-audit menu-menu (uat.sal-sales, 4 cỡ, 2 tuần chi tiết) 16 lượt 0 lỗi; ng build xanh; test Menu 136/136 | 3f1162e9 | `TDM-anh/1…11-*-{1366,820,390}.png` | – | Hai tuần thử 15/11 + 22/11/2027 để lại trên DB dev (đã công bố / chờ duyệt) – ghi chú [UAT thử] |
+| TDM-4 | Xong code + test + giao diện – (g) bữa Không phục vụ không nhận suất qua mọi đường: tạo đơn / đơn thêm (`BuildOrderAsync`), thêm dòng (`BuildNewLineAsync`), sửa số / duyệt sửa sau chốt (`ApplyLinesAsync` – chỉ được giảm về 0); ô Đăng ký suất tuần + lưới danh sách tuần khóa, nhãn “Không phục vụ”; chép tuần trước bỏ qua ô khóa. Bữa có suất mà chưa có món → đỏ ở Đăng ký suất tuần (ô + khung đầu phiếu), Đơn hàng theo ngày (nhãn “Tối chưa có món”), tin báo khách (khung đỏ + hỏi lại trước khi gửi). Cột Menu đơn ngày: tuần kiểu món hiện món chính, ▸ Menu mở đủ món; tuần kiểu menu giữ tên menu + số suất (AC 11). (k) Bổ sung món sau công bố: ô trống tuần đã công bố → “+ Bổ sung” / nút “+ Bổ sung món”, KD gửi → COO duyệt (không tự duyệt, KD không duyệt được), duyệt xong thêm MenuLine đúng bữa / lựa chọn (mọi suất kể cả tăng sau), gắn thực đơn cho dòng đơn đặt lúc bữa chưa có món, kế hoạch SX Nháp thêm dòng / đã phát hành báo bếp; sau 20:00 hôm trước hộp báo “không kịp mua”; hôm nay / ngày đã qua chặn; thiếu công thức khóa chặn. (i, n) Job `MenuNoDishReminder` 18:00, `MenuApproverReminder` (Menu:ApproverRemindTime – Thứ Sáu 09:00 COO; còn Nháp → người lập), `MenuBackupApprove` (Menu:BackupApproveTime – 15:00 CEO); kiểm Thứ Tư dùng `MenuWeekReminder` sẵn có; khóa chống trùng theo ngày / tuần. 4 test mới `TdmOrderRulesTests` + JobTests; nhóm Menu / Sales / Jobs / Approval / Order / Production / Purchase 473/473. DB dev: uat.sal-sales gửi bổ sung “Bò sốt vang” Trưa T3 16/11/2027 (DM-261226-0001), uat.sal-sales duyệt → “không có quyền”, uat.coo duyệt → món vào thực đơn; responsive-audit crm-order, crm-order-week, menu-menu (uat.sal-sales) + menu-menu (uat.coo) 32 lượt 0 lỗi; 0 lỗi JS / HTTP; ng build xanh | a398e345 | `TDM-anh/12-don-ngay-menu-*`, `13-bo-sung-mon-*`, `14-dang-ky-tuan-*` | TDM-QĐ13–QĐ16 | Tin báo: xác nhận ở giao diện (máy chủ chỉ ghi “đã báo”, không chặn); nhu cầu mua tính lại ở lần chạy MRP / kế hoạch mua kế tiếp (20:30 / 21:00) – không chạy ngay lúc duyệt; màn Việc của tôi chưa chạy responsive-audit riêng |
+| TDM-5 | Xong code + test + DB dev – đồ uống nhận theo **nhóm món** “Đồ uống” (nhóm 1 cấp – D-102), không theo tên: món nhóm này không báo trùng (lưới, gợi ý tuần, hộp chọn món); lưới kiểu Chọn từng món đặt món nhóm Đồ uống chung dòng “Món ăn sáng” / “Món ăn đêm” và gợi ý ở các dòng đó (`DishRows … Also`, `RowAlias`); tuần kiểu menu cũ vẫn hiện sữa chung dòng như trước (AC 11). Bỏ luật tên “Sữa…”. Script `DB/scripts/TDM5_drink_groups.sql` (once.order; DryRun liệt kê món; ghi nhóm cũ vào Note) + `TDM5_drink_groups_rollback.sql` (scripts.merged, chạy tay). **DB dev**: Windows auth không vào được DB dev và em không đọc chuỗi kết nối → chạy cùng luật qua API (DishCategory / Dish Update): nhóm NM-00329 “Đồ uống”, 13 món (12 sữa / nước yến ở Món ăn sáng + Sữa Moozi ở Món ăn đêm) đã chuyển; chạy lại 0 món. Sữa chua monu (Món tráng miệng) giữ – vẫn báo trùng. Test mới `TdmDrinkGroupTests` 2/2; nhóm Menu 79/79; Sales / MenuSet / OrderDay / DbScripts / SQL 2022 144/144. Tuần 2027-11-15 trên DB dev: sữa lặp ở dòng Sáng không báo trùng | e470ec71 | – (chỉ máy chủ) | TDM-QĐ17 | **Product: anh duyệt danh sách món trước** (chạy DryRun=1 – PROPOSED); script SQL chưa chạy bằng sqlcmd thật trên DB dev (chạy qua API cùng luật) – kiểm SQL ở TDM-6 / SQL 2022 nếu có quyền; đổi món sữa ↔ bánh sau công bố báo “khác nhóm” (đúng – đồ uống khác loại) |
+| TDM-6 | PARTIAL – thử trọn 2 tuần trên DB dev bằng `tools/uat/tdm-6-week.mjs` (API thật, tài khoản `uat.*`, chạy lại được): tuần **2027-12-06 Theo menu** (NU-271206-001) + **2027-12-13 Chọn từng món** (NU-271213-001), khách [UAT-E2E] Thử Luồng 4 – Nhà ăn A. Lập (KD) → Không phục vụ Tối T4 (NV kho 403) → Tối T6 để trống → gửi thiếu “đã xem” bị chặn 400 → gửi có “đã xem” → KD tự duyệt bị chặn → COO duyệt công bố → đăng ký suất Trưa 100 / Tối 50 (Tối T4 nhận 0; Tối T6 nhận 50 + cảnh báo đỏ) → đổi món Trưa T3 rồi tăng 100 → 130 → đổi cả menu Trưa T5 (tuần kiểu món: báo 400 đúng) → bổ sung món Trưa T5 (COO duyệt) → tin báo khách. **13/13 mục đạt**. **Số mua (Kế hoạch mua tuần) = tính tay 94/94 dòng nguyên liệu** trên 6 ngày (BIZ-1.1 + quy dạng sơ chế về mã thô); số nấu = món × suất sau đổi / bổ sung (bảng dưới); số giao: tin khách có món mới, không còn món cũ. **AC 11:** 4 tuần cũ lập theo menu – số mua 102/102 dòng, đơn ngày 28/28 ngày giống hệt API main (5125) ↔ TDM (5131) cùng DB dev. **AC 12:** sửa nguồn quyền `Seeds.Menu5.cs` (Bếp trưởng, COO, CEO Sửa Thực đơn tuần; CEO duyệt dự phòng) → sinh lại D79 / UserRole_seed / CHECK; áp DB dev qua `UserRole/Update` (4 dòng, chạy lại = 0); dò lại 8 vai: KD / Bếp trưởng / COO / CEO sửa · gửi · đổi món 200, duyệt chỉ COO + CEO, 4 vai khác 403 hết | 59ab7503 | `19-tdm6-tuan-theo-menu-beptruong-*`, `20-tdm6-tuan-chon-mon-beptruong-*`, `21-tdm6-dang-ky-suat-*`, `22-tdm6-ke-hoach-mua-*` (1366 / 820 / 390); kết quả `tdm6-run5.json` | TDM-QĐ20, QĐ21, QĐ22 | **Chưa kiểm SQL Server 2022 thật** (máy không có Docker); nhập / xuất kho → nấu → giao → đối soát **chưa chạy riêng trên 2 tuần thử** – đã đạt qua full-flow `seed-demo` 260/260 ngày 2027-03-14 (DEMOSQM77F) trên cùng code; nhánh sau 20:00 (“không kịp mua”) chỉ kiểm bằng test `TdmOrderRulesTests` (không chờ giờ thật); `Menu4SqlServerTests` lệch 1 phiếu MH-261207-0004 (dữ liệu DB dev 07/12, SP `uspPurchaseRequest_GetAll` trên DB dev không trả phiếu này – không do TDM, không chạm SP / dịch vụ đề nghị mua); dữ liệu thử để lại trên DB dev: 2 tuần + đơn [UAT-E2E] + DM-261226-0004…0006 + bộ [DEMO] DEMOSQM76M / 77F |
+| TDM-7 | Xong code + test + giao diện – Đăng ký suất tuần (trang điểm giao) thêm nút **“Lấy menu riêng tuần trước”**: hộp xem trước liệt kê từng menu riêng (menu thêm, lựa chọn ≥ 2) của điểm giao ở tuần trước – Ngày · Bữa · Menu · Số suất · Kết quả “Chép” / “Không chép” + lý do (ngày đã chốt, bữa Không phục vụ, bữa không còn trong hợp đồng, tuần này chưa có thực đơn / bữa chưa có món, menu ngừng dùng, “Món X chưa có công thức khóa”, món ngừng dùng, đã có / là menu mặc định, Mặc định không đủ suất); bấm “Chép n menu” → máy chủ chép bằng chính `SaveWeekSet` (chuyển suất từ Mặc định, tổng bữa không đổi, giờ chốt / duyệt lệch / tối đa menu mỗi bữa như cũ). Ngày tuần này chưa nhập suất → lấy luôn số suất tuần trước của bữa vào Mặc định rồi chuyển (giảm thao tác). API `Order/GetCopyPreviousSets` (Xem) + `Order/CopyPreviousSets` (Sửa, form). Test `TdmCopySetsTests` (6 dòng: chép được, chưa khóa công thức có tên món, menu ngừng, lấy số tuần trước, Không phục vụ, thiếu Mặc định; bấm lần 2 không chép trùng). DB dev: điểm [DEMO] Căng tin DEMODEMOGH2CCT tuần 01/11/2027 (Mặc định 100, Cá chiên vừng 20) → uat.sal-sales chép sang tuần 08/11: Mặc định 80 + Cá chiên vừng 20 (DH-261226-0002 Nháp). Quyền máy chủ: uat.coo xem được, chép → 403; uat.ops-kit, uat.ops-wh → 403. responsive-audit crm-order-week (uat.sal-sales) 8 lượt 0 lỗi; 0 lỗi JS / HTTP; không tràn | 26507ccf | `TDM-anh/15-lay-menu-rieng-*`, `16-sau-khi-chep-*` | TDM-QĐ18 | Tuần kiểu Chọn từng món vẫn cho thêm menu riêng của khách (D-207 f – không nằm trong D-224 b); thêm nút đầu trang thứ 4 → tự vào nút ⋯ khi màn hẹp (D-172) |
+| TDM-8 | Xong code + test + giao diện – **Đổi cả menu của một bữa sau công bố** (tuần kiểu Theo menu): bấm ô đã công bố → nút **“Đổi cả menu”** → hộp chọn menu gắn bữa (giá vốn, FC, nhãn vượt trần / đã dùng) → bảng Menu đang có ↔ Menu mới (đủ món) + ảnh hưởng (khách · suất · đơn, FC) + tự duyệt / “Cần COO duyệt: …” + phiếu mua đã gom nguyên liệu món cũ; Lý do bắt buộc. **Một yêu cầu** `MenuChangeRequest` cho cả bữa (`RequestedSetId`, Reason gắn `[Đổi menu MÃ-CŨ → MÃ-MỚI]`, hai cột món để trống – không thành đổi món lẻ) qua chính `GetCellPreview` / `CreateForCell`, cùng luật duyệt TDM-1 (FC ≤ 65 %, trong trần, trước giờ chốt → tự duyệt; còn lại COO duyệt ở hộp duyệt). Chặn: tuần kiểu Chọn từng món, chưa công bố, ngày đã qua, ô trống, trùng menu đang có, menu ngừng / không dùng cho bữa, **món chưa có công thức khóa (nêu tên món)**. Duyệt xong: thay toàn bộ dòng của ô (chỉ ngày + bữa đó, lựa chọn 1) → mọi suất kể cả suất tăng sau theo menu mới; kế hoạch SX Nháp chỉnh dòng, đã phát hành → báo bếp. Ô hiện nhãn “chờ duyệt đổi menu” / “đã đổi menu”; tab Đổi món ghi “Menu A → Menu B”; tóm tắt phiếu duyệt “Đổi menu A → B”. Test `TdmMealSwapTests` 2/2 (tự duyệt + chỉ Trưa thứ 3, Tối / thứ 4 giữ; 100 → 130 suất vẫn menu mới; phiếu mua; vượt FC → COO duyệt qua `ApprovalRequest/Decide`; thiếu công thức; tuần kiểu món; trùng menu); nhóm Menu / Order / Approval / Production 389/389. DB dev tuần 01/02/2027: điểm [DEMO] thêm 100 suất Trưa T3, T4; uat.sal-sales đổi Trưa T3 “Gà rang lá chanh (2)” → “Gà rang gừng” (DM-261226-0002, tự duyệt, ô thay, T4 giữ); uat.sal-sales gửi Trưa T4 → menu FC 469 % (DM-261226-0003) → chờ COO, uat.coo duyệt → ô thay; uat.ops-kit gửi → 403. Sửa khi thử: danh sách menu trong hộp bị ép dòng (thêm `flex-shrink:0` – sửa luôn hộp Chọn menu). responsive-audit menu-menu (uat.sal-sales + uat.coo) 16 lượt 0 lỗi; 0 lỗi JS / HTTP; không tràn | 554e4fc8 | `TDM-anh/17-doi-ca-menu-*`, `18-sau-doi-ca-menu-*` | TDM-QĐ19 | Mockup `docs/frontend-handoff/assets/doi-menu-ca-bua/index.html` **để anh xem**; thông báo gửi vẫn ghi “Đã gửi yêu cầu đổi món …” (dùng chung câu); đổi menu không kiểm “món chính trùng” trong tuần (chỉ hiện nhãn trên ô sau khi đổi); menu thêm riêng của khách (lựa chọn ≥ 2) không đổi theo |
+
+### TDM-0 – Bảng Giữ / Thêm / Bỏ / Xung đột (mockup bản 5 ↔ code product f6516522)
+
+| Loại | Nội dung | Ở đâu trong code |
+|---|---|---|
+| Giữ | Lưới kiểu menu (ô = bộ món, `MenuLine.SourceMenuId`), duyệt / trả lại / rút lại, dấu trạng thái trong `Menu.Note`, FC chỉ cảnh báo (MENU-FC-1), đổi món sau công bố (UI-6.13), tab Đổi món | `MenuService.Week*.cs`, `MenuChangeRequestService*.cs`, `menu-week.js` |
+| Giữ | Công thức suất: mỗi suất ăn hết món của lựa chọn (`LinePortions`), không chọn → LC1 | `ProductionRules.LinePortions` |
+| Thêm | Hộp "Lập thực đơn": năm + tháng + tuần ISO (cả tuần 53), 4 cách lập (gợi ý menu / khung trống / chép tuần / chọn từng món) | thay `NextNewWeek` + nút tạo ngay (`menu-week.js` 83–89) |
+| Thêm | Kiểu "chọn từng món": lưới nhóm món × 7 ngày, + / − dòng (Sáng 5, chính / phụ / rau 3, Đêm 4; canh / cơm / tráng miệng không +), dòng thêm ô trống không báo thiếu, cùng lựa chọn 1 | mới – `MenuService.WeekDish.cs` |
+| Thêm | Không phục vụ (khóa nhập suất), thanh cảnh báo có lọc, hộp gửi / duyệt có ô "đã xem", gợi ý không trùng ngày / tuần (trừ cơm, sữa), xoay đều khi thiếu | mới |
+| Thêm | Đổi món đúng bữa + lựa chọn + mọi suất; một hàm "món sau đổi" cho tin báo / sản xuất / mua; cảnh báo phiếu mua đã gom NL món cũ | `ProductionRules.MenuChangeSet` |
+| Thêm | Món bổ sung sau công bố (KD gửi → COO duyệt → tính lại nhu cầu, sau 20:00 "không kịp mua"); nhắc 18:00 / thứ Tư / COO 09:00 / CEO 15:00 thứ Sáu | TDM-4 |
+| Bỏ | Chặn lưu khi vượt trần giá bữa (`MenuService.Set.cs` 44, 227–231) → chỉ cảnh báo FC 65 % (D-224 f) | |
+| Bỏ | `AutoDraft` tự tạo tuần đã qua; "tuần trống kế tiếp" làm mặc định | `MenuService.Week.cs` 571–646, `WeekList.cs` 101–107 |
+| Xung đột | Ngưỡng FC: code dùng `KpiIngredientToRevenueMaxPct` (55) ở nhiều chỗ ↔ D-224 f 65 % dùng chung → thêm khóa riêng `Menu:FcWarnPct` = 65 cho thực đơn tuần, khóa cũ giữ cho KPI khác (TDM-QĐ4 ở TDM-2) | |
+| Xung đột | `Menu/Approve` + `Menu/Publish` cũ (MenuController 133–175) đi vòng kiểm tra tuần → khóa với thực đơn chung tuần, chuyển qua cùng hàm duyệt (TDM-2) | |
+| Xung đột | Khung trống cũ Sáng = 3 lựa chọn × [Món chính, Ăn kèm, Đồ uống] ↔ D-224 c Sáng 3 dòng cùng lựa chọn 1 – chỉ áp cho kiểu "chọn từng món"; kiểu menu giữ nguyên (D-224 q) | `BlankTemplate` |
+
+### Quyết định tự chọn (TDM)
+
+**TDM-QĐ1 – Lưu "kiểu lập" của tuần (D-224 b, GAP có thể)**
+- (1) Dòng dấu `[Kiểu lập] MON|MENU` trong `Menu.Note` (cùng cơ chế dấu Gửi duyệt / Duyệt có sẵn, ẩn khỏi ghi chú) – **em chọn**: không đổi cấu trúc, đọc / ghi một chỗ, lịch sử AuditChange tự ghi.
+- (2) Suy từ dòng (`SourceMenuId` có → kiểu menu): không cần lưu, nhưng tuần trống không biết kiểu, đổi kiểu không ghi được.
+- (3) Dùng `Menu.VersionCode`: cột có sẵn nhưng nghĩa là mã phiên bản, dễ lẫn khi báo cáo.
+- Tuần cũ không có dấu → **kiểu menu** (giữ hành vi cũ – AC 11; tuần cũ lập bằng SaveCell cũng giữ lưới cũ – không đổi nghĩa dữ liệu đã có, TDM-QĐ8). GAP-TDM-1 PROPOSED: nếu anh muốn cột riêng `Menu.BuildMode`.
+
+**TDM-QĐ2 – Lưu "Không phục vụ" (D-224 g)**
+- (1) Một dòng dấu `[Không phục vụ] 1TRUA 3TOI …` (thứ + bữa) trong `Menu.Note` của tuần – **em chọn**: không đổi cấu trúc, cùng nơi với kiểu lập, máy chủ đọc để khóa nhập suất ở Đăng ký suất tuần / Đơn theo ngày / tạo đơn.
+- (2) Dòng `MenuLine` giả (DishId rỗng): phá mọi chỗ đọc MenuLine (MRP, in phiếu) – loại.
+- (3) `appsettings`: không theo tuần được – loại.
+- GAP-TDM-2 PROPOSED: bảng / cột lịch phục vụ riêng nếu anh muốn báo cáo.
+
+**TDM-QĐ3 – Lưu bữa + lựa chọn của yêu cầu đổi món (D-224 l; `MenuChangeRequest` không có cột bữa)**
+- (1) Nhãn đầu `Reason`: `[Bữa TOI/1/*] …` (bữa / lựa chọn / `*` = mọi suất hiện có) – **em chọn**: cột có sẵn (1000 ký tự), ghi lúc tạo nên không phá dấu băm duyệt; màn hình / tin duyệt bỏ nhãn khi hiện.
+- (2) Dùng `ShiftId` làm bữa: sai nghĩa (ca sản xuất ≠ bữa), phá chia ca – loại.
+- (3) Suy bữa lúc áp từ món: sai đúng ở lỗi AC 1 (món có ở 2 bữa) – chỉ dùng cho yêu cầu cũ.
+- Yêu cầu cũ không nhãn: tự xác định bữa khi món nằm đúng 1 bữa của thực đơn ngày đó; nằm ở nhiều bữa → áp như cũ + tab Đổi món ghi "Chưa rõ bữa"; tạo mới qua `MenuChangeRequest/Create` mà món ở nhiều bữa → bắt chọn bữa. `*` (mọi suất) cho đổi trên ô và đổi theo đơn không nhập số suất; đổi một phần đơn giữ số suất. GAP-TDM-3 PROPOSED: cột `MenuChangeRequest.MealType` / `OptionNo`.
+
+**TDM-QĐ4 – Ngưỡng FC 65 % dùng chung (D-224 f)**
+- (1) Khóa mới `BusinessRules:Menu:FcWarnPct` = 65 dùng ở mọi chỗ của thực đơn (lưới tuần, menu lập sẵn, đổi món ô / đơn, menu riêng khách) – **em chọn**: một nguồn, đổi được không sửa code; `KpiIngredientToRevenueMaxPct` giữ cho KPI / dashboard (nghĩa khác: tỷ lệ NL / doanh thu cả kỳ).
+- (2) Đổi `KpiIngredientToRevenueMaxPct` thành 65: làm lệch KPI đã báo cáo – loại.
+- (3) Hằng số 65 trong code: trái luật “ngưỡng đọc từ cấu hình” – loại.
+- Trần bữa (giá chuẩn × FC) chỉ cảnh báo, không chặn lưu / bật menu (TDM-QĐ10); đổi món vượt FC vẫn chuyển COO duyệt (không tự duyệt).
+
+**TDM-QĐ5 – CEO duyệt thay từ 15:00 thứ Sáu (D-224 i)**
+- (1) Cấu hình mã nhóm `Menu:ApproverGroups` = [COO], `Menu:BackupApproverGroups` = [CEO], `Menu:BackupApproveTime` = "Friday 15:00" – quyền Duyệt vẫn theo ma trận `UserRole` (D-31); cấu hình chỉ **thu hẹp** thêm theo thời điểm (như ApproverRoleCode, CLAUDE.md 4.3) – **em chọn**.
+- (2) Thêm mục menu “Duyệt thay thực đơn tuần”: cần seed menu + quyền mới, vẫn không có thời điểm – loại.
+- (3) Bỏ qua mốc giờ: trái D-224 i – loại.
+- Người dùng vừa ở nhóm COO vừa CEO → theo COO (duyệt lúc nào cũng được). Quản trị (IsAdmin) bỏ qua luật tự duyệt / mốc CEO (công cụ dev, full-flow); tài khoản thật không phải admin.
+
+**TDM-QĐ6 – Chống tạo trùng thực đơn tuần (hai người / bấm đúp)**
+- (1) `SemaphoreSlim` tĩnh quanh “kiểm tuần đã có → tạo” trong `CreateWeek` – **em chọn**: API chạy 1 bản (D-60, 1 container `api`), không đổi DB; test bấm đồng thời 2 lần → 1 thực đơn.
+- (2) `sp_getapplock`: an toàn khi nhiều bản API, nhưng thêm SP + không chạy trên InMemory test – để khi scale ngang.
+- (3) Index unique (MenuType, EffectiveFrom): cấm (luật 3.1 – chỉ index không unique).
+
+**TDM-QĐ7 – Đường cũ `Menu/Approve` / `Menu/Publish`**
+- (1) Giữ đường cũ nhưng đi qua cùng kiểm tra người duyệt (người lập không tự duyệt, mốc CEO) và bỏ chặn “thiếu ngày” với thực đơn tuần (D-224 g) – **em chọn**: full-flow, công cụ seed và màn Danh mục thực đơn còn gọi; “đã xem” chỉ ở màn tuần (đường cũ không có ô).
+- (2) Khóa hẳn với thực đơn chung tuần: vỡ full-flow / seed demo – loại.
+- (3) Để nguyên: lách được luật tự duyệt – loại.
+
+**TDM-QĐ8 – Tuần cũ không dấu kiểu lập = kiểu menu** (AC 11): mở / sửa / duyệt như trước, số liệu không đổi; chỉ tuần tạo mới bằng “Chọn từng món” (hoặc đổi kiểu ở Nháp) mới là kiểu món.
+
+**TDM-QĐ9 – Dòng thêm trống chỉ ở giao diện**: bấm + thêm dòng trống trên lưới (chưa ghi DB) cho tới khi chọn món – không cần cột / dòng giả; máy chủ kiểm số dòng tối đa khi lưu ô (`Slot` < Max).
+
+**TDM-QĐ10 – Menu lập sẵn vượt trần vẫn dùng được** (D-224 f “chỉ cảnh báo”): lưu / bật / gợi ý được, trạng thái “Vượt trần” chỉ là nhãn cảnh báo; chỉ thiếu công thức khóa chặn.
+
+**TDM-QĐ11 – Cảnh báo “chưa có món” của tuần kiểu menu** chỉ tính bữa có trên lưới (bữa có giá / có dòng) – tuần cũ không bị báo Sáng / Đêm khi khách không ăn; tuần kiểu món báo đủ 4 bữa.
+
+**TDM-QĐ12 – Lịch sử “đã xem”**: ghi sau ghi chú người gửi / duyệt trong dấu Gửi duyệt / Duyệt & công bố (`… · Đã xem cảnh báo: 2 bữa chưa có món, 7 bữa vượt FC`) – hiện ở tab Lịch sử và thẻ Việc của tôi, không cần bảng mới.
+
+**TDM-QĐ13 – Khóa Không phục vụ ở tầng ghi dòng đơn** (3 phương án: chặn ở từng màn · chặn ở 3 hàm ghi dòng đơn dùng chung · chỉ ẩn ô trên giao diện) → chọn chặn ở 3 hàm chung (`BuildOrderAsync`, `BuildNewLineAsync`, `ApplyLinesAsync`): mọi đường (đơn ngày, đăng ký tuần, đơn thêm, Excel, duyệt sửa sau chốt, khách trả lời) đi qua đó; giảm về 0 vẫn được để dọn số cũ.
+
+**TDM-QĐ14 – Bổ sung món = yêu cầu đổi món không có món cũ** (3 phương án: bảng mới · `MenuChangeRequest` với `OriginalDishId` trống + dấu `[Bổ sung món]` · sửa thẳng thực đơn đã công bố) → chọn `MenuChangeRequest` (đã có duyệt MENU_CHANGE, lịch sử, tab Đổi món); duyệt xong thêm `MenuLine` nên kế hoạch SX / nhu cầu mua / tin báo tự có món; kế hoạch mua trừ phần đã có phiếu (`OpenRequestLines`) nên không cộng trùng. Không thêm cột.
+
+**TDM-QĐ15 – Cột Menu đơn ngày**: tuần kiểu món → món chính (nhóm có chữ “chính”, “ăn sáng”, “ăn đêm”, trừ đồ uống); tuần kiểu menu → tên menu + số suất như cũ (tên menu đã là món chính, giữ AC 11).
+
+**TDM-QĐ16 – Nhắc duyệt thứ Sáu** dùng mẫu tin `MENU_MISSING` sẵn có (tiêu đề / chi tiết riêng), giờ chạy ở `Jobs:<Code>:At`, thứ lấy từ `Menu:ApproverRemindTime` / `BackupApproveTime`; khóa chống trùng `MENU_APPROVE_COO|CEO:<tuần>`, `MENU_NO_DISH:<ngày>`.
+
+**TDM-QĐ17 – Đồ uống theo nhóm món** (3 phương án: ① nhóm con “Đồ uống sáng / đêm” dưới Món ăn sáng / đêm – trái D-102 (nhóm món 1 cấp, máy chủ bỏ nhóm cha) · ② **một nhóm 1 cấp “Đồ uống”, lưới đặt chung dòng Món ăn sáng / Món ăn đêm** · ③ giữ luật tên “Sữa…” – trái TDM-5) → chọn ②: đúng D-102 + D-224 e, một chỗ khai báo (`DishRows` thêm `Also`), danh mục món không đổi cấu trúc, quay lại được (Note ghi nhóm cũ). Lỡ tạo nhóm con trước khi thấy D-102 → nhóm đó được lưu thành nhóm 1 cấp NM-00329 rỗng, đã đổi tên thành “Đồ uống” (không sinh nhóm thừa).
+
+**TDM-QĐ18 – Lấy menu riêng tuần trước** (3 phương án: ① chép thẳng dòng đơn tuần trước (bỏ qua luật thêm menu) · ② **xem trước + chép từng menu bằng `SaveWeekSet` sẵn có** · ③ chỉ điền lên lưới để người dùng tự lưu) → chọn ②: một luật duy nhất cho thêm menu (giờ chốt, tối đa menu / bữa, duyệt lệch, FC), dòng lỗi lúc chép trả lý do riêng; ngày chưa có số lấy luôn số tuần trước để khỏi phải bấm “Chép số tuần trước” trước.
+
+**TDM-QĐ19 – Đổi cả menu một bữa** (3 phương án: ① **một yêu cầu, duyệt xong ghi lại dòng thực đơn của ô** · ② lớp phủ mức menu trong `LinesAfterChanges` (mọi nơi đọc thực đơn phải nạp thêm dòng menu mới – dễ sót) · ③ tách thành N yêu cầu đổi món gộp nhóm (trái “một yêu cầu cho cả bữa”, món lệch số lượng không ghép được)) → chọn ①: thực đơn tuần đã công bố được sửa đúng ô sau khi duyệt, mọi nơi (đơn ngày, tin báo, kế hoạch SX, MRP) đọc thẳng dòng thực đơn như cũ; dấu vết giữ ở yêu cầu + Note dòng “Đổi menu DM-…”; luật duyệt / cảnh báo phiếu mua dùng chung TDM-1. Không thêm bảng / cột (menu mới ghi trong Reason).
+
+**TDM-QĐ20 – Cột Menu đơn ngày giữ như cũ cho tuần Theo menu / tuần cũ (AC 11)** (3 phương án: ① món chính cho mọi tuần (đổi chữ đơn tuần cũ – trái AC 11) · ② **chỉ tuần “Chọn từng món” hiện món chính; tuần Theo menu + tuần cũ giữ “tên menu + số suất” và dấu nối “ · ” như trước** · ③ thêm cờ cấu hình chọn kiểu hiển thị) → chọn ②: đúng D-224 m cho tuần mới, tuần cũ không đổi một chữ (so API main ↔ TDM 28/28 ngày).
+
+**TDM-QĐ21 – Quyền Thực đơn tuần theo AC 12 / D-224 i** (3 phương án: ① **sửa nguồn ma trận `Seeds.Menu5.cs` → sinh lại script, DB dev áp qua màn ma trận quyền cũ** · ② chỉ sửa trên màn Nhóm quyền của DB dev (lệch nguồn – `CHECK_menu_permission` báo lệch, product không có) · ③ kiểm tên nhóm trong code (cấm – CLAUDE.md 4.3)) → chọn ①: Bếp trưởng, COO, CEO được Thêm / Sửa `menu-menu` (lập, sửa, gửi, đổi món); duyệt `wf-inbox?type=menu-menu` = COO + CEO, giờ của CEO (sau 15:00 thứ Sáu) do máy chủ chặn theo `Menu:BackupApproverGroups` / `BackupApproveTime` (TDM-QĐ5). **Product cần chạy lại `DB/scripts/D79_permission_matrix.sql`** (DryRun trước) khi anh cho triển khai.
+
+**TDM-QĐ22 – Bảng tính tay của kịch bản tuần** (3 phương án: ① so theo mã nguyên liệu trên công thức · ② **quy dạng sơ chế / đã nấu về mã thô (`SourceIngredientId`) như máy mua, lấy món sau đổi theo tên trả về ở ô (`changedDishName` – API ô không trả id món mới)** · ③ thêm `changedDishId` vào API ô) → chọn ②: không đổi API khi chỉ script kiểm cần; ③ để khi giao diện cần.
+
+### TDM-6 – Bảng số liệu tuần thử (DB dev, `tdm6-run5.json`)
+| Tuần | Ngày | Suất đăng ký | Số mua máy = tay | Số nấu (món × suất, sau đổi / bổ sung) |
+|---|---|---|---|---|
+| Theo menu | T3 07/12/2027 | 180 (Trưa 130 sau tăng · Tối 50) | 26/26 | Gà rang gừng 130 (đổi từ Gà xào sả ớt) · Thịt ram mắm mặn 130 · Cà tím om thịt 130 · … · Cơm trắng 180 |
+| Theo menu | T5 09/12/2027 | 150 | 13/13 | Sườn sốt chua ngọt 100 (đổi cả menu từ Thịt hầm đậu đỏ) · Thịt rang hành 100 · … |
+| Theo menu | T6 10/12/2027 | 150 (Tối chưa có món – cảnh báo đỏ) | 13/13 | Ba chỉ kho tiêu 100 · Gà xào sả ớt 100 · … |
+| Chọn từng món | T3 14/12/2027 | 150 | 20/20 | Cà tím om thịt 100 · Cá nục kho riềng 100 · Chả rim tiêu 100 (2 món chính – mỗi món đủ suất, AC 6) · … |
+| Chọn từng món | T5 16/12/2027 | 150 | 16/16 | … · [DEMO] Cơm trắng DEMOA28COM 100 (bổ sung món, COO duyệt – nhu cầu mua tăng, AC 9) |
+| Chọn từng món | T6 17/12/2027 | 150 | 6/6 | Bò kho củ cải 100 · … |
+
+### TDM-0 – Test đỏ trước (`Tests/Menu/TdmMenuChangeScopeTests.cs`)
+- `Change_at_dinner_does_not_touch_lunch` – ĐỎ: món mới rơi vào ca Trưa (S1).
+- `Change_applies_to_portions_added_after_the_change` – ĐỎ: 130 suất chỉ 100 sang món mới.
+- `Preview_warns_purchase_slips_already_holding_old_dish_ingredients` – ĐỎ: chưa có `listSlip`.
+<!-- TDM-END -->
+
 <!-- D126-START -->
 ## ▶ ĐỢT UI-6 TỰ CHẠY (D-126) – BẢNG TỔNG
 
@@ -669,6 +1322,252 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 
 ## Trạng thái hiện tại
+
+### DKT-5 – Đăng ký suất tuần: "Lập tuần khác" chọn tuần giống Thực đơn tuần (26/12/2026; nhánh `feat/DKT-5-chon-tuan-lap` từ `main` d15b8848, worktree `wt-dkt5`) · **DONE – chưa push / gộp / triển khai**
+
+**Đã làm:** hàm chung `UI.weekPick(box, o)` (`core/ui.js`) – năm ‹ › (không lùi quá năm nay) + tháng / Cả năm + ô tuần ISO (cả tuần 53), tuần đã qua khóa, tuần đã có dữ liệu nền xanh + nhãn trạng thái (bấm → mở), cùng lớp CSS `mwc-*` sẵn có. `menu-week.js` (Lập thực đơn) chuyển phần chọn tuần sang hàm chung – phần "2. Chọn cách lập", cảnh báo tuần đang chạy, nút Tạo tuần giữ nguyên. `orderweek.js` (Lập tuần khác): thay ô chọn 8 tuần bằng `UI.weekPick`; tuần đã có trên danh sách (Đang lập / Đã chốt / Chưa bắt đầu) bấm là mở; tuần khác → **Mở tuần dd/MM** (vẫn không ghi gì tới khi sửa số / gửi khách); danh sách chưa tải xong thì hộp tự vẽ lại khi có dữ liệu. HDSD 02_KINH_DOANH sửa theo. Không đổi API, không DB.
+
+**Quyết định tự chọn:** ① chép nguyên khối HTML của Thực đơn tuần sang `orderweek.js` (nhanh, nhưng hai chỗ sẽ lệch dần) ② gọi chéo hàm của `menu-week.js` (hai màn phụ thuộc nhau) ③ **tách hàm chung `UI.weekPick`, hai màn cùng gọi** (chọn – luôn giống nhau, sửa một chỗ).
+
+**Kiểm (DB dev, API main 5125, FE 4260):** `uat.sal-sales` Lập tuần khác ở 1366 / 820 / 390 – tuần 49 – 51 khóa, tuần 52 / 53 nền xanh "Đã chốt", năm sau + Cả năm → chọn 04/01/2027 → nút "Mở tuần 04/01" → mở `crm-order-week?week=2027-01-04`; `uat.coo` Lập thực đơn 1366 / 820 / 390 – cùng lưới, tuần đã có "Đã công bố", chọn → "Tạo tuần dd/MM" (không bấm tạo); 0 lỗi JS. `responsive-audit` crm-order-week (uat.sal-sales) 8 lượt + menu-menu (uat.coo) 8 lượt → 0 lỗi; `ng build` đạt; `tools/ui-check` 13/13. Ảnh (ngoài repo): `scratchpad/dkt5/*.png`.
+
+**Bổ sung (anh báo “lập tuần vẫn theo logic cũ”):** đầu trang vẫn là nút chính “Làm tuần sau (dd/MM)” (nhảy thẳng vào tuần sau) + “Lập tuần khác” → đổi thành **một nút chính “Lập tuần”** mở hộp chọn tuần, giống “Lập thực đơn” của Thực đơn tuần (người chỉ xem giữ “Xem tuần sau”); hộp đổi tên “Lập tuần”. `tools/uat/order-week-list.mjs` sửa theo hộp mới (bấm Lập tuần → năm sau → ô tuần chưa có → Mở tuần, kiểm không ghi). Kiểm: `uat.sal-sales` 1366 / 390 – hộp “Lập tuần”, tuần 52 / 53 “Đã chốt”, chọn 04/01/2027 → mở đúng, 0 lỗi JS; `order-week-list.mjs` (NV KD, Trưởng KD, COO) đạt hết trừ 1 dòng “tuần sau không có ô đã lưu số để thử sửa” – do dữ liệu DB dev (tuần 28/12 đã chốt), không do thay đổi; `responsive-audit` crm-order-week uat.sal-sales 8 + uat.coo 8 lượt → 0 lỗi; `ng build` đạt.
+
+**Chưa làm / còn rủi ro:** danh sách tuần tải theo trang – tuần chưa nằm trong phần đã tải không được tô xanh (bấm vẫn mở đúng tuần). Không chạy full-flow (chỉ đổi giao diện chọn tuần, không đổi API).
+
+### LOGIN-IMG – Màn đăng nhập: ảnh nhân vật hạt gạo, ẩn khung ảnh dưới 992 px (26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **DONE – chưa push / gộp / triển khai**
+
+**Đã làm:** `src/assets/images/login.png` thay bằng ảnh nhân vật hạt gạo DELI-CARE anh đã duyệt (tệp anh đặt ở `wt-net`, chép nguyên byte). `sign-in.component.html`: khung ảnh `col-xl-6 col-sm-6 d-none d-sm-block` → `col-lg-6 d-none d-lg-block` – từ 992 px hai cột như cũ; hẹp hơn (iPad dọc 820, điện thoại) chỉ còn form ở giữa (sửa lỗi có sẵn: khung ảnh rơi xuống dưới form, rộng nửa màn). Không đổi cỡ chữ, cỡ nút, luồng đăng nhập, mã xác nhận.
+
+**Ảnh cũ trong bộ nhớ trình duyệt / PWA:** `public/sw.js` không lưu đệm tệp (không có trình xử lý fetch) → PWA không giữ ảnh. Nhưng `deploy/docker/nginx/default.conf.template` đặt `expires 30d` cho `.png`, còn `app-delicare-client/nginx.conf` không đặt Cache-Control cho `/assets/images/` (trình duyệt tự đoán thời gian giữ) → người dùng cũ **có thể** giữ ảnh cũ. Xử lý: `<img src="assets/images/login.png?v=20261226">` – mẫu HTML nằm trong tệp JS có mã băm (bản build mới → đường dẫn ảnh mới → tải ảnh mới).
+
+**Quyết định tự chọn:** (1) Worktree: `wt-net` đang ở nhánh `feat/DKT-4-…` của phiên khác, `feat/NET-1` đang mở ở `wt-netfix2` (git không cho mở một nhánh ở hai worktree) → ① đổi nhánh `wt-net` (đụng phiên khác) ② gỡ `wt-netfix2` rồi đổi (cũng đổi nhánh `wt-net`) ③ **làm ở `wt-netfix2`, chép ảnh sang** (chọn – không đụng phiên khác; `wt-net` còn tệp ảnh sửa chưa commit, em không đụng). (2) Ảnh cũ: ① **thêm `?v=` vào đường dẫn** (chọn – một dòng, chắc chắn, không đổi máy chủ) ② đổi tên tệp (trái yêu cầu giữ tệp) ③ đặt no-cache cho mọi ảnh ở nginx (sửa cấu hình triển khai, ảnh hưởng mọi ảnh).
+
+**Kiểm:** ảnh trước / sau 1366, 1024, 820, 390 (ngoài repo: `scratchpad/login/truoc`, `sau`); `net-audit --login` (390 / 820 / 1366: tương phản 0, đổi cỡ 0, tràn 0) + đăng nhập thật `uat.coo` qua lượt đó; `ng build` đạt (đường dẫn `login.png?v=20261226` có trong chunk build); `tools/ui-check` test 13/13; ảnh tải 200 (69.576 byte).
+
+**Chưa làm / còn rủi ro:** chưa xem trên iPad / điện thoại thật (chỉ trình duyệt headless). Lần sau thay ảnh đăng nhập phải đổi số `?v=`.
+
+### NET-FIX-2 – Phối màu sáng toàn ứng dụng, nút chính xanh sáng có độ bóng (D-226; 26/12/2026; nhánh `feat/NET-1`, worktree `wt-netfix2`) · **PARTIAL – đủ AC 1 – 9, AC 10 thiếu full-flow (không có ngày trống) · chưa push / gộp / triển khai**
+
+**Kế hoạch:** 2.0 ảnh trước + bảng màu ghi cứng (`tools/ui-check/net-palette.mjs --list` → `NET_PALETTE.md`) → 2.1 biến màu + nút ở `net.css` (tách 3 biến xanh) → 2.2 màu ghi cứng (sinh ghi đè `app.css` vào `net.css`, đổi tại chỗ trong JS) → 2.3 chữ, nhãn, thẻ, bảng, menu, thanh trên (đo cuộn 100 dòng khi bật kính mờ) → 2.4 kiểm AC, `net-audit` thêm ngoại lệ nút chính, CLAUDE.md §4.4.
+
+**2.0 (xong):** ảnh trước ngoài repo `D:\Duan\Delicare\NETFIX2-anh\truoc\` – 58 màn (54 mục menu quản trị + đăng nhập, chấm công QR, không có quyền, 404) × 5 cỡ 390 / 820 / 1366 / 1920 / 2560 × tỷ lệ điểm ảnh 1 và 1,5 = 590 ảnh; `truoc-ac1\` Trang chủ, Khách hàng, Hồ sơ khách hàng. `net-audit.mjs` thêm cỡ 2560 và `--dpr 1,1.5`. Đo lượt trước (mốc so sánh): chữ < 4,5:1 = 131 chỗ (có sẵn, nhiều nhất `#A6A6A6` trên trắng ở 390), đổi cỡ 6 (nút Tìm ô quét lô màn Kho hôm nay – QĐ-NET-5 có sẵn), lỗi JS 0. Bảng màu ghi cứng: 414 chỗ (Đổi 320 · Giữ 94) ở `docs/claude/NET_PALETTE.md`.
+
+**2.1 (xong):** `net.css` khối 1 thay theo D-226, **tách 3 vai xanh**: nền nút chính `--net-pri-a/-b/-line` (#62A33A → #579730, viền #529030; rê chuột #579730 → #4C8829; nhấn #4C8829), chữ xanh `--net-green-t` #3D7420, nền xanh nhỏ `--net-fill` #468524 (số trang, số bước, nút chuyển; `--net-btn` giữ làm tên cũ của nền nhỏ vì JS viết `var(--net-btn,#…)`). 6 chỗ dùng `--net-btn` làm **chữ** (tab đang chọn, số trên tab, tên thương hiệu, tiêu đề + liên kết đăng nhập, tab hồ sơ) → `--net-green-t`. Khối nút cuối tệp: nút chính, nút trong dòng bảng (mọi cỡ) và nút `sm` / `xs` trong thẻ → nền nhạt #EDF6E6 / chữ #3D7420 (trừ chân hộp thoại, ngăn kéo, đầu màn), nút phụ trắng viền #DCE1E6, nút cam #C2560C, nút xóa trong dòng xám → rê chuột đỏ, nút bị khóa xám #EEF1F4 (khác nút nền nhạt), nút đang chạy `aria-busy` (UI.modal «Đang lưu…» gắn thuộc tính) giữ màu nút, khung chọn bằng phím `outline` 2 px (không đổi cỡ). `net-audit`: ngoại lệ duy nhất chữ trắng trên nút chính đặc ≥ 3,0:1; đếm vùng đầu màn / chân hộp thoại có > 1 nút xanh đặc. Không sửa `app.css`, `clinic.css`.
+
+**2.2 (xong):** `net-palette.mjs --write`: ① 156 quy tắc `app.css` còn xanh rêu / mực cũ → sinh ghi đè vào `net.css` (khối NET-FIX-2 giữa 2 dòng đánh dấu, chỉ đổi màu trong giá trị; nền mực gần đen của nút chuyển / thẻ lọc đang bật → nền xanh nhỏ, của thông báo nổi / thanh chọn nhiều → mực trung tính; biến gốc `:root` viết tay ở khối 1). ② 104 khai báo CSS trong 19 tệp JS → `var(--net-…,#cũ)` tại chỗ (tắt lớp `net` = màu cũ). ③ Sửa tay: 4 chỗ màu trong biểu thức JS (ai.js 2, chấm công, phân ca), biểu đồ Chart.js nhận `var(--net-fill,#4F6B1F)` qua `UI.cssColor` (rpt, purchase-plan, sales), đường nhỏ trong thẻ (rpt, ai) và biểu tượng trợ lý nổi dùng `style="stroke:var(…)"`; dải chào Trang chủ điện thoại → nền xanh nhỏ, chữ phụ trắng hẳn (đo 4,1 → 4,53:1); trang chấm công QR `:host-context(html.net)` đổi biến (mã QR giữ đen trên trắng); `theme-color` đặt #579730 trong `ThemeService` khi bật NET (index.html giữ #6F9131); `clinic.css` tiêu đề trang + liên kết rê chuột. **Còn giữ, có lý do:** biến gốc của trang QR (bị ghi đè khi bật net), sơ đồ bán kính điểm chấm công (`admin-org.js`, `geo-pick.js` – hình vẽ SVG, nét mảnh), màu nhận diện mặc định của trợ lý (`ai-assist.js` 174 – dữ liệu). `net-palette --check` = 0; `net-colors --check` khớp (3 quy tắc viết tay về thông báo nổi nằm lạc trong khối sinh NET-1.2 → chuyển ra ngoài, lỗi có sẵn làm `--check` báo sai).
+
+**2.3 (xong):** khối cuối `net.css`: nền trang #F6F8F8, viền thẻ #E9EDF0 + bóng nhẹ, đầu bảng #FAFBFC, kẻ dòng #EFF2F4; chữ thường #333E4A / mạnh #1F2937 / phụ #616C78, tên màn và số lớn 700, tiêu đề khối 600; nhãn 5 màu D-226 e (luôn kèm chữ); ô biểu tượng chỉ số nền phấn; menu trái chữ #4A5562, mục đang mở #3D7420 600 nền #EDF6E6; số thông báo / số chờ duyệt đỏ #CF3F32; cảnh báo hồ sơ nền #FFF9F1. Màn điểm ảnh ≥ 1,5: viền thẻ, kẻ bảng 0,5 px; nút phụ giữ viền 1 px trong suốt + vòng 0,5 px (không đổi cao). **Kính mờ thanh trên** chỉ từ 992 px và khi có `backdrop-filter`. Đo cuộn bảng 100 dòng (Khách hàng, nhân bản dòng, 240 khung hình, 3 lượt mỗi bên): 1366 × 1 – có kính mờ khung hình trung bình 16,79 ms, p95 17,4 ms, khung > 25 ms 1,7 / lượt; không kính mờ 16,76 ms, 17,2 ms, 0,7 / lượt · 1920 × 1,5 – 16,71 / 17,0 / 0,3 so với 16,66 / 17,0 / 0 → chênh < 0,1 ms, **giữ kính mờ**. Ảnh so mockup: `NETFIX2-anh\mockup\` (bản «Sau (đã chọn)») ↔ `sau-ac1\`.
+
+**2.4 (kiểm):** `net-audit.mjs` thêm cỡ 320 / 2560, `--dpr`, ngoại lệ chữ trắng trên nút chính đặc (≥ 3,0), đếm > 1 nút xanh đặc mỗi vùng (đầu màn, chân hộp thoại, chân ngăn kéo), đo tràn ngang trang. `net-palette --check` thêm phép kiểm **màu chữ trạng thái bị đè** (quy tắc sinh `html.net body.dc-body X{color}` mạnh hơn `X.on{color:#fff}` của `app.css` → nút đoạn «Hôm nay» màn Trợ lý chữ mực trên nền xanh 2,41:1); 9 chỗ trả lại bằng tay. Sửa thêm khi kiểm: nút bị khóa trong dòng / nút phụ bị khóa trước đó vẫn giống nút nền nhạt / nút phụ (độ ưu tiên) → `!important`; khung chọn bằng phím không hiện vì `style.css` theme `.btn:focus{outline:0!important}` → `outline … !important`; nút «Từ chối / Hủy / Loại» trong dòng chữ đỏ, nút xóa / bỏ dòng xám (rê chuột đỏ); chữ phụ thẻ «Đang nạp» `.dc-boot` (#A6A6A6, 2,44:1 – Bootstrap `.text-muted` có `!important`); Đơn khách lẻ 320 tràn ngang 5 px (lỗi có sẵn, ô địa chỉ / món `min-width:160px` ở dạng thẻ → lớp `rt-wrap`, bỏ min-width < 576 px). CLAUDE.md §4.4 thêm luật «chỉ dùng biến màu, không ghi cứng mã màu». `net-audit` thêm đếm **nút xanh đặc lặp trong thân trang** (> 1 ngoài đầu màn / hộp thoại / ngăn kéo): quét 54 màn + hộp thoại ở 1366 → chỉ hộp **Phê duyệt** (31 nút «Duyệt / Xem & duyệt» `.apr-btns`) → nền nhạt; quét lại uat.coo 390 / 1366 / 1920 × 1 / 1,5 = 0. `net-jscolors.mjs` bảng vai màu (dùng cho test) cập nhật theo D-226.
+
+**net-audit (admin, 54 mục menu + hộp thoại, 6 cỡ 320 / 390 / 820 / 1366 / 1920 / 2560 × tỷ lệ điểm ảnh 1 và 1,5):**
+
+| Chỉ số | Trước (mốc 2.0, 590 lượt) | Sau (662 lượt, trước khi sửa vòng 2.4) | Sau sửa 2.4 (đo lại màn có lỗi) |
+|---|---|---|---|
+| Chữ < 4,5:1 | 131 | 40 + 212 chữ thẻ «Đang nạp» | 0 (30 lượt đo lại: adm-audit, log-complaint, ai-agents, sal-retail-order, crm-customer × 320 / 390 / 1366 × 1 / 1,5) |
+| Đổi cỡ (bật / tắt net) | 6 (nút Tìm Kho hôm nay – QĐ-NET-5 có sẵn) | 0 | 0 |
+| > 1 nút xanh đặc / vùng | – | 0 | 0 |
+| Tràn ngang | – | 1 (Đơn khách lẻ 320, có sẵn khi tắt net) | 0 |
+| Lỗi JS | 0 | 0 | 0 |
+
+Trong 40 chỗ chữ thấp «sau»: 6 là nút đoạn Trợ lý (lỗi thật – đã sửa), 34 ở adm-audit / log-complaint cỡ 320 đo lúc trang đang hiện dần (màu nửa trong suốt, đo lại = 0). Trang công khai (đăng nhập, chấm công QR mã sai, 403, 404) × 12 lượt: 0 lỗi. Ảnh: trước `D:\Duan\Delicare\NETFIX2-anh\truoc\`, sau `…\sau\` (1 ảnh / lượt), trạng thái nút `…\ac5\trang-thai-nut-{net,tat-net}[@1.5].png`, vai trò `…\ac7\`, mockup `…\mockup\` ↔ `…\sau-ac1\`.
+
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1 Trang chủ, Khách hàng, Hồ sơ khách hàng giống mockup «Sau (đã chọn)» 1366 / 1920 | Đạt | `NETFIX2-anh\mockup\mockup-{hm,ds,ct}-{1366,1920}.png` ↔ `sau-ac1\`; net-audit 3 màn × 390 / 1366 / 1920 = 0 |
+| 2 ≤ 1 nút xanh đặc đầu màn; nút lặp trong dòng nền nhạt; hộp thoại / ngăn kéo 1 nút đặc | Đạt | đếm `__netSolid` vùng đầu màn / hộp thoại / ngăn kéo 662 lượt = 0; nút đặc lặp trong thân trang: 1 màn (Phê duyệt) → đã sửa, quét lại 0; ảnh `ac5` hàng «Trong dòng bảng», `ac7-sau\wf-inbox-*.png` |
+| 3 Chữ ≥ 4,5:1 (chỉ chữ trên nút chính 3,0 – 4,5); nhãn đỏ / cam / xanh phân biệt, luôn có chữ | Đạt | bảng trên; nhãn 5 màu D-226 e ở ảnh `ac5` |
+| 4 Không đổi cỡ | Đạt | đổi cỡ 0 / 662 lượt; chiều cao 18 nút ở ảnh trạng thái bật = tắt net (36 / 32 / 30 px) |
+| 5 Đủ trạng thái nút; bị khóa khác nút nhạt | Đạt | `ac5\trang-thai-nut-net.png` (thường, rê chuột, nhấn, chọn bằng phím, bị khóa, đang lưu) |
+| 6 Không còn xanh rêu đậm ở đăng nhập, QR, hộp thoại, ngăn kéo, thông báo nổi, lịch, biểu đồ, màn Angular cũ, Trang chủ điện thoại | Đạt (QR quét bằng điện thoại thật: **chưa kiểm**) | `net-palette --check` sạch; ảnh `sau\` đăng nhập / QR / hộp thoại; mã QR giữ đen trên trắng |
+| 7 Kinh doanh, Kho, COO: Duyệt / Từ chối / Xóa phân biệt rõ; việc quá hạn nổi hơn | Đạt | Duyệt nền xanh nhạt · Từ chối chữ đỏ · Xóa xám (rê đỏ); việc quá hạn thanh trái + chữ đỏ; `responsive-audit` 3 vai trò – xem dưới; ảnh `ac7\` |
+| 8 Không tràn 320 → 2560; 2560 × 1,5 viền mảnh, không mất kẻ bảng | Đạt | tràn 0 sau sửa; ảnh `sau\*-2560@1.5.png` (viền 0,5 px) |
+| 9 In, email, Excel, cổng bán lẻ không đổi; bỏ lớp `net` = như cũ | Đạt | không tệp nào của cổng / in / email / Excel / backend trong diff; ảnh `ac5\trang-thai-nut-tat-net.png`; mọi màu JS `var(--net-x,#cũ)` |
+| 10 `ng build`, `responsive-audit`, `net-audit`, full-flow xanh; 0 lỗi JS | **Chưa đủ** – full-flow chưa chạy được | `ng build` đạt; net-audit như trên; `responsive-audit` uat.sal-sales (32 mục) · uat.ops-wh (15) · uat.coo (40) × 390 / 820 / 1180 / 1440 = 296 lượt, 1 lỗi «nút trợ lý nổi che nút Duyệt dòng cuối» Phê duyệt 1440 (bố cục có sẵn, NET-FIX-2 không đổi vị trí / cỡ nút nổi – ghi «còn rủi ro»), chữ tiếng Anh / mã + thẻ chỉ số 0; test JS `tools/ui-check/*.test.mjs` 13 / 13; full-flow: xem «Chưa làm» |
+
+**Quyết định tự chọn (mỗi mục đã cân 3 phương án):**
+- **Worktree:** `wt-net` đang được phiên khác dùng (đã chuyển sang `feat/DKT-4-…` lúc 04:02) → ① dùng chung `wt-net` (đụng phiên khác – loại) ② chờ (không biết bao giờ – loại) ③ **tạo `wt-netfix2` cùng nhánh `feat/NET-1`** (chọn).
+- **Nền mực gần đen trong `app.css`:** ① đổi hết sang xanh (thông báo nổi, thanh chọn nhiều thành xanh – sai nghĩa) ② giữ đen (trái D-226 d) ③ **nút chuyển / thẻ lọc đang bật → nền xanh nhỏ `--net-fill`, còn lại → mực trung tính `--net-ink-strong`** (chọn).
+- **Màu biểu đồ Chart.js:** ① mã màu cứng mới (trái luật biến) ② đọc biến lúc vẽ trong từng màn (lặp mã) ③ **`UI.cssColor` giải `var(--x,#cũ)` một chỗ** (chọn).
+- **Kính mờ thanh trên:** đo cuộn 100 dòng chênh < 0,1 ms → **giữ** (bỏ / chỉ bật ≥ 1920 kém hơn về giống mockup).
+- **Sơ đồ bán kính điểm chấm công (`admin-org.js`, `geo-pick.js`) + màu nhận diện mặc định trợ lý:** **giữ màu cũ** (hình vẽ SVG / dữ liệu, không phải chữ hay nút) – đổi sẽ lệch với màu đã lưu.
+- **Chữ thương hiệu mockup khác D-226:** mockup dùng xanh hơi sáng; ① theo mockup ② trộn ③ **theo D-226 `#3D7420`** (chọn – D-226 là bản anh chốt).
+- **Quy tắc thông báo nổi nằm trong khối sinh NET-1.2:** chuyển ra ngoài (để `net-colors --check` đúng) thay vì sửa trình sinh hay tắt kiểm.
+- **Màu chữ trạng thái bị đè:** ① hạ độ ưu tiên khối sinh (đụng mọi quy tắc NET-1.2) ② sinh lại cả quy tắc trạng thái (trình sinh phức tạp) ③ **viết tay 9 quy tắc + `net-palette --check` báo khi thiếu** (chọn).
+- **Nút đỏ trong dòng:** D-226 b chỉ nói «xóa trong dòng xám» → ① mọi nút đỏ xám (Từ chối lẫn với Xóa – trái AC7) ② mọi nút đỏ chữ đỏ (trái D-226 b) ③ **nút xóa / bỏ dòng (`data-del`, thùng rác…) xám, nút từ chối / hủy / loại chữ đỏ** (chọn).
+- **full-flow không có ngày trống:** ① **ghi chưa đạt, nêu lý do** (chọn – NET-FIX-2 không đổi API) ② chạy ngày > +20 (bước hạn lô sai – kết quả vô nghĩa) ③ hủy kế hoạch demo cũ lấy ngày (sửa dữ liệu – trái luật).
+
+**Ảnh HDSD cần chụp lại:** HDSD (`docs/user-guide/00_CHUNG.md` mục Trang chủ) dẫn tới `docs/uat-e2e/2026-12-21/HOME-2/` – 26 ảnh `home-{bep,coo,kd,kho,kt,nvb}-{ok,bad,chuoi-12-khau}-{1366,390}.png` (4 ảnh `mockup-*` giữ). Các chương HDSD khác không có ảnh.
+
+**Chưa làm / còn rủi ro:**
+- **full-flow:** không có ngày ăn trống trong +2 … +20 ngày (mọi ngày đã có kế hoạch từ lượt trước). Lượt thử `--day 2027-03-17` chạy 170 / 260 – 90 lỗi đều do ngày đó đã có kế hoạch hoàn thành + thực đơn chung đã công bố (không phải do NET-FIX-2); lượt này đã tạo bộ `[DEMO]` `DEMOSQMFO2` trên DB dev. Nợ của NET-FIX-1 vẫn còn. Chạy lại khi có ngày trống.
+- **`dotnet test`:** 1481 / 1547 đạt, 63 lỗi – 61 hết thời gian chờ HTTP 100 s (máy đang chạy 5 API + 6 FE của các nhánh), 1 đếm dữ liệu DB dev chung (PurchaseRequest 13 ≠ 14), 1 đo tốc độ > 1 phút; chạy riêng 4 test hết giờ → 4 / 4 đạt (3 s). NET-FIX-2 không đổi dòng backend nào (`git diff d4bc2b24 -- AppDelicare` rỗng). Chạy lại toàn bộ khi máy rảnh.
+- Quét mã QR chấm công bằng điện thoại thật: chưa kiểm (headless chỉ kiểm màu; mã QR giữ đen trên trắng, không đổi).
+- Chưa kiểm SQL Server 2022: không áp dụng (chỉ giao diện).
+- Kính mờ thanh trên trên máy yếu thật: mới đo headless.
+- Nút trợ lý nổi (`#asFab`, góc phải dưới) che một phần nút cuối danh sách khi chưa cuộn (Phê duyệt 1440) – có sẵn, không thuộc phối màu; đề xuất task riêng (chừa lề dưới cho danh sách).
+- Chưa push / gộp `main` / `product` / triển khai.
+
+### DKT-4 – Đăng ký suất tuần: danh sách xếp theo ngày cập nhật, ngày lập gần nhất (D-211 p; 26/12/2026; nhánh `feat/DKT-4-danh-sach-tuan-moi-cap-nhat`, worktree `wt-net`, tách từ `main` 0a186ac4) · **PARTIAL – chưa push / gộp / triển khai**
+- **Làm:** `OrderService.WeekList.cs` (GetWeeks xếp theo MAX(sửa, không có thì lập) → MIN(lập) → tuần), `orderweek.js` (cột mặc định `upd` giảm dần; chữ "Đang tải thêm n tuần nữa…"), HDSD Kinh doanh. Không đổi bảng / cột / đường dẫn API.
+- **Lỗi có sẵn, sửa kèm:** `AttachWeekMetaAsync` thoát sớm khi người phụ trách không có đơn trong tuần → giữ người / ngày cập nhật của khách người khác (hiện sai cột và làm sai thứ tự).
+- **Quyết định tự chọn – tuần sau chưa lưu số (không có ngày):** ① đứng đầu ✔ (việc phải làm, như trước nay) · ② đứng cuối (rơi sang trang 6 / 6) · ③ xếp theo ngày Thứ Hai của tuần (lẫn hai loại ngày).
+- **Kiểm (API 5199, giao diện 4299, DB dev, 3 vai uat.sal-sales / sal-head / coo):** `tools/uat/order-week-sort.mjs` (mới) 12 / 12 · `order-week-list.mjs` 27 đạt, 1 lỗi do dữ liệu (tuần sau của uat.sal-sales chưa có số nào nên không có ô để thử sửa), 1 bỏ qua · `responsive-audit` 8 lượt, 0 lỗi · `full-flow` (`--day 2027-04-01`) 260 / 260 · tốc độ GetWeeks như cũ (10 tuần ≈ 1,4 s; 51 tuần ≈ 4,7 s).
+- **`dotnet test`:** lượt đủ 1.548 ca: 1.397 đạt, 3 bỏ qua, 148 trượt (146 do HttpClient hết 100 giây khi máy tải nặng); chạy lại các lớp có ca trượt với 4 luồng: 630 / 631. Còn 1 ca trượt thật, không thuộc phần sửa: `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` (phiếu mua lọc theo nguyên liệu thiếu 1 phiếu trên DB dev) – xem "Chưa làm".
+- **Ảnh:** `docs/uat-e2e/2026-12-26/DKT-4/`.
+- **Ảnh hưởng chéo:** ‹ n / N › trong chi tiết tuần đi theo thứ tự danh sách mới. Thực đơn tuần, Kế hoạch giao vận không đổi.
+- **Chưa làm / còn rủi ro:** "cập nhật" tính cả lần sửa của hệ thống trên đơn (vd. tự xác nhận khi chốt tuần) – đúng với cột đang hiện; ca `Menu4SqlServerTests` còn trượt: `uspPurchaseRequest_GetAll` chặn tối đa 1.000 dòng, trong khi bộ lọc theo nguyên liệu (`IngredientDocumentFilter`) cần lấy hết phiếu – DB dev đã vượt 1.000 phiếu nên phiếu cũ bị sót (lỗi có sẵn, chờ anh cho sửa); bước "sửa 1 ô tuần sau" của kịch bản UAT chưa chạy được vì thiếu dữ liệu.
+
+### NET-FIX-1 – Ô chỉ số bị dính vào nhau: tách từng ô ở 26 màn (D-219 k; 25/12/2026; nhánh `feat/NET-1`, worktree `wt-net`) · **PARTIAL – đủ 5 AC, chưa chạy `full-flow.http`; chưa push / gộp / triển khai**
+
+**Đã làm:** `net.css` thay khối "một dải liền" (một chỗ, không sửa từng màn, không đổi `font-size`, không sửa `app.css`, không đụng `.d360-top`) · ghi chú `scopeNote` và 29 chỗ thông báo khác có chữ đậm giữa câu nằm liền câu · công cụ mới `tools/ui-check/kpi-tiles.mjs` · luật 9 ô trong `responsive-audit.mjs`.
+
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1. Bảng điều hành hai tab: ô tách rời, có biểu tượng | Đạt | ảnh `dash-exec-*`, `dash-exec-tab-cost-*` |
+| 2. 9 ô: 5+4 / 3×3 / 2 cột ô cuối đủ hàng; 8 ô: 4+4 | Đạt | admin (9 ô), `uat.fin-acc` (8 ô) ở 1920 / 1366 / 390 |
+| 3. 320 → 1920 không cắt số, chữ phụ; không tràn ngang | Đạt | `kpi-tiles --sweep`: 24 bề rộng × 8 màn / tab có ô = 192 lượt, ép "-244,76 tr ₫" + chữ phụ dài vào mọi ô: 0 lỗi |
+| 4. Ghi chú Giá vốn & lãi gộp liền một câu | Đạt | 1366: 5 dòng rời → 2 dòng (câu dài tự xuống dòng) |
+| 5. 26 màn không còn dải dính, không vỡ; số dòng B ở 1366 | Đạt | 0 lỗi mọi màn × 4 cỡ; số dòng 8 màn B **không giảm** (bảng ở `net-1/NET2-PHU-MAN.md`) |
+
+Kiểm khác: `responsive-audit` (`uat.fin-acc`, `uat.sal-head`, `uat.fin-hr`, `uat.ceo-coo`) còn 1 lượt có sẵn (dưới) · `net-audit` 8 màn: chữ < 4,5:1 = 0, đổi cỡ = 0 · `net-jscolors --check` = 0 · `ng build` xanh · `dotnet test`: lượt đủ 1.547 ca: 1.358 đạt, 3 bỏ qua, 186 trượt lúc máy chạy chung nhiều phiên (182 ca hết giờ chờ 100 giây, 4 ca khác); chạy lại các lớp có ca trượt: 823 / 823 đạt. Không đổi dòng C# nào
+
+**Quyết định tự chọn**
+
+| Vấn đề | Phương án | Chọn |
+|---|---|---|
+| Máy tính bảng: ô có biểu tượng rộng hơn nên 4 ô thành 3 + 1, 8 ô thành 3 + 3 + 2 (D-219 k không nêu) | a) để vậy · b) bỏ biểu tượng · c) 4 / 8 ô: 2 cột dưới 900 px, 4 cột từ 900; 3 / 9 ô: 3 cột | **c** – không ô trống, giữ biểu tượng. Đổi lại ở 820 px bảng bớt 2 – 3 dòng (trang tuần 19→16, phân ca 13→11, giá vốn 6→4) |
+| Trang tuần: ô nằm cạnh ‹ Danh sách nên hẹp; ở 1366 mất 1 dòng bảng, ở 1200 – 1365 số âm dài bị cắt | a) đưa ô xuống hàng riêng · b) chấp nhận · c) bớt lề trên dưới; 1200 – 1365 px bỏ biểu tượng | **c** – giữ 8 dòng, số không cắt |
+| Nhãn ô dài bị "…" ở máy tính | a) để vậy · b) rút tên nhãn · c) cho xuống dòng | **c** – đọc đủ, không đổi chữ |
+| Tràn ngang gặp khi quét (có từ trước NET-FIX-1): Trang chủ 900 px tràn 155 px (NET-2 C ép cột phải 360 px), Chấm công 1200 px tràn 51 px | a) chỉ ghi lại · b) che bằng `overflow` · c) sửa gốc | **c** – Trang chủ dưới 1200 px về một cột như `app.css`; 4 cột Chấm công co theo khung |
+| Chữ đậm giữa câu ở thông báo | a) đổi luật `.notice b` chung · b) thêm lớp mới · c) bọc câu bằng khối con (luật `app.css` có sẵn), thông báo có tiêu đề đậm đầu thì đặt `display:inline` cho chữ đậm giữa | **c** – không đụng tiêu đề đậm đầu |
+
+**Chưa làm / còn rủi ro**
+- `full-flow.http` chưa chạy: đợt này không đổi máy chủ / API / DB, API đang chạy trên máy là của phiên khác.
+- Có sẵn, ngoài phạm vi: nút trợ lý nổi che nút Duyệt của dòng nằm sát đáy màn Phê duyệt (cuộn trang là bấm được).
+- Các thông báo ngoài 26 màn chỉ sửa theo mẫu và kiểm cú pháp, chưa mở từng hộp thoại để xem.
+- Chưa xem trên máy tính bảng / điện thoại thật. HDSD chưa thay ảnh.
+
+### NAP-1 – Làm lại Nhập dữ liệu gốc (25/12/2026; nhánh `feat/NAP-1` từ `origin/product` = `47e53da7`, worktree `wt-nap`, đã gộp làn 2) · **PARTIAL – đủ để chạy thử chiều 26/12**
+Quyết định **D-223** (số D-222 anh đã dùng cho "Xuất cho bếp"). Hợp đồng hai làn: `NAP1_HOP_DONG.md`. Sổ làn 2: `NAP1_LAN2.md`. Hướng dẫn chạy thật: `GOLIVE_NAP_DU_LIEU.md`.
+
+**Kế hoạch đã làm:** 1.0 hợp đồng → 1.1 đọc + kiểm tra → 1.2 số khác thường → 1.3 ghi đợt 1 – 2 → 1.6 gửi duyệt, duyệt, nạp → 1.4 ghi đợt 3 → gộp làn 2 (1.5, 1.7, 1.8, 1.9 b) → 1.9 (a) diễn tập.
+
+**Tệp chính:** `Services/Implement/MasterImport/*`, `Approval/MasterImportApprovalHandler.cs`, `ImportCell.cs`, `ImportCodeScope.cs`, `MasterImportController.cs`; màn `modules/master-import.js` (làn 2).
+
+**13 tiêu chí nghiệm thu:**
+| AC | Kết quả | Bằng chứng |
+|---|---|---|
+| 1. Nạp 4 đợt trên DB trống, khớp 100 %, nạp lại không đổi | Đạt | `MasterImportSqlServerTests.Waves_roll_back…` trên SQL thật: số dòng khớp, nạp lại đợt 1 – 3 = 0 thêm, 0 sửa |
+| 2. Một ô sai → không ghi dòng nào; lỗi giữa lúc ghi → hoàn tác | Đạt | Cùng ca test: giả lập lỗi ở cả 4 đợt; bấm thật với giá gõ chữ "125.000" ở đợt 3 → nút Gửi duyệt khóa |
+| 3. Đọc số, phần trăm | Đạt | Test Import (bộ nhớ) |
+| 4. Sa tế 100 lọ / 100 suất; đơn vị không quy đổi được | Đạt | Test Import (bộ nhớ); bấm thật với hao hụt 0,5 % → phải ghi lý do, COO thấy lý do |
+| 5. Rau 12 kg / 100 suất → 141,18 kg ở OFF, MEASURE, FULL | Đạt | `MasterImportLinkedTests.Wave_3_is_ready_to_run…` (bộ nhớ) |
+| 6. Giá thùng 24 chai, đơn mua 28/12 có giá | Đạt | SQL thật: 48 chai = 2 thùng × 720.000 đ. **Tìm ra và sửa lỗi có sẵn:** trước đó ra 3 thùng |
+| 7. Tự duyệt, không có quyền | Đạt | Test 403 / báo lỗi; bấm thật: Quản trị không có nút duyệt |
+| 8. Bấm duyệt hai lần, hai người cùng duyệt, dữ liệu đổi giữa chừng | Đạt | SQL thật: ba lệnh duyệt đồng thời → ghi một lần |
+| 9. Giá trị tồn, lô hết hạn, hàng thô tồn đầu kỳ | Đạt | SQL thật + một ngày chạy: 50 kg khoai thô tồn đầu kỳ → sơ chế → nấu |
+| 10. Tắt nạp lần đầu | Đạt | Test chặn 13, 16, 20 – 23; danh mục và khách vẫn nạp |
+| 11. 4.000 dòng công thức + 1.500 dòng giá | Đạt trên máy dev | Kiểm tra 1,6 giây; gửi duyệt 28,2 giây; duyệt + nạp 26,1 giây. nginx trong repo chờ 300 giây; **nginx ngoài cùng trên máy chủ chưa kiểm** |
+| 12. Giao diện + test + full-flow + build + quét màn | Đạt, trừ 2 ca test không do NAP-1 (dưới) | Bấm thật 28/28 bước, 0 lỗi JS, ảnh `docs/uat-e2e/2026-12-25/NAP-1.9/gop-*`; `responsive-audit` 72 lượt / 8 màn / 5 vai: 0 lỗi; `ng build` đạt; full-flow 260/260 trên DB trống và trên DB đã nạp |
+| 13. Nhật ký không lộ dữ liệu | Đạt với tệp mẫu | 11 số điện thoại / giấy tờ / MST mẫu và mật khẩu thử: 0 lần xuất hiện. **Chưa kiểm với tệp thật** |
+
+**Diễn tập 1.9 (a):** DB trống dựng bằng `Deploy-Database.ps1` (48 giây; kiểm menu / quyền = 0 lệch) → nạp 4 đợt → một ngày 28/12 chỉ dùng dữ liệu đã nạp:
+- bằng admin 51/51 bước; bằng 8 tài khoản vai trò (`--roles`) 52/52 bước. Riêng bước tính nhu cầu chạy bằng admin, vì ngoài đời là việc tự động.
+- Chạy lại: `tools/uat/nap-day.mjs` (một ngày), `tools/uat/nap-ui.mjs` (bấm màn nạp), ca test `Write_demo_book_when_asked` xuất tệp mẫu [DEMO] đủ 23 bảng.
+
+**Test toàn bộ:** 1.523 ca. Lượt lớn chạy chung máy với phiên KHO-FIX-2 nên 134 ca hết giờ chờ và nhiều ca SQL bị bỏ qua vì API chưa kịp lên. Chạy lại riêng: 134 ca đều đạt; ca SQL đạt 63. Còn 2 ca lỗi, không do NAP-1:
+- `SeedTests.Seeds_are_idempotent…`: đòi 33 đơn vị, seed trên `origin/product` có 17.
+- `WasteOverviewHhn1SqlServerTests`: cần dữ liệu lệch kiểm kê, DB thử không có.
+
+**Quyết định tự chọn** (đã cân 3 phương án, ghi phương án chọn):
+1. Controller / Service riêng, không mở rộng `ImportExcel` cũ: hai luồng khác hẳn nhau, tránh làm hỏng nút nhập đang dùng.
+2. Lần nạp lưu ở `DocumentFile` + `AuditChange` thay vì xin bảng mới (GAP-NAP-1).
+3. Cả đợt một giao dịch; hàm lưu cũ tự nhập vào giao dịch ngoài, không chép luật ra chỗ khác.
+4. Lúc gửi duyệt ghi thử rồi hoàn tác: lỗi lộ ra với người nạp, không đợi tới người duyệt.
+5. Đợt 1 – 2 nạp thẳng, đợt 3 – 4 phải duyệt. Khi tắt nạp lần đầu, món và khách vẫn nạp được và không cần duyệt.
+6. Ô trống khi nạp lại = giữ giá trị cũ, không xóa.
+7. Đợt tính là xong khi đủ bảng bắt buộc; 04, 06, 08, 18, 23 được để trống.
+8. Đợt 4 chỉ nạp một lần; sai thì sửa bằng kiểm kê.
+9. Hợp đồng đã có mà tệp khác → lỗi, không sửa hợp đồng đang hiệu lực. Tên hợp đồng = số hợp đồng giấy.
+10. Tệp đang chờ duyệt thì chặn tệp mới cùng đợt.
+11. Lý do đã ghi được giữ khi tải tệp mới mà giá trị không đổi.
+12. Hộp Phê duyệt chung chỉ mở sang màn nạp, không duyệt tại chỗ, vì thiếu ô "Đã sao lưu".
+13. Công thức hiệu lực từ ngày chạy thật (hoặc hôm nay nếu muộn hơn).
+14. Khách không tự gán người duyệt làm người phụ trách (GAP-NAP-3).
+15. "Vai trên hệ thống" → lập yêu cầu cấp tài khoản, IT xử lý như bình thường.
+16. Quy đổi đơn vị giữ 20 chữ số lẻ để không dư một thùng.
+17. COO được Xem màn; chỉ Quản trị hệ thống tải tệp. Người của bộ phận có quyền Nhập ở màn của bảng nào thì nạp được tệp chỉ có bảng đó.
+18. Đổi số quyết định từ D-222 sang D-223 vì trùng với quyết định anh đang soạn.
+
+**Chưa làm / còn rủi ro:**
+- **Chưa thử với tệp dữ liệu thật** của các bộ phận: đây là rủi ro lớn nhất, việc chính của buổi chiều 26/12.
+- Chưa chạy trên SQL Server 2022 thật và chưa chạy các lệnh `docker` trong hướng dẫn: máy dev không có Docker. Mới qua test quét cú pháp.
+- nginx ngoài cùng trên máy chủ: chưa kiểm thời gian chờ (cần ≥ 60 giây) và cỡ tệp (cần ≥ 20 MB).
+- Khách chưa có người phụ trách cho tới khi cấp tài khoản cho Kinh doanh (GAP-NAP-3).
+- Chỗ lấy hệ số cho 1 đơn vị rồi nhân và làm tròn lên (`MaterialRequirement`, `PurchasePlan`) vẫn có thể dư một ít khi đơn vị kho lớn hơn đơn vị công thức. Chưa sửa, vì ngoài phạm vi.
+- Chú thích trong tệp làn 2 còn ghi D-222 (đã yêu cầu ở `NAP1_HOP_DONG.md` mục 8).
+- MUA-01 ở nhánh riêng, không gộp. NAP-1.10 để sau.
+- DB `AppDelicare` chung chưa chạy seed menu mới (NAP-1 dùng DB riêng theo lệnh anh). Chưa push, chưa gộp `product`.
+
+### KHO-FIX-1 – Lô quá hạn khi hàng đang sơ chế bị job 00:15 hủy tồn, phiếu sơ chế kẹt (24/12/2026; nhánh `fix/KHO-FIX-1` từ `origin/product` = **`3f41ab0f`**, worktree `wt-kho-fix`) · **DONE (chờ anh đưa lên product)**
+Sự cố: lô `LO-261218-NCCHTXDONGCAO-06` 630 kg trong SC-261218-0006, job 00:15 22/12 hủy (GD-261222-0001) → Nhập kho báo "chỉ còn 0 kg". Quyết định **D-220**.
+
+**Nguyên nhân – đối chiếu mục "Nguyên nhân" ROADMAP với code:** đúng cả. `MaterialLotService.ProcessExpired` ghi WASTE toàn bộ tồn lô, không trừ phần nằm trong phiếu sơ chế Nháp; Hủy hàng / Chuyển kho / Trả NCC / Điều chỉnh / Đảo bút toán / Nhận về cũng không kiểm. Thông báo "chỉ còn 0 kg … rồi Kho giao lại" lấy từ số tồn, không nói ai đã trừ. Không có nhánh nào khác đã sửa.
+
+**Bảng các đường trừ tồn (1.0):**
+| Đường | Trước sửa có giữ phần đang sơ chế? | Sau sửa |
+|---|---|---|
+| Job hủy lô hết hạn `ProcessExpired` (00:15) | không | giữ phần đang sơ chế, báo QLK + QA 1 lần (1.1, 1.2) |
+| Hủy hàng – đề xuất / duyệt / xác nhận | không | chặn sớm + chặn ở sổ (1.1) |
+| Chuyển kho – chọn lô tự động | không | trừ phần đang sơ chế khi chọn + chặn ở sổ |
+| Chuyển kho 1 bước, Trả NCC, Điều chỉnh tồn tay, Đảo bút toán, Nhận về (`MaterialIssue.Receive`) | không | chặn chung ở sổ kho `PostCoreAsync` (`LOT_IN_PREP`) |
+| Sửa số nhận (XNK) | – | được phép (`AllowInPrep`), không đổi |
+| Xuất kho cho bếp, Kiểm kê | có (khả dụng đã trừ phần sơ chế) | không đổi |
+| Kho bếp | không dùng lô kho | không đổi |
+| Chính phiếu sơ chế (nhập kho) | tự tiêu thụ | được phép (`AllowInPrep`) |
+| Tách hàng lỗi khi nhận | giảm dòng sơ chế riêng | không đổi |
+
+**Commit:** 1.1 `4456773a` chặn mất tồn · 1.2 `1f1e25a3` chặn nhập kho + QA kết luận · 1.3 `6de6c5d5` cảnh báo sớm + lý do từ sổ · 1.4 `ba77b2e2` SQL chỉ đọc + gỡ thử · 1.5 (commit này) tài liệu.
+
+**Quyết định tự chọn (mỗi vấn đề 3 phương án):**
+- *Chặn ở đâu:* (a) sửa từng đường; (b) **chặn chung ở sổ kho + kiểm sớm ở đường có màn riêng** ← chọn: không đường nào lọt kể cả đường mới sau này, thông báo vẫn sớm; (c) giữ chỗ bằng `MaterialReservation` – sai nghĩa bảng, phải đổi nhiều chỗ tính khả dụng.
+- *Lô sơ chế một phần:* (a) giữ cả lô; (b) **giữ phần đang sơ chế, hủy phần còn lại như cũ** ← chọn: đúng sổ, không giữ hàng quá hạn ngoài kho; (c) hủy cả lô rồi báo – chính là lỗi hiện tại.
+- *Ai kết luận, ở đâu:* (a) Quản lý kho; (b) **QA ở Hậu kiểm › Sự cố (quyền `qc-review` Sửa)** ← chọn: an toàn thực phẩm là việc QA, màn đã có hàng việc; (c) màn mới – trái D-75.
+- *Không dùng:* (a) chỉ đánh dấu, người làm tay hủy; (b) **bỏ lô khỏi phiếu + hủy tồn một lần trong cùng giao dịch** ← chọn: không để phiếu kẹt, không hủy 2 lần; (c) hủy cả phiếu sơ chế – mất các lô khác cùng phiếu.
+- *Thông báo:* (a) mỗi lần job chạy; (b) **một lần mỗi lô (khóa `LOT_EXP_PREP:<lô>`), người có quyền Tình trạng kho + Hậu kiểm** ← chọn: không làm phiền, không gán theo tên nhóm; (c) chỉ hiện trên màn – dễ bỏ sót lúc 00:15.
+
+**8 AC:**
+1. ✓ Phiếu Nháp (đã cân / chưa cân) + lô quá hạn, job chạy 2 lần → tồn, trạng thái giữ, đúng 1 thông báo (test `Expiry_job_keeps_stock…` ×2, `…alerts_once…`).
+2. ✓ Lô quá hạn ngoài sơ chế vẫn hủy; lô tạm giữ vẫn bỏ qua (test).
+3. ✓ Sơ chế một phần: giữ phần sơ chế, hủy phần còn lại, ghi chú "InPrepNote" (test).
+4. ✓ Hủy hàng không lấy phần sơ chế ở cả 3 bước (test).
+5. ✓ Nhập kho chặn ở máy chủ; QA Dùng được → nhập kho được (test + trình duyệt DB dev: SC-261224-0002 [DEMO] bị chặn "Quá hạn 22/12 – chờ QA" → uat.qa Dùng được 25/12 → uat.ops-wh Nhập kho OK, lô sau sơ chế hạn 25/12); QA Không dùng → đúng 1 bút toán hủy, bấm lại báo không còn chờ (test + gỡ thử SC-261218-0008).
+6. ✓ MEASURE / OFF không đổi (test).
+7. ✓ Hủy phiếu khi lô hết tồn → không quay lại Chờ giao, giao lại báo "đã hết tồn" kèm bút toán (test).
+8. ✓ Vai trò NV kho / Tổ sơ chế / QA / QLK, ảnh 1366 / 820 / 390 (ngoài repo `D:\Duan\Delicare\KHO-FIX-1-anh\`, 20 ảnh), 0 lỗi JS / HTTP; QLK gọi DecideExpiry → 403; responsive-audit `scm-today,qc-review` 16 lượt · 0 lỗi; `ng build` xanh; `dotnet test` (xem dưới); full-flow (xem dưới).
+
+**Kiểm:** 14 test `KhoFix1ExpiryPrepTests` đỏ trên `3f41ab0f`, xanh sau sửa; 319 test nhóm Prep / WarehouseToday / Kho / Xnk / Qc / Inventory / Purchasing xanh. `dotnet test` toàn bộ: 1424–1427 / 1446 mỗi lượt, nhóm lỗi **đổi theo lượt** (hết giờ chờ HTTP khi máy tải nặng); chạy riêng 19 lớp lỗi → 119/119 xanh – không phải hồi quy. full-flow [DEMO] 2027-01-15 / 2027-01-17: 258/260 – 2 bước lỗi là 17.1 / 17.3 phân ca "từ 10 phút trước" do chạy lúc 00:00–00:10 (rơi về 23/12), không liên quan kho. Chạy lại lúc 00:11 (2027-01-18): **260/260 đạt**.
+- Dữ liệu thử trên DB dev: lô [DEMO] `LO-261224-NC00396-04` được lùi hạn bằng SQL về 22/12 để chụp trạng thái chặn (chỉ lô [DEMO] của lượt seed này), sau đó QA kết luận qua giao diện.
+- SQL chỉ đọc tìm phiếu kẹt: `DB/scripts/CHECK_prep_stuck_lot.sql` (khai báo `deploy/db/scripts.merged`). Trên DB dev: SC-261218-0008 (lô -02 5,03 kg, -07 0,13 kg, GD-261222-0001) → gỡ thử cả 2 cách → chạy lại = 0 dòng.
+
+**Cách gỡ phiếu đang kẹt:** (1) Hàng đã hỏng / không dùng: QA **Không dùng** – bỏ lô khỏi phiếu, không hủy thêm (đã hủy rồi). (2) Hàng còn dùng được: Admin **đảo bút toán** hủy (Kho › Chứng từ kho, kỳ chưa khóa – khóa thì xin mở kỳ) → QA **Dùng được** (hạn mới + căn cứ) → Tổ sơ chế cân sau → Kho nhập kho. (3) Lô bị trừ bởi đường khác (chuyển kho / điều chỉnh…): đảo chứng từ đó hoặc hủy phiếu sơ chế (dòng không quay lại Chờ giao).
+
+**Chưa làm / còn rủi ro:**
+- Lô thô quá hạn **trước khi** giao sơ chế: job vẫn hủy như cũ (chỉ báo, theo ROADMAP).
+- Phiếu đã kẹt trên product chưa gỡ – anh chạy `CHECK_prep_stuck_lot.sql` trên product sau khi triển khai, gỡ theo cách trên.
+- Đảo bút toán hủy ghi ngày hôm nay; kỳ đã khóa thì phải xin mở kỳ.
+- Thông báo web cần kênh WEB (IntegrationChannel) đang hoạt động – product đã có.
+- Gộp về main: main có DECISIONS (D-219) / PROGRESS / ROADMAP chưa commit của anh và BUSINESS_FLOW_MAP chưa theo dõi → xung đột ở cuối DECISIONS (D-219 / D-220) và dòng PROGRESS: giữ cả hai.
+- Chưa kiểm trên SQL Server 2022 thật (không có thay đổi SQL ngoài script chỉ đọc; `SqlServer2022CompatibilityTests` xanh).
+
+### OW-PM-1 – Đăng ký suất tuần vẫn gợi ý Lập phiếu mua sau khi đã lập phiếu, bấm vào ra bảng rỗng (24/12/2026; nhánh `fix/OW-PM-1` từ `origin/product` = **`3f41ab0f`**, worktree `wt-ow`) · **DONE (chờ anh đưa lên product)**
+Quyết định **D-221**. Tái hiện DB dev: tuần 04/01–10/01 thiếu 14 nguyên liệu → trang Lập phiếu 0 dòng (khoảng ngày cố định 9 ngày từ mai).
+- **Máy chủ:** `GetSlipDraft` lấy khoảng ngày theo kỳ gửi lên / mở rộng phủ mọi ô; `GetMaterialShortage`: `shortCount` chỉ phần lập được, thêm `lateShortCount`, `pendingCount`, `listPendingSlip`, ngày `isLate` / `pending` (không bảng / cột mới).
+- **Giao diện:** `material-gap.js` (dải báo 3 phần, nút chỉ khi còn lập được, gửi `from` / `to`, nhãn "quá giờ chốt" trong bảng); `purchase-slip-edit.js` (gửi kỳ, không mở bảng trống).
+- **Kiểm:** 3 test `OwPm1SlipWindowTests` đỏ trên `3f41ab0f` → xanh; 62 test Mua hàng / Đăng ký suất tuần xanh; trình duyệt DB dev (uat.sal-head): tuần 04/01 → Lập phiếu mua → cột T2 04/01…CN 10/01, 14 dòng; lập phiếu [DEMO] PM-261224-0016 → dải "Đã lên phiếu mua đủ phần thiếu – chờ duyệt … PM-261224-0016", không nút; đường dẫn cũ → báo "Không còn phần thiếu…"; 0 lỗi JS / HTTP; responsive-audit crm-order-week, crm-order-day, scm-purchase (uat.sal-head, uat.scm-buyer) 32 lượt · 0 lỗi; ng build xanh. `dotnet test` toàn bộ: lượt chạy cùng lúc với đo NET 154 lỗi (hết giờ chờ khi máy tải nặng) → chạy lại 154 lớp đó khi máy rảnh **641/641 xanh**; full-flow [DEMO] 2027-01-23 **260/260**. Ảnh ngoài repo: `D:\Duan\Delicare\OW-PM-1-anh\`.
+- **Chưa làm / còn rủi ro:** phiếu [DEMO] PM-261224-0016 (tuần 04/01/2027) để lại chờ duyệt trên DB dev; Mua hàng › Kế hoạch mua tuần (lưới) không đổi – ô chờ duyệt vẫn hiện trạng thái Chờ duyệt như cũ; chưa kiểm SQL Server 2022 thật (không đổi SQL).
 
 ### DRV-KM-1 – Báo cáo quãng đường & nhiên liệu theo chuyến / xe / tài xế (22/12/2026; nhánh `feat/DRV-KM-1-bao-cao-km-nhien-lieu`) · **PARTIAL**
 Anh yêu cầu: km mỗi chuyến phải thành báo cáo, tính tới việc đối chiếu hóa đơn xăng dầu.
@@ -2782,6 +3681,7 @@ Chưa làm / còn rủi ro: mã sơ chế tự sinh kế thừa nhóm / đơn v�
 - **2026-11-17: BE3.2 DONE – IoT nhiệt độ** (Catalog 166) trên nhánh `feat/BE3.2-iot` (từ `release/pilot` @ 2aeb84a, chưa push): `POST api/IotTemperature/Receive` (khóa API riêng, không JWT), test **268 / 268**, `be3.2-iot.http` 3 / 3 trên DB dev (khóa đặt lúc chạy, không commit). PROPOSED D-57 f, o. Tiếp theo: BE3.3 cảnh báo, tìm kiếm, tab Liên quan.
 - **2026-11-17: BE3.1 DONE – biểu đồ + sự kiện giao** (đợt BE-3, D-57) trên nhánh `feat/BE3.1-charts` (worktree `wt-BE31`, từ `release/pilot` @ 8e12696, chưa push): Catalog 100 / 157 / 163 / 192 / 193; test **264 / 264**; `be3.1-charts.http` **22 / 22** trên DB dev. PROPOSED D-57 (j)–(n). Tiếp theo: BE3.2 IoT nhiệt độ.
 - **2026-11-17: T23.1 DONE – Job tự động** trên nhánh `feat/T23-jobs` (worktree `wt-T23`, từ `release/pilot` @ f648505, chưa push / chưa gộp): project mới `AppDelicare.Job` (D-48) + 5 job LockOrders 20:00 / Mrp 20:30 (+ đề nghị mua) / LotExpiry 00:15 / ContractExpiry 00:30 / MarkAbsent 08:00, `api/Job/GetAll` / `Run` (admin), `Contract/ExpireOverdue`; seed user `system`; test **258 / 258**; `t23-jobs.http` 6 / 6 trên DB dev. PROPOSED D-59. Anh chỉ đạo 2026-11-17: **chỉ làm backend** (không FE).
+- **2026-11-17: GHEP-FE lần 1** – nhánh `ghep/2026-11-17` (worktree `wt-GHEP`, từ `release/pilot` @ f648505, chưa push / chưa gộp). Soát `origin/develop` (3 commit của dev FE, chậm 61 commit): 19 màn danh mục `md-*` route `dm-*` trùng màn FE-1/2/3, form dựa trên cột do script SQL của nhánh thêm (`CREATE TABLE` Region / Area / OperationalLocation / UnitOfMeasure / Dish / DishCategory / IngredientCategory, 348 `ALTER TABLE ADD`, SP xóa toàn bộ AuditChange / LocationTracking). Anh chốt: **chỉ lấy màn Công ty** → `main/company` route `adm-company` (viết lại theo khung FE-1, `CompanyService` thêm GetAll / Insert / Update / Delete / GetById). Không gộp SQL / backend / màn trùng – `docs/frontend-handoff/REVIEW-develop.md`. `ng build` đạt. Không đụng DB.
 - **2026-11-17: Đã gộp + push** BE2.9 và BE2.7.1 vào `release/pilot` = `main` (`81bcf3a`); test 245 / 245. **Staging cập nhật bản có PDF** (`Publish-Iis.ps1 -Output C:\Deploy\delicare-staging -Environment Staging`): `full-flow.http` **217 / 217** trên staging (`@key=B272`, `@day=2026-12-15` – ngày 2026-12-01 đã dùng ở lần chạy BE2.9, kế hoạch SX đã Hoàn thành nên không chạy lại được), 6 mẫu in + `Common/PrintBatch` trả `application/pdf`; chạy xong đã dừng API staging. Dữ liệu thử còn lại trên staging: mã `DEMOB29S…`, `DEMOB271…` (lần chạy lỗi giữa chừng vì trùng ngày), `DEMOB272…`. **Còn 0 task backend BE-2**; tiếp theo: GHEP-FE (khi anh yêu cầu) → UAT toàn luồng → T48.2.
 - **2026-11-17: BE2.9 DONE – ĐỢT BE-2 XONG (BE2.1–BE2.7 + BE2.9; BE2.8 để sau D-45). Dừng, chờ anh duyệt** – nhánh `feat/BE2.9-full-flow` (worktree `wt-BE29`, từ `release/pilot` @ 7b0fc43, chưa push / chưa gộp `main`): `full-flow.http` (toàn luồng R1, 216 request / 22 chốt / 60 kiểm số liệu) **216 / 216 trên DB dev và trên staging**; chạy lại `pilot-flow` + `be2.1…be2.7` đều đạt; test **243 / 243** (+ FullFlowSqlServerTests, MissingDateParameterTests); sửa 1 lỗi (6 bảng điều hành thiếu ngày → HTTP 500); staging `AppDelicare_Staging` / `http://localhost:5200` đã cập nhật + smoke 49 / 49 rồi **dừng**. Danh sách PROPOSED / GAP cần anh chốt (thư viện PDF, cột `DeliveryOrder.MealQuantity`, User ↔ Employee, cột liên kết DocumentFile, D-53…D-56): mục BE2.9 cuối file.
 - **2026-11-17: BE2.7.1 DONE** trên nhánh `feat/BE2.7.1-pdf` (worktree `wt-PDF`, từ `release/pilot` @ 7b0fc43, chưa push / chưa gộp): mẫu in **PDF** (anh chốt 2026-11-17 – PDFsharp-MigraDoc 6.2.4 MIT + font Noto Sans OFL nhúng) cho 6 phiếu + in hàng loạt (1 PDF, mỗi phiếu trang mới); **PDF mặc định** (PROPOSED D-56 k, cấu hình `BusinessRules:Common:PrintDefaultFormat`). GAP-PRINT-01 / D-56 (b) đã xử lý. Test 236/236, `be2.7-common-print.http` 47/47 trên DB dev. Chi tiết: mục BE2.7.1 cuối file.
@@ -5035,3 +5935,16 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - **Tối ưu tải dữ liệu (FE):** 4 bảng nhật ký chuyển từ `GetAllData` (cả bảng) sang `GetAll` 1.000 dòng mới nhất: `OutboundMessage` 6.784 KB → 1.491 KB (608 → 146 ms), `IntegrationLog` 6.589 → 633 KB (512 → 111 ms), `AnalyticsRefreshLog` 1.330 → 406 KB, `InboundMessage`.
 - **Truy vấn chậm đo riêng 3 lần (trung vị, tài khoản quản trị) – mã backend bên main, chưa sửa:** `MyTask/GetMine` 1.693 ms (chạy lần lượt mọi nhóm việc; Trang chủ và Bảng điều hành đều gọi) · `WasteReport/GetDashboard` 1.469 ms · `AuditChange/GetAll` 1.366 ms (137.240 dòng, đếm + sắp xếp cả bảng kèm cột `Changes`; 200 dòng vẫn ~1,2 s) · `WasteReport/GetIssueVariance` 1.329 ms · `ApprovalRequest/GetMyDecided` 1.261 ms (gọi `DescribeAsync` từng dòng – N+1) · `Order/GetWeeks` 1.012 ms · `Agent/GetOverview` 910 ms · `Agent/GetAssistantPanel` 673 ms · `GoodsReceipt/GetAll` 618 ms. Các API còn lại < 500 ms.
 - **Chưa làm / còn rủi ro:** DB dev không kết nối được từ máy này (hết giờ chờ) nên **không chạy thử được câu lệnh SQL nào** – phần SQL mới là đo và chỉ ra nguyên nhân; màn vẫn tải cả bảng nghiệp vụ 300–600 KB (`Recipe`, `Ingredient`, `ProductionOrder`, `RecipeLine`, `MaterialIssueLine`…) và sổ kho 3.000 dòng / 970 KB; trong 1.000 tin gửi đi mới nhất có 902 tin "Chờ gửi" – cần bên backend xem hàng gửi; đơn đổi ca đang chờ người nhận đồng ý thì người gửi không có nút hủy (máy chủ trả `allowedActions` rỗng); `thu.bep` / `thu.bep3` xem được chi tiết đơn nghỉ của người khác; chưa build FE, chưa chạy `responsive-audit.mjs`, chưa thử điện thoại thật; dữ liệu thử còn trên server (NV-00183, NV-00184, 14 tài khoản `thu.*`, 7 ca thử, 3 đơn nghỉ, 1 đơn đổi ca, 2 lần chấm công – sổ chỉ ghi thêm).
+### MUA-01 – Phiếu mua 10.431 lọ sa tế: chặn định lượng sai đơn vị từ công thức tới duyệt (2026-12-24, làn 2, nhánh `fix/MUA-01`) – PARTIAL
+- **01.0 Tái hiện:** 4 test đỏ trước khi sửa: phiếu có dòng bất thường duyệt được không cần lý do, dòng tiền gấp 10 lần được tự duyệt.
+- **01.1 / 01.2:** cảnh báo nêu món + định lượng / suất + ngưỡng ở công thức, bảng thiếu, trang Lập phiếu, chi tiết phiếu, Phê duyệt; lý do bắt buộc, máy chủ kiểm ở mọi đường duyệt (chốt chung `ApprovalRequestService.DecideCoreAsync` + nhánh duyệt một phần của `DecideSlip`). Quy tắc: BUSINESS_RULES §4 mục MUA-01.
+- **Lỗi có sẵn trên product, sửa luôn:** nút **Duyệt tất cả** ở trang phiếu mua gửi `listGroupKey: null` → máy chủ trả 400, không duyệt được phiếu nào bằng nút này.
+- **01.3:** `DB/scripts/CHECK_recipe_portion_locked.sql` (chỉ đọc, đọc SnapshotJson). Trên bản sao DB dev: 2 dòng cảnh báo (MON-0028, 2 loại sữa 1 hộp / suất trong một món), 1 dòng quá ít (MON-0423 Nem rán 0,05 cái / suất). Chưa chạy trên product.
+- **Kiểm:** build 0 lỗi; các nhóm test liên quan (Purchasing, Menu, Approval, PackagingNorm, MyTask, script DB, SQL 2022) đạt hết. Trình duyệt trên bản sao `AppDelicare_NAP2` bằng `uat.ops-kit` (gửi công thức), `uat.sal-head` (bảng thiếu, lập phiếu), `uat.ceo` (duyệt trang phiếu, từng yêu cầu; hộp hàng loạt mở đúng danh sách): 0 lỗi JS, 0 lỗi 5xx. Ảnh `docs/uat-e2e/2026-12-24/MUA-01/`. responsive-audit: scm-purchase + view=new 28 lượt 0 lỗi, menu-dish 8 lượt 0 lỗi, crm-order-week 8 lượt 0 lỗi, wf-inbox 8 lượt 1 lỗi (xem dưới).
+- **Quyết định tự chọn:** (1) cảnh báo định lượng **chụp vào ghi chú dòng phiếu lúc lập** – phương án khác: tính lại mỗi lần mở (chậm, số đổi sau khi duyệt), xét mọi công thức chứa nguyên liệu (báo nhầm); (2) dưới ngưỡng dưới chỉ báo ở công thức; (3) tiền ≥ 100 triệu / lệch giá không bắt lý do; (4) người khóa không phải ghi lại lý do đã có; (5) định mức bao bì miễn.
+- **Chưa làm / còn rủi ro:**
+  - Phiếu lập trước bản này không có cảnh báo định lượng, chỉ bị bắt bởi luật tiền.
+  - wf-inbox 1440: nút robot Trợ lý che một nút Duyệt ở mép dưới (cuộn là hết). Nút robot có sẵn, chưa sửa.
+  - Chưa chạy `dotnet test` toàn bộ (anh dặn chỉ chạy test liên quan), `full-flow.http`, SQL Server 2022 thật.
+  - `tools/real1/03-recipes.mjs` gửi duyệt không kèm lý do → công thức khác thường sẽ bị từ chối khi nạp bằng script này.
+  - **DB dev `AppDelicare` còn dữ liệu thử:** `Mh15MergeParallelSqlTests` lỡ chạy một lần trên DB dev (thiếu cấu hình dev trong worktree mới) và dừng giữa chừng, để lại 1 NCC + 1 nguyên liệu + 1 giá mã `M15P…` nhãn [DEMO] và 1 phiếu mua chờ duyệt. Chưa dọn, chờ anh cho phép.

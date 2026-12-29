@@ -27,7 +27,7 @@ for (const [n, f] of files.entries()) {
     const miss = (pre.data?.listCell || []).filter(c => !c.dishId);
     if (miss.length) { miss.forEach(c => console.log('   không khớp', c.mealType, 'LC' + c.optionNo, 'T' + c.day, c.text)); continue; }
     console.log(week, (await plan.upload('/Menu/ImportWeek', { menuId, apply: true }, 'file', DIR + f)).responseMessage);
-    const sb = await plan.form('/Menu/SubmitWeek', { Id: menuId });
+    const sb = await plan.form('/Menu/SubmitWeek', { Id: menuId, Seen: 'true' });
     if (sb.responseCode != 200) console.log('   gửi duyệt bị chặn:', sb.responseMessage, '→ COO duyệt trực tiếp');
     const ap = await coo.form('/Menu/Approve', { Id: menuId, Note: 'REAL-1: duyệt thực đơn thật đang phục vụ – FC vượt mục tiêu ghi nhận, Kế hoạch – Cost rà soát' });
     console.log(week, 'duyệt →', ap.responseMessage);

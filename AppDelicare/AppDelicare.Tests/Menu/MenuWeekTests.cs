@@ -61,7 +61,7 @@ namespace AppDelicare.Tests.Menu
             cells[5].GetProperty("flag").GetString().Should().Be("EMPTY");
             trua.GetProperty("listOption")[0].GetProperty("listFcPct")[0].GetDecimal().Should().Be(37.5m, "15.000 / 40.000");
             w.GetProperty("canSubmit").GetBoolean().Should().BeFalse();
-            (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("Chưa gửi duyệt được");
+            (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("thiếu công thức khóa (Bò mới");
 
             // Gợi ý cho thứ 3 (ô thiếu công thức): cùng nhóm, có công thức trước; A đã dùng trong tuần nguồn (> 14 ngày) nên không bị trừ.
             var sug = await c.GetResultAsync($"/api/Menu/SuggestDish?MenuId={menuId}&MealType=TRUA&OptionNo=1&CategoryId={cat}&Day=3");
@@ -70,13 +70,14 @@ namespace AppDelicare.Tests.Menu
             names.Take(3).Should().OnlyContain(n => n!.EndsWith(k) && !n.StartsWith("Bò mới"), "có công thức khóa xếp trước");
             sug.ListData.EnumerateArray().First().GetProperty("newFcPct").ValueKind.Should().NotBe(System.Text.Json.JsonValueKind.Null);
 
-            // Sửa ô thứ 3 → B (SaveCell giữ cho dữ liệu cũ / test); MENU-SET-2: gửi duyệt cần đủ 28 ô theo menu → vẫn khóa.
+            // Sửa ô thứ 3 → B (SaveCell giữ cho dữ liệu cũ / test); D-224: ô trống không còn chặn, chỉ cảnh báo.
             (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Menu/SaveCell", new { menuId, mealType = "TRUA", optionNo = 1, categoryId = cat, day = 3, dishId = dB }))).Ok();
             w = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
             w.GetProperty("missingRecipe").GetInt32().Should().Be(0);
             w.GetProperty("emptyCells").GetInt32().Should().Be(23, "28 ô – 5 ô Trưa có món");
             w.GetProperty("listSetCell").EnumerateArray().Count(x => x.GetProperty("legacy").GetBoolean()).Should().Be(5, "ô có món nhưng không theo menu");
-            (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("Chưa gửi duyệt được");
+            // D-224 g, h: ô trống chỉ cảnh báo – gửi duyệt cần đánh dấu đã xem.
+            (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("đã xem");
             (await c.PostAsJsonAsync("/api/Menu/FillRow", new { menuId })).StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound, "MENU-SET-2 bỏ Điền cả hàng");
         }
 

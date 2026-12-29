@@ -113,9 +113,12 @@ namespace AppDelicare.Services.Implement
             var db = unitOfWork.DbContext;
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
             var kitchens = await KitchensAsync(allowed);
+            // PERF-1: danh sách đề xuất hủy đang chờ là chung cho mọi kho bảo quản → đọc MỘT lần (trước đây đọc lại ở từng kho).
+            var pending = kitchens.Count == 0 ? null : await PendingDisposalLotsAsync();
+            var memo = new Dictionary<string, object>(); // PERF-1: khối mẻ / phiếu xuất chung cho mọi kho bảo quản trong phạm vi
             foreach (var k in kitchens)
             {
-                var tasks = ToTasks(await BuildAsync(k.Id, allowed), rights);
+                var tasks = ToTasks(await BuildAsync(k.Id, allowed, pending, memo), rights);
                 // UF2-Y (KSTORE2-E15-1): phụ trách nhiều kho bảo quản → tiêu đề thẻ ghi tên kho (trước đây các thẻ "Nhận dư Sáng" của từng kho trùng tên nhau).
                 if (kitchens.Count > 1) tasks.ForEach(t => t.Title = $"{t.Title} · {k.Name}");
                 list.AddRange(tasks);
@@ -505,7 +508,27 @@ namespace AppDelicare.Services.Implement
         /// <summary>UF2-Y (KSTORE2-E17-3): HSD dạng ngày (00:00) của lô không phải hạn giữ kho bảo quản → hết hạn lúc hết ngày (00:00 hôm sau).</summary>
         public static DateTime? EffectiveExpiry(DateTime? expiry, bool holdLot) => expiry is { } x && !holdLot && x.TimeOfDay == TimeSpan.Zero ? x.Date.AddDays(1) : expiry;
 
-        private async Task<DayData> BuildAsync(Guid warehouseId, HashSet<Guid>? allowed)
+        /// <summary>PERF-1: tính một lần trong lượt (memo != null) – cùng nơi gọi nên T (kiểu vô danh) trùng nhau, ép kiểu lại an toàn.</summary>
+        private static async Task<T> MemoAsync<T>(Dictionary<string, object>? memo, string key, Func<Task<T>> work)
+        {
+            if (memo == null)
+            {
+                return await work();
+            }
+            if (memo.TryGetValue(key, out var hit))
+            {
+                return (T)hit;
+            }
+            var value = await work();
+            memo[key] = value!;
+            return value;
+        }
+
+        private async Task<HashSet<Guid?>> PendingDisposalLotsAsync()
+            => ((await disposals.GetList(null)).Data?.ListItem ?? [])
+                .Where(d => d.Status == StockDisposalStatus.Pending || d.Status == StockDisposalStatus.Approved).Select(d => d.MaterialLotId).Where(x => x != null).ToHashSet();
+
+        private async Task<DayData> BuildAsync(Guid warehouseId, HashSet<Guid>? allowed, HashSet<Guid?>? pendingLots = null, Dictionary<string, object>? batchMemo = null)
         {
             var db = unitOfWork.DbContext;
             DateTime now = clock.Now, today = clock.Today, tomorrowEnd = today.AddDays(2);
@@ -526,8 +549,7 @@ namespace AppDelicare.Services.Implement
                                  }).ToListAsync();
             var sources = await db.Ingredient.AsNoTracking().Where(i => holding.Select(h => h.IngredientId).Contains(i.Id))
                 .ToDictionaryAsync(i => i.Id, i => i.SourceIngredientId);
-            var pending = ((await disposals.GetList(null)).Data?.ListItem ?? [])
-                .Where(d => d.Status == StockDisposalStatus.Pending || d.Status == StockDisposalStatus.Approved).Select(d => d.MaterialLotId).Where(x => x != null).ToHashSet();
+            var pending = pendingLots ?? await PendingDisposalLotsAsync();
             int soon = Math.Max(1, _rules.KitchenStore.SoonHours);
             foreach (var h in holding)
             {
@@ -559,43 +581,50 @@ namespace AppDelicare.Services.Implement
             holding = [.. holding.OrderBy(h => h.HoldState == "OVERDUE" ? 0 : h.HoldState == "SOON" ? 1 : 2).ThenBy(h => h.ExpiryDate ?? DateTime.MaxValue).ThenBy(h => h.IngredientName)];
 
             // ---- mẻ trong phạm vi nhà máy (lệnh có phiếu xuất ở kho trong phạm vi)
-            var scopedOrders = WarehouseScope.Apply(db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted), allowed, i => i.WarehouseId).Select(i => i.ProductionOrderId);
-            var batchRows = await (from b in db.ProductionBatch.AsNoTracking()
-                                   join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
-                                   join d in db.Dish.AsNoTracking() on b.DishId equals d.Id into dj
-                                   from d in dj.DefaultIfEmpty()
-                                   join s in db.Shift.AsNoTracking() on o.ShiftId equals s.Id into sj
-                                   from s in sj.DefaultIfEmpty()
-                                   where !b.IsDeleted && !o.IsDeleted && scopedOrders.Contains(o.Id)
-                                         && ((b.Status != null && FinishedStates.Contains(b.Status) && (b.EndTime ?? b.EndDate) >= today && (b.EndTime ?? b.EndDate) < today.AddDays(1))
-                                             || (b.Status == ProductionBatchStatus.Planned && b.StartDate >= today && b.StartDate < tomorrowEnd))
-                                   select new
-                                   {
-                                       b.Id, No = b.BatchNumber ?? b.BatchNo, b.ProductionOrderId, b.DishId, DishName = d != null ? d.Name : null, b.Status,
-                                       Portions = b.PlannedQuantity ?? b.PlannedQty, End = b.EndTime ?? b.EndDate, b.StartDate, b.StartTime,
-                                       o.ShiftId, ShiftCode = s != null ? s.Code : null, ShiftName = s != null ? s.Name : null, ShiftStart = s != null ? s.StartTime : null,
-                                   }).ToListAsync();
-            var orderIds = batchRows.Select(b => b.ProductionOrderId).Distinct().ToList();
-            var issueLines = await (from i in db.MaterialIssue.AsNoTracking()
-                                    join ln in db.MaterialIssueLine.AsNoTracking() on i.Id equals ln.MaterialIssueId
-                                    join g in db.Ingredient.AsNoTracking() on ln.IngredientId equals g.Id
-                                    join u in db.UnitMeasure.AsNoTracking() on ln.UnitId equals u.Id into uj
-                                    from u in uj.DefaultIfEmpty()
-                                    where orderIds.Contains(i.ProductionOrderId) && !i.IsDeleted && !ln.IsDeleted
-                                          && (i.Status == MaterialIssueStatus.Issued || i.Status == MaterialIssueStatus.Draft)
-                                    select new
-                                    {
-                                        i.ProductionOrderId, IssueId = i.Id, IssueNo = i.IssueNumber ?? i.IssueNo, i.Status, ln.IngredientId, IngName = g.Name, g.ProcessState, g.RequiresPrep,
-                                        g.SourceIngredientId, g.KitchenHoldHours, ln.Quantity, ln.UnitId, UnitName = u != null ? u.Name : null, LotId = ln.MaterialLotId ?? ln.LotId,
-                                    }).ToListAsync();
-            var lotIds = issueLines.Where(x => x.LotId != null).Select(x => x.LotId!.Value).Distinct().ToList();
-            var lotInfo = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => new { No = m.LotNumber ?? m.LotNo, m.ExpiryDate });
-            var batchIds = batchRows.Select(b => b.Id).ToList();
-            var doneReturn = (await DoneBatchIdsAsync(batchIds)).ToHashSet();
-            var declared = await KitchenLeftoverLog.DeclaredAsync(db, batchIds);
-            var supplied = await db.InventoryTransaction.AsNoTracking()
-                .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value))
-                .GroupBy(t => t.ReferenceId!.Value).Select(g => new { g.Key, N = g.Count(), No = g.Max(x => x.TransactionNumber) }).ToDictionaryAsync(x => x.Key);
+            // PERF-1: khối này chỉ phụ thuộc phạm vi kho (allowed), không phụ thuộc kho bảo quản đang dựng → Việc của tôi (nhiều kho) tính MỘT lần, các kho dùng chung (chỉ đọc).
+            var (batchRows, issueLines, lotInfo, doneReturn, declared, supplied, ratios) = await MemoAsync(batchMemo, "batch", async () =>
+            {
+                var scopedOrders = WarehouseScope.Apply(db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted), allowed, i => i.WarehouseId).Select(i => i.ProductionOrderId);
+                var batchRows = await (from b in db.ProductionBatch.AsNoTracking()
+                                       join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
+                                       join d in db.Dish.AsNoTracking() on b.DishId equals d.Id into dj
+                                       from d in dj.DefaultIfEmpty()
+                                       join s in db.Shift.AsNoTracking() on o.ShiftId equals s.Id into sj
+                                       from s in sj.DefaultIfEmpty()
+                                       where !b.IsDeleted && !o.IsDeleted && scopedOrders.Contains(o.Id)
+                                             && ((b.Status != null && FinishedStates.Contains(b.Status) && (b.EndTime ?? b.EndDate) >= today && (b.EndTime ?? b.EndDate) < today.AddDays(1))
+                                                 || (b.Status == ProductionBatchStatus.Planned && b.StartDate >= today && b.StartDate < tomorrowEnd))
+                                       select new
+                                       {
+                                           b.Id, No = b.BatchNumber ?? b.BatchNo, b.ProductionOrderId, b.DishId, DishName = d != null ? d.Name : null, b.Status,
+                                           Portions = b.PlannedQuantity ?? b.PlannedQty, End = b.EndTime ?? b.EndDate, b.StartDate, b.StartTime,
+                                           o.ShiftId, ShiftCode = s != null ? s.Code : null, ShiftName = s != null ? s.Name : null, ShiftStart = s != null ? s.StartTime : null,
+                                       }).ToListAsync();
+                var orderIds = batchRows.Select(b => b.ProductionOrderId).Distinct().ToList();
+                var issueLines = await (from i in db.MaterialIssue.AsNoTracking()
+                                        join ln in db.MaterialIssueLine.AsNoTracking() on i.Id equals ln.MaterialIssueId
+                                        join g in db.Ingredient.AsNoTracking() on ln.IngredientId equals g.Id
+                                        join u in db.UnitMeasure.AsNoTracking() on ln.UnitId equals u.Id into uj
+                                        from u in uj.DefaultIfEmpty()
+                                        where orderIds.Contains(i.ProductionOrderId) && !i.IsDeleted && !ln.IsDeleted
+                                              && (i.Status == MaterialIssueStatus.Issued || i.Status == MaterialIssueStatus.Draft)
+                                        select new
+                                        {
+                                            i.ProductionOrderId, IssueId = i.Id, IssueNo = i.IssueNumber ?? i.IssueNo, i.Status, ln.IngredientId, IngName = g.Name, g.ProcessState, g.RequiresPrep,
+                                            g.SourceIngredientId, g.KitchenHoldHours, ln.Quantity, ln.UnitId, UnitName = u != null ? u.Name : null, LotId = ln.MaterialLotId ?? ln.LotId,
+                                        }).ToListAsync();
+                var lotIds = issueLines.Where(x => x.LotId != null).Select(x => x.LotId!.Value).Distinct().ToList();
+                var lotInfo = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => new { No = m.LotNumber ?? m.LotNo, m.ExpiryDate });
+                var batchIds = batchRows.Select(b => b.Id).ToList();
+                var doneReturn = (await DoneBatchIdsAsync(batchIds)).ToHashSet();
+                var declared = await KitchenLeftoverLog.DeclaredAsync(db, batchIds);
+                var supplied = await db.InventoryTransaction.AsNoTracking()
+                    .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value))
+                    .GroupBy(t => t.ReferenceId!.Value).Select(g => new { g.Key, N = g.Count(), No = g.Max(x => x.TransactionNumber) }).ToDictionaryAsync(x => x.Key);
+                var yieldIds = issueLines.Where(x => x.Status == MaterialIssueStatus.Draft).Select(x => x.IngredientId).Distinct().ToList();
+                var ratios = await KitchenYieldRules.RatiosAsync(db, yieldIds, now, _rules.Waste.AvgDays, _rules.KitchenStore.DefaultYieldRatio);
+                return (batchRows, issueLines, lotInfo, doneReturn, declared, supplied, ratios);
+            });
 
             // ---- Nhận dư theo ca
             var returns = new List<KitchenReturnTaskModel>();
@@ -661,8 +690,6 @@ namespace AppDelicare.Services.Implement
             returns = [.. returns.OrderBy(r => r.Done).ThenBy(r => r.At ?? DateTime.MaxValue)];
 
             // ---- Cấp cho mẻ
-            var yieldIds = issueLines.Where(x => x.Status == MaterialIssueStatus.Draft).Select(x => x.IngredientId).Distinct().ToList();
-            var ratios = await KitchenYieldRules.RatiosAsync(db, yieldIds, now, _rules.Waste.AvgDays, _rules.KitchenStore.DefaultYieldRatio);
             var avail = holding.Where(h => h.HoldState != "OVERDUE" && !h.DisposalPending).ToDictionary(h => h.MaterialLotId, h => h.Quantity);
             var supply = new List<KitchenSupplyTaskModel>();
             foreach (var b in batchRows.Where(b => b.Status == ProductionBatchStatus.Planned).OrderBy(b => b.StartTime ?? b.StartDate))

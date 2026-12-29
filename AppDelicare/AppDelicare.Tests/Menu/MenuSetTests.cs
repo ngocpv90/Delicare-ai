@@ -85,21 +85,22 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
-        public async Task Over_cap_cannot_be_active_but_can_be_saved_stopped_and_cannot_be_reactivated()
+        public async Task Over_cap_only_warns_and_can_be_active()
         {
-            // Giá suất chuẩn Trưa / Tối 40.000 × 55 % = trần 22.000; bò bít tết 40.000 vượt.
+            // D-224 f: FC 65 % chỉ cảnh báo. Giá suất chuẩn Trưa / Tối 40.000 × 65 % = trần 26.000; bò bít tết 40.000 vượt nhưng vẫn bật được.
             var s = await SeedAsync(40000m);
             using (s.F)
             {
                 using var c = s.F.CreateAuthorizedClient();
-                (await Insert(c, Body("Bò bít tết", "TRUA", true, s.Pricey))).Fail("Vượt trần");
+                var over = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Menu/PreviewSet", Body("Bò bít tết", "TRUA", true, s.Pricey)))).Ok();
+                over.GetProperty("listWarning").EnumerateArray().Select(x => x.GetString()).Should().Contain(x => x!.Contains("Vượt trần"));
                 var id = (await Insert(c, Body("Bò bít tết", "TRUA", false, s.Pricey))).Ok().GetGuid();
-                (await c.PostFormAsync("/api/Menu/SaveSetActive", ("id", id), ("active", true))).Fail("Vượt trần");
+                (await c.PostFormAsync("/api/Menu/SaveSetActive", ("id", id), ("active", true))).Ok();
 
                 var ok = (await Insert(c, Body("Cá kho tộ", "TRUA,TOI", true, s.Main, s.Side))).Ok().GetGuid();
                 var preview = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Menu/PreviewSet", Body("x", "TRUA", true, s.Main, s.Side)))).Ok();
                 var fc = preview.GetProperty("listFc").EnumerateArray().Single();
-                fc.GetProperty("cap").GetDecimal().Should().Be(22000m);
+                fc.GetProperty("cap").GetDecimal().Should().Be(26000m);
                 fc.GetProperty("fcPct").GetDecimal().Should().Be(47.5m, "19.000 / 40.000");
                 fc.GetProperty("over").GetBoolean().Should().BeFalse();
 

@@ -30,10 +30,11 @@
         const d = (x.ok && x.data) || {};
         const resigned = (d.listItem || []).filter(r => r.status === 'RESIGNED_OPEN').map(r => r.id);
         // DMTC-4.4 (D-174 h): 4 thẻ → tab; "Khóa ngay" tài khoản nghỉ việc còn mở (thẻ cũ) → nút đầu trang.
-        el.innerHTML = APP.header(f, `${canEdit && resigned.length ? `<button class="btn danger" id="acLockRes">${I('lock')} Khóa ngay ${U.num(resigned.length)} tài khoản nghỉ việc</button>` : ''}${canAdd ? `<button class="btn primary" id="acNew">${I('plus')} Tạo tài khoản</button>` : ''}`, { noNote: true, noSub: true })
+        el.innerHTML = APP.header(f, `${canEdit && resigned.length ? `<button class="btn danger" id="acLockRes">${I('lock')} Khóa ngay ${U.num(resigned.length)} tài khoản nghỉ việc</button>` : ''}${canAdd ? `<button class="btn primary" id="acNew">${I('plus')} Tạo tài khoản</button><button class="btn" id="acXlsx">${I('upload')} Tạo từ Excel</button>` : ''}`, { noNote: true, noSub: true })
           + (st.tab === 'pending' ? `<div class="tabs c360-tabs mb"><button class="tab" data-at="list">Tài khoản</button><button class="tab active">Chờ IT xử lý${d.pendingIt ? ' · ' + U.num(d.pendingIt) : ''}</button></div><div id="acBody"></div>`
             : '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="acBody"></div></div>');
         const nb = el.querySelector('#acNew'); if (nb) nb.onclick = () => APP.accountCreate({ mode: 'create', onDone: re });
+        const nx = el.querySelector('#acXlsx'); if (nx) nx.onclick = () => APP.accountImportXlsx({ onDone: re }); // ACC-XLSX-1
         const lr = el.querySelector('#acLockRes'); if (lr) lr.onclick = () => UI.confirm(`Khóa ngay <b>${U.num(resigned.length)}</b> tài khoản của nhân viên đã nghỉ việc?`, () => Store.act('User/LockMany', { json: { userIds: resigned }, tables: ['User'] }).then(r => { if (r.ok) { UI.toast(esc(r.res && r.res.responseMessage || 'Đã khóa'), 'ok'); re(); } }), { ok: 'Khóa ngay', danger: true });
         const bl = el.querySelector('[data-at="list"]'); if (bl) bl.onclick = () => APP.go('adm-user');
         if (st.tab === 'pending') return pending(el.querySelector('#acBody'), re);

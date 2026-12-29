@@ -148,7 +148,7 @@ namespace AppDelicare.Model.Model
     }
 
     /// <summary>T15 (spec 7.4 / 9.1): chi tiết phiếu nhập + phiếu QC + lô đã tạo.</summary>
-    public class GoodsReceiptDetailModel
+    public partial class GoodsReceiptDetailModel
     {
         public GoodsReceipt GoodsReceipt { get; set; } = null!;
         public string? StatusName { get; set; }
@@ -172,7 +172,7 @@ namespace AppDelicare.Model.Model
         public List<string> ListWarning { get; set; } = [];
     }
 
-    public class GoodsReceiptLineDetailModel
+    public partial class GoodsReceiptLineDetailModel
     {
         public Guid Id { get; set; }
         public Guid? PurchaseOrderLineId { get; set; }

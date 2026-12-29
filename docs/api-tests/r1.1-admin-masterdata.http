@@ -154,8 +154,8 @@ Authorization: Bearer {{token}}
 GET {{base}}/api/ImportExcel/GetTemplateList
 Authorization: Bearer {{token}}
 
-### Tải mẫu khách hàng (lưu file trả về)
-GET {{base}}/api/ImportExcel/GetTemplate?tableName=Customer
+### Tải mẫu nhân viên (lưu file trả về) – danh mục khác nạp ở màn Nhập dữ liệu gốc (api/MasterImport, D-222)
+GET {{base}}/api/ImportExcel/GetTemplate?tableName=Employee
 Authorization: Bearer {{token}}
 
 ### Nạp file (đổi đường dẫn file cho đúng máy; tableName theo GetTemplateList)
@@ -166,10 +166,10 @@ Content-Type: multipart/form-data; boundary=DelicareBoundary
 --DelicareBoundary
 Content-Disposition: form-data; name="TableName"
 
-Customer
+Employee
 --DelicareBoundary
-Content-Disposition: form-data; name="File"; filename="Mau_nhap_Customer.xlsx"
+Content-Disposition: form-data; name="File"; filename="Mau_nhap_Employee.xlsx"
 Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 
-< ./Mau_nhap_Customer.xlsx
+< ./Mau_nhap_Employee.xlsx
 --DelicareBoundary--

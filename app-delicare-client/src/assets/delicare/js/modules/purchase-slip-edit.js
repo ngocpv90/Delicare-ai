@@ -55,7 +55,7 @@
       const o = r.opts[d].find(x => x.supplierId === r.sup);
       r.price[d] = o ? o.unitPrice : null;
       if (suggested) { const q = l.supplierId ? Number(l.quantity) || 0 : 0; r.qty[d] = (r.qty[d] || 0) + q; r.sg[d] = (r.sg[d] || 0) + q; r.need[d] = Math.max(0, (l.need || 0) - (l.covered || 0)); }
-      r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount };
+      r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount, portion: l.portionWarning };
       if ((l.listRequest || []).length) r.rq[d] = l.listRequest;
       if (l.pickBasisText && !r.basis) r.basis = { text: l.pickBasisText, over: l.priceOverCheapestPct, warn: l.priceWarning };
       if (!r.opts[d].length && l.noPriceReason) r.noPrice = l.noPriceReason;
@@ -84,13 +84,24 @@
     E.req.forEach(r => { const k = r.ingredientId + '|' + r.day; if (!cells.includes(k)) cells.push(k); });
     if (src === 'req' && rq.length && !E.req.length) UI.toast('Các dòng đề nghị đã được xử lý (đã lên phiếu hoặc đã từ chối)', 'warn');
     const scope = src === 'hand' || src === 'req' && !cells.length ? 'NONE' : cells.length ? 'CELLS' : (hp.scope || 'ALL').toUpperCase();
-    Store.act('PurchasePlan/GetSlipDraft', { json: { scope, listCellKey: cells }, quiet: true }).then(x => {
+    // OW-PM-1: mở từ tuần / ngày (dải báo Nguyên liệu) → gửi kỳ đang xem; cột ngày = kỳ đó (máy chủ mở rộng nếu ô nằm ngoài).
+    const win = /^\d{4}-\d{2}-\d{2}$/.test(hp.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(hp.to || '')
+      ? { fromDate: hp.from, days: Math.min(31, Math.max(1, Math.round((new Date(hp.to + 'T00:00:00') - new Date(hp.from + 'T00:00:00')) / 86400000) + 1)) } : {};
+    Store.act('PurchasePlan/GetSlipDraft', { json: Object.assign({ scope, listCellKey: cells }, win), quiet: true }).then(x => {
       if (!el.isConnected || E.el !== el) return;
       const box = el.querySelector('#seBox');
       if (!x.ok) { box.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được phần thiếu')}</div>`; return; }
       const d = x.data;
       E.seed = d.pickSeed; E.rule = d.checkRule; E.count = new Set(d.listCountUnitId || []); E.sent = d.listSentOrder || [];
       E.all = (d.listDay || []).filter(z => !z.isLate).map(z => ymd(z.date));
+      // OW-PM-1: mở từ ô thiếu mà máy chủ không còn dòng nào (đã lên phiếu chờ duyệt / quá giờ chốt / số liệu vừa đổi) → nói rõ, không mở bảng trống.
+      if (scope === 'CELLS' && !E.req.length && !(d.listLine || []).some(l => Number(l.quantity) !== 0)) {
+        box.innerHTML = `<div class="pm-pad"><div class="notice info"><div><b>Không còn phần thiếu để lập phiếu cho các ngày đã chọn</b><div class="small" style="margin-top:4px">Có thể đã lên phiếu mua chờ duyệt, đã quá giờ chốt đặt NCC hoặc số suất vừa thay đổi. Xem phiếu ở Mua hàng › Phiếu mua.</div></div></div>`
+          + `<div class="row-flex mt" style="gap:8px"><button class="btn" id="seEmptyBack">‹ Quay lại</button><button class="btn primary" id="seEmptyList">Xem phiếu mua</button></div></div>`;
+        box.querySelector('#seEmptyBack').onclick = () => history.length > 1 ? history.back() : APP.go(SCREEN);
+        box.querySelector('#seEmptyList').onclick = () => APP.go(SCREEN);
+        return;
+      }
       addLines(d.listLine || [], true);
       const has = [...new Set((d.listLine || []).map(l => ymd(l.date)))].sort();
       // Tuần / lập tay: mọi ngày còn nhận phiếu; ngày / đề nghị kho: chỉ ngày có dòng (thêm ngày bằng ô "+ Ngày giao").
@@ -151,7 +162,8 @@
   const dayAmt = d => E.rows.reduce((a, r) => a + (Number(r.qty[d]) || 0) * (r.price[d] || 0), 0);
   const grand = () => E.rows.reduce((a, r) => a + amount(r), 0);
   function warnHtml(r) {
-    const w = E.cols.map(d => warnOf(r, d)).filter(Boolean);
+    // MUA-01.1: món có định lượng / suất vượt ngưỡng đứng trước cảnh báo giá / tiền.
+    const w = [...new Set(E.cols.filter(d => Number(r.qty[d]) > 0 && (r.ref[d] || {}).portion).map(d => r.ref[d].portion))].concat(E.cols.map(d => warnOf(r, d)).filter(Boolean));
     const np = E.cols.filter(d => Number(r.qty[d]) && !(r.price[d] > 0));
     return (w.length ? `<span class="pm-reason" title="${esc(w.join('\n'))}">⚠ ${esc(w[0])}${w.length > 1 ? ` (+${w.length - 1})` : ''}</span>` : '')
       + (np.length ? `<span class="pm-reason">Chưa có giá ${esc(supName(r) || 'NCC')} ngày ${np.map(dl).join(', ')}</span>` : '')
@@ -299,7 +311,7 @@
       E.cols = [...E.cols, d].sort();
       (L || []).forEach(l => { const r = E.rows.find(x => x.ing === l.ingredientId && (x.sup === (l.supplierId || '') || (l.listSupplier || []).some(o => o.supplierId === x.sup))) || E.rows.find(x => x.ing === l.ingredientId);
         if (!r) return; r.opts[d] = l.listSupplier || []; const o = r.opts[d].find(z => z.supplierId === r.sup); r.price[d] = o ? o.unitPrice : null;
-        r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount }; });
+        r.ref[d] = { refUnitPrice: l.refUnitPrice, refAmount: l.refAmount, refCount: l.refCount, portion: l.portionWarning }; });
       draw();
     };
     if (!ids.length) return done([]);
@@ -325,15 +337,15 @@
     const s = document.createElement('style'); s.id = 'seStyle';
     s.textContent = `
 .se-why{padding:14px 16px 0;display:flex;flex-direction:column;gap:6px;max-width:640px}.se-why .req{color:#A93328}
-.se-tool{flex-wrap:wrap;gap:8px}.se-seg{display:inline-flex;border:1px solid #DCE2D3;border-radius:10px;overflow:hidden}.se-seg button{border:0;background:#fff;padding:0 14px;min-height:36px;font:inherit;font-size:13px;cursor:pointer}.se-seg button.on{background:#EFF5E5;color:#3A5115;font-weight:600}
+.se-tool{flex-wrap:wrap;gap:8px}.se-seg{display:inline-flex;border:1px solid #DCE2D3;border-radius:10px;overflow:hidden}.se-seg button{border:0;background:#fff;padding:0 14px;min-height:36px;font:inherit;font-size:13px;cursor:pointer}.se-seg button.on{background:#EFF5E5;color:var(--net-green-t,#3A5115);font-weight:600}
 .se-add-day{max-width:170px}
 .se-wrap{overflow:auto}.se-gt{min-width:100%}.se-gt th.c,.se-gt td.c{text-align:center}
-.se-gt .se-nm{position:sticky;left:0;z-index:1;background:#fff;min-width:200px;max-width:260px;white-space:normal;box-shadow:1px 0 0 #EEF1EA}.se-gt thead .se-nm{background:#FAFBF7;z-index:2}.se-gt .se-nm small{color:#7A846F}
+.se-gt .se-nm{position:sticky;left:0;z-index:1;background:#fff;min-width:200px;max-width:260px;white-space:normal;box-shadow:1px 0 0 #EEF1EA}.se-gt thead .se-nm{background:#FAFBF7;z-index:2}.se-gt .se-nm small{color:var(--net-muted,#7A846F)}
 .se-gt .se-sp{min-width:220px}.se-sup{max-width:240px;height:34px;font-size:13px}.se-sup.au{border-color:#F0A35E}.se-sy{display:block;font-size:12px;color:#6B7563;margin-top:2px}.se-aut{color:#B4541A}
 .se-gc{padding:4px !important;text-align:center}.se-gi{width:84px;height:36px;text-align:right;border:1px solid #DCE2D3;border-radius:8px;padding:0 8px;font:inherit;font-variant-numeric:tabular-nums;background:#fff}
-.se-gi.has{font-weight:600}.se-gi.chg{background:#FFF1E3;border-color:#F0A35E}.se-gi.bad,.se-gi.err{border-color:#C8372A;background:#FDECEA}.se-gi:focus{outline:2px solid #91AF42;outline-offset:0}
-.se-warn .pm-reason{display:block}.se-dx{border:1px solid #E1E6DA;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:#7A846F}
-.se-gt tr.se-grp td{background:#F5F8EF;font-weight:600;color:#3A5115}.se-gt tr.se-grp td i{font-style:normal;font-weight:400;color:#6B7563;margin-left:6px;font-size:12px}
+.se-gi.has{font-weight:600}.se-gi.chg{background:var(--net-orange-bg,#FFF1E3);border-color:#F0A35E}.se-gi.bad,.se-gi.err{border-color:#C8372A;background:#FDECEA}.se-gi:focus{outline:2px solid #91AF42;outline-offset:0}
+.se-warn .pm-reason{display:block}.se-dx{border:1px solid #E1E6DA;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:var(--net-muted,#7A846F)}
+.se-gt tr.se-grp td{background:#F5F8EF;font-weight:600;color:var(--net-green-t,#3A5115)}.se-gt tr.se-grp td i{font-style:normal;font-weight:400;color:#6B7563;margin-left:6px;font-size:12px}
 .se-gt tr.se-addl td{background:#FCFDFB}.se-gt tr.se-addl select{max-width:360px}
 .se-gt tfoot td{background:#FAFBF7;font-weight:600}.se-big{font-size:16px}
 .se-mg{margin:12px 16px 0;border:1px solid #F0C9A4;background:#FFF8F1;border-radius:12px;padding:10px 14px}.se-mgh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.se-mgn{flex:1 1 280px}

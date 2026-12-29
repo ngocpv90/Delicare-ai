@@ -266,6 +266,8 @@ namespace AppDelicare.Services.Implement
                 I("Trạng thái", detail.StatusName ?? gr.Status),
                 I("Ghi chú", gr.Note),
             ]);
+            // XNK-1.7 (D-218 i): người nhận từ NCC, người sửa số nhận, người cân sau sơ chế, người nhập kho – tên, vai trò, giờ; không có dữ liệu → "–".
+            doc.ListInfo.AddRange(detail.ListActorStep.Select(s => I(s.StepName, XnkActorRules.Text(s.Actor) + (string.IsNullOrWhiteSpace(s.Note) || s.Actor == null ? string.Empty : $" ({s.Note})"))));
             doc.ListHeader.AddRange(["STT", "Mã NL", "Tên nguyên liệu", "ĐVT", "Số lô NCC", "NSX", "HSD", "SL đặt", "SL nhận", "SL đạt", "SL loại", "Đơn giá", "Thành tiền", "QC"]);
             int i = 0;
             decimal total = 0m;
@@ -280,6 +282,10 @@ namespace AppDelicare.Services.Implement
             doc.ListFooter.Add(["", "", "Cộng", "", "", "", "", N(detail.ListLine.Sum(l => l.OrderedQuantity ?? 0m)), N(detail.ListLine.Sum(l => l.ReceivedQuantity)),
                 N(detail.ListLine.Sum(l => l.AcceptedQuantity)), N(detail.ListLine.Sum(l => l.RejectedQuantity)), "", N(total), ""]);
             doc.ListNote.Add("Thành tiền = số lượng đạt × đơn giá (chưa VAT).");
+            foreach (var l in detail.ListLine.Where(l => l.QuantityEditedBy != null))
+            {
+                doc.ListNote.Add($"Sửa số nhận {l.IngredientName}: {l.QuantityEditNote} – {XnkActorRules.Text(l.QuantityEditedBy)}.");
+            }
             doc.ListSignature.AddRange(["Người lập phiếu", "Người giao hàng", "Nhân viên QC", "Nhân viên kho", "Kế toán"]);
             return Result<PrintDocumentModel>.Success(doc, ConstantHelper.Message.GetAllSuccessfully);
         }
@@ -362,14 +368,17 @@ namespace AppDelicare.Services.Implement
                 I("Trạng thái", detail.StatusName ?? mi.Status),
                 I("Ghi chú", mi.Note),
             ]);
-            doc.ListHeader.AddRange(["STT", "Mã NL", "Tên nguyên liệu", "ĐVT", "Số lô", "HSD", "Số lượng xuất", "Ghi chú"]);
+            // XNK-1.7 (D-218 i): người lập, người xuất, người bếp nhận – tên, vai trò, giờ; phiếu cũ chưa có người bếp nhận → "–".
+            doc.ListInfo.AddRange(detail.ListActorStep.Select(s => I(s.StepName, XnkActorRules.Text(s.Actor))));
+            doc.ListHeader.AddRange(["STT", "Mã NL", "Tên nguyên liệu", "ĐVT", "Số lô", "HSD", "Số lượng xuất", "Bếp nhận", "Ghi chú"]);
             int i = 0;
             foreach (var l in detail.ListLine)
             {
                 doc.ListRow.Add([(++i).ToString(CultureInfo.InvariantCulture), l.IngredientCode ?? string.Empty, l.IngredientName ?? string.Empty, l.UnitName ?? string.Empty,
-                    l.LotNumber ?? string.Empty, D(l.ExpiryDate), N(l.Quantity), l.Note ?? string.Empty]);
+                    l.LotNumber ?? string.Empty, D(l.ExpiryDate), N(l.Quantity), l.KitchenReceivedQuantity is { } rq ? N(rq) : XnkActorRules.Empty, l.Note ?? string.Empty]);
             }
-            doc.ListFooter.Add(["", "", "Cộng", "", "", "", N(detail.ListLine.Sum(l => l.Quantity)), ""]);
+            var recvLines = detail.ListLine.Where(l => l.KitchenReceivedQuantity != null).ToList();
+            doc.ListFooter.Add(["", "", "Cộng", "", "", "", N(detail.ListLine.Sum(l => l.Quantity)), recvLines.Count == 0 ? XnkActorRules.Empty : N(recvLines.Sum(l => l.KitchenReceivedQuantity)), ""]);
             doc.ListSignature.AddRange(["Người lập phiếu", "Nhân viên kho", "Người nhận (bếp)", "Kế toán"]);
             return Result<PrintDocumentModel>.Success(doc, ConstantHelper.Message.GetAllSuccessfully);
         }

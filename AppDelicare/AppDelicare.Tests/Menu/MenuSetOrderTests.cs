@@ -232,8 +232,8 @@ namespace AppDelicare.Tests.Menu
         [Fact]
         public async Task Change_dish_auto_approve_also_requires_meal_cap()
         {
-            // Trần Trưa = 20.000 × 55 % = 11.000: đổi gà (12.000) → thịt luộc (9.000) thì menu = 9.000 + cơm 3.000 = 12.000 > 11.000 → không tự duyệt vì vượt trần.
-            var s = await SeedAsync(f => f.Settings["BusinessRules:Menu:StandardPriceTrua"] = "20000");
+            // Trần Trưa = 18.000 × 65 % = 11.700 (D-224 f): đổi gà (12.000) → thịt luộc (9.000) thì menu = 9.000 + cơm 3.000 = 12.000 > 11.700 → không tự duyệt vì vượt trần.
+            var s = await SeedAsync(f => f.Settings["BusinessRules:Menu:StandardPriceTrua"] = "18000");
             using (s.F)
             {
                 using var c = s.F.CreateAuthorizedClient();

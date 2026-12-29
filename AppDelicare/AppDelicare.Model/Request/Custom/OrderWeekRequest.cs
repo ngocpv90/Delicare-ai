@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Request.Custom
         public Guid DeliveryLocationId { get; set; }
         [Required]
         public DateTime WeekStart { get; set; }
+        /// <summary>YCD-1 (D-230 l): lý do khi lấy menu riêng tuần trước thành yêu cầu chờ duyệt (trống = "Như tuần trước").</summary>
+        public string? Reason { get; set; }
     }
 
     /// <summary>
@@ -35,6 +37,9 @@ namespace AppDelicare.Model.Request.Custom
         public List<OrderWeekCellRequest> ListCell { get; set; } = [];
         /// <summary>DKT-3.1b (D-211 l, m): sửa tại ô màn tuần – số cả bữa của (ngày, suất hợp đồng); trong bữa giữ menu thêm, Mặc định bù (D-207 f). Không chia sang bữa khác.</summary>
         public List<OrderWeekMealTotalRequest> ListMealTotal { get; set; } = [];
+        /// <summary>YCD-1 (D-230 s): có lý do → phần suất ở menu phải Tổng giám đốc duyệt được nhận vào menu chính và gửi thành yêu cầu chờ duyệt
+        /// (phiếu Excel của khách). Trống → ô đó bị chặn, báo dùng Đổi menu.</summary>
+        public string? MenuRequestReason { get; set; }
     }
 
     public class OrderWeekMealTotalRequest
@@ -77,6 +82,8 @@ namespace AppDelicare.Model.Request.Custom
         [Range(2, 9)]
         public int? MenuOptionNo { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>YCD-1 (D-230 k): lý do khi thêm menu phải Tổng giám đốc duyệt.</summary>
+        public string? Reason { get; set; }
     }
 
     /// <summary>ORD-OPT-1.5: tải phiếu đăng ký (Excel) lên – đọc vào lưới, chưa lưu.</summary>

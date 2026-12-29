@@ -29,6 +29,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | — |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | — |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Sản xuất › Chia suất & đóng gói | `log-packing-order` | X | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — |

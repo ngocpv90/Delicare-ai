@@ -32,6 +32,21 @@
     return st;
   };
   // Khối "Cần chú ý": alerts = [{ code, severity, message, screen }]; mục có màn và có quyền → bấm mở màn.
+  /* NET-1.4 (D-219 e): xếp khối trang 360 khi bật lớp `net` – ĐỔI THỨ TỰ TRONG HTML (thứ tự đọc bằng bàn phím = thứ tự nhìn):
+   * cảnh báo lên trên cùng (ra ngoài lưới) · lưới .dc-two.net-360: Thông tin | khối 1 (điểm giao / NL cung cấp / ca) | khối 2 (hợp đồng / đánh giá / nghỉ)
+   * + biểu đồ · bảng cuối hết chiều ngang. Khối không có (không cảnh báo, không quyền) → không để ô trống (lưới tự xếp).
+   * Tắt lớp `net` → không làm gì (giữ đúng bố cục cũ). */
+  D.netLayout = box => {
+    if (!UI.isNet || !UI.isNet()) return;
+    const two = box.querySelector(':scope > .dc-two'); if (!two) return;
+    const col = two.querySelector(':scope > .dc-col'); if (!col) return;
+    const alert = col.querySelector(':scope > .c360-alert'); if (alert) box.insertBefore(alert, two);
+    two.classList.add('net-360');
+    const pair = col.querySelector(':scope > .dc-pair'), cards = [...col.children].filter(x => x.classList.contains('card'));
+    if (pair) { const pc = [...pair.children]; if (pc[0]) pc[0].classList.add('net-c2'); if (pc[1]) pc[1].classList.add('net-c3'); }
+    if (cards.length > 1) cards[cards.length - 1].classList.add('net-wide');
+    if (cards.length) cards[0].classList.add(cards.length > 1 ? 'net-c3' : 'net-wide');
+  };
   D.alertBox = alerts => (alerts && alerts.length ? `<div class="c360-alert">${I('alert')}<div><b>Cần chú ý</b><ul>${alerts.map(a => `<li class="sev-${esc(a.severity)}">${a.screen && D.can(String(a.screen).split('?')[0]) ? `<a data-go="${esc(a.screen)}">${esc(a.message)}</a>` : esc(a.message)}</li>`).join('')}</ul></div></div>` : '');
   D.bindGo = box => box.querySelectorAll('[data-go]').forEach(a => a.onclick = () => APP.go(a.dataset.go));
   // Hàng tab: tabs = [{ label, screen?, render(box, d, id) }] – chỉ tab có quyền xem màn tương ứng; tải khi mở lần đầu.

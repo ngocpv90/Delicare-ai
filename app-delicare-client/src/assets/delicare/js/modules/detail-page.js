@@ -141,14 +141,14 @@
       const body = def.side
         ? `<div class="dc-two dp-two"><div class="card panel dp-side" data-dpside>${D.loading}</div><div class="card panel dp-main"><div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div></div></div>`
         : `<div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div>`;
-      el.innerHTML = `<div class="page-head spread"><div><div class="breadcrumb small">${back} / <span data-dpno></span></div></div>${navHtml}</div>
+      el.innerHTML = `<div class="page-head spread"><div><div class="breadcrumb small${nv ? ' net-dup' : ''}">${back} / <span data-dpno></span></div></div>${navHtml}</div>
         <div class="card d360-top"><div data-dphead>${D.loading}</div><div data-dpsteps></div><div class="kpis compact" data-dpkpi></div></div>
         <div data-dpalerts></div>${body}`;
       el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => goBack(def.screen));
       el.querySelectorAll('[data-dpgo]').forEach(b => b.onclick = () => { if (b.dataset.dpgo) location.hash = APP.href(def.id + '?id=' + b.dataset.dpgo); });
       const tok = el.dataset.d360 = String(Date.now() + Math.random());
       const load = () => Store.query(def.api, { id }).then(x => {
-        if (!el.isConnected || el.dataset.d360 !== tok) return;
+        if (!el.isConnected || el.dataset.d360 !== tok || !el.querySelector('[data-dpno]')) return; // rời trang khi đang tải → bỏ kết quả
         if (!x.ok || !x.data) { el.querySelector('[data-dphead]').innerHTML = D.failBox(x.message || 'Không tìm thấy bản ghi'); el.querySelector('[data-dpkpi]').remove(); return; }
         const d = x.data, h = def.head(d) || {};
         document.title = (h.title ? String(h.title).replace(/<[^>]*>/g, '') + ' · ' : '') + (parent.name || '') + ' | DELI-CARE';

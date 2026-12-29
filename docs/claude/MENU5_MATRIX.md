@@ -17,8 +17,12 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Công thức chế biến | `wf-inbox?type=menu-recipe` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | — | — | — | — | — | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | Duyệt | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Thực đơn tuần – cấp COO | `wf-inbox?type=week-plan-menu-l1` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Thực đơn tuần – cấp Tổng giám đốc | `wf-inbox?type=week-plan-menu-l2` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Kế hoạch tuần – cấp COO | `wf-inbox?type=week-plan-l1` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Kế hoạch tuần – cấp Tổng giám đốc | `wf-inbox?type=week-plan-l2` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 2 | `wf-inbox?type=scm-stockcount-l2` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — | — | — | — | — | — |
@@ -30,6 +34,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Kế hoạch giao vận | `wf-inbox?type=log-plan` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Mở lại đối soát | `wf-inbox?type=crm-recon-reopen` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Mở khóa kỳ | `wf-inbox?type=acc-period-unlock` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Nhập dữ liệu gốc | `wf-inbox?type=sys-import` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Đề xuất hủy hàng | `wf-inbox?type=scm-disposal` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | — | — | Duyệt | — | Duyệt | Duyệt | — | Duyệt | — | — | — | Duyệt | — | Duyệt | — | — | — | Duyệt | — | — | Duyệt | — | — |
@@ -52,10 +57,11 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Khách hàng & NCC › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | X | X | X | — | Q | — | — | X | — | — | — | — | — | — | Q | — | Q | — | X | — | — | — | X | — | — | — |
 | Kế hoạch kinh doanh › Món ăn | `menu-dish` | X | X | X | Q | X | — | — | X | X | Q | — | — | — | — | S | X | S | X | — | — | — | — | X | X | — | — |
 | Kế hoạch kinh doanh › Menu món ăn | `menu-set` | X | X | X | — | — | — | — | — | — | X | — | — | — | — | S (Xuất) | — | S (Xuất) | — | — | — | — | — | X | X | — | — |
-| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | — | Q | X | Q | X | — | — | — | — | X | X | — | — |
+| Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | S | X | S | Q | X | — | — | X | X | S | X | — | X | — | Q | X | Q | X | — | — | — | — | X | X | — | — |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | — | — | — | — | — | X | — | — | — |
-| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | — | — | — | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
+| Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | X | — | X | X | — | X | — | Q (IX) | Q (IX) | Q (IX) | X | X (IX) | — | — | — | X | — | — | — |
 | Kế hoạch kinh doanh › Mua hàng | `scm-purchase` | X | X | X | X | S (IX) | — | — | X (IX) | — | — | — | — | — | — | S (IX) | — | S (IX) | — | — | — | — | — | X | — | — | — |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | X | X | X | X | X | — | — | X | X | X | X | — | X | — | S (Xuất) | X (Xuất) | S (Xuất) | X | X | X | — | — | X | X | — | — |
 | Kế hoạch kinh doanh › Đơn mua hàng (tab của Mua hàng, không lên menu) | `scm-po` | X | X | X | — | X (IX) | X | — | X (IX) | — | — | — | — | — | — | X (IX) | — | X (IX) | — | X (IX) | — | — | — | X | — | — | — |
 | Kế hoạch kinh doanh › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | X | — | X | — | — | — | — | — | X | X | — | — |
 | Kho › Việc kho hôm nay | `scm-today` | X | X | X | — | X | S (In) | X | S (In) | X | — | — | — | — | — | X | — | X | — | — | — | — | — | X | X | — | — |
@@ -141,7 +147,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Vận hành trợ lý | `ai-agents` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — | — | — |
-| Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
+| Quản trị hệ thống › Nhập dữ liệu gốc | `sys-import` | — | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Job tự động | `adm-job` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — |
 | Quản trị hệ thống › Nhật ký hệ thống | `adm-audit` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
@@ -164,31 +170,31 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 148 mục · ô quyền  208
-  CEO-PMO       vào 133 mục · ô quyền  157
-  COO           vào 155 mục · ô quyền  219
-  OPS-PLAN      vào  58 mục · ô quyền  105
-  OPS-SCM       vào  42 mục · ô quyền   84
+  CEO           vào 153 mục · ô quyền  218
+  CEO-PMO       vào 134 mục · ô quyền  158
+  COO           vào 161 mục · ô quyền  230
+  OPS-PLAN      vào  59 mục · ô quyền  106
+  OPS-SCM       vào  43 mục · ô quyền   85
   OPS-WH        vào  49 mục · ô quyền  128
   OPS-KSTORE    vào  26 mục · ô quyền   51
-  OPS-SCM-HEAD  vào  66 mục · ô quyền  174
-  OPS-KIT       vào  55 mục · ô quyền   99
-  OPS-KIT-HEAD  vào  23 mục · ô quyền   52
-  OPS-LOG       vào  48 mục · ô quyền   95
+  OPS-SCM-HEAD  vào  68 mục · ô quyền  176
+  OPS-KIT       vào  56 mục · ô quyền  100
+  OPS-KIT-HEAD  vào  26 mục · ô quyền   57
+  OPS-LOG       vào  49 mục · ô quyền   96
   OPS-DRV       vào  10 mục · ô quyền   12
-  OPS-POS       vào  24 mục · ô quyền   40
+  OPS-POS       vào  25 mục · ô quyền   41
   OPS-MNT       vào  17 mục · ô quyền   29
-  SAL-SALES     vào  91 mục · ô quyền  214
-  SAL-CON       vào  31 mục · ô quyền   76
-  SAL-HEAD      vào  94 mục · ô quyền  242
-  SAL-CS        vào  24 mục · ô quyền   32
-  FIN-ACC       vào  64 mục · ô quyền  177
-  FIN-ACC-HEAD  vào  12 mục · ô quyền   21
+  SAL-SALES     vào  92 mục · ô quyền  218
+  SAL-CON       vào  32 mục · ô quyền   78
+  SAL-HEAD      vào  96 mục · ô quyền  247
+  SAL-CS        vào  25 mục · ô quyền   33
+  FIN-ACC       vào  66 mục · ô quyền  179
+  FIN-ACC-HEAD  vào  14 mục · ô quyền   23
   FIN-HR        vào  24 mục · ô quyền   67
   FIN-HR-HEAD   vào  12 mục · ô quyền   16
-  FIN-IT        vào 146 mục · ô quyền  277
-  QA            vào  58 mục · ô quyền  118
+  FIN-IT        vào 147 mục · ô quyền  278
+  QA            vào  59 mục · ô quyền  119
   SEC-HEAD      vào   9 mục · ô quyền   10
   SEC           vào   9 mục · ô quyền    9
-  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG; log-plan = COO
+  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; week-plan-menu-l1 = COO; week-plan-menu-l2 = CEO; week-plan-l1 = COO; week-plan-l2 = CEO; menu-menu = COO, CEO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; sys-import = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG; log-plan = COO
 ```

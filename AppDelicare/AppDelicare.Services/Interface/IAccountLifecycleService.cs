@@ -31,6 +31,10 @@ namespace AppDelicare.Services.Interface
         Task<IResult<UserNameCheckModel>> CheckUserName(string? userName, Guid? employeeId);
         /// <summary>UI-6.55 (D-150 a): tạo tài khoản cho nhiều nhân viên – kiểm hết, lỗi từng dòng, tạo cả lô một giao dịch.</summary>
         Task<IResult<AccountCreateManyModel>> CreateForEmployees(UserCreateForEmployeesRequest request);
+        /// <summary>ACC-XLSX-1: tệp mẫu tạo tài khoản hàng loạt (sheet Tài khoản · Danh sách quyền · Nhân viên chưa có tài khoản).</summary>
+        Task<IResult<FileContentModel>> GetAccountTemplate();
+        /// <summary>ACC-XLSX-1: kiểm tra (create = false) hoặc tạo (create = true) tài khoản từ tệp Excel theo mẫu.</summary>
+        Task<IResult<AccountImportModel>> ImportAccounts(Stream stream, string? fileName, bool create);
         /// <summary>UI-6.55 (D-150 d–f): nhóm cho bộ chọn theo khối (không nhóm cũ; nhóm hệ thống chỉ quản trị).</summary>
         Task<IResults<UserGroupOptionModel>> GetGroupOptions(bool system);
 

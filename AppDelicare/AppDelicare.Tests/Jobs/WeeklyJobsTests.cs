@@ -71,6 +71,36 @@ namespace AppDelicare.Tests.Jobs
         }
 
         [Fact]
+        public async Task Wednesday_check_of_published_next_week_reports_dish_without_locked_recipe_once()
+        {
+            // KHT-ALL (D-224 n): 08/03/2034 = thứ Tư; tuần sau 13/03 đã công bố, Trưa T2 có món chưa có công thức khóa → báo Kinh doanh, Bếp trưởng, COO, một lần.
+            string key = Guid.NewGuid().ToString("N")[..5];
+            Guid dish = Guid.NewGuid(), menu = Guid.NewGuid();
+            factory.CreateAuthorizedClient().Dispose(); // tạo tài khoản thử (người nhận)
+            await factory.SeedAsync(db =>
+            {
+                db.Dish.Add(new Dish { Id = dish, Code = "DN" + key, Name = "Món chưa khóa " + key, StandardCost = 10000, Status = "Active" });
+                db.Menu.Add(new Model.Entity.Menu { Id = menu, Code = "TD-N-" + key, Name = "Chung", VersionNo = 1, Status = "Published", MenuType = "COMMON", EffectiveFrom = new DateTime(2034, 3, 13), EffectiveTo = new DateTime(2034, 3, 19) });
+                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = dish, MealType = "TRUA", SequenceNo = 1, DayOfWeek = 1, SortOrder = 0, PortionQty = 1 });
+                Guid coo = Guid.NewGuid();
+                db.UserGroup.Add(new UserGroup { Id = coo, Code = "COO", Name = "COO " + key });
+                db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = InMemoryApiFactory.UserId, UserGroupId = coo });
+                if (!db.IntegrationChannel.Any(c => c.ChannelCode == "WEB")) db.IntegrationChannel.Add(new IntegrationChannel { Id = Guid.NewGuid(), ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // tin ghi kênh WEB
+                return Task.CompletedTask;
+            });
+            var first = await RunAsync("MenuWeekReminder", new DateTime(2034, 3, 8, 9, 0, 0));
+            first.Message.Should().Contain("TD-N-" + key).And.Contain("1 món chưa có công thức khóa");
+            int Sent() => factory.QueryAsync(db => db.OutboundMessage.CountAsync(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("MENU_PUBLISHED_CHECK:20340313"))).GetAwaiter().GetResult();
+            int n = Sent();
+            n.Should().BeGreaterThan(0, first.Message + " – có người nhận nhóm COO");
+            string payload = await factory.QueryAsync(db => db.OutboundMessage.Where(m => m.IdempotencyKey != null && m.IdempotencyKey.StartsWith("MENU_PUBLISHED_CHECK:20340313")).Select(m => m.PayloadJson!).FirstAsync());
+            payload = System.Text.RegularExpressions.Regex.Unescape(payload);
+            payload.Should().Contain("Trưa: Món chưa khóa " + key).And.NotContain("TRƯA").And.NotContain("Chưa có thực đơn chung", "tiêu đề mẫu không mâu thuẫn với tin đã công bố");
+            var second = await RunAsync("MenuWeekReminder", new DateTime(2034, 3, 8, 9, 5, 0));
+            Sent().Should().Be(n, "chạy lại cùng tuần không gửi trùng");
+        }
+
+        [Fact]
         public async Task Missing_points_reminder_and_cutoff_alert_list_points_without_order_and_create_none()
         {
             // UI-6.6 (D-85 c): 2 điểm giao của khách hợp đồng hiệu lực; điểm A đã có đơn 21/03/2033, điểm B chưa → nhắc 18:00 + báo đỏ 20:05, không tạo đơn.

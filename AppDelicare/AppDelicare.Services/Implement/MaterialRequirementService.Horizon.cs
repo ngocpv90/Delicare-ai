@@ -162,13 +162,13 @@ namespace AppDelicare.Services.Implement
             var adjustOfWeek = new Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>();
             for (DateTime d = from; d <= to; d = d.AddDays(1))
             {
-                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d, adjustOfWeek, request.ConfirmedOnly);
+                var (lines, labels, customers, dayModel, locations) = await HorizonDemandAsync(db, d, adjustOfWeek, request.ConfirmedOnly);
                 m.ListDay.Add(dayModel);
                 if (lines.Count == 0 && seen.Count == 0)
                 {
                     continue;
                 }
-                var (c, error) = await ComputeAsync(d, request.OrganizationUnitId, request.WarehouseId, seen, null, (lines, labels), customers, reservedFrom: from);
+                var (c, error) = await ComputeAsync(d, request.OrganizationUnitId, request.WarehouseId, seen, null, (lines, labels), customers, reservedFrom: from, demandLocations: locations);
                 if (c == null)
                 {
                     if (error != null)
@@ -215,7 +215,7 @@ namespace AppDelicare.Services.Implement
                         Date = d, Required = Round4(item.Required), Shortage = inc,
                         OrderByDate = inc > 0 ? d.AddDays(-lead - Math.Max(0, _rules.PurchaseOrderLeadBufferDays)) : null,
                         CumRequired = Round4(cum), Available = Round4(item.Available), Incoming = Round4(item.Incoming), Requested = Round4(requested), SafetyStock = Round4(item.Safety),
-                        LeadTimeDays = item.Best?.LeadTimeDays,
+                        LeadTimeDays = item.Best?.LeadTimeDays, PortionWarning = item.Portions.Count == 0 ? null : string.Join("; ", item.Portions),
                     });
                 }
                 foreach (var ((std, sub), dec) in c.Substitutions)
@@ -285,7 +285,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).
         /// DKT-1.5 (D-169 i): thứ tự nguồn mỗi (khách, điểm giao, loại suất) = Đã chốt → Đã xác nhận → Nháp / chờ khách xác nhận (đã gửi khách, khách sửa số) → gợi ý (dự báo Đã công bố).</summary>
-        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d, Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>? adjustOfWeek = null,
+        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day, Dictionary<Guid, Guid?> Locations)> HorizonDemandAsync(DatabaseContext db, DateTime d, Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>? adjustOfWeek = null,
             bool confirmedOnly = false)
         {
             var day = new MaterialHorizonDayModel { Date = d };
@@ -299,6 +299,7 @@ namespace AppDelicare.Services.Implement
             var lines = new List<OrderLine>();
             var labels = orders.ToDictionary(o => o.Id, o => o.OrderNumber ?? o.OrderNo ?? o.Id.ToString("N")[..8]);
             var customersOf = orders.ToDictionary(o => o.Id, o => o.CustomerId);
+            var locationsOf = orders.ToDictionary(o => o.Id, o => o.DeliveryLocationId); // DLM-5: ghép yêu cầu định lượng riêng theo điểm giao
             var covered = new HashSet<(Guid, Guid?, string)>();
             foreach (var g in orderLines.GroupBy(l => (byId[l.OrderId].CustomerId, byId[l.OrderId].DeliveryLocationId, Meal(l.MealType))))
             {
@@ -367,6 +368,7 @@ namespace AppDelicare.Services.Implement
                     Guid pseudo = Guid.NewGuid();
                     labels[pseudo] = "Dự báo " + who;
                     customersOf[pseudo] = f.CustomerId;
+                    locationsOf[pseudo] = f.DeliveryLocationId;
                     lines.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = pseudo, MenuId = menu.MenuId, MealType = f.MealType, ShiftId = f.ShiftId, Quantity = qty });
                     day.ForecastMeals += qty;
                 }
@@ -378,7 +380,7 @@ namespace AppDelicare.Services.Implement
                 : day.ConfirmedMeals > 0 ? ("CONFIRMED", "Đăng ký / đơn đã xác nhận")
                 : day.DraftMeals > 0 ? ("DRAFT", "Đơn nháp / chờ khách xác nhận")
                 : ("FORECAST", "Số gợi ý (dự báo đã công bố)");
-            return (lines, labels, customersOf, day);
+            return (lines, labels, customersOf, day, locationsOf);
         }
     }
 }

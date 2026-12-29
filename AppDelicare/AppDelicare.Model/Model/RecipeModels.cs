@@ -49,6 +49,11 @@ namespace AppDelicare.Model.Model
         /// <summary>BIZ-1.1: lượng sau sơ chế = tinh ÷ (1 − % chế biến); lượng mua (trước sơ chế) = sau sơ chế ÷ (1 − % sơ chế) – giá vốn tính trên lượng mua.</summary>
         public decimal QuantityAfterPrep { get; set; }
         public decimal GrossQuantity { get; set; }
+        /// <summary>DLM-2: lượng sống chưa làm tròn (chỉ dùng trong máy chủ – làm tròn ở hiển thị).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public decimal GrossExact { get; set; }
+        /// <summary>DLM-2 (D-230 d): tỷ lệ nở khi nấu (230 = 2,3 lần).</summary>
+        public decimal? YieldPercent { get; set; }
         public decimal? UnitPrice { get; set; }
         public Guid? PriceUnitId { get; set; }
         public decimal? Amount { get; set; }

@@ -56,6 +56,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-4 (D-228 d): bật Kế hoạch tuần → gửi khách chỉ khi thực đơn tuần đã công bố (chặn ở máy chủ).
+                if (await WeekPlanRules.CustomerMenuBlockAsync(_unitOfWork.DbContext, _rules, WeekOf(request.WeekStart), "gửi khách") is { } planBlock)
+                {
+                    return Result<OrderWeekSendResultModel>.Fail(planBlock);
+                }
                 var db = _unitOfWork.DbContext;
                 DateTime monday = WeekOf(request.WeekStart), end = monday.AddDays(7), now = _clock.Now;
                 if (IsPastOrderWeek(monday))
@@ -108,6 +113,11 @@ namespace AppDelicare.Services.Implement
                     result.Points++;
                     result.ListPoint.Add(p.LocationName ?? p.LocationCode ?? string.Empty);
                     text.Append("📍 ").Append(p.LocationName).Append(": ").AppendLine(WeekText(monday, line));
+                    // YCD-5 (D-230 r): báo khách định lượng riêng TGĐ đã duyệt (yêu cầu chờ duyệt không báo – chưa chắc có).
+                    if (_rules.DishPortion.Enabled && await SpecialPortionTextAsync(db, p.LocationId, monday) is { } own)
+                    {
+                        text.Append("   ").AppendLine(own);
+                    }
                 }
                 if (result.Points == 0)
                 {
@@ -157,6 +167,28 @@ namespace AppDelicare.Services.Implement
         }
 
         private static readonly string[] DayCodes = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+        /// <summary>YCD-5: "Định lượng riêng: Cá kho 350 g (T3, T4) · …" – yêu cầu đổi định lượng TGĐ đã duyệt của điểm giao trong tuần; không có → null.</summary>
+        public static async Task<string?> SpecialPortionTextAsync(DatabaseContext db, Guid locationId, DateTime monday)
+        {
+            var rows = await db.MealSpecialRequest.AsNoTracking()
+                .Where(r => !r.IsDeleted && r.DeliveryLocationId == locationId && r.WeekStart == monday && r.RequestType == MealSpecialRequestType.Portion
+                    && r.Status == MealSpecialRequestStatus.Approved && r.DishId != null && r.RequestedSize != null)
+                .Select(r => new { r.MealDate, r.DishId, r.RequestedSize, r.UnitId }).ToListAsync();
+            if (rows.Count == 0)
+            {
+                return null;
+            }
+            var dishIds = rows.Select(r => r.DishId!.Value).Distinct().ToList();
+            var names = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var units = await DishPortionRules.LoadUnitsAsync(db);
+            var unitIds = rows.Where(r => r.UnitId != null).Select(r => r.UnitId!.Value).Distinct().ToList();
+            var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+            var parts = rows.GroupBy(r => (Dish: r.DishId!.Value, Size: r.RequestedSize!.Value, r.UnitId))
+                .Select(g => $"{names.GetValueOrDefault(g.Key.Dish)} {DishPortionRules.Text(g.Key.Size, units.IsCount(g.Key.UnitId) && g.Key.UnitId is { } u ? unitNames.GetValueOrDefault(u) ?? "cái" : "g")}"
+                    + $" ({string.Join(", ", g.Select(r => (int)(r.MealDate.Date - monday).TotalDays).Distinct().OrderBy(i => i).Where(i => i is >= 0 and < 7).Select(i => DayCodes[i]))})");
+            return "Định lượng riêng: " + string.Join(" · ", parts);
+        }
 
         private static string WeekText(DateTime monday, decimal?[] line)
             => string.Join(" · ", Enumerable.Range(0, 7).Where(i => line[i] != null).Select(i => $"{DayCodes[i]} {DeliveryRules.Num(line[i]!.Value)}"));
@@ -312,8 +344,9 @@ namespace AppDelicare.Services.Implement
     public partial class OrderService
     {
         /// <summary>
-        /// DKT-3.1b (D-211 l, m): số cả bữa của (ngày, suất hợp đồng) → dòng của chính bữa đó – trong bữa giữ số menu thêm (tổng bữa nhỏ hơn → giảm menu thêm theo tỉ lệ),
-        /// phần còn lại vào Mặc định (D-207 f). KHÔNG chia sang bữa khác (bỏ cách chia tổng ngày theo tỉ lệ bữa). null = bữa không có dòng sửa được ngày đó.
+        /// DKT-3.1b (D-211 l, m): số cả bữa của (ngày, suất hợp đồng) → dòng của chính bữa đó; KHÔNG chia sang bữa khác. null = bữa không có dòng sửa được ngày đó.
+        /// MKT-1 (D-227 c): chia trong bữa bằng <see cref="MealSplitRules.Distribute"/> – đã đổi toàn bộ (mặc định 0) → suất thêm đi theo menu đã đổi;
+        /// đổi một phần → suất thêm vào mặc định; giảm theo tỉ lệ như cũ.
         /// </summary>
         private static List<OrderWeekCellRequest>? MealTotalToCells(OrderWeekModel week, int index, Guid contractMealId, decimal qty)
         {
@@ -325,14 +358,10 @@ namespace AppDelicare.Services.Implement
             var g = rows.GroupBy(r => r.ShiftId).OrderByDescending(x => x.Any(r => r.IsDefault)).First().OrderByDescending(r => r.IsDefault).ToList();
             DateTime day = week.WeekStart.AddDays(index);
             var extras = g.Where(r => !r.IsDefault).ToList();
-            decimal extraSum = extras.Sum(r => r.ListCell[index].Quantity);
-            var eq = extras.Select(r => extraSum > qty && extraSum > 0 ? Math.Floor(qty * r.ListCell[index].Quantity / extraSum) : r.ListCell[index].Quantity).ToList();
             var def = g.FirstOrDefault(r => r.IsDefault);
-            decimal defQty = qty - eq.Sum();
-            if (def == null)
-            {
-                eq[0] += defQty;
-            }
+            var split = MealSplitRules.Distribute(def?.ListCell[index].Quantity ?? 0m, extras.Select(r => r.ListCell[index].Quantity).ToList(), qty, def != null);
+            var eq = split.Extras;
+            decimal defQty = split.Default;
             var cells = new List<OrderWeekCellRequest>();
             if (def != null)
             {
@@ -385,6 +414,11 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // KHT-5 (D-228): kế hoạch tuần đang chờ duyệt → khóa lệnh sửa của Kinh doanh (khách trả lời vẫn ghi).
+                if (await WeekPlanRules.SalesEditBlockAsync(_unitOfWork.DbContext, _rules, MondayOf(request.WeekStart)) is { } planLock)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(planLock);
+                }
                 DateTime monday = MondayOf(request.WeekStart);
                 if (IsPastOrderWeek(monday))
                 {

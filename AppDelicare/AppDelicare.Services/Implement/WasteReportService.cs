@@ -198,12 +198,9 @@ namespace AppDelicare.Services.Implement
                                     select new { BatchId = t.ReferenceId!.Value, Root = c.SourceIngredientId ?? c.Id, Qty = t.QuantityIn - t.QuantityOut }).ToListAsync();
             var leftover = leftoverTx.GroupBy(t => (t.BatchId, t.Root)).ToDictionary(g => g.Key, g => g.Sum(t => t.Qty));
             var rows = new List<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch, decimal Left)>();
-            var batchMats = new List<(ProductionBatch Batch, ProductionOrder Order, List<ProductionMaterialModel> Mats)>();
-            foreach (var b in batches)
-            {
-                var order = orderMap[b.ProductionOrderId];
-                batchMats.Add((b, order, await ProductionRules.MaterialsAsync(db, order, b, _rules)));
-            }
+            // PERF-WASTE-1: nạp nguyên liệu mọi mẻ một lượt (trước đây ~10 câu truy vấn / mẻ → tháng 549 mẻ mất ~3 giây).
+            var matsOf = await ProductionRules.MaterialsManyAsync(db, [.. batches.Select(b => (orderMap[b.ProductionOrderId], b))], _rules);
+            var batchMats = batches.Select(b => (Batch: b, Order: orderMap[b.ProductionOrderId], Mats: matsOf.GetValueOrDefault(b.Id) ?? [])).ToList();
             // Mã gốc RAW + hệ số chín của nguyên liệu dòng công thức (chỉ khi mẻ có thành phẩm dư).
             var matIds = batchMats.Where(x => leftover.Keys.Any(k => k.BatchId == x.Batch.Id)).SelectMany(x => x.Mats.Select(m => m.IngredientId)).Distinct().ToList();
             var rootOf = await db.Ingredient.AsNoTracking().Where(i => matIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.SourceIngredientId ?? i.Id);

@@ -14,13 +14,14 @@ using System.Net;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Request.Custom;
 using Microsoft.EntityFrameworkCore;
+using AppDelicare.Services.Implement.Messaging;
 
 namespace AppDelicare.Services.Implement
 {
     public partial class MaterialLotService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService, IClock clock
         , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules, IInventoryLedgerService inventoryLedgerService
-        , ICurrentActor currentActor) : IMaterialLotService
+        , ICurrentActor currentActor, INotificationService notifications) : IMaterialLotService
     {
         private readonly AppDelicare.Model.Option.BusinessRulesOptions _rules = rules.Value;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -476,13 +477,41 @@ namespace AppDelicare.Services.Implement
                         .Select(l => l.Id).ToListAsync());
                 }
                 var lots = _unitOfWork.MaterialLotRepository.GetAll().Where(l => lotIds.Contains(l.Id)).ToList();
+                // KHO-FIX-1 (D-220): phần lô đang nằm trong phiếu sơ chế Nháp (FULL) giữ nguyên tồn – chờ QA kết luận, không tự hủy (hàm chung InventoryLotRules).
+                var prepHold = new Dictionary<(Guid Warehouse, Guid Lot), (decimal InPrep, List<string> Orders)>();
+                foreach (var key in expiredRows.Select(r => (r.WarehouseId, Lot: r.MaterialLotId!.Value)).Distinct())
+                {
+                    var h = await InventoryLotRules.PrepHoldAsync(db, key.WarehouseId, key.Lot);
+                    if (h.InPrep > 0m)
+                    {
+                        prepHold[key] = (h.InPrep, h.Orders);
+                    }
+                }
                 var ingredientIds = lots.Select(l => l.IngredientId).Distinct().ToList();
                 var ingredientNames = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name);
                 string? number = null;
+                var alerts = new List<(Guid LotId, string Text)>(); // KHO-FIX-1.2: báo Quản lý kho + QA sau khi commit (khóa chống trùng theo lô)
                 foreach (var lot in lots.OrderBy(l => l.ExpiryDate).ThenBy(l => l.LotNumber ?? l.LotNo))
                 {
                     var mine = expiredRows.Where(r => r.MaterialLotId == lot.Id).ToList();
                     string lotNo = lot.LotNumber ?? lot.LotNo ?? lot.Id.ToString("N")[..8];
+                    // KHO-FIX-1: chia phần giữ (đang sơ chế) theo kho, trừ dần từng dòng tồn; phần còn lại = hủy như lô hết hạn.
+                    var keepLeft = prepHold.Where(p => p.Key.Lot == lot.Id).ToDictionary(p => p.Key.Warehouse, p => p.Value.InPrep);
+                    var waste = new List<(InventoryLotBalanceModel Row, decimal Qty)>();
+                    foreach (var r in mine)
+                    {
+                        decimal keep = Math.Min(r.OnHandQuantity, keepLeft.GetValueOrDefault(r.WarehouseId));
+                        if (keep > 0m)
+                        {
+                            keepLeft[r.WarehouseId] -= keep;
+                        }
+                        if (r.OnHandQuantity - keep > 0m)
+                        {
+                            waste.Add((r, r.OnHandQuantity - keep));
+                        }
+                    }
+                    decimal kept = mine.Sum(r => r.OnHandQuantity) - waste.Sum(w => w.Qty);
+                    var prepOrders = prepHold.Where(p => p.Key.Lot == lot.Id).SelectMany(p => p.Value.Orders).Distinct().ToList();
                     var item = new LotExpiryItemModel
                     {
                         MaterialLotId = lot.Id,
@@ -491,10 +520,12 @@ namespace AppDelicare.Services.Implement
                         IngredientName = ingredientNames.GetValueOrDefault(lot.IngredientId),
                         ExpiryDate = lot.ExpiryDate,
                         LotStatus = lot.Status,
-                        WasteQuantity = mine.Sum(r => r.OnHandQuantity),
+                        WasteQuantity = waste.Sum(w => w.Qty),
                         UnitName = mine.FirstOrDefault()?.UnitName,
-                        WasteValue = lot.UnitCost is { } cost ? Math.Round(mine.Sum(r => r.OnHandQuantity) * cost, 2) : null,
-                        TransactionCount = mine.Count,
+                        WasteValue = lot.UnitCost is { } cost ? Math.Round(waste.Sum(w => w.Qty) * cost, 2) : null,
+                        TransactionCount = waste.Count,
+                        InPrepQuantity = kept,
+                        ListPrepOrderNumber = prepOrders,
                     };
                     result.ListLot.Add(item);
                     if (string.Equals(lot.Status, MaterialLotStatus.OnHold, StringComparison.OrdinalIgnoreCase))
@@ -503,12 +534,26 @@ namespace AppDelicare.Services.Implement
                         item.TransactionCount = 0;
                         continue;
                     }
-                    if (request.Preview)
+                    if (kept > 0m)
+                    {
+                        string orders = string.Join(", ", prepOrders);
+                        alerts.Add((lot.Id, string.Format(ConstantHelper.Message.LotExpiryQaAlert, lotNo, item.IngredientName, lot.ExpiryDate?.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture),
+                            $"{kept:0.###} {item.UnitName}".Trim(), orders)));
+                        if (waste.Count == 0)
+                        {
+                            item.SkippedReason = string.Format(ConstantHelper.Message.LotExpiryInPrepSkipped, orders);
+                        }
+                        else
+                        {
+                            item.InPrepNote = string.Format(ConstantHelper.Message.LotExpiryInPrepPartial, $"{kept:0.###} {item.UnitName}".Trim(), orders);
+                        }
+                    }
+                    if (request.Preview || waste.Count == 0)
                     {
                         continue;
                     }
                     string reason = string.Format(ConstantHelper.Message.LotExpiryReason, lot.ExpiryDate?.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture));
-                    foreach (var row in mine)
+                    foreach (var (row, qty) in waste)
                     {
                         number ??= await _documentNumberService.NextAsync(DocumentKind.InventoryTransaction, today);
                         await inventoryLedgerService.PostAsync(new InventoryPostRequest
@@ -521,7 +566,7 @@ namespace AppDelicare.Services.Implement
                             IngredientId = row.IngredientId,
                             MaterialLotId = lot.Id,
                             UnitId = row.UnitId,
-                            QuantityOut = row.OnHandQuantity,
+                            QuantityOut = qty,
                             UnitCost = lot.UnitCost,
                             ReferenceType = InventoryReferenceType.LotExpiry,
                             ReferenceId = lot.Id,
@@ -529,7 +574,8 @@ namespace AppDelicare.Services.Implement
                             Note = string.IsNullOrWhiteSpace(request.Note) ? $"Hủy tồn lô hết hạn {lotNo}" : request.Note.Trim(),
                         });
                     }
-                    if (!string.Equals(lot.Status, MaterialLotStatus.Expired, StringComparison.OrdinalIgnoreCase))
+                    // KHO-FIX-1: lô còn phần đang sơ chế → trạng thái lô giữ nguyên (QA kết luận sau).
+                    if (kept <= 0m && !string.Equals(lot.Status, MaterialLotStatus.Expired, StringComparison.OrdinalIgnoreCase))
                     {
                         lot.Status = MaterialLotStatus.Expired;
                         lot.Note = string.IsNullOrWhiteSpace(lot.Note) ? reason : $"{lot.Note}\n{reason}";
@@ -565,6 +611,12 @@ namespace AppDelicare.Services.Implement
                 {
                     await _unitOfWork.MaterialLotRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
+                    // KHO-FIX-1.2 (D-220): báo một lần mỗi lô (IdempotencyKey theo lô – job chạy lại không báo lại). Quản lý kho = quyền màn Tình trạng kho; QA = Hậu kiểm.
+                    foreach (var (alertLot, text) in alerts)
+                    {
+                        await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.ManualText, ExpiryAlertMenus, new { text },
+                            $"LOT_EXP_PREP:{alertLot:N}", botCode: MessagingCode.BotVanHanh);
+                    }
                 }
                 return Result<LotExpiryResultModel>.Success(result, request.Preview ? ConstantHelper.Message.GetAllSuccessfully : ConstantHelper.Message.SaveSuccess);
             }

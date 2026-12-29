@@ -139,7 +139,7 @@ namespace AppDelicare.Services.Implement
                 int waiting = 0;
                 foreach (var dish in draftDishes)
                 {
-                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, x.Date);
+                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, x.Date, _rules.DishPortion.Enabled);
                     if (recipe == null || snapshot.Count == 0)
                     {
                         waiting++;
@@ -173,7 +173,7 @@ namespace AppDelicare.Services.Implement
                 var date = x.Date;
                 foreach (var dish in pendingPairs.Select(p => p.DishId).Distinct())
                 {
-                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, date);
+                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, date, _rules.DishPortion.Enabled);
                     string name = dishNames.GetValueOrDefault(dish) ?? string.Empty;
                     bool noRecipe = recipe == null || snapshot.Count == 0;
                     model.ListTodo.Add(new ProductionPlanTodoModel
@@ -452,11 +452,13 @@ namespace AppDelicare.Services.Implement
                 var noRecipe = new List<string>();
                 var lineDishIds = lines.Select(l => l.DishId).Distinct().ToList();
                 var dishNames = await db.Dish.AsNoTracking().Where(d => lineDishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code ?? string.Empty);
+                var special = await SpecialPortions.LoadForProductionAsync(db, _rules, date); // DLM-5: cùng số với lúc phát hành
+                var dishUnits = await special.DishUnitsAsync(db, lineDishIds);
                 foreach (var part in parts.Where(p => !releasedShifts.Contains(p.Shift.Id)))
                 {
                     foreach (var (line, qty) in part.Lines)
                     {
-                        var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, line.DishId, date);
+                        var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, line.DishId, date, _rules.DishPortion.Enabled);
                         if (recipe == null || snapshot.Count == 0)
                         {
                             noRecipe.Add(dishNames.GetValueOrDefault(line.DishId) ?? line.DishId.ToString());
@@ -465,7 +467,9 @@ namespace AppDelicare.Services.Implement
                         pseudo.Add(new ProductionOrder
                         {
                             Id = Guid.NewGuid(), ProductionOrderNumber = $"{part.Shift.Code} · {dishNames.GetValueOrDefault(line.DishId)}", DishId = line.DishId, RecipeId = recipe.Id,
-                            ShiftId = part.Shift.Id, PlannedQty = qty, RecipeSnapshotJson = Newtonsoft.Json.JsonConvert.SerializeObject(snapshot),
+                            ShiftId = part.Shift.Id, PlannedQty = qty,
+                            RecipeSnapshotJson = special.Snapshot(line.DishId, part.Shift.Id, qty, recipe, dishUnits.GetValueOrDefault(line.DishId), Newtonsoft.Json.JsonConvert.SerializeObject(snapshot), _rules),
+                            PlannedStartDate = date, // XNK-1.9: lệnh giả để tính thiếu – thiếu ngày làm GetShortage lỗi 500 (SqlDateTime overflow) khi công thức có mã sơ chế
                         });
                     }
                 }

@@ -40,6 +40,9 @@ namespace AppDelicare.Model.Model
         public string? LeftoverText { get; set; }
         /// <summary>KBEP-1 (KIT-E16-1): mẻ đã bắt đầu nấu khi chưa xuất đủ nguyên liệu (nhật ký StartNotIssued) – không tính "đã nhận đủ".</summary>
         public bool StartedShort { get; set; }
+        /// <summary>XNK-1.3 (D-218 g): dòng hàng đông lạnh đã xuất của mẻ / số dòng đã cân sau rã đông – phần rã đông làm ở bước Nấu (khi bật Prep:KitchenReceiveWeigh).</summary>
+        public int FrozenLines { get; set; }
+        public int FrozenThawed { get; set; }
     }
 
     /// <summary>Bước ① – dòng phiếu xuất đã ghi sổ của mẻ + hàng kho bảo quản đã cấp.</summary>

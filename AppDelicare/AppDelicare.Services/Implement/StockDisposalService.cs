@@ -60,6 +60,8 @@ namespace AppDelicare.Services.Implement
                 {
                     error = string.Format(ConstantHelper.Message.InsufficientAvailable, ingredient!.Name, Fmt(onHand), Fmt(request.Quantity));
                 }
+                // KHO-FIX-1 (D-220): số hủy được = tồn − phần đang sơ chế (lập / duyệt / xác nhận đều kiểm).
+                error ??= await PrepGuardAsync(request.WarehouseId, request.MaterialLotId, request.Quantity);
                 if (error != null)
                 {
                     unitOfWork.RollbackTransaction();
@@ -140,6 +142,8 @@ namespace AppDelicare.Services.Implement
                         string name = await Db.Ingredient.AsNoTracking().Where(i => i.Id == p.IngredientId).Select(i => i.Name).FirstOrDefaultAsync() ?? string.Empty;
                         error = string.Format(ConstantHelper.Message.InsufficientAvailable, name, Fmt(onHand), Fmt(p.Quantity));
                     }
+                    // KHO-FIX-1: hàng được giao sơ chế SAU lúc duyệt → xác nhận hủy không lấn vào phần đang sơ chế.
+                    error ??= await PrepGuardAsync(p.WarehouseId, p.MaterialLotId, p.Quantity);
                 }
                 if (error != null)
                 {
@@ -199,13 +203,17 @@ namespace AppDelicare.Services.Implement
             decimal onHand = await OnHandAsync(p.WarehouseId, p.IngredientId, p.MaterialLotId, p.StorageLocationId);
             if (onHand >= p.Quantity)
             {
-                return null;
+                return await PrepGuardAsync(p.WarehouseId, p.MaterialLotId, p.Quantity); // KHO-FIX-1
             }
             string name = await Db.Ingredient.AsNoTracking().Where(i => i.Id == p.IngredientId).Select(i => i.Name).FirstOrDefaultAsync() ?? string.Empty;
             return string.Format(ConstantHelper.Message.InsufficientAvailable, name, Fmt(onHand), Fmt(p.Quantity));
         }
 
         // ---------------------------------------------------------------- nội bộ
+
+        /// <summary>KHO-FIX-1 (D-220): hàm chung – không hủy vào phần lô đang nằm trong phiếu sơ chế Nháp.</summary>
+        private Task<string?> PrepGuardAsync(Guid warehouseId, Guid? lotId, decimal quantity)
+            => lotId is { } lot ? InventoryLotRules.PrepGuardAsync(Db, warehouseId, lot, quantity) : Task.FromResult<string?>(null);
 
         private async Task<bool> OutOfScopeAsync(Guid userId, Guid warehouseId)
         {

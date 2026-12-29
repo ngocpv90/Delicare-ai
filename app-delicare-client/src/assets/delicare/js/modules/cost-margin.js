@@ -25,7 +25,7 @@
     if (s.uncostedClosedOrders) parts.push(`<b>${U.num(s.uncostedClosedOrders)}</b> đơn đã chốt chưa tính giá vốn (hệ thống tự tính khi đóng lệnh sản xuất hằng ngày)`);
     if (s.unclosedOrders) parts.push(`<b>${U.num(s.unclosedOrders)}</b> đơn chưa chốt đối soát – doanh thu tạm tính theo suất khách nhận`);
     if (s.pendingReconOrders) parts.push(`<b>${U.num(s.pendingReconOrders)}</b> đơn còn chờ đối soát`);
-    return `<div class="notice info mb">${I('help')}<div>${parts.join(' · ')}.</div></div>`;
+    return `<div class="notice info mb">${I('help')}<div><div>${parts.join(' · ')}.</div></div></div>`;
   }
 
   function head(m) {
@@ -36,7 +36,7 @@
       UI.kpi('Tỷ lệ nguyên liệu / doanh thu', nil(s.ratioPct) ? '–' : U.pct(s.ratioPct), 'ngưỡng ≤ ' + U.pct(lim), 'chart', color(s.ratioPct, lim) || 'blue'),
       UI.kpi(lab, U.moneyShort(s.margin || 0), `${U.num(s.meals || 0)} suất · doanh thu ${U.moneyShort(s.revenue || 0)}`, 'chart', (s.margin || 0) >= 0 ? 'green' : 'red'),
       UI.kpi('Chi phí lỗi', U.moneyShort(s.faultCost || 0), `${U.num(s.faultMeals || 0)} suất bù / loại`, 'alert', s.faultCost ? 'orange' : 'green'),
-    ]) + scopeNote(s) + (m.laborIncluded ? '' : `<div class="notice info mb">${I('help')}<div>Giá vốn hiện chỉ gồm nguyên liệu – chưa có định mức nhân công / chi phí chung (Kế toán khai cấu hình). Chỉ tiêu "${lab}" = doanh thu − giá vốn nguyên liệu.</div></div>`)
+    ], 'compact hm-kpis') + scopeNote(s) + (m.laborIncluded ? '' : `<div class="notice info mb">${I('help')}<div>Giá vốn hiện chỉ gồm nguyên liệu – chưa có định mức nhân công / chi phí chung (Kế toán khai cấu hình). Chỉ tiêu "${lab}" = doanh thu − giá vốn nguyên liệu.</div></div>`)
       + (s.provisionalOrders ? `<div class="notice warn mb">${I('alert')}<div>${U.num(s.provisionalOrders)} đơn (${U.pct(s.provisionalMealsPct || 0)} suất) đang tạm tính theo giá thành chuẩn – lệnh sản xuất chưa đóng; hệ thống tự tính lại theo giá thành thực tế khi lệnh đóng.</div></div>` : '');
   }
 

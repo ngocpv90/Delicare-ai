@@ -106,6 +106,7 @@ namespace AppDelicare.Services.Implement
                 await FillImpactAsync(m, recipe, active, from);
             }
             m.ReasonRequired = m.NeedsReview || m.ListImpact.Count > 0;
+            m.ListPortionWarning = await CountUnitPortionWarningsAsync(recipe); // MUA-01.2
             return m;
         }
 
@@ -242,7 +243,7 @@ namespace AppDelicare.Services.Implement
                     check = await CheckApplyAsync(recipe!, request.EffectiveFrom);
                     error = check.Blocked ? check.BlockMessage ?? string.Empty
                         : check.ReasonRequired && string.IsNullOrWhiteSpace(request.Reason) ? ConstantHelper.Message.RecipeApplyReasonRequired
-                        : string.Empty;
+                        : await PortionBlockErrorAsync(recipe!) ?? await RequirePortionReasonAsync(recipe!, request.Reason) ?? string.Empty; // MUA-01.2
                 }
                 if (!string.IsNullOrEmpty(error))
                 {

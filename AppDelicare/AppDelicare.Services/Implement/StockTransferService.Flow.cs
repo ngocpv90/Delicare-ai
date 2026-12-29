@@ -643,13 +643,16 @@ namespace AppDelicare.Services.Implement
                                       from m in mj.DefaultIfEmpty()
                                       where !b.IsDeleted && b.WarehouseId == t.FromWarehouseId && b.IngredientId == ing.Id && b.AvailableQuantity > 0
                                       select new { b.MaterialLotId, b.AvailableQuantity, Lot = m }).ToListAsync();
+                    // KHO-FIX-1 (D-220): phần lô đang sơ chế (phiếu Nháp FULL) không chuyển kho được – trừ khỏi số chọn (hàm chung InventoryLotRules).
+                    var inPrep = await InventoryLotRules.InPrepByLotAsync(db, t.FromWarehouseId, [.. rows.Where(r => r.MaterialLotId != null).Select(r => r.MaterialLotId!.Value).Distinct()]);
                     var byLot = rows.Where(r => InventoryLotRules.BlockReason(r.Lot, today) == null)
                         .GroupBy(r => r.MaterialLotId)
                         .Select(g => new InventoryLotBalanceModel
                         {
-                            MaterialLotId = g.Key, AvailableQuantity = g.Sum(x => x.AvailableQuantity), ExpiryDate = g.First().Lot?.ExpiryDate,
-                            ReceivedDate = g.First().Lot?.ReceivedDate, LotNumber = g.First().Lot?.LotNumber,
-                        });
+                            MaterialLotId = g.Key, ExpiryDate = g.First().Lot?.ExpiryDate, ReceivedDate = g.First().Lot?.ReceivedDate, LotNumber = g.First().Lot?.LotNumber,
+                            AvailableQuantity = g.Sum(x => x.AvailableQuantity) - (g.Key is { } k ? inPrep.GetValueOrDefault((t.FromWarehouseId, k)) : 0m),
+                        })
+                        .Where(b => b.AvailableQuantity > 0);
                     decimal remain = l.ShippedQuantity;
                     foreach (var b in InventoryLotRules.OrderForPick(byLot, fefo))
                     {

@@ -33,21 +33,21 @@
       UI.modal({
         title: `${back ? 'Nhận lại' : 'Nhận chuyển'} ${esc(d.transferNumber || '')}`, size: 'lg',
         sub: `${route(d)} · ${esc(d.shippedByName || '')} xuất ${dhm(d.shippedAt)}`,
-        body: `<div class="tf-scan mb"><input class="input" id="tfRcvScan" placeholder="Quét tem lô để đánh dấu đã thấy hàng" autocomplete="off"></div>`
+        body: `<div class="card panel mb" id="tfRcvScan"></div>`
           + `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th>Lô · hạn</th><th class="num">Số xuất</th><th class="num">Số nhận</th></tr></thead><tbody>`
           + lines.map((l, i) => `<tr data-row="${i}"><td><b>${esc(l.ingredientName || '')}</b></td><td>${esc(l.lotNumber || '')}${l.expiryDate ? ' · ' + U.date(l.expiryDate) : ''}</td>`
             + `<td class="num">${U.num(l.shippedQuantity, 3)} ${esc(l.unitName || '')}</td><td class="num"><input class="input tf-q" data-r="${i}" inputmode="decimal" value="${U.num(l.shippedQuantity, 3)}"></td></tr>`).join('')
           + '</tbody></table></div><div class="small muted mt">Số điền sẵn = số đã xuất. Cân thiếu thì sửa số nhận – phần chênh ghi hao hụt vận chuyển.</div>',
         foot: `<button class="btn" data-close>Để sau</button><button class="btn primary" id="tfRcv">${back ? 'Nhận lại vào Kho' : 'Nhận vào kho'}</button>`,
         onMount: (m, close) => {
-          const scan = m.querySelector('#tfRcvScan');
-          scan.onkeydown = e => {
-            if (e.key !== 'Enter') return;
-            const code = scan.value.trim().toUpperCase(); scan.value = '';
-            const i = lines.findIndex(l => code && (code.includes((l.lotNumber || '').toUpperCase())));
-            if (i < 0) return UI.toast('Tem này không có trong phiếu', 'warn');
-            const tr = m.querySelector(`[data-row="${i}"]`); tr.classList.add('tf-ok'); tr.querySelector('input').focus();
-          };
+          // KHO-FIX-2.6: ô quét dùng chung (camera / máy quét / gõ mã) – tem có trong phiếu → tô dòng, con trỏ vào ô số nhận.
+          const box = APP.lotScanBox(m.querySelector('#tfRcvScan'), raw => {
+            const code = String(raw || '').trim().toUpperCase();
+            const i = lines.findIndex(l => code && l.lotNumber && code.includes(l.lotNumber.toUpperCase()));
+            if (i < 0) return box.say('Tem này không có trong phiếu chuyển', 'warn');
+            const tr = m.querySelector(`[data-row="${i}"]`); tr.classList.add('tf-ok'); tr.scrollIntoView({ block: 'nearest' });
+            box.say(`Đã thấy <b>${esc(lines[i].ingredientName || '')}</b> · ${esc(lines[i].lotNumber || '')} – cân thiếu thì sửa số nhận`, 'ok');
+          }, { placeholder: 'Quét tem lô để đánh dấu đã thấy hàng' });
           m.querySelector('#tfRcv').onclick = () => {
             const list = [];
             for (let i = 0; i < lines.length; i++) {
@@ -63,7 +63,6 @@
             if (loss) return UI.confirm(`${loss} dòng nhận thiếu – phần chênh ghi <b>hao hụt vận chuyển</b>.`, go, { title: 'Nhận thiếu', ok: 'Đồng ý' });
             go();
           };
-          setTimeout(() => scan.focus(), 50);
         },
       });
     });
@@ -154,8 +153,7 @@
         + `<div><label>Hao hụt vận chuyển</label><b>${done ? (d.lossValue ? U.num(d.lossValue) + ' đ' : 'Không') : '–'}</b></div></div>`
         + (d.note ? `<div class="small mt">${esc(d.note)}</div>` : '') + '</div>';
       if (draft && d.canEdit) {
-        html += `<div class="card panel mb"><div class="tf-scan"><input class="input" id="tfScan" placeholder="Quét tem lô (hoặc gõ mã lô) rồi Enter – lấy toàn bộ số còn của lô" autocomplete="off">`
-          + `<button class="btn" id="tfPickBtn">Chọn hàng không có tem</button></div></div>`;
+        html += `<div class="card panel mb"><div id="tfScan"></div><div class="mt"><button class="btn" id="tfPickBtn">Chọn hàng không có tem</button></div></div>`;
       }
       html += `<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th>Lô · hạn</th><th class="num">Số xuất</th>`
         + (draft ? '<th class="num">Còn ở kho đi</th>' : '<th class="num">Số nhận</th><th class="num">Hao hụt</th>') + (draft && d.canEdit ? '<th></th>' : '') + '</tr></thead><tbody>'
@@ -169,13 +167,12 @@
       body.innerHTML = html;
       const reload = () => detail(el, f, rerender);
       const scan = body.querySelector('#tfScan');
+      // KHO-FIX-2.6: ô quét dùng chung – quét tem lô (camera / máy quét / gõ mã) → lấy toàn bộ số còn của lô.
       if (scan) {
-        scan.onkeydown = e => {
-          if (e.key !== 'Enter' || !scan.value.trim()) return;
-          const code = scan.value.trim(); scan.value = '';
-          Store.act('StockTransfer/SaveLine', { form: { id: d.id, code } }).then(r => { if (r.ok) reload(); });
-        };
-        setTimeout(() => scan.focus(), 50);
+        const box = APP.lotScanBox(scan, code => Store.act('StockTransfer/SaveLine', { form: { id: d.id, code }, quiet: true }).then(r => {
+          if (!r.ok) return box.say(esc(r.message || 'Không thêm được lô này'), 'err');
+          UI.toast(esc((r.res && r.res.responseMessage) || 'Đã thêm lô vào phiếu'), 'ok'); reload();
+        }), { placeholder: 'Quét tem lô (hoặc gõ mã lô) rồi Enter – lấy toàn bộ số còn của lô' });
       }
       const pb = body.querySelector('#tfPickBtn'); if (pb) pb.onclick = () => pick(d, reload);
       body.querySelectorAll('[data-q]').forEach(inp => inp.onchange = () => {

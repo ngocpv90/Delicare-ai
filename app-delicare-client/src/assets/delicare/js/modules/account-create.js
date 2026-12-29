@@ -7,7 +7,8 @@
  *   ACC-OTHER (anh 20/12/2026): tab "Không phải nhân viên" – người dùng không có hồ sơ nhân viên (cộng tác viên, tư vấn, đối tác…): họ tên + SĐT +
  *   tên đăng nhập + nhóm nghiệp vụ → User/CreateForPerson (tạo thẳng, không qua duyệt; mật khẩu tạm xem một lần).
  * - APP.accountCreateBulk: "Tạo tài khoản cho n người" – bảng điền sẵn tên gợi ý (không trùng giữa dòng) + nhóm theo chức vụ, sửa từng dòng; User/CreateForEmployees
- *   (lỗi từng dòng, không tạo dở dang); mật khẩu tạm hiện một lần sau khi tạo (tải CSV được, không lưu). */
+ *   (lỗi từng dòng, không tạo dở dang); mật khẩu tạm hiện một lần sau khi tạo (tải CSV được, không lưu).
+ * - APP.accountImportXlsx (ACC-XLSX-1): tạo tài khoản từ Excel – tải mẫu · kiểm tra tệp (lỗi từng dòng) · tạo (User/GetAccountTemplate · ImportAccounts). */
 (function () {
   const U = UTIL, esc = U.esc;
   const FORMAT = /^[a-z0-9._-]{3,30}$/, RESERVED = ['admin', 'root', 'system', 'administrator', 'support'];
@@ -41,7 +42,7 @@
         const sod = SOD.filter(([a, b]) => codes.includes(a) && codes.includes(b));
         host.innerHTML = `<div class="gp-chips">${[...st.sel].map(v => { const g = by(v); return `<span class="gp-chip">${esc(g ? g.name : v)}${(opts.suggested || []).includes(g ? g.code : v) ? ' <span class="gp-pos">· theo chức vụ</span>' : ''}<button type="button" data-rm="${esc(v)}" aria-label="Bỏ nhóm ${esc(g ? g.name : v)}">×</button></span>`; }).join('') || '<span class="muted small">Chưa chọn nhóm</span>'}
             <button type="button" class="btn sm" data-more>${st.more ? 'Thu gọn' : '+ Thêm / đổi nhóm'}</button></div>
-          ${sod.map(([a, b, w]) => `<div class="notice warn small mt">⚠ <div><b>${esc((by(a) || {}).name || a)}</b> + <b>${esc((by(b) || {}).name || b)}</b>: một người ${w} – nên tách cho hai người.</div></div>`).join('')}
+          ${sod.map(([a, b, w]) => `<div class="notice warn small mt">⚠ <div><div><b>${esc((by(a) || {}).name || a)}</b> + <b>${esc((by(b) || {}).name || b)}</b>: một người ${w} – nên tách cho hai người.</div></div></div>`).join('')}
           ${st.sel.size > 3 ? '<div class="notice warn small mt">⚠ <div>Hơn 3 nhóm quyền cho một người – kiểm lại có thật cần không.</div></div>' : ''}
           ${st.more ? `<div class="gp-blocks">${blocks.map(b => { const n = b.items.filter(g => st.sel.has(String(g[val]))).length, open = st.open[b.name] !== undefined ? st.open[b.name] : false;
             return `<div class="gp-blk"><button type="button" class="gp-bh" data-blk="${esc(b.name)}" aria-expanded="${open}"><span>${open ? '▾' : '▸'} ${esc(b.name)} <span class="muted">(${b.items.length})</span></span>${n ? `<span class="tag green">đã chọn ${n}</span>` : ''}</button>
@@ -70,18 +71,18 @@
     if (document.getElementById('acStyle')) return;
     const s = document.createElement('style'); s.id = 'acStyle';
     s.textContent = `.gp-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:32px}
-.gp-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #B9CB9A;background:#F4F8EC;color:#2E4410;border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600}
+.gp-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #B9CB9A;background:#F4F8EC;color:var(--net-green-t,#2E4410);border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600}
 .gp-chip button{border:0;background:none;color:#5E6853;font-size:15px;line-height:1;padding:0 4px;cursor:pointer}.gp-pos{font-weight:400;color:#8A5A00}
 .gp-blocks{display:flex;flex-direction:column;gap:8px;margin-top:10px}.gp-blk{border:1px solid #E4E9DC;border-radius:12px;overflow:hidden}
 .gp-bh{display:flex;width:100%;justify-content:space-between;align-items:center;padding:8px 12px;background:#FAFBF7;border:0;font:inherit;font-weight:600;font-size:13px;cursor:pointer;text-align:left}
 .gp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:10px}
-.gp-g{display:flex;gap:10px;align-items:flex-start;border:1px solid #E4E9DC;border-radius:10px;padding:9px 10px;cursor:pointer;background:#fff;margin:0}.gp-g:hover{border-color:#B9CB9A}.gp-g.on{border-color:#4F6B1F;background:#F4F8EC}
-.gp-g input{margin-top:3px;accent-color:#4F6B1F}
+.gp-g{display:flex;gap:10px;align-items:flex-start;border:1px solid #E4E9DC;border-radius:10px;padding:9px 10px;cursor:pointer;background:#fff;margin:0}.gp-g:hover{border-color:#B9CB9A}.gp-g.on{border-color:var(--net-fill,#4F6B1F);background:#F4F8EC}
+.gp-g input{margin-top:3px;accent-color:var(--net-fill,#4F6B1F)}
 .ac-sec h4{margin:0 0 8px;font-size:14px}.ac-pick{display:flex;gap:10px;align-items:center;border:1px solid #B9CB9A;background:#F7FAF1;border-radius:10px;padding:8px 12px}
-.ac-av{width:34px;height:34px;border-radius:50%;background:#EEF4E4;color:#3A5115;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.ac-av{width:34px;height:34px;border-radius:50%;background:#EEF4E4;color:var(--net-green-t,#3A5115);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
 .ac-cb{position:relative}.ac-dd{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #DCE2D3;border-radius:10px;box-shadow:0 10px 30px rgba(28,36,20,.12);z-index:40;overflow:hidden}
 .ac-dd div{padding:8px 12px;cursor:pointer}.ac-dd div.hi,.ac-dd div:hover{background:#F4F8EC}.ac-dd .ft{cursor:default;background:#FAFBF7;font-size:12px;color:#5E6853}
-.ac-un{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ac-un input{max-width:240px}.ac-ok{color:#2E6B12}.ac-bad{color:#A12B1F}
+.ac-un{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ac-un input{max-width:240px}.ac-ok{color:var(--net-green-t,#2E6B12)}.ac-bad{color:var(--net-red-t,#A12B1F)}
 .ac-bulk td{vertical-align:top}.ac-bulk input.input{height:34px;max-width:170px}.ac-bulk select{max-width:240px}`;
     document.head.appendChild(s);
   }
@@ -169,7 +170,7 @@
           ready();
         };
         const drawSys = () => {
-          body.innerHTML = `<div class="notice info small mb"><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div>
+          body.innerHTML = `<div class="notice info small mb"><div><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div></div>
             <div class="field"><label for="sysU">Tên đăng nhập *</label><input class="input mono" id="sysU" placeholder="vd. svc-chamcong" autocomplete="off"><span class="small" id="sysUm"></span></div>
             <div class="field mt"><label for="sysP">Mục đích *</label><input class="input" id="sysP" placeholder="vd. tích hợp máy chấm công"></div>
             <div class="ac-sec mt"><h4>Nhóm quyền hệ thống</h4><div id="sysGp"></div></div>`;
@@ -261,6 +262,55 @@
         },
       }));
     });
+  };
+
+  // ACC-XLSX-1 (anh giao 25/12/2026): tạo tài khoản từ Excel – ① tải file mẫu (sheet Tài khoản · Danh sách quyền: Mã quyền / Tên quyền · Nhân viên chưa có tài khoản)
+  // ② chọn tệp đã điền → Kiểm tra (User/ImportAccounts create=false: lỗi từng dòng, không ghi gì) ③ mọi dòng hợp lệ → Tạo (create=true) → mật khẩu tạm hiện một lần.
+  APP.accountImportXlsx = ({ onDone } = {}) => {
+    const icon = U.icon;
+    let file = null, checked = null, busy = false;
+    UI.modal({ title: 'Tạo tài khoản từ Excel', size: 'lg',
+      body: `<ol class="axl-steps">
+          <li><b>1. Tải file mẫu</b> – sheet <i>Danh sách quyền</i> có mã và tên quyền; sheet <i>Nhân viên chưa có tài khoản</i> có mã nhân viên và tên đăng nhập gợi ý.
+            <div class="mt"><button class="btn" id="axTpl">${icon('download')} Tải file mẫu</button></div></li>
+          <li><b>2. Điền sheet Tài khoản</b> từ dòng 4: Mã nhân viên, Tên đăng nhập (trống = hệ thống gợi ý), Mã quyền (nhiều mã cách nhau dấu phẩy; trống = theo chức vụ).</li>
+          <li><b>3. Tải lên và kiểm tra</b> – có dòng lỗi thì chưa tạo tài khoản nào.
+            <div class="row-flex mt" style="gap:8px;flex-wrap:wrap"><label class="btn" style="cursor:pointer">${icon('upload')} Chọn tệp Excel<input type="file" id="axFile" accept=".xlsx" aria-label="Tệp Excel đã điền" hidden></label><span class="small muted" id="axName" style="flex:1;min-width:140px;align-self:center;overflow-wrap:anywhere">Chưa chọn tệp</span>
+            <button class="btn" id="axChk" disabled>${icon('check')} Kiểm tra tệp</button></div></li>
+        </ol><div id="axRes"></div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="axGo" disabled>Tạo tài khoản</button>',
+      onMount: (m, close) => {
+        const res = m.querySelector('#axRes'), go = m.querySelector('#axGo'), chk = m.querySelector('#axChk');
+        const send = create => { const fd = new FormData(); fd.append('file', file); fd.append('create', create ? 'true' : 'false'); return Store.act('User/ImportAccounts', { json: fd, tables: create ? ['User', 'Employee'] : undefined, quiet: true }); };
+        const draw = (d, msg, ok) => {
+          const rows = (d && d.listRow) || [];
+          checked = ok && rows.length ? d : null;
+          go.disabled = !checked; go.textContent = checked ? `Tạo ${U.num(d.validCount)} tài khoản` : 'Tạo tài khoản';
+          if (!rows.length) { res.innerHTML = msg ? `<div class="axl-bad small mt">${esc(msg)}</div>` : ''; return; }
+          res.innerHTML = `<div class="row-flex mt mb" style="gap:8px;flex-wrap:wrap">${UI.tag(U.num(d.rowCount) + ' dòng', 'blue')}${UI.tag(U.num(d.validCount) + ' hợp lệ', 'green')}${d.errorCount ? UI.tag(U.num(d.errorCount) + ' dòng lỗi', 'red') : ''}</div>
+            <div class="small mb ${ok ? 'muted' : 'axl-bad'}">${esc(ok ? 'Mọi dòng hợp lệ – bấm Tạo tài khoản' : msg || 'Sửa các dòng báo đỏ trong tệp rồi tải lên lại')}</div>
+            <div class="table-wrap" style="max-height:46vh"><table class="table dc-table"><thead><tr><th class="num">Dòng</th><th>Nhân viên</th><th>Tên đăng nhập</th><th>Mã quyền</th><th>Kết quả</th></tr></thead><tbody>${rows.map(r => `<tr>
+              <td class="num">${r.rowNo}</td>
+              <td><b class="mono">${esc(r.employeeCode || '–')}</b>${r.employeeName || r.fullName ? `<div class="small muted">${esc(r.employeeName || r.fullName)}</div>` : ''}</td>
+              <td><span class="mono">${esc(r.userName || '–')}</span>${r.userNameSuggested && r.userName ? '<div class="small muted">hệ thống gợi ý</div>' : ''}</td>
+              <td>${esc((r.groups || []).join(', ') || '–')}${r.groupsByPosition && (r.groups || []).length ? '<div class="small muted">theo chức vụ</div>' : ''}</td>
+              <td>${r.valid ? UI.tag('Hợp lệ', 'green') : (r.listError || []).map(e => `<div class="small axl-bad">${esc(e)}</div>`).join('')}${r.suggestion ? `<div class="small muted">Gợi ý: <span class="mono">${esc(r.suggestion)}</span></div>` : ''}${(r.listWarning || []).map(w => `<div class="small" style="color:#8A5A00">${esc(w)}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`;
+        };
+        m.querySelector('#axTpl').onclick = () => Store.download('User/GetAccountTemplate');
+        m.querySelector('#axFile').onchange = e => { file = e.target.files[0] || null; chk.disabled = !file; m.querySelector('#axName').textContent = file ? file.name : 'Chưa chọn tệp'; draw(null); };
+        chk.onclick = () => {
+          if (!file || busy) return; busy = true; chk.disabled = true; res.innerHTML = '<div class="small muted mt">Đang kiểm tra…</div>';
+          send(false).then(x => { busy = false; chk.disabled = false; draw(x.data || (x.res && x.res.data), x.ok ? null : x.message, x.ok); });
+        };
+        go.onclick = () => {
+          if (!checked || busy) return; busy = true; go.disabled = true; go.textContent = 'Đang tạo…';
+          send(true).then(x => {
+            busy = false; const d = x.data || {};
+            if (!x.ok || !d.created) { draw(d, x.message || 'Chưa tạo được tài khoản', false); UI.toast(esc(x.message || 'Chưa tạo tài khoản nào'), 'err'); return; }
+            close(); result((d.listCreated || []).map(c => Object.assign({}, c, { fullName: c.fullName || ((d.listRow || []).find(r => r.employeeId === c.employeeId) || {}).employeeName }))); onDone && onDone();
+          });
+        };
+      } });
   };
 
   // Mật khẩu tạm: hiện một lần (D-208 h) – tải CSV được, không lưu ở đâu.

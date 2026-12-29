@@ -59,7 +59,7 @@ Lấy Id kênh: `SELECT Id FROM dbo.IntegrationChannel WHERE ChannelCode = N'WEB
 | `userId` / `employeeId` | Người nhận. Có tài khoản: `userId` (kèm `employeeId` nếu tài khoản gắn hồ sơ nhân viên). Chưa có tài khoản: chỉ có `employeeId`. |
 | `incident` | (Chỉ tin sự việc) trạng thái nhận xử lý / ghi chú / đã xử lý. IncidentService cập nhật **mọi dòng** cùng `CorrelationId`, kể cả dòng WEB. |
 
-## 4. Mã mẫu → mức · chỗ web hiện có · cách xử lý (66 mẫu)
+## 4. Mã mẫu → mức · chỗ web hiện có · cách xử lý (67 mẫu)
 
 Cột "Xử lý" lấy từ Claude Doc đánh giá D-208:
 - **Push** = hộp Thông báo + đẩy điện thoại.
@@ -84,6 +84,7 @@ Cột "Xử lý" lấy từ Claude Doc đánh giá D-208:
 | `INCIDENT_UNCLAIMED` | Sự việc quá hạn chưa ai nhận – COO, PMO | KHẨN | — | Push |
 | `BATCH_LATE` | Mẻ trễ > 15′ – trưởng ca | KHẨN | Màn Bếp hôm nay | Push |
 | `MENU_MISSING` | Thứ Tư 09:00 chưa có thực đơn tuần sau – Kế hoạch, COO | KHẨN | — | Push |
+| `WEEK_PLAN_CUTOFF` | Thứ Sáu 20:00 chốt tuần mà kế hoạch tuần chưa duyệt / thực đơn chưa công bố – COO, Tổng giám đốc (+ người lập thực đơn) – bấm mở Kế hoạch tuần đúng tuần, bước 4 (bước 1 nếu thực đơn chưa công bố) | KHẨN | — | Push |
 | `FOOD_COST_OVER` | Giá NCC đổi → thực đơn vượt FC % – Kế hoạch, COO | KHẨN | — | Push |
 | `SYSTEM_JOB_FAILED` | Job tự động lỗi – IT | KHẨN | Màn Job tự động | Push |
 | `AGENT_COST_ALERT` | Chi phí AI chạm ngưỡng – CEO, COO, FIN-IT | KHẨN | Màn Chi phí AI | Hộp |

@@ -1,0 +1,1282 @@
+{
+  "day": "2027-05-14",
+  "key": "XF14",
+  "base": "http://localhost:5125",
+  "at": "2026-12-23T18:12:21",
+  "ctx": {
+    "gr": [
+      {
+        "id": "6d8de16e-b910-4f8e-863a-69ca6a8bf99f",
+        "no": "PN-261223-0123",
+        "status": "Posted"
+      },
+      {
+        "id": "c4aa86b5-dd5f-4e83-86f8-b9990017391e",
+        "no": "PN-261223-0124",
+        "status": "Posted"
+      }
+    ],
+    "issue": [
+      {
+        "id": "b5794750-f611-4cc4-8dff-6fab6126a828",
+        "no": "PX-261223-0130",
+        "status": "Issued"
+      },
+      {
+        "id": "e889d65a-6fc7-43fa-86a6-e8120fb52637",
+        "no": "PX-261223-0129",
+        "status": "Issued"
+      }
+    ],
+    "orderId": "19e8941a-d726-4a91-a9b8-c4fb2a527ad4",
+    "orderNo": "DH-261223-0031",
+    "slipId": "ec78fd5e-3ff5-4a79-9cba-8245c677c90c",
+    "poId": "cbba1550-d434-4fb9-a2eb-82b74b975638",
+    "poNo": "PO-261223-0345",
+    "sup": "a663935c-c3f4-4867-58d3-08df60e35720",
+    "planId": "75177e1e-d63e-413f-b79f-07af1ee031f6",
+    "planNo": "KS-270514",
+    "batches": [
+      {
+        "id": "6a87176c-9e3d-44e1-8c4d-f166cef9b9da",
+        "no": "ME-270514-TRUA-01",
+        "dish": "[DEMO] Bò kho DEMOXF14BOKHO",
+        "poId": "f2cc2cc4-e68d-48aa-8ca0-5af0637f98d7"
+      },
+      {
+        "id": "0d3133a0-a2c7-410d-9c06-ce2450af6b0b",
+        "no": "ME-270514-TRUA-02",
+        "dish": "[DEMO] Cơm trắng DEMOXF14COM",
+        "poId": "1be6ae95-bad7-4ae9-a352-780c9dc7df44"
+      }
+    ],
+    "before": {
+      "15a7c41a-e87b-49e0-098d-08df60e35703": {
+        "need": 120,
+        "draft": 0,
+        "short": 120
+      },
+      "afc80124-4e7a-4f44-098c-08df60e35703": {
+        "need": 200,
+        "draft": 0,
+        "short": 200
+      },
+      "395c9d43-8106-4355-a5e1-f5f5c671edb0": {
+        "need": 30,
+        "draft": 0,
+        "short": 30
+      }
+    },
+    "prep": {
+      "id": "6d085ae4-fd2f-4d7c-91c6-31ef2c3491e3",
+      "no": "SC-261223-0044",
+      "in": 32,
+      "out": 30.5
+    },
+    "riceGot": 114,
+    "routeId": "6ac3dcd9-e436-4e06-8f53-6d58e10dba1b",
+    "routeNo": "CX-270514-XE00351-01",
+    "vouchers": [
+      {
+        "type": "PURCHASE",
+        "number": "PN-261223-0123",
+        "status": "ERROR",
+        "amount": 59880000,
+        "note": "Chưa nhận danh mục AMIS – nhập ở Danh mục › Mã AMIS"
+      },
+      {
+        "type": "PURCHASE",
+        "number": "PN-261223-0124",
+        "status": "ERROR",
+        "amount": 3000000,
+        "note": "Chưa nhận danh mục AMIS – nhập ở Danh mục › Mã AMIS"
+      },
+      {
+        "type": "ISSUE",
+        "number": "PX-261223-0130",
+        "status": "ERROR",
+        "amount": 2280000,
+        "note": "Chưa nhận danh mục AMIS – nhập ở Danh mục › Mã AMIS"
+      },
+      {
+        "type": "ISSUE",
+        "number": "PX-261223-0129",
+        "status": "ERROR",
+        "amount": 60472131,
+        "note": "Chưa nhận danh mục AMIS – nhập ở Danh mục › Mã AMIS"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Đăng nhập uat.sal-sales",
+      "result": "OK · [UAT] Lý Thị Ngọc",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Đăng nhập uat.sal-head",
+      "result": "OK · [UAT] Mai Thị Quỳnh",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "CEO",
+      "user": "uat.ceo",
+      "action": "Đăng nhập uat.ceo",
+      "result": "OK · [UAT] Nguyễn Văn An",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "COO",
+      "user": "uat.coo",
+      "action": "Đăng nhập uat.coo",
+      "result": "OK · [UAT] Lê Văn Cường",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Đăng nhập uat.ops-wh",
+      "result": "OK · [UAT] Vũ Thị Giang",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Quản lý kho",
+      "user": "uat.ops-scm-head",
+      "action": "Đăng nhập uat.ops-scm-head",
+      "result": "OK · [UAT] Đặng Văn Hải",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Đăng nhập uat.ops-kit",
+      "result": "OK · [UAT] Bùi Thị Hoa",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Bếp trưởng",
+      "user": "uat.ops-kit-head",
+      "action": "Đăng nhập uat.ops-kit-head",
+      "result": "OK · [UAT] Văn Thị Mai",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "QA",
+      "user": "uat.qa",
+      "action": "Đăng nhập uat.qa",
+      "result": "OK · [UAT] Lương Văn Việt",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Đăng nhập uat.ops-log",
+      "result": "OK · [UAT] Đỗ Văn Khánh",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Đăng nhập uat.ops-drv",
+      "result": "OK · [UAT] Tô Văn Yên",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "NV kế toán",
+      "user": "uat.fin-acc",
+      "action": "Đăng nhập uat.fin-acc",
+      "result": "OK · [UAT] Cao Thị Thảo",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Quản trị (thay job / danh mục)",
+      "user": "admin",
+      "action": "Đăng nhập admin",
+      "result": "OK · Administrator",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "0",
+      "screen": "Chuẩn bị – đăng nhập 12 vai + danh mục ngày thử",
+      "role": "Quản trị (thay job / danh mục)",
+      "user": "admin",
+      "action": "Dựng danh mục [DEMO] DEMOXF14 (full-flow 0 → 3.3: đơn vị, kho, bò mát / gạo khô / rau cải cần sơ chế, NCC + giá, món + công thức, khách + điểm giao, xe, dây chuyền, hợp đồng, dự báo 1000 suất, thực đơn ngày 2027-05-14)",
+      "result": "68/68 request đạt",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "1",
+      "screen": "Đăng ký suất tuần (crm-order-week)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Mở tuần 2027-05-10 của khách DEMOXF14",
+      "result": "Lấy thông tin dữ liệu thành công",
+      "evidence": "7",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "1",
+      "screen": "Đăng ký suất tuần (crm-order-week)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Nhập 1000 suất trưa ngày 2027-05-14, lưu nháp",
+      "result": "Đã lưu tuần: tạo 1 đơn, sửa 0 đơn, xác nhận 0 đơn, bỏ qua 0 ngày",
+      "evidence": "\"\"",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "1",
+      "screen": "Đăng ký suất tuần (crm-order-week)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Gửi tuần cho khách (Zalo – máy dev không có messaging, tin nằm hàng đợi)",
+      "result": "Đã gửi khách qua Zalo 1 điểm giao (tuần 10/05/2027) – chờ khách đồng ý / sửa số",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "1",
+      "screen": "Đăng ký suất tuần (crm-order-week)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Khách báo qua điện thoại → KD xác nhận thay khách cả tuần",
+      "result": "Đã xác nhận 1 đơn của 1 điểm giao (lỗi 0)",
+      "evidence": "{\"confirmed\":1,\"points\":1,\"failed\":0,\"approvalRequested\":0,\"listError\":[],\"listWarning\":[]}",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "2",
+      "screen": "Đơn hàng theo ngày (crm-order)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Đơn ngày 2027-05-14 của khách",
+      "result": "DH-261223-0031 · Confirmed · 1000",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "2",
+      "screen": "Đơn hàng theo ngày (crm-order)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Chi tiết đơn: 1000 suất trưa, giờ chốt 20:00 ngày trước",
+      "result": "[DEMO] Suất trưa 1000 · tổng 35000000",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "2",
+      "screen": "Đơn hàng theo ngày (crm-order)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Chốt đơn (job 20:00 ngày D−1 – bấm tay thay job, D-45; ngày thử ở xa nên chưa tới giờ)",
+      "result": "Lưu thông tin thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "3",
+      "screen": "Mua hàng › Nguyên liệu (scm-purchase) + tab Nguyên liệu ở màn số suất",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Tab Nguyên liệu (MH-1.2) ngày ăn",
+      "result": "Lấy thông tin dữ liệu thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "3",
+      "screen": "Mua hàng › Nguyên liệu (scm-purchase) + tab Nguyên liệu ở màn số suất",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "NV KD xem được tab Nguyên liệu theo quyền màn Đăng ký suất tuần",
+      "result": "Lấy thông tin dữ liệu thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "3",
+      "screen": "Mua hàng › Nguyên liệu (scm-purchase) + tab Nguyên liệu ở màn số suất",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Thiếu = nhu cầu − tồn − đang về (MH-1.1) cho từng nguyên liệu",
+      "result": "Gạo (khô): cần 120, đã có 0, mua 120 · [DEMO] NCC toàn luồng DEMOXF14 20000 (Chỉ có 1 NCC đủ điều kiện) | Rau cải thô (cần sơ chế): cần 30, đã có 0, mua 30 · [DEMO] NCC toàn luồng DEMOXF14 15000 (Chỉ có 1 NCC đủ điều kiện) | Thịt bò (mát): cần 200, đã có 0, mua 200 · [DEMO] NCC toàn luồng DEMOXF14 300000 (Chỉ có 1 NCC đủ điều kiện)",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "4",
+      "screen": "Mua hàng › Lập phiếu mua (scm-purchase)",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Lập phiếu mua từ phần thiếu (3 dòng: bò, gạo, rau cải thô 32 kg = 30 + dự phòng hao hụt)",
+      "result": "Đã lập phiếu mua PM-261223-0341 (3 dòng) – đã gửi người có quyền duyệt (XN-261223-496)",
+      "evidence": " · Chờ duyệt",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "4",
+      "screen": "Mua hàng › Lập phiếu mua (scm-purchase)",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Người lập không tự duyệt được",
+      "result": "Bạn không có quyền duyệt loại yêu cầu này",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "5",
+      "screen": "Phê duyệt › Phiếu mua (wf-inbox?type=scm-pm)",
+      "role": "COO",
+      "user": "uat.coo",
+      "action": "COO không duyệt được phiếu mua (chỉ CEO – MH-1.9)",
+      "result": "Bạn không có quyền duyệt loại yêu cầu này",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "5",
+      "screen": "Phê duyệt › Phiếu mua (wf-inbox?type=scm-pm)",
+      "role": "CEO",
+      "user": "uat.ceo",
+      "action": "CEO duyệt cả phiếu → đơn mua cho NCC × ngày",
+      "result": "Đã duyệt phiếu mua PM-261223-0341",
+      "evidence": "PO-261223-0345 · Đã duyệt",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "6",
+      "screen": "Mua hàng › Cần gửi NCC",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Gửi NCC qua Zalo",
+      "result": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXF14 qua Zalo",
+      "evidence": "PO-261223-0345 · Sent · gửi lúc  · kênh ",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "7",
+      "screen": "Kế hoạch sản xuất (prod-plan)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Lập / Tính lại kế hoạch của ngày (đơn đã chốt → tự duyệt + ra lệnh phần làm được – cùng hàm job 20:00)",
+      "result": "Đã lập KS-270514: đủ công thức và nguyên liệu → hệ thống tự duyệt và ra 2 lệnh sản xuất",
+      "evidence": "KS-270514 · RELEASED · 2 lệnh · Lệnh LS-261223-0053: giữ chỗ [DEMO] Thịt bò DEMOXF14BO được 0 / 200 [DEMO] kg XF14 – thiếu 200 (vẫn phát hành); Lệnh LS-261223-0053: giữ chỗ [DEMO] Rau cải DEMO",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "7",
+      "screen": "Kế hoạch sản xuất (prod-plan)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Màn Kế hoạch sản xuất (7 ngày tới) – ngày thử có 1 kế hoạch đã phát hành",
+      "result": "Lấy thông tin dữ liệu thành công",
+      "evidence": "KS-270514 · Released",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "7",
+      "screen": "Kế hoạch sản xuất (prod-plan)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Ra lệnh lúc chưa có hàng → lệnh SX + mẻ theo ca",
+      "result": "ME-270514-TRUA-01 [DEMO] Bò kho DEMOXF14BOKHO, ME-270514-TRUA-02 [DEMO] Cơm trắng DEMOXF14COM",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "7",
+      "screen": "Kế hoạch sản xuất (prod-plan)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Xuất cho bếp ngay sau ra lệnh: Cần · Đã có trên phiếu · Còn thiếu + đang ở đâu",
+      "result": "Gạo (khô): cần 120 · phiếu 0 · thiếu 120 (Chờ NCC giao, hẹn 14/05) | Rau cải đã sơ chế: cần 30 · phiếu 0 · thiếu 30 (Chờ NCC giao, hẹn 14/05) | Thịt bò (mát): cần 200 · phiếu 0 · thiếu 200 (Chờ NCC giao, hẹn 14/05)",
+      "evidence": "0 khối kho",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Form nhận hàng theo NCC × ngày: loại hàng ghi rõ từng dòng",
+      "result": "Rau cải thô (cần sơ chế): còn 32 · Cần sơ chế | Gạo (khô): còn 120 · Không cần sơ chế | Thịt bò (mát): còn 200 · Không cần sơ chế",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Thử nhận thịt bò khai hạn dùng hôm qua (quá hạn)",
+      "result": "[DEMO] Thịt bò DEMOXF14BO: hạn dùng 22/12/2026 đã qua ngày nhận 23/12/2026 – không nhận, để số nhận 0 và trả lại NCC",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Nhận 3 dòng: gạo, rau cải đủ; bò thiếu 10 kg → Chờ giao bù (lưu phiếu nhận = ghi sổ)",
+      "result": "Đã lập 1 phiếu nhập: 1 đã ghi sổ, 1 dòng đã giao Tổ sơ chế",
+      "evidence": "PN-261223-0123 Posted · phiếu ca tự thêm: PX-261223-0129, PX-261223-0130",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Hàng khô / mát vào tồn ngay; rau cải tự giao tổ sơ chế, chưa vào tồn dùng được",
+      "result": "Rau cải thô (cần sơ chế) 32 lô LO-261223-NC00393-01 → SC-261223-0044 | Thịt bò (mát) 190 lô LO-261223-NC00393-02 | Gạo (khô) 120 lô LO-261223-NC00393-03",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "QA",
+      "user": "uat.qa",
+      "action": "QA hậu kiểm phiếu nhận (Đạt)",
+      "result": "Đã hậu kiểm: Đạt",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Phiếu ca tự cập nhật ngay khi hàng khô / mát vào tồn (không ai bấm thêm) – rau cải chưa sơ chế thì chưa thêm",
+      "result": "Gạo (khô): phiếu 0 → 120 · thiếu 0 | Thịt bò (mát): phiếu 0 → 190 · thiếu 10 | Rau cải đã sơ chế: phiếu 0 → 0 · thiếu 30",
+      "evidence": "[DEMO] Thịt bò DEMOXF14BO 190 [DEMO] kg XF14 – Phiếu tự thêm vừa nhập kho (PN-261223-0123); [DEMO] Gạo DEMOXF14GAO 120 [DEMO] kg XF14 – Phiếu tự thêm vừa nhập k",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Đơn mua Nhận một phần, bò còn chờ giao bù 10 kg (hàng đang về)",
+      "result": "PartiallyReceived · bò còn 10",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "NCC giao bù 10 kg bò → phiếu nhận thứ hai, phiếu ca tự thêm phần còn thiếu",
+      "result": "Đã lập 1 phiếu nhập: 1 đã ghi sổ · PN-261223-0124 · tự thêm: PX-261223-0129",
+      "evidence": "bò: phiếu 190 → 200 · thiếu 0",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "8",
+      "screen": "Việc kho hôm nay › Nhận hàng (scm-today)",
+      "role": "QA",
+      "user": "uat.qa",
+      "action": "QA hậu kiểm phiếu giao bù",
+      "result": "Đã hậu kiểm: Đạt",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "9",
+      "screen": "Sơ chế (scm-prep)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "NV bếp cân sau sơ chế SC-261223-0044: 32 kg thô → 30.5 kg",
+      "result": "Đã ghi 30,5 [DEMO] kg XF14 [DEMO] Rau cải DEMOXF14RC sau sơ chế – hao hụt 4,7 %",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "9",
+      "screen": "Sơ chế (scm-prep)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Người cân không tự nhập kho (tách nhiệm)",
+      "result": "Nhập kho phiếu sơ chế SC-261223-0044 do Kho làm ở màn Kho hôm nay",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "10",
+      "screen": "Việc kho hôm nay › Nhập kho",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "NV kho nhập kho SC-261223-0044 (mã đã sơ chế vào tồn)",
+      "result": "Đã nhập kho 1 phiếu; 0 phiếu chưa nhập",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "10",
+      "screen": "Việc kho hôm nay › Nhập kho",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Sau nhập kho: phiếu ca tự thêm rau cải đã sơ chế, hết thiếu",
+      "result": "phiếu 0 → 30 · thiếu 0",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "10",
+      "screen": "Việc kho hôm nay › Nhập kho",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Chờ in tem: lô mới của ngày, số tem điền sẵn = số kiện, chưa ghi \"Đã in\"",
+      "result": "LO-261223-SC-36 Rau cải đã sơ chế · 1 tem | LO-261223-NC00393-04 Thịt bò (mát) · 10 tem | LO-261223-NC00393-03 Gạo (khô) · 120 tem | LO-261223-NC00393-02 Thịt bò (mát) · 190 tem",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "10",
+      "screen": "Việc kho hôm nay › Nhập kho",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "In tem (tải PDF, chưa xác nhận) → vẫn ở Chờ in",
+      "result": "HTTP 200 application/pdf",
+      "evidence": "4/4 lô còn chờ",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "10",
+      "screen": "Việc kho hôm nay › Nhập kho",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Xác nhận \"tem đã ra đủ\" → ghi Đã in",
+      "result": "Đã ghi đã in 321 tem cho 4 lô",
+      "evidence": "0 lô còn chờ",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "11",
+      "screen": "Việc kho hôm nay › Xuất cho bếp (scm-today?tab=out)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Theo tổng cả ca: Cần = Đã có trên phiếu, Còn thiếu 0",
+      "result": "Gạo (khô) ([DEMO] Kho hàng hóa DEMOXF14K): cần 120 · phiếu 120 · thiếu 0 | Rau cải đã sơ chế ([DEMO] Kho hàng hóa DEMOXF14K): cần 30 · phiếu 30 · thiếu 0 | Thịt bò (mát) ([DEMO] Kho hàng hóa DEMOXF14K): cần 200 · phiếu 200 · thiếu 0",
+      "evidence": "1 khối kho · [DEMO] Kho hàng hóa DEMOXF14K 2 phiếu",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "11",
+      "screen": "Việc kho hôm nay › Xuất cho bếp (scm-today?tab=out)",
+      "role": "Quản lý kho",
+      "user": "uat.ops-scm-head",
+      "action": "Quản lý kho xem cùng màn",
+      "result": "{\"data\":{\"date\":\"2027-05-14T00:00:00\",\"shiftCode\":\"TRUA\",\"hasKitchenStore\":true,\"kitchenStoreEnabled\":false,\"tolerancePercent\":2,\"canPost\":true,\"canSupply\":true,\"listShift\":[{\"shiftCode\":\"TRUA\",\"shift",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "11",
+      "screen": "Việc kho hôm nay › Xuất cho bếp (scm-today?tab=out)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Quét tem hàng mát / sơ chế trên 2 phiếu ca",
+      "result": "LO-261223-SC-36: Lưu thông tin thành công | LO-261223-NC00393-02: Lưu thông tin thành công | LO-261223-NC00393-04: Lưu thông tin thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "11",
+      "screen": "Việc kho hôm nay › Xuất cho bếp (scm-today?tab=out)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "NV bếp không ghi sổ xuất kho được",
+      "result": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"7a0005901f644711bc863d6f70ec93ca\"}",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "11",
+      "screen": "Việc kho hôm nay › Xuất cho bếp (scm-today?tab=out)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Ghi sổ xuất cả ca – [DEMO] Kho hàng hóa DEMOXF14K",
+      "result": "Đã ghi sổ 2 phiếu xuất của ca",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "11",
+      "screen": "Việc kho hôm nay › Xuất cho bếp (scm-today?tab=out)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Phiếu ca Đã xuất",
+      "result": "PX-261223-0130 Issued, PX-261223-0129 Issued",
+      "evidence": "Gạo (khô) xuất 120 | Rau cải đã sơ chế xuất 30 | Thịt bò (mát) xuất 200",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "12",
+      "screen": "Bếp hôm nay › Nhận hàng cả ca (prod-kitchen-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "NV kho không bấm Nhận hàng thay bếp",
+      "result": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"ce974b1e34a64bf09c56a254798662ae\"}",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "12",
+      "screen": "Bếp hôm nay › Nhận hàng cả ca (prod-kitchen-today)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Một nút \"Nhận hàng cả ca\" Trưa – 2 phiếu, số điền sẵn; sửa gạo −5 % (114), bò −1 % (9.9)",
+      "result": "Đã nhận 2 phiếu xuất cho ca – 1 dòng lệch quá 2%, đã báo kho xử lý",
+      "evidence": "1 dòng lệch phải xử lý",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "12",
+      "screen": "Bếp hôm nay › Nhận hàng cả ca (prod-kitchen-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Khối Bếp nhận lệch: chỉ dòng > 2 % bắt buộc xử lý (gạo), bò −1 % trong ngưỡng",
+      "result": "[DEMO] Gạo DEMOXF14GAO -5% · phải xử lý",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "12",
+      "screen": "Bếp hôm nay › Nhận hàng cả ca (prod-kitchen-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "NV kho xử lý \"Kho xuất sai\" gạo (sửa số xuất theo số bếp nhận, phần dư về tồn – bút toán điều chỉnh, giá vốn theo)",
+      "result": "Đã sửa số xuất [DEMO] Gạo DEMOXF14GAO: 120 → 114 [DEMO] kg XF14 (kho xuất sai) – tồn kho và giá vốn đã tính lại",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "12",
+      "screen": "Bếp hôm nay › Nhận hàng cả ca (prod-kitchen-today)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Sau xử lý không còn dòng lệch mở",
+      "result": "0 dòng mở",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "12",
+      "screen": "Bếp hôm nay › Nhận hàng cả ca (prod-kitchen-today)",
+      "role": "Bếp trưởng",
+      "user": "uat.ops-kit-head",
+      "action": "Bếp trưởng bấm sau → báo đã nhận (tên, giờ)",
+      "result": "Ca này đã được [UAT] Bùi Thị Hoa (uat.ops-kit) nhận lúc 18:09 23/12",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "13",
+      "screen": "Bếp hôm nay › mẻ (prod-batch)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Mẻ ME-270514-TRUA-01: Nấu → lõi 76,5 °C → xong nấu 1000 suất → Chia suất",
+      "result": "Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công",
+      "evidence": "NAU,CHIA_SUAT",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "13",
+      "screen": "Bếp hôm nay › mẻ (prod-batch)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Lưu mẫu mẻ ME-270514-TRUA-01",
+      "result": "Lưu thông tin thành công",
+      "evidence": "ME-270514-TRUA-01 · Đạt",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "13",
+      "screen": "Bếp hôm nay › mẻ (prod-batch)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Mẻ ME-270514-TRUA-02: Nấu → lõi 76,5 °C → xong nấu 1000 suất → Chia suất",
+      "result": "Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công / Lưu thông tin thành công",
+      "evidence": "NAU,CHIA_SUAT",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "13",
+      "screen": "Bếp hôm nay › mẻ (prod-batch)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Lưu mẫu mẻ ME-270514-TRUA-02",
+      "result": "Lưu thông tin thành công",
+      "evidence": "ME-270514-TRUA-02 · Đạt",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "14",
+      "screen": "Lệnh đóng gói (log-packing-order)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Đóng gói DG-261223-0031 mẻ ME-270514-TRUA-01: 1000 suất hộp giữ nhiệt",
+      "result": "Lưu thông tin thành công / Lưu thông tin thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "14",
+      "screen": "Lệnh đóng gói (log-packing-order)",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Đóng gói DG-261223-0032 mẻ ME-270514-TRUA-02: 1000 suất hộp giữ nhiệt",
+      "result": "Lưu thông tin thành công / Lưu thông tin thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "14",
+      "screen": "Lệnh đóng gói (log-packing-order)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Kế hoạch Hoàn thành sau khi đóng gói hết",
+      "result": "Completed",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Đơn chờ xếp chuyến có đơn ngày",
+      "result": "Lấy thông tin dữ liệu thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Lập chuyến",
+      "result": "Lưu thông tin thành công",
+      "evidence": "CX-270514-XE00351-01",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Gán tài xế Tô Văn Yên",
+      "result": "Đã đổi tài xế của chuyến CX-270514-XE00351-01",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Xếp hàng lên xe",
+      "result": "Lưu thông tin thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Tài xế đếm và nhận đủ 1000 suất",
+      "result": "Đã nhận 1000 suất lên xe",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Xuất bến (66 °C)",
+      "result": "Lưu thông tin thành công",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Chụp ảnh biên bản giao nhận",
+      "result": "Lưu thông tin thành công",
+      "evidence": "ccdae1ea-3310-4289-b3f8-438ef342d643",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "15",
+      "screen": "Xếp xe (log-route) · Chuyến của tôi (log-my-trip)",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Bàn giao 1000 / khách nhận 1000 (63 °C) + ảnh",
+      "result": "Lưu thông tin thành công",
+      "evidence": "Completed",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "16",
+      "screen": "Thu hồi hộp / khay (log-container-return)",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Khay đang ở điểm sau khi giao",
+      "result": "Hộp giữ nhiệt: 1000",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "16",
+      "screen": "Thu hồi hộp / khay (log-container-return)",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Tài xế thu đủ khay (ảnh biên bản thu khay)",
+      "result": "Lưu thông tin thành công",
+      "evidence": "ảnh: Lưu thông tin thành công",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "16",
+      "screen": "Thu hồi hộp / khay (log-container-return)",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Số khay về khớp: khay còn ở khách = 0 (sổ bao bì)",
+      "result": "còn ở điểm 0 · sổ bao bì: {\"from\":null,\"to\":null,\"listItem\":[{\"overdueQuantity\":0,\"customerId\":\"cf6be265-0fc5-4514-7203-08df60e3582f\",\"customerCode\":\"KHB-00580\",\"customerName\":\"[DEMO] Khách toàn luồng DEMOXF14\",\"packagingType\"",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "16",
+      "screen": "Thu hồi hộp / khay (log-container-return)",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Đối soát đơn (phục vụ 1000) → chốt",
+      "result": "Lưu thông tin thành công / Đã chốt đối soát – hệ thống đã tính giá vốn suất",
+      "evidence": "35000000",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "17",
+      "screen": "Chứng từ kế toán (acc-voucher)",
+      "role": "NV kế toán",
+      "user": "uat.fin-acc",
+      "action": "Tháng 2026-12: chứng từ Nhập mua (phiếu nhận) + Xuất NVL (phiếu xuất ca) của ngày thử lên Chứng từ kế toán",
+      "result": "Nhập mua PN-261223-0123 · Lỗi (Chưa nhận danh mục AMIS) · 59880000 · [DEMO] Rau cải DEMOXF14RC 32, [DEMO] Thịt bò DEMOXF14BO 190, [DEMO] Gạo DEMOXF14GAO 120 | Nhập mua PN-261223-0124 · Lỗi (Chưa nhận danh mục AMIS) · 3000000 · [DEMO] Thịt bò DEMOXF14BO 10 | Xuất NVL PX-261223-0130 · Lỗi (Chưa nhận danh mục AMIS) · 2280000 · [DEMO] Gạo DEMOXF14GAO 114 | Xuất NVL PX-261223-0129 · Lỗi (Chưa nhận danh mục AMIS) · 60472131 · [DEMO] Thịt bò DEMOXF14BO 200, [DEMO] Rau cải DEMOXF14RC (sơ chế) 30",
+      "evidence": "người nhận / người xuất: chứng từ kế toán không có cột này (xem ở Chứng từ kho – bước 18)",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "18",
+      "screen": "Chứng từ kho (scm-docs) – người làm (XNK-1.7)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Phiếu nhận PN-261223-0123: người nhận từ NCC, nhập kho, cân sau sơ chế, nhập kho sau sơ chế",
+      "result": "Nhận hàng từ NCC: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Nhập kho: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Cân sau sơ chế: [UAT] Bùi Thị Hoa (Nhân viên bếp) 2026-12-23 18:09 | Nhập kho sau sơ chế: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "18",
+      "screen": "Chứng từ kho (scm-docs) – người làm (XNK-1.7)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Phiếu nhận PN-261223-0124: người nhận từ NCC, nhập kho, cân sau sơ chế, nhập kho sau sơ chế",
+      "result": "Nhận hàng từ NCC: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Nhập kho: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "18",
+      "screen": "Chứng từ kho (scm-docs) – người làm (XNK-1.7)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Phiếu xuất PX-261223-0130: người xuất + bếp nhận (tên · vai trò · giờ) + số bếp nhận từng dòng",
+      "result": "Lập phiếu: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Người xuất: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Bếp nhận: [UAT] Bùi Thị Hoa (Nhân viên bếp) 2026-12-23 18:09",
+      "evidence": "[DEMO] Gạo DEMOXF14GAO: 114→114",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "18",
+      "screen": "Chứng từ kho (scm-docs) – người làm (XNK-1.7)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Phiếu xuất PX-261223-0129: người xuất + bếp nhận (tên · vai trò · giờ) + số bếp nhận từng dòng",
+      "result": "Lập phiếu: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Người xuất: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09 | Bếp nhận: [UAT] Bùi Thị Hoa (Nhân viên bếp) 2026-12-23 18:09",
+      "evidence": "[DEMO] Rau cải DEMOXF14RC (sơ chế): 30→30, [DEMO] Thịt bò DEMOXF14BO: 190→190, [DEMO] Thịt bò DEMOXF14BO: 10→9.9",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "18",
+      "screen": "Chứng từ kho (scm-docs) – người làm (XNK-1.7)",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Danh sách phiếu xuất có cột Người làm",
+      "result": "Lấy thông tin dữ liệu thành công",
+      "evidence": "Người xuất: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09, Bếp nhận: [UAT] Bùi Thị Hoa (Nhân viên bếp) 2026-12-23 18:09 | Người xuất: [UAT] Vũ Thị Giang (Nhân viên kho) 2026-12-23 18:09, Bếp nhận: [UAT] Bùi Thị Hoa (Nhân viên bếp) 2026-12-23 18:09",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "19",
+      "screen": "Kiểm cuối ngày – tồn, giá vốn, người làm",
+      "role": "Quản lý kho",
+      "user": "uat.ops-scm-head",
+      "action": "Gạo (khô): nhập = tồn + xuất ± điều chỉnh, mọi bút toán có người làm",
+      "result": "nhập 126 · xuất 120 · tồn 6 (ADJUSTMENT 6, ISSUE -120, RECEIPT 120)",
+      "evidence": "3 bút toán · thiếu người làm 0 · điều chỉnh không lý do 0",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "19",
+      "screen": "Kiểm cuối ngày – tồn, giá vốn, người làm",
+      "role": "Quản lý kho",
+      "user": "uat.ops-scm-head",
+      "action": "Thịt bò (mát): nhập = tồn + xuất ± điều chỉnh, mọi bút toán có người làm",
+      "result": "nhập 280 · xuất 200 · tồn 80 (ISSUE -200, RECEIPT 200, ADJUSTMENT 80)",
+      "evidence": "6 bút toán · thiếu người làm 0 · điều chỉnh không lý do 0",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "19",
+      "screen": "Kiểm cuối ngày – tồn, giá vốn, người làm",
+      "role": "Quản lý kho",
+      "user": "uat.ops-scm-head",
+      "action": "Rau cải thô (cần sơ chế): nhập = tồn + xuất ± điều chỉnh, mọi bút toán có người làm",
+      "result": "nhập 32 · xuất 32 · tồn 0 (ISSUE -32, RECEIPT 32)",
+      "evidence": "2 bút toán · thiếu người làm 0 · điều chỉnh không lý do 0",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "19",
+      "screen": "Kiểm cuối ngày – tồn, giá vốn, người làm",
+      "role": "Quản lý kho",
+      "user": "uat.ops-scm-head",
+      "action": "Rau cải đã sơ chế: nhập = tồn + xuất ± điều chỉnh, mọi bút toán có người làm",
+      "result": "nhập 30.5 · xuất 30 · tồn 0.5 (ISSUE -30, RECEIPT 30.5)",
+      "evidence": "2 bút toán · thiếu người làm 0 · điều chỉnh không lý do 0",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "19",
+      "screen": "Kiểm cuối ngày – tồn, giá vốn, người làm",
+      "role": "NV kế toán",
+      "user": "uat.fin-acc",
+      "action": "Giá vốn mẻ (giá thành thực tế NVL của ngày) = Σ bút toán xuất × giá lô (rau cải sơ chế = giá thô × số thô ÷ số sau cân)",
+      "result": "NVL 62752131 · Σ phiếu xuất 62752131",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Màn crm-order-week?week=2027-05-10 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Màn crm-order-week?week=2027-05-10 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Màn crm-order?date=2027-05-14 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kinh doanh",
+      "user": "uat.sal-sales",
+      "action": "Màn crm-order?date=2027-05-14 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Màn scm-purchase 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "Trưởng KD",
+      "user": "uat.sal-head",
+      "action": "Màn scm-purchase 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "CEO",
+      "user": "uat.ceo",
+      "action": "Màn wf-inbox?type=scm-pm 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "CEO",
+      "user": "uat.ceo",
+      "action": "Màn wf-inbox?type=scm-pm 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-today 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-today 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-today?tab=out&date=2027-05-14 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-today?tab=out&date=2027-05-14 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-docs?tab=gr 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-docs?tab=gr 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-docs?tab=issue 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kho",
+      "user": "uat.ops-wh",
+      "action": "Màn scm-docs?tab=issue 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Màn scm-prep 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Màn scm-prep 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Màn prod-kitchen-today?date=2027-05-14 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV bếp",
+      "user": "uat.ops-kit",
+      "action": "Màn prod-kitchen-today?date=2027-05-14 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Màn log-route?date=2027-05-14 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "Quản lý giao vận",
+      "user": "uat.ops-log",
+      "action": "Màn log-route?date=2027-05-14 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Màn log-my-trip 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "Tài xế",
+      "user": "uat.ops-drv",
+      "action": "Màn log-my-trip 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kế toán",
+      "user": "uat.fin-acc",
+      "action": "Màn acc-voucher 1366",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    },
+    {
+      "step": "20",
+      "screen": "Ảnh 1366 + 390 màn chính theo vai",
+      "role": "NV kế toán",
+      "user": "uat.fin-acc",
+      "action": "Màn acc-voucher 390",
+      "result": "sạch",
+      "evidence": "",
+      "res": "ĐẠT"
+    }
+  ]
+}

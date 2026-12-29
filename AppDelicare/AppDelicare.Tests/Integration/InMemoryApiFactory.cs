@@ -88,6 +88,21 @@ namespace AppDelicare.Tests.Integration
             });
         }
 
+        /// <summary>
+        /// XNK-1 (làn C): thay đăng ký Autofac cho 1 test (vd bản giả IShiftIssueSyncService) – dùng RegisterDecorator (Startup.ConfigureContainer chạy sau hành động này nên RegisterInstance thường bị ghi đè).
+        /// Đặt trước lần gọi CreateClient đầu tiên. Trống = không đổi gì.
+        /// </summary>
+        public Action<Autofac.ContainerBuilder>? ConfigureTestContainer { get; set; }
+
+        protected override Microsoft.Extensions.Hosting.IHost CreateHost(Microsoft.Extensions.Hosting.IHostBuilder builder)
+        {
+            if (ConfigureTestContainer is { } configure)
+            {
+                builder.ConfigureContainer<Autofac.ContainerBuilder>((_, cb) => configure(cb));
+            }
+            return base.CreateHost(builder);
+        }
+
         /// <summary>BE2.3: ghi đè cấu hình cho factory riêng của 1 test (không dùng với fixture chung đã khởi động).</summary>
         public Dictionary<string, string?> Settings { get; } = [];
 

@@ -3,7 +3,7 @@
 // 3 vai (NV kinh doanh · Trưởng KD · COO): #/crm-order-week = danh sách 4 tab; tìm tên khách → tuần có khách + cột Khớp tìm; tab Đã qua → mở tuần đã qua
 // (nhãn Đã qua, không ô sửa, cột Đã giao) → ‹ n / N › → ‹ Danh sách giữ tab + tìm; ?week= mở thẳng chi tiết; dải 4 ô.
 // NV kinh doanh thêm: sửa 1 ô bữa × ngày (SaveWeek listMealTotal) rồi trả lại số cũ; ô đã qua giờ chốt ngày → Đơn hàng theo ngày đúng ngày + điểm giao;
-// Đơn hàng theo ngày "Xem cả tuần" → chi tiết tuần lọc điểm giao; "Lập tuần khác" mở tuần xa hơn mà không ghi gì.
+// Đơn hàng theo ngày "Xem cả tuần" → chi tiết tuần lọc điểm giao; "Lập tuần" (DKT-5: hộp chọn tuần như Thực đơn tuần) mở tuần chưa có số mà không ghi gì.
 import fs from 'node:fs';
 import path from 'node:path';
 import './local-env.mjs';
@@ -39,11 +39,11 @@ try {
     for (const [w, h, tag] of [[1366, 900, '1366'], [390, 844, '390']]) {
       if (user !== USERS[0][0] && tag === '390') continue; // 390 kiểm với vai lập; vai khác kiểm 1366
       await b.size(w, h);
-      await b.go('crm-order-week'); await sleep(2500); await b.settle(1000);
+      await b.go('crm-order-week'); await b.waitFor(`document.querySelectorAll('#owlBody tbody tr[data-row]').length > 0 && !(document.querySelector('#owlMore')||{}).innerText`, 30000); await sleep(800); await b.settle(1000);
       const L = await b.js(`(()=>({detail:!!document.querySelector('#owTop'),tabs:[...document.querySelectorAll('[data-dltabs] [data-dltab]')].map(t=>t.innerText.replace(/\\s+/g,' ').trim()),rows:document.querySelectorAll('#owlBody tbody tr[data-row]').length,
-        next:!!document.querySelector('#owlNext'),other:!!document.querySelector('#owlOther'),nextTxt:(document.querySelector('#owlNext')||{}).innerText||'',own:(document.querySelector('#owlOwner')||{}).value}))()`);
+        next:!!document.querySelector('#owlNew, #owlNext'),other:false,nextTxt:(document.querySelector('#owlNew, #owlNext')||{}).innerText||'',own:(document.querySelector('#owlOwner')||{}).value}))()`);
       ok(!L.detail && L.tabs.length === 4 && L.rows > 0 && /Tất cả/.test(L.tabs[0]) && /Đang lập/.test(L.tabs[1]) && /Đã chốt/.test(L.tabs[2]) && /Đã qua/.test(L.tabs[3]) && L.next,
-        `${tag} ${role}: #/crm-order-week = danh sách tuần · tab ${L.tabs.join(' | ')} · ${L.rows} dòng · nút "${body(L.nextTxt)}"${L.other ? ' + Lập tuần khác' : ''} · phạm vi: ${L.own ? 'khách tôi phụ trách' : 'mọi khách'}`);
+        `${tag} ${role}: #/crm-order-week = danh sách tuần · tab ${L.tabs.join(' | ')} · ${L.rows} dòng · nút "${body(L.nextTxt)}" · phạm vi: ${L.own ? 'khách tôi phụ trách' : 'mọi khách'}`);
       await shot(b, `danh-sach-${user}-${tag}.png`);
       // Tìm khách (không dấu) → có tuần đã qua + cột Khớp tìm.
       await b.js(`(()=>{const q=document.querySelector('#owlBody [data-q]');q.value=${JSON.stringify(fold(cus))};q.dispatchEvent(new Event("input",{bubbles:true}))})()`); await sleep(1200);
@@ -107,15 +107,15 @@ try {
       const wk = await b.js(`(()=>{const a=document.querySelector('.od-wk');if(!a)return null;a.click();return true})()`); await sleep(2500); await b.settle(800);
       const HW = await b.js(`location.hash`);
       ok(wk && /crm-order-week\?week=\d{4}-\d\d-\d\d&loc=/.test(HW), `NV kinh doanh: Đơn hàng theo ngày → "Xem cả tuần" → ${decodeURIComponent(HW).replace(/^#\/[^/]+\//, '')}`);
-      // "Lập tuần khác": mở tuần xa hơn, không ghi gì.
+      // "Lập tuần" (DKT-5): chọn tuần chưa có trong lưới năm / tháng → Mở tuần, không ghi gì.
       const before = (await get(tokS, '/Order/GetWeeks?PageSize=500')).totalRecords;
-      await b.go('crm-order-week'); await sleep(2500); await b.settle(1000);
-      await b.js(`document.querySelector('#owlOther').click()`); await sleep(600);
-      const M = await b.js(`(()=>{const m=document.querySelector('.modal.show, .modal-content');const s=m&&m.querySelector('#owlW');return s?{n:s.options.length,v:s.value}:null})()`);
-      if (OUT) await shot(b, 'lap-tuan-khac-1366.png');
+      await b.go('crm-order-week'); await b.waitFor(`document.querySelectorAll('#owlBody tbody tr[data-row]').length > 0 && !(document.querySelector('#owlMore')||{}).innerText`, 30000); await sleep(800); await b.settle(1000);
+      await b.js(`document.querySelector('#owlNew').click()`); await sleep(1500);
+      const M = await b.js(`(()=>{const m=document.querySelector('.modal-content');if(!m)return null;const y=m.querySelector('[data-yr="1"]');y&&y.click();const ws=[...m.querySelectorAll('.mwc-wks button')];const w=ws.find(x=>!x.disabled&&!x.classList.contains('has'));if(!w)return null;w.click();return {n:ws.length,v:w.dataset.w}})()`); await sleep(400);
+      if (OUT) await shot(b, 'lap-tuan-1366.png');
       await b.js(`document.querySelector('#owlGo').click()`); await sleep(2500); await b.settle(1000);
       const HO = await b.js(`location.hash`), after = (await get(tokS, '/Order/GetWeeks?PageSize=500')).totalRecords;
-      ok(M && M.n === 8 && HO.includes('week=' + M.v) && after === before, `NV kinh doanh: Lập tuần khác – ${M ? M.n : 0} tuần để chọn → mở ${M && M.v} · số tuần trên danh sách trước / sau: ${before} / ${after} (không ghi)`);
+      ok(M && M.n >= 4 && HO.includes('week=' + M.v) && after === before, `NV kinh doanh: Lập tuần – lưới ${M ? M.n : 0} ô tuần → mở ${M && M.v} · số tuần trên danh sách trước / sau: ${before} / ${after} (không ghi)`);
     }
     const d = b.drain(); ok(!d.js.length && !d.http.length, `${role}: không lỗi JS / máy chủ${d.js.length ? ' · JS: ' + d.js.join(' | ') : ''}${d.http.length ? ' · HTTP: ' + d.http.join(' | ') : ''}`);
   }

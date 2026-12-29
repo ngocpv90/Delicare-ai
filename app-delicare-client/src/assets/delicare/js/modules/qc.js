@@ -416,6 +416,6 @@
   APP.register('qc-checklist', (el, f) => {
     APP.genericList(el, f, { noTransit: true, cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bộ kiểm tra' }, { k: 'AreaCode', label: 'Khu vực' }, { k: 'FrequencyCode', label: 'Tần suất' },
       { k: 'n', label: 'Số tiêu chí', col: false, num: true, render: r => Store.by(CK_T, 'ChecklistId', r.Id).length, sortv: r => Store.by(CK_T, 'ChecklistId', r.Id).length }, { k: 'Status', label: 'Trạng thái' }],
-      top: Store.isLive ? `<div class="notice info">${I('clipboard')}<div><b>Tiêu chí của từng bộ</b>Mở bộ kiểm tra → tab <b>Tiêu chí</b> để thêm, sửa, xếp thứ tự tiêu chí.</div></div>` : '' });
+      top: Store.isLive ? `<div class="notice info">${I('clipboard')}<div><b>Tiêu chí của từng bộ</b>Mở bộ kiểm tra → tab <b style="display:inline">Tiêu chí</b> để thêm, sửa, xếp thứ tự tiêu chí.</div></div>` : '' });
   });
 })();

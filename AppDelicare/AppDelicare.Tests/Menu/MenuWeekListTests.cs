@@ -18,8 +18,8 @@ namespace AppDelicare.Tests.Menu
         private static async Task<Guid> PublishedWeekAsync(HttpClient c, DateTime monday)
         {
             Guid menuId = (await c.PostFormAsync("/api/Menu/CreateWeek", ("weekStart", monday.ToString("yyyy-MM-dd")))).Ok().GetProperty("menuId").GetGuid();
-            (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Ok();
-            (await c.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId))).Ok();
+            (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok();
+            (await c.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
             return menuId;
         }
 

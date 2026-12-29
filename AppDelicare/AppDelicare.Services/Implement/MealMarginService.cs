@@ -233,7 +233,7 @@ namespace AppDelicare.Services.Implement
                 var mine = prod.Where(o => o.DishId == dishId && costs.ContainsKey(o.Id)).ToList();
                 decimal qty = mine.Sum(o => o.ActualQty ?? 0m), total = mine.Sum(o => costs[o.Id]);
                 decimal? actual = qty > 0 ? Math.Round(total / qty, 0) : null;
-                decimal? standard = await CostingRules.StandardPerPortionAsync(db, dishId);
+                decimal? standard = await CostingRules.StandardPerPortionAsync(db, dishId, dTo);
                 decimal portion = portions.FirstOrDefault(p => p.Key == dishId)?.Q ?? prod.Where(o => o.DishId == dishId).Sum(o => o.ActualQty ?? 0m);
                 var mineIds = mine.Select(o => o.Id).ToHashSet();
                 var over = variances.Where(v => mineIds.Contains(v.ProductionOrderId) && Math.Abs(v.VariancePercent!.Value) > _rules.ConsumptionVariancePctWarning)

@@ -49,7 +49,7 @@
     const day = st.day || today();
     el.innerHTML = APP.header(f, '') + tabs + `
       <div class="card panel mb"><div class="spread"><div class="small muted">Kiểm thực bước 2 – kiểm tra trong chế biến theo ca. Hạn mỗi bộ tính từ giờ xuất bếp của ca. Bấm một ô để ghi kết quả.</div>
-        <div class="row-flex"><button class="btn sm" data-dd="-1" aria-label="Ngày trước">◀</button><input type="date" class="input" id="qsDay" value="${day}" style="width:150px"><button class="btn sm" data-dd="1" aria-label="Ngày sau">▶</button>${day === today() ? '' : '<button class="btn sm" data-dd="0">Hôm nay</button>'}</div></div></div>
+        <div class="row-flex"><button class="btn" data-dd="-1" aria-label="Ngày trước">◀</button><input type="date" class="input" id="qsDay" value="${day}" style="width:150px"><button class="btn" data-dd="1" aria-label="Ngày sau">▶</button>${day === today() ? '' : '<button class="btn" data-dd="0">Hôm nay</button>'}</div></div></div>
       <div id="qsBody"><div class="card panel small muted">Đang tải…</div></div>`;
     const re = () => APP.SCREENS['qc-checklist-result'](el, f, {}), go = d => { st.day = d; re(); };
     el.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const n = +b.dataset.dd; go(n === 0 ? null : U.addDays(day, n)); });

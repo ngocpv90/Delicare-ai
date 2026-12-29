@@ -84,7 +84,7 @@
   // UI-6.10 (D-88): tên bảng kỹ thuật (EntityName của nhật ký / xung đột) → tên màn tiếng Việt.
   UI.tableVi = name => { const f = name && Object.values((window.APP && APP.FN) || {}).find(x => x.table === name && !String(x.id).includes('-detail')); return f ? f.name : name; };
   // Hồi quy đợt 2 (D-88): mã job (AnalyticsRefreshLog.JobCode, Job tự động) → tên tiếng Việt – khớp IScheduledJob.Name ở AppDelicare.Services/Jobs.
-  UI.JOB_VI = { "BriefingMorningBod": "Bản tin sáng – Ban GĐ", "BriefingEveningBod": "Báo cáo cuối ngày – Ban GĐ", "BriefingWarehouse": "Bản tin kho buổi sáng", "BriefingKitchen": "Bản tin bếp đầu ca", "BriefingOrderClose": "Nhắc chốt suất", "AgentEventPump": "Cảnh báo theo mẫu (5 phút)", "KnowledgeMaintenance": "Bảo trì kho tri thức", "PurchasePlan": "Kế hoạch mua tự động (lần 1)", "PurchasePlanEvening": "Kế hoạch mua tự động (lần 2 – sau chốt đơn)", "PurchasePlanSend": "Nhắc gửi đơn mua cho NCC", "PurchasePlanSupplement": "Kế hoạch mua – bổ sung trước giờ chốt NCC", "AgentProposalExpiry": "Đóng đề xuất agent quá hạn", "KnowledgeBriefMorning": "Bản tin sáng vào kho tri thức", "KnowledgeBriefEvening": "Báo cáo cuối ngày vào kho tri thức", "KnowledgeExport": "Xuất kho tri thức", "BillingMonthReady": "Báo bảng kê tháng trước", "BillingConfirmReminder": "Nhắc khách xác nhận bảng kê", "LeaveHandover": "Nhắc người duyệt trước ngày nghỉ", "DayCard": "Thẻ ngày (việc của tôi)", "MorningBrief": "Bản tin sáng (bot Điều hành)", "DailyReport": "Báo cáo cuối ngày (bot Điều hành)", "PeriodReport": "Báo cáo tuần / tháng (bot Điều hành)", "IngredientsTonight": "Nguyên liệu cho ngày mai (nhân viên kho)", "LockOrders": "Khóa đơn ngày mai", "Mrp": "Tính nhu cầu vật tư + đề nghị mua", "AccountLockResigned": "Khóa tài khoản nhân viên đã nghỉ", "LotExpiry": "Xử lý lô hết hạn", "ContractExpiry": "Hợp đồng hết hạn", "MarkAbsent": "Chốt vắng ca hôm qua", "ForecastAutoSuggest": "Tự tạo số gợi ý đăng ký suất", "MenuAutoDraft": "Tự lập nháp thực đơn tuần sau", "MenuDraftNotice": "Báo bếp thực đơn tuần sau đã có nháp", "OrderMissingReminder": "Thẻ việc Kinh doanh trước giờ chốt", "OrderMissingAtCutoff": "Báo đỏ điểm giao chưa có số lúc chốt", "OrderWeekClose": "Chốt lịch tuần sau", "MenuExpiry": "Thực đơn hết hiệu lực", "MenuWeekReminder": "Nhắc thực đơn chung tuần sau", "OrderWeekReminder": "Nhắc khách chưa đăng ký suất tuần sau", "ProductionAutoClose": "Đóng lệnh sản xuất đã xong", "MealCostRecalc": "Tính lại giá vốn suất tạm tính", KPI_DAILY: "Chỉ số ngày", KPI_MONTHLY: "Chỉ số tháng" };
+  UI.JOB_VI = { "BriefingMorningBod": "Bản tin sáng – Ban GĐ", "BriefingEveningBod": "Báo cáo cuối ngày – Ban GĐ", "BriefingWarehouse": "Bản tin kho buổi sáng", "BriefingKitchen": "Bản tin bếp đầu ca", "BriefingOrderClose": "Nhắc chốt suất", "AgentEventPump": "Cảnh báo theo mẫu (5 phút)", "KnowledgeMaintenance": "Bảo trì kho tri thức", "PurchasePlan": "Kế hoạch mua tự động (lần 1)", "PurchasePlanEvening": "Kế hoạch mua tự động (lần 2 – sau chốt đơn)", "PurchasePlanSend": "Nhắc gửi đơn mua cho NCC", "PurchasePlanSupplement": "Kế hoạch mua – bổ sung trước giờ chốt NCC", "AgentProposalExpiry": "Đóng đề xuất agent quá hạn", "KnowledgeBriefMorning": "Bản tin sáng vào kho tri thức", "KnowledgeBriefEvening": "Báo cáo cuối ngày vào kho tri thức", "KnowledgeExport": "Xuất kho tri thức", "BillingMonthReady": "Báo bảng kê tháng trước", "BillingConfirmReminder": "Nhắc khách xác nhận bảng kê", "LeaveHandover": "Nhắc người duyệt trước ngày nghỉ", "DayCard": "Thẻ ngày (việc của tôi)", "MorningBrief": "Bản tin sáng (bot Điều hành)", "DailyReport": "Báo cáo cuối ngày (bot Điều hành)", "PeriodReport": "Báo cáo tuần / tháng (bot Điều hành)", "IngredientsTonight": "Nguyên liệu cho ngày mai (nhân viên kho)", "LockOrders": "Khóa đơn ngày mai", "Mrp": "Tính nhu cầu vật tư + đề nghị mua", "AccountLockResigned": "Khóa tài khoản nhân viên đã nghỉ", "LotExpiry": "Xử lý lô hết hạn", "ContractExpiry": "Hợp đồng hết hạn", "MarkAbsent": "Chốt vắng ca hôm qua", "ForecastAutoSuggest": "Tự tạo số gợi ý đăng ký suất", "MenuAutoDraft": "Tự lập nháp thực đơn tuần sau", "MenuDraftNotice": "Báo bếp thực đơn tuần sau đã có nháp", "OrderMissingReminder": "Thẻ việc Kinh doanh trước giờ chốt", "OrderMissingAtCutoff": "Báo đỏ điểm giao chưa có số lúc chốt", "OrderWeekClose": "Chốt lịch tuần sau", "MenuExpiry": "Thực đơn hết hiệu lực", "MenuWeekReminder": "Nhắc thực đơn chung tuần sau", "MenuNoDishReminder": "Nhắc bữa chưa có món", "MenuApproverReminder": "Nhắc COO duyệt thực đơn tuần sau", "MenuBackupApprove": "Mở quyền CEO duyệt thực đơn tuần sau", "OrderWeekReminder": "Nhắc khách chưa đăng ký suất tuần sau", "ProductionAutoClose": "Đóng lệnh sản xuất đã xong", "MealCostRecalc": "Tính lại giá vốn suất tạm tính", KPI_DAILY: "Chỉ số ngày", KPI_MONTHLY: "Chỉ số tháng" };
   const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // FIX-E2E-1.6 (#75): mã GUID trần không lên giao diện
   UI.text = (t, col, v) => { if (v === null || v === undefined) return ''; if (col === 'JobCode' && UI.JOB_VI[v]) return UI.JOB_VI[v]; if (col === 'EntityName') return UI.tableVi(v); if (t === 'AuditChange' && col === 'Action') return UI.STATUS_VI[v] || v; if (Store.isLive && typeof v === 'string' && GUID_RE.test(v) && !Store.target(t, col)) return '–'; if (col.endsWith('Id') && Store.target(t, col)) return Store.label(Store.target(t, col), v); const m = Store.colmeta[t][col]; if (m && m.usage.startsWith('Trạng thái')) return UI.statusVi(t, col, v); return v; };
   // ---------- Toast ----------
@@ -123,11 +123,50 @@
   };
   UI.confirm = (msg, onOk, opt = {}) => UI.modal({
     title: opt.title || 'Xác nhận thao tác', size: opt.size || 'sm',
-    body: `<p style="margin-top:0">${msg}</p>${opt.input ? `<div class="field"><label>${opt.input}${opt.required ? ' <span class="req">*</span>' : ''}</label><textarea class="input" rows="3" id="cfmInput" placeholder="${opt.placeholder || ''}"></textarea><span class="err hide" id="cfmErr">Vui lòng nhập nội dung</span></div>` : ''}`,
+    body: `<p style="margin-top:0">${msg}</p>${opt.input ? `<div class="field"><label>${opt.input}${opt.required ? ' <span class="req">*</span>' : ''}</label><textarea class="input" rows="3" id="cfmInput" placeholder="${opt.placeholder || ''}"></textarea><span class="err hide" id="cfmErr">${opt.minLength > 1 ? `Nhập ít nhất ${opt.minLength} ký tự` : 'Vui lòng nhập nội dung'}</span></div>` : ''}`,
     foot: `<button class="btn" data-close>Hủy</button><button class="btn ${opt.danger ? 'danger' : 'primary'}" id="cfmOk">${opt.ok || 'Đồng ý'}</button>`,
-    onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && !v) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
+    onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && (!v || v.length < (opt.minLength || 1))) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
   });
   // ---------- Drawer ----------
+  // DKT-5: chọn tuần dùng chung – Thực đơn tuần (Lập thực đơn, D-224 a) và Đăng ký suất tuần (Lập tuần).
+  // Năm ‹ › (không lùi quá năm nay) + tháng / Cả năm + ô tuần ISO (cả tuần 53); tuần đã qua khóa; tuần đã có dữ liệu nền xanh + nhãn, bấm → o.onHas(w).
+  // o: { start, pick, info(w) → nhãn (đã có) | null / undefined (chưa có), legend, onChange(pick | null), onHas(w) }. Trả { pick, paint }.
+  // MKT-FIX-1.1 (D-227 o): o.allowPast = mở được tuần đã qua + lùi năm (chỉ để xem – Đơn hàng theo ngày › Tuần); nhãn "Tuần này" / "Đã qua, xem lại".
+  //   o.thisWeek = nút "Tuần này". Không truyền → khóa tuần đã qua như cũ (Lập tuần, Lập thực đơn).
+  UI.weekPick = (box, o) => {
+    const mon = d => U.addDays(d, -((new Date(d + 'T00:00').getDay() + 6) % 7));
+    const isoNo = m => { const y = new Date(U.addDays(m, 3) + 'T00:00').getFullYear(); return [y, Math.round((new Date(m + 'T00:00') - new Date(mon(y + '-01-04') + 'T00:00')) / 6048e5) + 1]; };
+    const dm = d => U.date(U.day(d)).slice(0, 5), monthOf = d => new Date(d + 'T00:00').getMonth();
+    const today = Store.ctx.date, thisMon = mon(today), curYear = +today.slice(0, 4);
+    const past = !!o.allowPast;
+    const start = o.start && (past || o.start >= thisMon) ? o.start : U.addDays(thisMon, 7);
+    const at = past ? U.addDays(start, 3) : start; // tuần cắt ngang năm: lấy năm / tháng của thứ Năm (năm ISO) khi xem tuần đã qua
+    const s = { year: +at.slice(0, 4), month: monthOf(at), pick: o.pick && (past || o.pick >= thisMon) ? o.pick : null };
+    const info = w => { const h = o.info ? o.info(w) : null; return h == null ? null : String(h); };
+    const weeksIn = () => {
+      const r = [];
+      if (s.month < 0) { for (let m = mon(s.year + '-01-04'); isoNo(m)[0] === s.year; m = U.addDays(m, 7)) r.push(m); return r; }
+      const first = `${s.year}-${String(s.month + 1).padStart(2, '0')}-01`, last = U.addDays(`${s.month === 11 ? s.year + 1 : s.year}-${String(s.month === 11 ? 1 : s.month + 2).padStart(2, '0')}-01`, -1);
+      for (let m = mon(first); m <= last; m = U.addDays(m, 7)) r.push(m);
+      return r;
+    };
+    const set = p => { s.pick = p; paint(); if (o.onChange) o.onChange(p); };
+    function paint() {
+      box.innerHTML = `<div class="mwc-yr"><button type="button" class="btn sm icon" data-yr="-1" ${!past && s.year <= curYear ? 'disabled' : ''} aria-label="Năm trước">‹</button><b>Năm ${s.year}</b><button type="button" class="btn sm icon" data-yr="1" aria-label="Năm sau">›</button>
+        <select class="select mwc-mo" data-mo aria-label="Tháng">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${s.month === i ? 'selected' : ''} ${!past && s.year === curYear && i < monthOf(thisMon) ? 'disabled' : ''}>Tháng ${i + 1}</option>`).join('')}<option value="-1" ${s.month < 0 ? 'selected' : ''}>Cả năm</option></select>
+        ${o.thisWeek ? '<button type="button" class="btn sm mwc-now" data-now>Tuần này</button>' : ''}
+        ${o.legend === '' ? '' : `<span class="small muted">${esc(o.legend || 'Tuần đã qua bị khóa · nền xanh: đã có dữ liệu')}</span>`}</div>
+        <div class="mwc-wks">${weeksIn().map(w => { const old = w < thisMon, lock = old && !past, h = lock ? null : info(w);
+          const tag = h ? esc(h) : past && w === thisMon ? 'Tuần này' : past && old ? 'Đã qua, xem lại' : '';
+          return `<button type="button" data-w="${w}" ${lock ? 'disabled' : ''} class="${h != null ? 'has' : ''} ${past && old ? 'past' : ''} ${past && w === thisMon ? 'now' : ''} ${s.pick === w ? 'sel' : ''}" ${s.pick === w ? 'aria-current="true"' : ''}><b>Tuần ${isoNo(w)[1]}</b>${dm(w)} – ${dm(U.addDays(w, 6))}${tag ? `<span class="small">${tag}</span>` : ''}</button>`; }).join('')}</div>`;
+      box.querySelectorAll('[data-yr]').forEach(b => b.onclick = () => { s.year += +b.dataset.yr; if (s.month >= 0) s.month = s.year === curYear ? monthOf(thisMon) : 0; set(null); });
+      box.querySelector('[data-mo]').onchange = e => { s.month = +e.target.value; set(null); };
+      const nb = box.querySelector('[data-now]'); if (nb) nb.onclick = () => { s.year = +U.addDays(thisMon, 3).slice(0, 4); s.month = monthOf(U.addDays(thisMon, 3)); set(thisMon); };
+      box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const w = b.dataset.w; if (info(w) != null && o.onHas) return o.onHas(w); set(w); });
+    }
+    paint();
+    return { get pick() { return s.pick; }, paint, thisMon };
+  };
   UI.drawer = ({ title, sub, badge, tabs, foot, onMount, width }) => {
     const w = document.createElement('div'); w.className = 'drawer-wrap show';
     w.innerHTML = `<aside class="drawer" ${width ? `style="width:min(${width}px,100%)"` : ''}><div class="drawer-head"><div class="t"><h2 style="margin-top:3px">${title} ${badge || ''}</h2></div><button type="button" class="btn-close" data-close aria-label="Đóng"></button></div><div class="drawer-body"><div class="tabs">${tabs.map((t, i) => `<button class="tab ${i ? '' : 'active'}" data-tab="${i}">${t.label}</button>`).join('')}</div>${tabs.map((t, i) => `<div class="tabpane ${i ? 'hide' : ''}" data-pane="${i}">${typeof t.html === 'function' ? '' : t.html}</div>`).join('')}</div>${foot ? `<div class="drawer-foot">${foot}</div>` : ''}</aside>`;
@@ -254,8 +293,8 @@
       const GF = cfg.group && cfg.group.fold ? (cfg.group.closed = cfg.group.closed || new Set()) : null;
       el.classList.toggle('dl-host', !!L2);
       el.innerHTML = `${tool}${bulk}
-      <div class="table-wrap table-responsive dt-sv"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp${GF ? ' dl-fold' + (GF.has(String(cfg.group.key(r))) ? ' closed' : '') : ''}" data-grp="${esc(cfg.group.key(r))}"${GF ? ` aria-expanded="${!GF.has(String(cfg.group.key(r)))}"` : ''}><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${GF ? `<div class="dl-gfold"><span class="fw-chev" aria-hidden="true">▾</span><div class="dl-gbody">` : ''}${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}${GF ? '</div></div>' : ''}</td></tr>` : '') + (GF && GF.has(String(cfg.group.key(r))) ? '' : `<tr class="${cfg.onRow ? 'clickable' : ''}${GF ? ' dl-sub' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck">${canSel(r) ? `<input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn">` : `<input type="checkbox" disabled aria-label="Không chọn được" title="${esc((SEL.why && SEL.why(r)) || 'Không chọn được')}">`}</td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`)).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
+      <div class="table-wrap table-responsive dt-sv"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}${c.hide ? ' net-hide-' + c.hide : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
+      <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp${GF ? ' dl-fold' + (GF.has(String(cfg.group.key(r))) ? ' closed' : '') : ''}" data-grp="${esc(cfg.group.key(r))}"${GF ? ` aria-expanded="${!GF.has(String(cfg.group.key(r)))}"` : ''}><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${GF ? `<div class="dl-gfold"><span class="fw-chev" aria-hidden="true">▾</span><div class="dl-gbody">` : ''}${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}${GF ? '</div></div>' : ''}</td></tr>` : '') + (GF && GF.has(String(cfg.group.key(r))) ? '' : `<tr class="${cfg.onRow ? 'clickable' : ''}${GF ? ' dl-sub' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck">${canSel(r) ? `<input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn">` : `<input type="checkbox" disabled aria-label="Không chọn được" title="${esc((SEL.why && SEL.why(r)) || 'Không chọn được')}">`}</td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}${c.hide ? ' net-hide-' + c.hide : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`)).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
       ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
       if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
@@ -284,6 +323,7 @@
         const cc = el.querySelector('[data-ckclr]'); if (cc) cc.onclick = () => { selSet.clear(); render(); };
         const bb = el.querySelector('[data-bulk]'); if (bb && SEL.wire) SEL.wire(bb, [...selSet], () => { selSet.clear(); render(); });
       }
+      if (L2) UI.netFit(el);
       cfg.after && cfg.after(el, rows);
     };
     render();
@@ -291,6 +331,49 @@
   };
   /* KH-TEST-1.2 (D-199 g – T4): mọi bảng (UI.table) – bấm dòng ghi màn + địa chỉ (tab / lọc trên URL) + vị trí cuộn + id dòng; ‹ Danh sách (detail-page.js goBack)
    * khôi phục tìm / lọc / trang (UI._tbl), nhảy tới trang có dòng, cuộn tới giữa màn và tô sáng dòng vừa mở. */
+  /* NET-1 (D-219): lớp `net` ở <html> do ThemeService (theme.service.ts NET_UI) gắn – chỉ đọc ở đây.
+   * UI.netFit: bảng khuôn danh sách vừa khung (không cần cuộn ngang) → .table-wrap.net-fit (net.css bỏ khung cuộn để tiêu đề cột
+   * đứng yên theo trang); bảng rộng hơn → giữ khung cuộn ngang như cũ. --net-top = chiều cao thật của thanh trên (vị trí dính).
+   * Ô bảng bị cắt chữ (dấu ba chấm) → di chuột thấy chữ đầy đủ (title gắn khi rê, không đổi nội dung). */
+  UI.isNet = () => document.documentElement.classList.contains('net');
+  const netTop = () => { const h = document.querySelector('.header'); const v = h && getComputedStyle(h).position === 'fixed' ? Math.round(h.getBoundingClientRect().bottom) : 0; document.documentElement.style.setProperty('--net-top', v + 'px'); };
+  UI.netFit = el => {
+    if (!UI.isNet()) return;
+    const w = el && el.querySelector('.table-wrap'); if (!w) return;
+    requestAnimationFrame(() => { w.classList.remove('net-fit'); const t = w.querySelector('table'); if (t && t.scrollWidth <= w.clientWidth + 1) w.classList.add('net-fit'); netTop(); });
+  };
+  /* NET-2 (D-219 h): bảng trong màn có nhóm bố cục (#content[data-net]) – vừa khung (máy tính ≥ 1200) và không lớp cha nào cắt tràn
+   * → .net-fit: net.css cho tiêu đề cột (và dòng tổng ở màn kế hoạch) đứng yên theo trang. Bảng rộng hơn khung giữ khung cuộn ngang như cũ.
+   * Màn tự vẽ lại phần thân (tải dữ liệu, đổi tab) → theo dõi #content, đo lại sau 120 ms. */
+  UI.netFitAll = () => {
+    const c = document.getElementById('content'); if (!c || !UI.isNet()) return;
+    // NET-1.7: bảng khuôn (NET-1.3, đo một lần lúc vẽ) rộng ra sau đó (dữ liệu dài, màn 1920) mà còn net-fit → tràn ngang cả trang → trả lại khung cuộn
+    c.querySelectorAll('.dl-host .table-wrap.net-fit').forEach(w => { const t = w.querySelector('table'); if (t && t.scrollWidth > w.clientWidth + 1) w.classList.remove('net-fit'); });
+    if (!c.dataset.net) return;
+    c.querySelectorAll('.table-wrap').forEach(w => {
+      if (w.closest('.dl-host, .modal, .drawer')) return;
+      const t = w.querySelector(':scope > table'); if (!t) return;
+      w.classList.remove('net-fit');
+      let ok = innerWidth >= 1200 && t.scrollWidth <= w.clientWidth + 1;
+      for (let p = w.parentElement; ok && p && p !== c; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX !== 'visible' || o.overflowY !== 'visible') ok = false; }
+      if (ok) w.classList.add('net-fit');
+    });
+    netTop();
+  };
+  let netObs = null, netT;
+  UI.netWatch = el => {
+    if (netObs || !el || typeof MutationObserver === 'undefined') return;
+    netObs = new MutationObserver(() => { clearTimeout(netT); netT = setTimeout(UI.netFitAll, 120); });
+    netObs.observe(el, { childList: true, subtree: true });
+  };
+  let netRz;
+  addEventListener('resize', () => { clearTimeout(netRz); netRz = setTimeout(() => { if (!UI.isNet()) return; netTop(); document.querySelectorAll('.dl-host').forEach(UI.netFit); UI.netFitAll(); }, 150); });
+  document.addEventListener('mouseover', e => {
+    if (!UI.isNet()) return;
+    const td = e.target.closest && e.target.closest('table.dt td'); if (!td || td.title) return;
+    const cut = [td, ...td.children].some(x => x.scrollWidth > x.clientWidth + 1);
+    if (cut) td.title = (td.innerText || '').replace(/\s+/g, ' ').trim();
+  });
   UI.rememberRow = id => { if (!window.APP) return; APP._back = { screen: APP.current, hash: location.hash, scroll: window.scrollY, id }; };
   UI.flashRow = tr => {
     tr.classList.add('dl-hl');
@@ -502,7 +585,7 @@
     const accNow = () => (Store.perm('adm-user') || {}).add === true && !!APP.accountCreate;
     const formHtml = () => (isCustomer && !typeChosen) ? typePickHtml() : `<div id="frmErr" class="notice warn hide"></div><form class="form-grid" novalidate>${fields.map(fieldHtml).join('')}</form>${termsHtml()}${firstLocHtml()}${accountHtml()}`;
     // Chế độ thật: không hiện ghi chú kỹ thuật của mockup (tên bảng, cột SQL) – CLAUDE.md 4.4.
-    const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--red)">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
+    const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--net-red-t,var(--red))">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
     UI.modal({
       title: opt.plainTitle ? (opt.title || t) : (editing ? 'Chỉnh sửa – ' : 'Tạo mới – ') + (opt.title || t), sub: Store.isLive ? '' : `dbo.${t} · ${fields.length} trường`, size: 'lg', body,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="frmSave">${I('ok')} ${opt.saveLabel || (editing ? 'Lưu thay đổi' : 'Tạo mới')}</button>`,
@@ -629,9 +712,9 @@
           const waBox = m.querySelector('#f_xWebAccount'), waNow = !!(waBox && waBox.checked && accNow());
           if (waBox && waBox.checked && !waNow) payload.RequestWebAccount = true;
           if (isCustomer && !editing && firstLoc.open) FIRST_LOC.forEach(([k]) => { const el = m.querySelector('#fl_' + k); if (el && el.value.trim()) payload['FirstLocation.' + k] = el.value.trim(); });
-          btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Đang lưu…';
+          btn.disabled = true; btn.setAttribute('aria-busy', 'true'); const old = btn.innerHTML; btn.innerHTML = 'Đang lưu…'; // NET-FIX-2: trạng thái đang chạy (khác nút bị khóa)
           Store.save(t, editing ? 'Update' : 'Insert', payload).then(r => {
-            btn.disabled = false; btn.innerHTML = old;
+            btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = old;
             if (!r.ok) { showErr(r.message || 'Không lưu được'); markServer(r.message); return; }
             close();
             const saved = r.row || payload;
@@ -793,7 +876,9 @@
   UI.chartNum = v => (v === null || v === undefined || isNaN(v) ? '–' : NF.format(v));
   // Trục số rút gọn tiếng Việt (D-88): 15 N · 1,2 tr · 3 tỷ.
   UI.chartShort = v => { const a = Math.abs(v); return a >= 1e9 ? NF1.format(v / 1e9) + ' tỷ' : a >= 1e6 ? NF1.format(v / 1e6) + ' tr' : a >= 1e4 ? NF1.format(v / 1e3) + ' N' : NF1.format(v); };
-  const colorOf = (s, i) => s.color || (s.role && UI.CHART_COLORS[s.role]) || UI.CHART_SEQ[i % UI.CHART_SEQ.length];
+  // NET-FIX-2: màu dạng var(--net-…,#cũ) (theo lớp net ở <html>) → mã màu thật cho canvas (Chart.js không đọc biến CSS); tắt net = #cũ
+  UI.cssColor = c => { const m = typeof c === 'string' && c.match(/^var\((--[a-z0-9-]+)\s*,\s*([^)]+)\)$/i); if (!m) return c; try { return getComputedStyle(document.body).getPropertyValue(m[1]).trim() || m[2].trim(); } catch (e) { return m[2].trim(); } };
+  const colorOf = (s, i) => UI.cssColor(s.color) || (s.role && UI.CHART_COLORS[s.role]) || UI.CHART_SEQ[i % UI.CHART_SEQ.length];
   const hasValues = sp => sp.type === 'donut' ? (sp.series || []).some(p => +p.v > 0) : (sp.labels || []).length > 0 && (sp.series || []).some(s => (s.values || []).some(v => v !== null && v !== undefined && !isNaN(v)));
   UI.chart = sp => {
     const id = 'dcc' + (++CH.seq), h = sp.h || (sp.type === 'spark' ? 46 : sp.type === 'donut' ? 200 : 240);
@@ -825,7 +910,7 @@
     ctx.save(); ctx.font = '600 10.5px ' + fam;
     (meta.data || []).forEach((el, i) => {
       const t = sp.topText && sp.topText(i);
-      if (t && t.t) { ctx.fillStyle = t.c || '#29352D'; if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t.t).width; const px = el.x + 6 + w > x.right ? el.x - 6 - w : el.x + 6; ctx.fillStyle = px < el.x ? '#fff' : (t.c || '#29352D'); ctx.fillText(t.t, px, el.y); } else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t.t, el.x, Math.max(x.top + 10, el.y - 4)); } }
+      if (t && t.t) { ctx.fillStyle = UI.cssColor(t.c) || '#29352D'; if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t.t).width; const px = el.x + 6 + w > x.right ? el.x - 6 - w : el.x + 6; ctx.fillStyle = px < el.x ? '#fff' : (UI.cssColor(t.c) || '#29352D'); ctx.fillText(t.t, px, el.y); } else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t.t, el.x, Math.max(x.top + 10, el.y - 4)); } }
       if (sp.marks && sp.marks(i) && !horiz) { ctx.fillStyle = sp.markColor || '#F0B567'; ctx.beginPath(); ctx.arc(el.x, x.bottom - 5, 3.5, 0, Math.PI * 2); ctx.fill(); }
     });
     if (sp.gaps && horiz) { const ys = (meta.data || []).map(el => el.y); ctx.font = '11px ' + fam; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -835,7 +920,8 @@
   const centerPlugin = { id: 'dcCenter', afterDraw(c, a, o) { if (!o || o.text === undefined) return; const m = c.getDatasetMeta(0); if (!m || !m.data[0]) return; const { x, y } = m.data[0]; c.ctx.save(); c.ctx.textAlign = 'center'; c.ctx.fillStyle = o.color || '#29352D'; c.ctx.font = '700 18px ' + (o.family || 'sans-serif'); c.ctx.fillText(o.text, x, y + 2); if (o.sub) { c.ctx.font = '11px ' + (o.family || 'sans-serif'); c.ctx.fillStyle = '#7D8590'; c.ctx.fillText(o.sub, x, y + 18); } c.ctx.restore(); } };
   function buildConfig(sp, fig) {
     const cs = getComputedStyle(fig), family = cs.fontFamily || 'sans-serif', ink = cs.color || '#29352D';
-    const muted = 'rgba(125,133,144,.9)', grid = 'rgba(125,133,144,.15)';
+    // NET-1.5 (D-219 f): chữ trục / chú giải đạt 4,5:1 khi bật net (--net-chart-muted chỉ khai dưới html.net); màu dữ liệu giữ nguyên
+    const muted = cs.getPropertyValue('--net-chart-muted').trim() || 'rgba(125,133,144,.9)', grid = 'rgba(125,133,144,.15)';
     const unit = sp.unit ? ' ' + sp.unit : '';
     const tip = { mode: sp.type === 'donut' ? 'point' : 'index', intersect: sp.type === 'donut', itemSort: (x, y) => x.datasetIndex - y.datasetIndex, callbacks: { label: c => { const v = sp.type === 'donut' ? c.parsed : (sp.type === 'hbar' ? c.parsed.x : c.parsed.y); if (sp.type === 'donut') { const tot = c.dataset.data.reduce((a, b) => a + (+b || 0), 0) || 1; return ` ${c.label}: ${UI.chartNum(v)}${unit} (${NF1.format(100 * v / tot)}%)`; } return ` ${c.dataset.label}: ${UI.chartNum(v)}${sp.pct ? ' %' : unit}`; }, title: items => items.length ? (sp.fullLabels ? sp.fullLabels[items[0].dataIndex] : items[0].label) : '' } };
     if (sp.tipExtra) tip.callbacks.afterBody = items => items.length ? sp.tipExtra(items[0].dataIndex) || '' : '';

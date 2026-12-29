@@ -81,7 +81,8 @@ namespace AppDelicare.Services.Implement
                         return Fail(Msg.OneSupplier);
                     }
                     var orderIdx = pos.Values.OrderBy(p => p.OrderDate).ThenBy(p => p.CreatedDate).ThenBy(p => p.PurchaseOrderNumber).Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i);
-                    var remaining = (await ReceivingService.OpenLinesAsync(db, poIds, _rules.Receiving)).ToDictionary(l => l.LineId, l => l.Remaining);
+                    var openList = await ReceivingService.OpenLinesAsync(db, poIds, _rules.Receiving);
+                    var remaining = openList.ToDictionary(l => l.LineId, l => l.Remaining);
                     var ingIds = inputs.Select(i => i.IngredientId).Distinct().ToList();
                     var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                     DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
@@ -98,6 +99,7 @@ namespace AppDelicare.Services.Implement
                         return Fail(string.Format(ConstantHelper.Message.ReceivingSpotNotTyped, string.Join(", ", spotConfirmed)));
                     }
                     var expectedOf = new Dictionary<ReceivingLineInput, decimal>();
+                    var stockQtyOf = new Dictionary<ReceivingLineInput, (decimal Qty, Guid Unit)>();
                     // SCB-1.3 (#6): kho nhận theo dòng (trống = kho chung) – kiểm kho còn hoạt động.
                     var whIds = inputs.Select(i => i.WarehouseId ?? request.WarehouseId).Append(request.WarehouseId).Distinct().ToList();
                     var activeWh = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id) && !w.IsDeleted && (w.Status == null || w.Status == "Active")).Select(w => w.Id).ToListAsync();
@@ -116,6 +118,18 @@ namespace AppDelicare.Services.Implement
                         if (input.ListPurchaseOrderLineId.Any(id => poLines[id].IngredientId != input.IngredientId))
                         {
                             return Fail(string.Format(Msg.WrongIngredient, name));
+                        }
+                        // XNK-1.5 (D-218 l): đơn vị mua khác đơn vị kho, chưa khai quy đổi → bắt buộc số theo đơn vị kho (ghi nhật ký dòng sau khi lập phiếu).
+                        Guid buyUnit = UnitOf(input.ListPurchaseOrderLineId[0]);
+                        Guid stockUnit = ReceivingUnits.StockUnitOf(ing, buyUnit);
+                        if (stockUnit != buyUnit && await ReceivingUnits.FactorAsync(_services.GetRequiredService<IUomConversionService>(), buyUnit, stockUnit, receiptDate) is not > 0)
+                        {
+                            if (input.StockQuantity is not > 0)
+                            {
+                                var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => u.Id == buyUnit || u.Id == stockUnit).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+                                return Fail(string.Format(ConstantHelper.Message.XnkReceiveNeedStockQty, name, unitNames.GetValueOrDefault(buyUnit), unitNames.GetValueOrDefault(stockUnit)));
+                            }
+                            stockQtyOf[input] = (input.StockQuantity.Value, stockUnit);
                         }
                         Guid wh = input.WarehouseId ?? request.WarehouseId;
                         var parts = input.ListPurchaseOrderLineId.Select(id => poLines[id])
@@ -231,24 +245,50 @@ namespace AppDelicare.Services.Implement
                     }
                     // SCB-1.3 (D-163 c #24): giao thiếu so với đơn đã đến hẹn → sự cố NCC "Giao thiếu" mỗi đơn (không trùng); CLOSE → đánh dấu đóng phần thiếu
                     // vào cột PurchaseOrder.ShortClosed (GAP-COL-1; không có cột đóng theo dòng) – PurchaseOrderService.RefreshReceiptStatusAsync đóng đơn khi các phiếu đã ghi sổ.
-                    bool close = string.Equals(request.ShortDecision?.Trim(), ShortClose, StringComparison.OrdinalIgnoreCase);
+                    // XNK-1.5 (D-218 l): chọn TỪNG MÓN (dòng gửi ShortDecision; trống = lựa chọn chung của phiếu) – không đóng cả đơn: món "Đóng phần thiếu" → thẻ
+                    // [DONG_THIEU:x] trên ghi chú dòng đơn mua (không còn "phải nhận"; GAP-XNK-C1 PROPOSED); đơn chỉ đóng (ShortClosed) khi mọi dòng hết phải nhận.
+                    bool IsClose(ReceivingLineInput i) => string.Equals((string.IsNullOrWhiteSpace(i.ShortDecision) ? request.ShortDecision : i.ShortDecision)?.Trim(), ShortClose, StringComparison.OrdinalIgnoreCase);
+                    var closedNow = new Dictionary<Guid, decimal>();
                     foreach (var g in shortParts.GroupBy(x => x.Part.PoId).OrderBy(g => orderIdx[g.Key]))
                     {
                         var po = pos[g.Key];
+                        bool allClose = g.All(x => IsClose(x.Input)), noneClose = !g.Any(x => IsClose(x.Input));
                         string items = string.Join("; ", g.Select(x =>
                         {
                             var ing = ings.GetValueOrDefault(x.Input.IngredientId);
-                            return $"{ing?.Name}: còn phải nhận {PurchasingRules.Qty(x.Part.Expected)}, nhận {PurchasingRules.Qty(x.Part.Qty)}, thiếu {PurchasingRules.Qty(x.Part.Expected - x.Part.Qty)}";
+                            return $"{ing?.Name}: còn phải nhận {PurchasingRules.Qty(x.Part.Expected)}, nhận {PurchasingRules.Qty(x.Part.Qty)}, thiếu {PurchasingRules.Qty(x.Part.Expected - x.Part.Qty)}"
+                                + (allClose || noneClose ? string.Empty : " – " + (IsClose(x.Input) ? ConstantHelper.Message.XnkShortCloseItem : ConstantHelper.Message.XnkShortTopUpItem));
                         }));
                         string description = string.Format(ConstantHelper.Message.ReceivingShortIssue, po.PurchaseOrderNumber ?? po.PONo, items, string.Empty,
-                            close ? ConstantHelper.Message.ReceivingShortClose : ConstantHelper.Message.ReceivingShortTopUp);
+                            allClose ? ConstantHelper.Message.ReceivingShortClose : noneClose ? ConstantHelper.Message.ReceivingShortTopUp : ConstantHelper.Message.XnkShortMixed);
                         Guid? rid = receiptByPo.TryGetValue(g.Key, out var r0) ? r0 : null;
                         var (issueId, _) = await SupplierIssueRules.EnsureAsync(_unitOfWork, po.SupplierId, po.Id, rid, SupplierIssueRules.IssueTypeShortage,
                             ReceivingCode.SeverityMedium, description, _clock.Now, _rules.SupplierIssueDueDays);
                         shortIssueIds.Add(issueId);
-                        if (close)
+                        foreach (var (part, _) in g.Where(x => IsClose(x.Input)))
                         {
-                            var tracked = await db.PurchaseOrder.FirstAsync(p => p.Id == po.Id);
+                            decimal shortQty = Math.Max(0m, part.Expected - part.Qty);
+                            if (shortQty <= 0)
+                            {
+                                continue;
+                            }
+                            var trackedLine = await db.PurchaseOrderLine.FirstAsync(l => l.Id == part.Line.Id);
+                            trackedLine.Note = PurchaseLineShortClose.Append(trackedLine.Note, shortQty, $"Đóng phần thiếu {receiptDate:dd/MM} – NCC không giao bù");
+                            closedNow[part.Line.Id] = closedNow.GetValueOrDefault(part.Line.Id) + shortQty;
+                        }
+                    }
+                    // Đơn hết phải nhận (mọi dòng: còn phải nhận − nhận lần này − vừa đóng ≤ ngưỡng) và có món đã đóng phần thiếu (lần này / lần trước) → đánh dấu đóng phần thiếu
+                    // cả đơn (RefreshReceiptStatusAsync đóng đơn). Món còn chờ giao bù → đơn vẫn mở.
+                    foreach (var poId in perPo.Keys.Select(k => k.Po).Distinct())
+                    {
+                        var receivedNow = perPo.Where(k => k.Key.Po == poId).SelectMany(k => k.Value).GroupBy(x => x.Part.Line.Id).ToDictionary(x => x.Key, x => x.Sum(y => y.Part.Qty));
+                        var poOpen = openList.Where(l => l.PurchaseOrderId == poId).ToList();
+                        bool nothingLeft = poOpen.All(l => l.Remaining - receivedNow.GetValueOrDefault(l.LineId) - closedNow.GetValueOrDefault(l.LineId) <= _rules.Receiving.Tolerance(l.Ordered));
+                        bool anyClosed = poOpen.Any(l => closedNow.ContainsKey(l.LineId))
+                            || await db.PurchaseOrderLine.AsNoTracking().AnyAsync(l => l.PurchaseOrderId == poId && !l.IsDeleted && l.Note != null && l.Note.Contains("[DONG_THIEU:"));
+                        if (nothingLeft && anyClosed)
+                        {
+                            var tracked = await db.PurchaseOrder.FirstAsync(p => p.Id == poId);
                             tracked.ShortClosed = true;
                         }
                     }
@@ -269,6 +309,15 @@ namespace AppDelicare.Services.Implement
                             string key = KeyOf(input);
                             string method = spotKeys.Contains(key) ? ReceivingEntry.Spot : ReceivingEntry.Normalize(input.EntryMethod);
                             ReceivingEntry.Log(db, first.Id, method, weighKeys.Contains(key), expectedOf.GetValueOrDefault(input), input.ReceivedQuantity, _currentActor.Actor?.UserId, _clock.Now);
+                            // XNK-1.5: số theo đơn vị kho chia theo tỷ lệ số nhận từng dòng phiếu (dòng gộp nhiều đơn).
+                            if (stockQtyOf.TryGetValue(input, out var sq) && input.ReceivedQuantity > 0)
+                            {
+                                foreach (var gl in grLines.Where(l => l.IngredientId == input.IngredientId))
+                                {
+                                    decimal part = await db.GoodsReceiptLine.AsNoTracking().Where(l => l.Id == gl.Id).Select(l => l.ReceivedQuantity).FirstAsync();
+                                    ReceivingUnits.Log(db, gl.Id, Math.Round(sq.Qty * part / input.ReceivedQuantity, 6), sq.Unit, _currentActor.Actor?.UserId, _clock.Now);
+                                }
+                            }
                         }
                         await db.SaveChangesAsync();
                     }
@@ -349,6 +398,9 @@ namespace AppDelicare.Services.Implement
                     warnings.AddRange(r.Data.ListWarning);
                 }
             }
+            // XNK-1.5: hàng khai sai danh mục (đã giữ lô + giao việc) và phiếu xuất ca được tự cập nhật trong lượt này.
+            model.ListCatalogProblem = [.. _xnkCatalogNotes.Distinct()];
+            model.ListShiftIssueNumber = [.. _xnkShiftIssues.Distinct()];
             model.PostedCount = model.ListReceipt.Count(x => x.GoodsReceipt.Status == GoodsReceiptStatus.Posted);
             model.QcPendingCount = model.ListReceipt.Count(x => x.GoodsReceipt.Status == GoodsReceiptStatus.QcPending);
             // SCB-1.3 (D-163 d): FE chỉ báo "đã lập sự cố" theo danh sách sự cố máy chủ trả (chất lượng / nhiệt độ của các phiếu + giao thiếu).

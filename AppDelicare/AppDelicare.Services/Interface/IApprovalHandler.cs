@@ -14,6 +14,9 @@ namespace AppDelicare.Services.Interface
         public int StepNo { get; init; } = 1;
         public int StepCount { get; init; } = 1;
         public string? StepScreenId { get; init; }
+
+        /// <summary>PERF-1 đợt 3: bộ nhớ chung cho cả danh sách hộp duyệt (dữ liệu không phụ thuộc từng phiếu, vd. bảng đơn vị tính). Null = đọc lẻ từng phiếu.</summary>
+        public Dictionary<string, object>? Memo { get; init; }
     }
 
     /// <summary>
@@ -60,6 +63,12 @@ namespace AppDelicare.Services.Interface
         Task<AppDelicare.Model.Model.ApprovalSummaryModel?> GetSummaryAsync(Guid businessId, ApprovalSummaryContext ctx)
             => Task.FromResult<AppDelicare.Model.Model.ApprovalSummaryModel?>(null);
 
+        /// <summary>
+        /// MUA-01.2: nội dung bất thường khiến DUYỆT phải ghi lý do → trả câu báo (engine từ chối duyệt khi ghi chú trống, ở mọi đường: Phê duyệt, hàng loạt, Việc của tôi, bot).
+        /// Mặc định null = không bắt buộc – handler cũ không phải sửa.
+        /// </summary>
+        Task<string?> ApproveNoteRequiredAsync(Guid businessId) => Task.FromResult<string?>(null);
+
         /// <summary>Thực thi khi được duyệt.</summary>
         Task<string?> ApproveAsync(Guid businessId, Guid actorUserId, string? note);
 
@@ -90,6 +99,18 @@ namespace AppDelicare.Services.Interface
         /// APR-UI-2.3 (D-145 d): loại bị cấm duyệt / từ chối hàng loạt vì lý do nghiệp vụ – trả lý do (hiện ở tooltip ô chọn). Mặc định null = mọi loại chọn được.
         /// </summary>
         string? BulkBlockReason => null;
+
+        /// <summary>
+        /// KHT (D-228 o): người được DUYỆT THAY cấp <paramref name="stepNo"/> dù không có quyền mục của cấp đó (vd nhóm duyệt thay Tổng giám đốc từ 15:00 thứ Sáu).
+        /// Trả (Note, null) = được, Note ghi vào Lịch sử; (null, Error) = có trong nhóm nhưng chưa tới giờ; (null, null) = không phải người duyệt thay. Mặc định (null, null).
+        /// </summary>
+        Task<(string? Note, string? Error)> DelegateAsync(Guid businessId, int stepNo, Guid actorUserId) => Task.FromResult<(string?, string?)>((null, null));
+
+        /// <summary>KHT-FIX-1.4 (c): loại có khai nhóm duyệt thay – hộp Phê duyệt hỏi <see cref="DelegateAsync"/> cho người không có quyền mục. Mặc định false (không tốn truy vấn).</summary>
+        bool MayDelegate => false;
+
+        /// <summary>KHT (D-228 c): luôn cấm một người duyệt hai cấp của cùng yêu cầu (cả quản trị viên), không phụ thuộc ApprovalRequireDistinctApprovers. Mặc định false.</summary>
+        bool RequireDistinctApprovers => false;
     }
 
     /// <summary>

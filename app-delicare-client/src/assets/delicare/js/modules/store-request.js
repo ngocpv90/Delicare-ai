@@ -17,7 +17,7 @@
     s.textContent = `.sr-warn{border:1px solid #F3D3B0;background:#FFF8F0;border-radius:10px;padding:10px 14px;margin:0 0 12px}.sr-warn h3{font-size:14px;margin:0 0 6px;color:#B54708}
 .sr-warn ul{margin:0;padding-left:18px;font-size:13px}.sr-warn li{margin:2px 0}.sr-sub{font-size:12px;color:#6b7a70}.sr-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .sr-bar .grow{flex:1}.sr-ck{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-10px 0 -10px -8px;cursor:pointer}
-.sr-form td{vertical-align:middle}.sr-form input.input{min-height:36px}.sr-reason{font-size:12px;color:#A12B1F}`;
+.sr-form td{vertical-align:middle}.sr-form input.input{min-height:36px}.sr-reason{font-size:12px;color:var(--net-red-t,#A12B1F)}`;
     document.head.appendChild(s);
   }
 

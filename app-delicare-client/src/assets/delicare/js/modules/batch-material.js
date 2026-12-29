@@ -1,5 +1,5 @@
 /* UI-6.56 (D-154): tab "Nguyên liệu & xuất kho" của trang chi tiết mẻ (modules/detail-prod.js) – theo mockup docs/frontend-handoff/assets/batch-material.
- * Tóm tắt "Đã nhận đủ n / N" + thanh tiến độ + chip lọc; bảng Cần / Đã xuất / Chênh cùng ĐVT kho (dòng có vấn đề lên đầu, bấm dòng → lô đã xuất);
+ * Tóm tắt "Kho đã xuất đủ n / N" (XNK-1.3: bếp nhận cả ca ở Bếp hôm nay, không nhận theo mẻ) + thanh tiến độ + chip lọc; bảng Cần / Đã xuất / Chênh cùng ĐVT kho (dòng có vấn đề lên đầu, bấm dòng → lô đã xuất);
  * cột phải: phiếu xuất của mẻ + chi phí nguyên liệu (chỉ người xem được Giá vốn – cost-meal). Điện thoại (≤ 600px): thẻ dọc.
  * Xuất phần còn thiếu = ProductionBatch/IssueShortage (mỗi kho 1 phiếu nháp, FEFO tự phân bổ lô, không tự ghi sổ) – quyền Sửa mẻ hoặc Thêm phiếu xuất kho.
  * Bỏ khỏi tab các khối trùng tab khác (công đoạn, nhiệt độ lõi, lưu mẫu, hao hụt). */
@@ -64,7 +64,7 @@
     UI.modal({
       title: 'Xuất phần còn thiếu – mẻ ' + esc(b.batchNumber || ''),
       sub: 'Hệ thống tạo phiếu xuất nháp theo kho, lô chọn theo hạn dùng sớm nhất (FEFO). Nhân viên kho quét tem khi lấy hàng rồi ghi sổ.',
-      body: (drafts.length ? `<div class="notice info mb">${drafts.map(o => esc(o.ingredientName)).join(', ')} đã có trong phiếu nháp <b>${esc(drafts[0].draftIssueNumber)}</b> – không tạo trùng.</div>` : '')
+      body: (drafts.length ? `<div class="notice info mb"><div><div>${drafts.map(o => esc(o.ingredientName)).join(', ')} đã có trong phiếu nháp <b>${esc(drafts[0].draftIssueNumber)}</b> – không tạo trùng.</div></div></div>` : '')
         + `<div class="table-wrap"><table class="bm-dlg"><thead><tr><th>Nguyên liệu</th><th class="n">Số xuất</th><th>Kho</th><th>Lô gợi ý (FEFO)</th></tr></thead><tbody>${need.map((o, i) => `<tr><td><b>${esc(o.ingredientName || '')}</b><div class="muted small">cần ${f(o.required)} · đã xuất ${f(o.issued)} ${esc(o.unitName || '')}</div></td>
           <td class="n"><input class="input" type="number" min="0" step="${o.isCountUnit ? 1 : 'any'}" value="${o.shortage}" data-q="${i}" aria-label="Số xuất ${esc(o.ingredientName || '')}"> ${esc(o.unitName || '')}</td><td>${esc(o.warehouseName || 'chưa xác định')}</td><td class="muted small">${esc(o.suggestedLot || 'Tự chọn theo hạn dùng')}</td></tr>`).join('')}</tbody></table></div>`,
       foot: `<span class="muted small" style="margin-right:auto">Sẽ tạo ${whs.length} phiếu nháp (${esc(whs.join(', '))}) · ${need.length} dòng</span><button class="btn" data-close>Hủy</button><button class="btn primary" id="bmOk">Tạo phiếu nháp</button>`,
@@ -110,7 +110,7 @@
       const pc = k => k / N * 100;
       const okN = B.countReceived, ok2 = B.listLine.reduce((s, o) => s + (o.listLot || []).filter(l => l.scan === 'ok').length, 0);
       const chips = [['all', 'Tất cả', N], ['need', 'Cần xử lý', miss + B.countDraft + B.countUnitMissing], ['dev', 'Lệch FEFO', B.countDeviation], ['ok', 'Đủ', B.countOk]].filter(c => c[0] === 'all' || c[2]);
-      return `<div class="bm-card bm-sum"><div><h2>${miss || B.countDraft ? `Đã nhận đủ ${okN} / ${N} nguyên liệu – ${[miss ? `còn ${miss} thiếu` : '', B.countDraft ? `${B.countDraft} chờ ghi sổ` : ''].filter(Boolean).join(', ')}` : `Đã nhận đủ ${okN} / ${N} nguyên liệu`}</h2>
+      return `<div class="bm-card bm-sum"><div><h2>${miss || B.countDraft ? `Kho đã xuất đủ ${okN} / ${N} nguyên liệu – ${[miss ? `còn ${miss} thiếu` : '', B.countDraft ? `${B.countDraft} chờ ghi sổ` : ''].filter(Boolean).join(', ')}` : `Kho đã xuất đủ ${okN} / ${N} nguyên liệu`}</h2>
         <div class="muted small">Theo công thức ${esc(B.recipeVersion || '')} (khóa khi ra lệnh) × ${U.num(B.plannedPortions)} suất, đã cộng hao hụt sơ chế · quét tem ${ok2} lô đúng${B.countDeviation ? `, <span class="bm-wn">${B.countDeviation} lệch FEFO có lý do</span>` : ''}</div>
         <div class="bm-bar"><i style="width:${pc(okN)}%;background:#6E9632"></i><i style="width:${pc(B.countDraft)}%;background:#7FA6D6"></i><i style="width:${pc(miss + B.countUnitMissing)}%;background:#E07A6E"></i></div></div>
         <div class="bm-acts">${act && miss ? `<button class="btn primary" data-go>Xuất phần còn thiếu (${miss})</button>` : ''}${B.countDraft ? '<button class="btn" data-post>Ghi sổ phiếu nháp</button>' : ''}<button class="btn" data-print>In phiếu lĩnh</button></div>

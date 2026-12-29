@@ -220,12 +220,14 @@ namespace AppDelicare.Tests.Production
             (await c.PostFormAsync("/api/ProductionOrder/Cancel", ("Id", soupOrder), ("Reason", "Khách đổi món"))).Fail("MaterialIssue/Cancel");
             var issueId = await _factory.QueryAsync(db => db.MaterialIssue.AsNoTracking().Where(i => i.ProductionOrderId == soupOrder).Select(i => i.Id).SingleAsync());
             (await c.PostFormAsync("/api/MaterialIssue/Cancel", ("Id", issueId), ("Reason", "Trả lại kho"))).Ok();
+            (await _factory.QueryAsync(db => db.MaterialReservation.AsNoTracking().SingleAsync(r => r.ProductionOrderId == soupOrder))).Status
+                .Should().Be("Reserved", "XNK-1.4 (D-218 j): bếp chưa nhận → hủy phiếu, hàng về tồn, giữ chỗ lại cho ca");
             var cancelled = await c.PostFormAsync("/api/ProductionOrder/Cancel", ("Id", soupOrder), ("Reason", "Khách đổi món"));
             cancelled.Ok().GetProperty("productionOrder").GetProperty("status").GetString().Should().Be("Cancelled");
             cancelled.Message.Should().Contain("1 mẻ hủy");
             (await _factory.QueryAsync(db => db.ProductionBatch.AsNoTracking().SingleAsync(b => b.Id == soupBatch.Id))).Status.Should().Be("Cancelled");
             (await _factory.QueryAsync(db => db.MaterialReservation.AsNoTracking().SingleAsync(r => r.ProductionOrderId == soupOrder))).Status
-                .Should().Be("Issued", "đã xuất hết trước khi hủy phiếu – hủy phiếu xuất không giữ chỗ lại (D-53 a)");
+                .Should().Be("Released", "XNK-1.4 (D-218 j, thay D-53 a): hủy phiếu xuất chưa nhận → giữ chỗ lại cho ca; hủy lệnh sau đó giải phóng giữ chỗ");
             (await ReservedByLotAsync(s.Veg)).Values.Sum().Should().Be(0m);
             // Ca vẫn còn lệnh Thịt → kế hoạch vẫn Đã phát hành.
             (await _factory.QueryAsync(db => db.ProductionPlan.AsNoTracking().SingleAsync(p => p.Id == s.Plan))).Status.Should().Be("Released");

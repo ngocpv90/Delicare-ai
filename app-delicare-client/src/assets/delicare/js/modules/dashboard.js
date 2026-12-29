@@ -42,7 +42,7 @@
     const fcCan = Store.perm('crm-order-week').access !== false && !!APP.fcAccuracy;
     const fcCard = (v, sub, color) => UI.kpi('Lệch gợi ý 4 tuần', v, sub, 'calc', color).replace('<article class="card kpi', '<article data-fcdev role="button" tabindex="0" style="cursor:pointer" class="card kpi');
     el.innerHTML = head + `
-    <div class="kpis" data-help="dash-cards">
+    <div class="kpis compact hm-kpis" data-help="dash-cards">
       ${UI.kpi('Suất ăn kế hoạch', U.num(k.plannedMeals || 0), `${okOrders} đơn`, 'utensils', 'green', 'crm-order')}
       ${UI.kpi('Đơn hàng trong ngày', U.num(od.total || 0), (od.listStatus || []).map(s => s.count + ' ' + esc(String(s.statusName || s.status).toLowerCase())).join(' · ') || 'Chưa có đơn', 'clipboard', 'orange', 'crm-order')}
       ${UI.kpi('Tiến độ sản xuất', pp.percent === null || pp.percent === undefined ? '–' : U.pct(pp.percent, 0), `${U.num(pp.donePortions || 0)} / ${U.num(pp.plannedPortions || 0)} phần` + (pp.unbatchedPortions ? ` · chưa tạo mẻ ${U.num(pp.unbatchedPortions)}` : ''), 'factory', 'blue', 'prod-batch')}
@@ -74,7 +74,7 @@
       const card = el.querySelector('[data-fcdev]'); if (!card) return;
       const open = () => UI.modal({
         title: 'Khách lệch gợi ý vượt ngưỡng', sub: `${U.date(U.day(a.from))} – ${U.date(U.day(a.to))} · ngưỡng ${U.num(a.warningPct)}% · bấm khách để xem tab Dự báo`,
-        body: over.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng</th><th class="num">Số ngày</th><th class="num">Gợi ý</th><th class="num">Thực nhận</th><th class="num">Sai số</th></tr></thead><tbody>${over.map(r => `<tr data-fccus="${esc(r.customerId)}" style="cursor:pointer"><td>${esc(r.customerName || r.customerCode || '')}</td><td class="num">${U.num(r.days)}</td><td class="num">${U.num(r.forecast)}</td><td class="num">${U.num(r.actual)}</td><td class="num"><b style="color:var(--red,#D64545)">${U.num(r.errorPct)}%</b></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">Không có khách nào vượt ngưỡng trong 4 tuần qua.</div>',
+        body: over.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng</th><th class="num">Số ngày</th><th class="num">Gợi ý</th><th class="num">Thực nhận</th><th class="num">Sai số</th></tr></thead><tbody>${over.map(r => `<tr data-fccus="${esc(r.customerId)}" style="cursor:pointer"><td>${esc(r.customerName || r.customerCode || '')}</td><td class="num">${U.num(r.days)}</td><td class="num">${U.num(r.forecast)}</td><td class="num">${U.num(r.actual)}</td><td class="num"><b style="color:var(--net-red-t,var(--red,#D64545))">${U.num(r.errorPct)}%</b></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">Không có khách nào vượt ngưỡng trong 4 tuần qua.</div>',
         foot: '<button class="btn" data-close>Đóng</button>',
         onMount: m => m.querySelectorAll('[data-fccus]').forEach(tr => tr.onclick = () => { APP._wantTab = 'Dự báo'; APP._wantTabAt = Date.now(); m.querySelector('[data-close]').click(); APP.go('crm-customer-360?id=' + encodeURIComponent(tr.dataset.fccus)); }),
       });
@@ -117,7 +117,7 @@
     const kpiAvg = code => { const r = kpiRows.filter(k => k.MetricCode === code); return r.length ? U.sum(r, 'MetricValue') / r.length : null; };
     const kpiDef = Store.rows('KpiMetricDefinition');
     el.innerHTML = APP.header(f, `<select class="select" id="dDate">${Array.from({ length: 10 }, (_, i) => U.addDays(Store.ctx.date, i - 6)).map(d => `<option value="${d}" ${d === date ? 'selected' : ''}>${d === Store.ctx.date ? 'Hôm nay, ' : ''}${U.date(d)}</option>`).join('')}</select><select class="select" id="dShift"><option value="">Tất cả ca</option>${shifts.map(s => `<option value="${s.Id}" ${s.Id === sh ? 'selected' : ''}>${esc(s.Name)}</option>`).join('')}</select><a class="btn" href="#/flow-e2e">${I('flow')} 9 luồng nghiệp vụ</a>`, { sub: 'Theo dõi toàn bộ hoạt động bếp trung tâm, kho, QC, giao nhận và nhân sự theo ngày / ca / đơn vị. Bộ lọc thay đổi toàn bộ số liệu (DỮ LIỆU DEMO).' }) + `
-    <div class="kpis">
+    <div class="kpis compact hm-kpis">
       ${UI.kpi('Suất ăn kế hoạch', U.num(meals), `${okOrders.length} đơn`, 'utensils', 'green', 'crm-order')}
       ${UI.kpi('Đơn hàng trong ngày', U.num(orders.length), Object.entries(U.group(orders, 'Status')).map(([k, v]) => v.length + ' ' + UI.statusVi('Order', 'Status', k).toLowerCase()).join(' · '), 'clipboard', 'orange', 'crm-order')}
       ${UI.kpi('Tiến độ sản xuất', U.pct(prog, 0), `${U.num(doneQ)} / ${U.num(planQ)} phần`, 'factory', 'blue', 'prod-batch')}

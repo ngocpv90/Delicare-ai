@@ -27,7 +27,7 @@ namespace AppDelicare.Services.Implement
     /// UI-6.50 (D-132 – anh chốt 2026-11-26). Không bảng / cột mới. "Còn phải nhận" của dòng đơn mua = số đặt − đã nhận (phiếu đã ghi sổ: số đạt) − đang chờ (phiếu chưa ghi sổ:
     /// số nhận) – cùng cách tính với kiểm "nhận vượt" của GoodsReceipt/Create. Số hóa đơn NCC ở cột GoodsReceipt.SupplierInvoiceNo (GAP-COL-1, thay thẻ "[HĐ NCC]" trong ghi chú).
     /// </summary>
-    public class ReceivingService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : IReceivingService
+    public class ReceivingService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules, Microsoft.Extensions.Configuration.IConfiguration? configuration = null, IUomConversionService? uom = null) : IReceivingService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IClock _clock = clock;
@@ -55,7 +55,8 @@ namespace AppDelicare.Services.Implement
                 decimal u = used.GetValueOrDefault((l.PurchaseOrderId, l.IngredientId));
                 decimal take = Math.Min(u, l.Quantity);
                 used[(l.PurchaseOrderId, l.IngredientId)] = u - take;
-                decimal rest = Math.Max(0m, l.Quantity - take);
+                // XNK-1.5 (D-218 l): phần thiếu đã "Đóng phần thiếu" theo món (thẻ [DONG_THIEU:x] trên ghi chú dòng) không còn phải nhận.
+                decimal rest = Math.Max(0m, l.Quantity - take - PurchaseLineShortClose.ClosedQuantity(l.Note));
                 // PREP-2.1 (WH-E11-1): số lẻ còn sót (0,0001 kg …) ≤ ngưỡng làm tròn → coi như đã nhận đủ, không còn "Chờ nhận".
                 list.Add(new OpenLine(l.PurchaseOrderId, l.Id, l.IngredientId, l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.Quantity, rest <= rules.Tolerance(l.Quantity) ? 0m : rest));
             }
@@ -271,6 +272,13 @@ namespace AppDelicare.Services.Implement
                 var weighKeys = await ReceivingEntry.WeighKeysAsync(db, open.Select(l => (l.IngredientId, l.UnitId)), _rules.Receiving);
                 var spotKeys = await ReceivingEntry.PickOpenAsync(db, open, supplierId.Value, day, _rules.Receiving, ReceivingEntry.Key(configuration));
                 model.SpotCheckCount = _rules.Receiving.SpotCheckCount;
+                // XNK-1.5 (D-218 b, l): loại hàng từng dòng (Cần / Không cần sơ chế), hàng khai sai danh mục, đơn vị kho + quy đổi.
+                var catalogProblems = _rules.Prep.Enabled ? await ReceivingCatalogRules.CheckAsync(db, ingIds) : [];
+                var stockUnitIds = ings.Values.Where(i => i.BaseUnitId != null && i.BaseUnitId != Guid.Empty).Select(i => i.BaseUnitId!.Value).Where(u => !units.ContainsKey(u)).Distinct().ToList();
+                foreach (var u in await db.UnitMeasure.AsNoTracking().Where(u => stockUnitIds.Contains(u.Id)).Select(u => new { u.Id, Name = u.Name ?? u.Code }).ToListAsync())
+                {
+                    units[u.Id] = u.Name;
+                }
                 foreach (var g in open.GroupBy(l => (l.IngredientId, l.UnitId, Split: splitIds.Contains(l.PurchaseOrderId) ? l.PurchaseOrderId : Guid.Empty)))
                 {
                     var ing = ings.GetValueOrDefault(g.Key.IngredientId);
@@ -279,8 +287,16 @@ namespace AppDelicare.Services.Implement
                     decimal notNotified = gPos.Sum(id => PurchaseOrderMerge.AddedQuantity(posById[id].Note, g.Key.IngredientId));
                     decimal pend = gPos.Sum(id => pending.GetValueOrDefault((id, g.Key.IngredientId)));
                     string? unitName = units.GetValueOrDefault(g.Key.UnitId);
+                    bool requiresPrep = _rules.Prep.Enabled && ing?.RequiresPrep == true && ing.ProcessState == "RAW" && (intakeIds == null || intakeIds.Contains(g.Key.IngredientId));
+                    var problem = catalogProblems.GetValueOrDefault(g.Key.IngredientId);
+                    string kind = requiresPrep || problem != null ? ReceivingCatalogRules.Prep : ReceivingCatalogRules.Dry;
+                    Guid stockUnit = ReceivingUnits.StockUnitOf(ing, g.Key.UnitId);
+                    decimal? stockFactor = stockUnit == g.Key.UnitId || uom == null ? null : await ReceivingUnits.FactorAsync(uom, g.Key.UnitId, stockUnit, day);
                     model.ListLine.Add(new ReceivingLineModel
                     {
+                        PrepKind = kind, PrepKindName = ReceivingCatalogRules.KindName(kind), CatalogProblem = problem?.Text,
+                        StockUnitId = stockUnit, StockUnitName = units.GetValueOrDefault(stockUnit), StockFactor = stockFactor,
+                        NeedsStockQuantity = stockUnit != g.Key.UnitId && stockFactor is not > 0,
                         SplitOrderId = g.Key.Split == Guid.Empty ? null : g.Key.Split, SplitOrderNumber = g.Key.Split == Guid.Empty ? null : poNo2[g.Key.Split],
                         NotNotified = notNotified, PendingApprove = pend, WaitText = WaitText(notNotified, pend, unitName),
                         Key = $"{g.Key.IngredientId:N}.{g.Key.UnitId:N}" + (g.Key.Split == Guid.Empty ? string.Empty : $".{g.Key.Split:N}"), IngredientId = g.Key.IngredientId, IngredientCode = ing?.Code, IngredientName = ing?.Name,
@@ -289,7 +305,7 @@ namespace AppDelicare.Services.Implement
                         ShelfLifeDays = ing?.ShelfLifeDays, TempAcceptMax = rule?.AcceptMax, TempConditionalMax = rule?.ConditionalMax,
                         Ordered = g.Sum(l => l.Ordered), Remaining = g.Sum(l => l.Remaining), DueRemaining = g.Where(l => duePo.Contains(l.PurchaseOrderId)).Sum(l => l.Remaining),
                         Weigh = weighKeys.Contains(ReceivingEntry.LineKey(g.Key.IngredientId, g.Key.UnitId)), SpotCheck = spotKeys.Contains(ReceivingEntry.LineKey(g.Key.IngredientId, g.Key.UnitId)),
-                        DefaultWarehouseId = WarehouseFor(whByStorage, ing?.StorageType), RequiresPrep = _rules.Prep.Enabled && ing?.RequiresPrep == true && ing.ProcessState == "RAW" && (intakeIds == null || intakeIds.Contains(g.Key.IngredientId)),
+                        DefaultWarehouseId = WarehouseFor(whByStorage, ing?.StorageType), RequiresPrep = requiresPrep,
                         ListPart = [.. g.OrderBy(l => order[l.PurchaseOrderId]).Select(l => new ReceivingPartModel
                         {
                             PurchaseOrderId = l.PurchaseOrderId, PurchaseOrderNumber = poNo2[l.PurchaseOrderId], PurchaseOrderLineId = l.LineId, Ordered = l.Ordered, Remaining = l.Remaining,

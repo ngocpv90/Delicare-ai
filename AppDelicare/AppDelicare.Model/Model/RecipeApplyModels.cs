@@ -28,6 +28,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Người đang đăng nhập áp dụng ngay sẽ cần COO hậu kiểm (không có quyền duyệt cấp cuối).</summary>
         public bool NeedsReview { get; set; }
         public bool ReasonRequired { get; set; }
+        /// <summary>MUA-01.2: dòng định lượng / suất khác thường ("Sa tế 1 lọ / suất, thường ≤ 0,2") – có thì gửi duyệt / áp dụng / khóa bắt buộc lý do.</summary>
+        public List<string> ListPortionWarning { get; set; } = [];
     }
 
     /// <summary>CT-1: một nguyên liệu lệch – lượng mua theo suất các ngày đã có đơn mua (dương = cần thêm, âm = dư), thành tiền theo giá NCC ưu tiên.</summary>

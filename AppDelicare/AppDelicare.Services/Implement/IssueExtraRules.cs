@@ -41,8 +41,11 @@ namespace AppDelicare.Services.Implement
                                  join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
                                  join d in db.Dish.AsNoTracking() on o.DishId equals d.Id into dd
                                  from d in dd.DefaultIfEmpty()
+                                 join s in db.Shift.AsNoTracking() on o.ShiftId equals s.Id into ss
+                                 from s in ss.DefaultIfEmpty()
                                  where orderIds.Contains(b.ProductionOrderId) && !b.IsDeleted
-                                 select new { b.Id, b.ProductionOrderId, Number = b.BatchNumber ?? b.BatchNo, Dish = d != null ? d.Name : null }).ToListAsync();
+                                 select new { b.Id, b.ProductionOrderId, Number = b.BatchNumber ?? b.BatchNo, Dish = d != null ? d.Name : null, b.StartDate,
+                                     ShiftCode = s != null ? s.Code : null, ShiftName = s != null ? s.Name : null }).ToListAsync();
             var result = new List<IssueExtraRequestModel>();
             foreach (var i in issues)
             {
@@ -55,6 +58,8 @@ namespace AppDelicare.Services.Implement
                 {
                     Id = i.Id, IssueNumber = i.IssueNumber ?? i.IssueNo, Status = i.Status, StatusName = StatusName(i),
                     BatchId = batch?.Id, BatchNumber = number, DishName = batch?.Dish,
+                    // KHO-FIX-2.1 b: ngày + ca của mẻ – màn Xuất cho bếp tách yêu cầu hôm nay / ngày khác.
+                    BatchDate = batch?.StartDate.Date, ShiftCode = batch?.ShiftCode, ShiftName = batch?.ShiftName,
                     WarehouseId = i.WarehouseId, WarehouseName = warehouses.GetValueOrDefault(i.WarehouseId),
                     Items = string.Join(", ", my.Select(l => $"{l.IngredientName} {l.Quantity.ToString("#,##0.###", Vi)} {l.UnitName}".Trim())),
                     Reason = note == null ? null : ReasonRx.Match(note) is { Success: true } m ? m.Groups[1].Value.Trim() : null,

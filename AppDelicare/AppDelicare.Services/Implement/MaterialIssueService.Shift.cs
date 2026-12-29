@@ -4,6 +4,7 @@ using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
 using Microsoft.EntityFrameworkCore;
+using AppDelicare.Services.Interface;
 using Serilog;
 using System.Net;
 
@@ -38,7 +39,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Phiếu xuất ca Nháp của nhóm (khóa "[XUAT_CA:số KH|ca]").</summary>
-        private async Task<List<Guid>> ShiftDraftIdsAsync(string tag)
+        private async Task<List<Guid>> ShiftDraftIdsAsync(string tag, Guid? warehouseId = null)
         {
             var db = _unitOfWork.DbContext;
             if (ShiftTagOf(tag) is not { } t)
@@ -47,7 +48,8 @@ namespace AppDelicare.Services.Implement
             }
             var planIds = await db.ProductionPlan.AsNoTracking().Where(p => p.PlanNumber == t.Plan || p.PlanNo == t.Plan).Select(p => (Guid?)p.Id).ToListAsync();
             return await db.MaterialIssue.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Shift && i.ShiftCode == t.Shift && planIds.Contains(i.ProductionPlanId))
+                .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Shift && i.ShiftCode == t.Shift && planIds.Contains(i.ProductionPlanId)
+                    && (warehouseId == null || i.WarehouseId == warehouseId))
                 .OrderBy(i => i.IssueNumber).Select(i => i.Id).ToListAsync();
         }
 
@@ -100,7 +102,151 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var ids = await ShiftDraftIdsAsync(request.Tag.Trim());
+                return await PostShiftCoreAsync(request.Tag.Trim(), null);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PostShift: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>XNK-1.2 (D-218 d): Ghi sổ phiếu xuất ca Nháp của một kho trong nhóm kế hoạch × ca (mỗi kho một khối trên màn Xuất cho bếp).</summary>
+        public async Task<IResult<int>> PostShiftByWarehouse(XnkShiftPostRequest request)
+        {
+            try
+            {
+                if (request.WarehouseId == Guid.Empty)
+                {
+                    return Result<int>.Fail(ConstantHelper.Message.XnkShiftWarehouseRequired, 0);
+                }
+                return await PostShiftCoreAsync((request.Tag ?? string.Empty).Trim(), request.WarehouseId);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PostShiftByWarehouse: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>XNK-1.2: chạy bù phiếu xuất ca (giữ chỗ + thêm phần thiếu đang có tồn) – màn Xuất cho bếp gọi khi mở.</summary>
+        public async Task<IResult<ShiftIssueSyncResult>> SyncShiftIssues(XnkShiftSyncRequest request)
+        {
+            try
+            {
+                var result = await _shiftSync.Value.SyncOpenShiftsAsync((request.Date ?? _clock.Today).Date);
+                return Result<ShiftIssueSyncResult>.Success(result, ConstantHelper.Message.Successfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SyncShiftIssues: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>XNK-1.1 (D-218 f): kho chọn Lấy số mới / Giữ số cũ cho ca đã giảm suất sau chốt.</summary>
+        public async Task<IResult<int>> ResolveShiftDecrease(XnkShiftDecreaseRequest request)
+        {
+            try
+            {
+                return await _shiftSync.Value.ResolveDecreaseAsync(request);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ResolveShiftDecrease: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <inheritdoc/>
+        public Task<List<XnkOrderNeedModel>> XnkOrderNeedsAsync(IReadOnlyCollection<Guid> productionOrderIds) => _shiftSync.Value.GetOrderNeedsAsync(productionOrderIds);
+
+        /// <summary>
+        /// KHO-FIX-2.1 d (D-222 b): hủy cả lần xuất của ca (mọi phiếu ca Đã ghi sổ của kế hoạch × ca, × kho nếu gửi). Kiểm hết trước: một phiếu không hủy được
+        /// (bếp đã nhận, mẻ đã nấu, kỳ đã khóa) → không hủy phiếu nào, báo từng phiếu và lý do. Hủy trong MỘT transaction ngoài (Cancel từng phiếu dùng chung) –
+        /// hàng về tồn, giữ chỗ lại cho ca như MaterialIssue/Cancel.
+        /// </summary>
+        public async Task<IResult<int>> CancelShift(XnkShiftCancelRequest request)
+        {
+            string? reason = request.Reason?.Trim();
+            if (string.IsNullOrEmpty(reason) || reason.Length < 3)
+            {
+                return Result<int>.Fail(ConstantHelper.Message.IssueCancelReasonRequired, 0);
+            }
+            var db = _unitOfWork.DbContext;
+            try
+            {
+                if (ShiftTagOf((request.Tag ?? string.Empty).Trim()) is not { } t)
+                {
+                    return Result<int>.Fail(ConstantHelper.Message.ShiftIssueNothing, 0);
+                }
+                Guid? wh = request.WarehouseId is { } w && w != Guid.Empty ? w : null;
+                var planIds = await db.ProductionPlan.AsNoTracking().Where(p => p.PlanNumber == t.Plan || p.PlanNo == t.Plan).Select(p => (Guid?)p.Id).ToListAsync();
+                var issues = await db.MaterialIssue.AsNoTracking()
+                    .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Issued && i.IssueKind == MaterialIssueKind.Shift && i.ShiftCode == t.Shift && planIds.Contains(i.ProductionPlanId)
+                        && (wh == null || i.WarehouseId == wh))
+                    .OrderBy(i => i.IssueNumber).ToListAsync();
+                if (issues.Count == 0)
+                {
+                    return Result<int>.Fail(ConstantHelper.Message.ShiftCancelNothing, 0);
+                }
+                var blocked = new List<string>();
+                foreach (var i in issues)
+                {
+                    string no = i.IssueNumber ?? i.IssueNo ?? "Phiếu xuất";
+                    if (await AccountingPeriodRules.LockedMessageAsync(db, i.IssueDate, "hủy phiếu xuất") is { } locked)
+                    {
+                        blocked.Add(no + ": " + locked);
+                    }
+                    else if (await CancelBlockedAsync(db, i) is { } why)
+                    {
+                        blocked.Add(no + ": " + why);
+                    }
+                }
+                if (blocked.Count > 0)
+                {
+                    return Result<int>.Fail(string.Format(ConstantHelper.Message.ShiftCancelBlocked, string.Join("; ", blocked)), 0);
+                }
+                await using var outer = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+                foreach (var i in issues)
+                {
+                    var r = await Cancel(new MaterialIssueCancelRequest { Id = i.Id, Reason = reason });
+                    if (r.ResponseCode != 200)
+                    {
+                        if (outer != null)
+                        {
+                            await outer.RollbackAsync();
+                        }
+                        return Result<int>.Fail(string.Format(ConstantHelper.Message.ShiftCancelBlocked, (i.IssueNumber ?? i.IssueNo) + ": " + r.ResponseMessage), 0);
+                    }
+                }
+                if (outer != null)
+                {
+                    await outer.CommitAsync();
+                }
+                // Hủy đã giữ chỗ lại cho ca (RestoreReservationsAfterCancelAsync) nhưng chạy bù chỉ đặt phần giữ MỚI lên phiếu → lập lại phiếu Nháp từ giữ chỗ đang có
+                // (giữ − đang ở phiếu Nháp, lặp lại không nhân đôi) để kho quét / ghi sổ lại ngay.
+                try
+                {
+                    await _shiftSync.Value.CreateShiftDraftsAsync([.. issues.Select(i => i.ProductionOrderId).Where(o => o != Guid.Empty).Distinct()]);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(string.Concat("[", GetType().Name, "]", " CancelShift – lập lại phiếu Nháp: ", ex.Message));
+                }
+                return Result<int>.Success(issues.Count, string.Format(ConstantHelper.Message.ShiftCancelDone, issues.Count));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CancelShift: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        private async Task<IResult<int>> PostShiftCoreAsync(string tag, Guid? warehouseId)
+        {
+            {
+                var ids = await ShiftDraftIdsAsync(tag, warehouseId);
                 if (ids.Count == 0)
                 {
                     return Result<int>.Fail(ConstantHelper.Message.ShiftIssueNothing, 0);
@@ -131,11 +277,6 @@ namespace AppDelicare.Services.Implement
                 string message = string.Format(ConstantHelper.Message.ShiftIssuePosted, posted, errors.Count == 0 ? string.Empty : $" – {errors.Count} phiếu lỗi: " + string.Join("; ", errors))
                     + (waitScan.Count == 0 ? string.Empty : string.Format(ConstantHelper.Message.ShiftIssueWaitScan, string.Join("; ", waitScan)));
                 return posted == 0 ? Result<int>.Fail(message, 0) : Result<int>.Success(posted, message);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " PostShift: ", ex.ToString()));
-                throw;
             }
         }
     }

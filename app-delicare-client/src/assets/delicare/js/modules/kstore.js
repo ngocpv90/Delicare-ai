@@ -83,9 +83,15 @@
     UI.modal({
       title: `Cấp cho mẻ ${esc(task.batchNumber || '')}`, size: 'lg',
       sub: `${esc(task.dishName || '')}${task.at ? ' · nấu ' + dhm(task.at) : ''} – dùng hàng dư trước, số điền sẵn theo hạn giữ sớm nhất`,
-      body: body + (m.kitchenStoreEnabled ? '<div class="small muted mt">Số cấp được trừ khỏi phiếu xuất của Kho cho mẻ này.</div>' : '<div class="small muted mt">Kho vẫn xuất đủ theo phiếu – báo Kho giảm số nếu cần.</div>'),
+      body: (APP.lotTaskScan ? '<div class="card panel mb" id="ksScan"></div>' : '') + body + (m.kitchenStoreEnabled ? '<div class="small muted mt">Số cấp được trừ khỏi phiếu xuất của Kho cho mẻ này.</div>' : '<div class="small muted mt">Kho vẫn xuất đủ theo phiếu – báo Kho giảm số nếu cần.</div>'),
       foot: '<button class="btn" data-close>Để sau</button><button class="btn primary" id="ksSup">Cấp cho mẻ</button>',
-      onMount: (mm, close) => mm.querySelector('#ksSup').onclick = () => {
+      onMount: (mm, close) => {
+        // KHO-FIX-2.7 (D-164 e): quét tem lô dư lấy ra → tô dòng lô, con trỏ vào ô số cấp; tem không thuộc mẻ này → báo lô đang ở đâu. Mất tem: gõ số trên dòng lô.
+        const sh = mm.querySelector('#ksScan');
+        if (sh) APP.lotTaskScan(sh, { placeholder: 'Quét tem lô dư lấy cấp cho mẻ (hoặc gõ mã lô) rồi Enter', manual: 'Mất tem: gõ số cấp trực tiếp trên dòng lô (chọn tay).',
+          match: d => { const i = rows.findIndex(r => r.x.materialLotId === d.id); return i < 0 ? null : i; },
+          take: (i, d, box) => { const inp = mm.querySelector(`[data-s="${i}"]`), ln = inp.closest('.ks-ln'); ln.classList.add('ks-hit'); ln.style.background = '#F4F9EE'; inp.focus(); inp.select(); box.say(`Đúng lô <b>${esc(d.lotNumber || '')}</b> – kiểm số cấp rồi bấm Cấp cho mẻ`, 'ok'); } });
+        mm.querySelector('#ksSup').onclick = () => {
         const list = [];
         for (let i = 0; i < rows.length; i++) {
           const v = parse(mm.querySelector(`[data-s="${i}"]`).value), { l, x } = rows[i];
@@ -97,7 +103,7 @@
         if (!list.length) return UI.toast('Nhập số cấp', 'warn');
         Store.act('KitchenStore/Supply', { json: { warehouseId: m.warehouseId, productionBatchId: task.productionBatchId, listLine: list }, tables: TABLES })
           .then(r => { if (!r.ok) return; close(); UI.toast(esc((r.res && r.res.responseMessage) || 'Đã cấp cho mẻ'), 'ok'); rerender(); });
-      },
+      }; },
     });
   }
 

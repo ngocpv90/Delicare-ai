@@ -94,7 +94,8 @@
     ['#dxFrom', '#dxTo'].forEach(s => { const i = el.querySelector(s); if (i) i.onchange = rng; });
     // VCT-1: người điều hành vào Bảng điều hành nhưng vẫn thấy việc của mình (một chạm sang Việc của tôi).
     const mine = el.querySelector('#dxMine');
-    if (mine) Store.query('MyTask/GetMine').then(r => { const ts = (r.ok && r.data && r.data.listTask) || []; if (!mine.isConnected || !ts.length) return; const hot = ts.filter(x => x.urgency === 'HIGH').length; mine.textContent = `Việc của tôi: ${ts.length}${hot ? ` (${hot} gấp)` : ''}`; mine.hidden = false; });
+    // PERF-1: Việc của tôi (MyTask/GetMine, nặng) chỉ để ghi số lên nút → chạy khi số liệu chính của màn đã tải xong (Store.whenIdle), không tranh máy chủ với số liệu chính của bảng.
+    if (mine) Store.whenIdle(() => mine.isConnected && Store.query('MyTask/GetMine').then(r => { const ts = (r.ok && r.data && r.data.listTask) || []; if (!mine.isConnected || !ts.length) return; const hot = ts.filter(x => x.urgency === 'HIGH').length; mine.textContent = `Việc của tôi: ${ts.length}${hot ? ` (${hot} gấp)` : ''}`; mine.hidden = false; }));
     el.querySelector('#dxShift').onchange = e => { DX.shift = e.target.value; location.hash = href(t[0], date, DX.shift); };
     if (per !== 'day') return periodBody(el.querySelector('#dxBody'), per, per === 'range' ? date : shiftPer(per, date, 0), pfrom, pto);
     t[4](el.querySelector('#dxBody'), Object.assign({}, p, { _embed: true, _date: date, _shift: t[3] ? DX.shift : '' }));

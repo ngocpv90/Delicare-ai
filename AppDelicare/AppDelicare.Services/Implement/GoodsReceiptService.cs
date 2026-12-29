@@ -352,6 +352,17 @@ namespace AppDelicare.Services.Implement
                             error = string.Format(ConstantHelper.Message.GoodsReceiptDateInvalid, name);
                             break;
                         }
+                        // XNK-1.5 (D-218 l): hạn dùng đã qua ngày nhận → chặn cứng (trả NCC); còn dưới 30 ngày → chỉ cảnh báo (hàng hạn ngắn tự nhiên – rau, thịt – không cảnh báo).
+                        if (input.ExpiryDate is { } exp && exp.Date < receiptDate.Date)
+                        {
+                            error = string.Format(ConstantHelper.Message.XnkReceiveExpired, name, exp.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), receiptDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                            break;
+                        }
+                        if (!validateOnly && input.ExpiryDate is { } near && (near.Date - receiptDate.Date).TotalDays < _rules.Receiving.NearExpiryWarnDays
+                            && !(ingredients.GetValueOrDefault(poLine.IngredientId)?.ShelfLifeDays is int shelf && shelf > 0 && shelf < _rules.Receiving.NearExpiryWarnDays))
+                        {
+                            warnings.Add(string.Format(ConstantHelper.Message.XnkReceiveNearExpiry, name, near.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), (int)(near.Date - receiptDate.Date).TotalDays));
+                        }
                         if (input.SupplierDeclaredQuantity is < 0)
                         {
                             error = ConstantHelper.Message.GoodsReceiptNeedsLine;
@@ -561,6 +572,13 @@ namespace AppDelicare.Services.Implement
                 bool temperatureIssue = false;
                 bool anyRejected = false;
                 var created = new List<(GoodsReceiptLine Line, MaterialLot Lot, string Result)>();
+                var xnkWarnings = new List<string>();
+                // XNK-1.5 (D-218 l): đơn vị mua ≠ đơn vị kho → sổ kho + lô theo đơn vị kho (hệ số quy đổi / số kho đã nhập lúc nhận).
+                var factors = await ReceivingUnits.LineFactorsAsync(db, _services.GetRequiredService<IUomConversionService>(), lines, ingredients, receipt.ReceiptDate);
+                // XNK-1.5 (D-218 b): FULL – hàng tươi khai sai danh mục (thiếu cờ Cần sơ chế / mã đã sơ chế) → lô giữ chờ khai lại danh mục, không vào tồn dùng được.
+                var held = _rules.Prep.IsFull
+                    ? (await ReceivingCatalogRules.CheckAsync(db, [.. lines.Where(l => l.AcceptedQuantity > 0 && IncomingQcResult.Normalize(l.QualityStatus) != IncomingQcResult.KhongDat).Select(l => l.IngredientId).Distinct()]))
+                    : [];
 
                 // 1) Lô nội bộ NL- cho mọi dòng (kể cả KHONG_DAT – để truy xuất, trả NCC).
                 foreach (var line in lines.OrderBy(l => l.CreatedDate))
@@ -586,6 +604,21 @@ namespace AppDelicare.Services.Implement
                             PurchasingRules.AppendNote($"Phiếu nhập {number}", string.IsNullOrWhiteSpace(line.LotNumber) ? null : $"Lô NCC: {line.LotNumber}"),
                             conditionalNote),
                     };
+                    var (factor, _, unresolved) = factors[line.Id];
+                    if (factor != 1m && line.UnitCost is { } buyCost)
+                    {
+                        lot.UnitCost = Math.Round(buyCost / factor, 6);
+                    }
+                    if (unresolved && line.AcceptedQuantity > 0)
+                    {
+                        var names = await db.UnitMeasure.AsNoTracking().Where(u => u.Id == ReceivingUnits.UnitOf(line) || u.Id == ingredient!.BaseUnitId).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+                        xnkWarnings.Add(string.Format(ConstantHelper.Message.XnkReceiveNoConversion, ingredient?.Name, names.GetValueOrDefault(ReceivingUnits.UnitOf(line)), ingredient?.BaseUnitId is { } bu ? names.GetValueOrDefault(bu) : null));
+                    }
+                    if (result != IncomingQcResult.KhongDat && held.TryGetValue(line.IngredientId, out var problem))
+                    {
+                        lot.Status = MaterialLotStatus.OnHold;
+                        lot.Note = PurchasingRules.AppendNote(lot.Note, ReceivingCatalogRules.HoldTag + " " + string.Format(ConstantHelper.Message.XnkCatalogLotHeld, problem.Text));
+                    }
                     _unitOfWork.MaterialLotRepository.Add(lot);
                     line.LotId = lot.Id;
                     _unitOfWork.GoodsReceiptLineRepository.Update(line);
@@ -606,10 +639,13 @@ namespace AppDelicare.Services.Implement
                     ingredients.TryGetValue(line.IngredientId, out var ingredient);
                     if (line.AcceptedQuantity > 0)
                     {
+                        var (factor, stockUnit, _) = factors[line.Id];
                         await _ledger.PostAsync(new InventoryPostRequest
                         {
                             TransactionType = "RECEIPT", TransactionNumber = number, WarehouseId = receipt.WarehouseId, StorageLocationId = request.StorageLocationId,
-                            IngredientId = line.IngredientId, MaterialLotId = lot.Id, UnitId = line.UnitId, QuantityIn = line.AcceptedQuantity, UnitCost = line.UnitCost,
+                            IngredientId = line.IngredientId, MaterialLotId = lot.Id, UnitId = factor == 1m && stockUnit == ReceivingUnits.UnitOf(line) ? line.UnitId : stockUnit,
+                            QuantityIn = factor == 1m ? line.AcceptedQuantity : Math.Round(line.AcceptedQuantity * factor, 6),
+                            UnitCost = factor == 1m || line.UnitCost == null ? line.UnitCost : Math.Round(line.UnitCost.Value / factor, 6),
                             ReferenceType = ReceivingCode.GoodsReceiptReference, ReferenceId = receipt.Id, TransactionDate = receipt.ReceiptDate,
                             Note = $"Nhập kho theo phiếu {number} – lô {lot.LotNumber} ({IncomingQcResult.Label(result)})",
                         });
@@ -653,12 +689,15 @@ namespace AppDelicare.Services.Implement
                 {
                     message = give.ResponseMessage ?? message;
                 }
+                // XNK-1.5 (D-218 b, c): sau commit – lô khai sai → việc cho người quản danh mục; hàng khô vào tồn → cập nhật phiếu xuất ca (lỗi chỉ thành cảnh báo).
+                await XnkAfterPostAsync(receipt, number, lines, ingredients, held, xnkWarnings);
                 var detail = await DetailAsync(receipt.Id);
                 detail!.SupplierIssueId = issueId ?? detail.SupplierIssueId;
                 if (give is { ResponseCode: not 200 })
                 {
                     detail.ListWarning.Add(give.ResponseMessage ?? string.Empty);
                 }
+                detail.ListWarning.AddRange(xnkWarnings);
                 return Result<GoodsReceiptDetailModel>.Success(detail, message);
             }
             catch (BusinessRuleException ex)
@@ -720,6 +759,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var detail = await DetailAsync(id);
+                await XnkActorRules.FillReceiptAsync(_unitOfWork.DbContext, detail); // XNK-1.7 (D-218 i): người làm
                 return detail == null
                     ? Result<GoodsReceiptDetailModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage)
                     : Result<GoodsReceiptDetailModel>.Success(detail, ConstantHelper.Message.GetAllSuccessfully);
@@ -737,6 +777,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var detail = await DetailAsync(id);
+                await XnkActorRules.FillReceiptAsync(_unitOfWork.DbContext, detail); // XNK-1.7 (D-218 i): người làm ở trang chi tiết
                 if (detail == null)
                 {
                     return Result<GoodsReceiptOverviewModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage);

@@ -24,6 +24,12 @@
   const whTypeOf = id => { const w = id && Store.get('Warehouse', id); return w ? w.WarehouseType : null; };
   const whTypeByName = name => { const w = name && Store.rows('Warehouse').find(x => x.Name === name); return w ? w.WarehouseType : null; };
   const can = (screen, k) => Store.perm(screen)[k || 'access'] === true;
+  // XNK-1.7 (D-218 i): người làm theo tài khoản (tên · vai trò · giờ) – <Controller>/GetActorList ở danh sách, GetDetail ở chi tiết; không có dữ liệu (phiếu cũ) → "–".
+  const actorMap = x => { const m = {}; ((x && x.ok && x.list) || []).forEach(a => { m[a.id] = a.listStep || []; }); return m; };
+  const actorName = a => (a && a.fullName) || '–';
+  const actorTxt = a => (a ? [actorName(a), a.roleName, a.date ? dhm(a.date) : ''].filter(Boolean).join(' · ') : '–');
+  const whoCell = steps => (steps && steps.length ? steps.map(s => `<div class="small"><span class="muted">${esc(s.stepName)}:</span> ${esc(actorName(s.actor))}${s.actor && s.actor.date ? ` <span class="muted">${esc(dhm(s.actor.date))}</span>` : ''}</div>`).join('') : '–');
+  const whoText = steps => (steps || []).map(s => `${s.stepName}: ${actorTxt(s.actor)}`).join('; ');
   const OPEN = 'Đang dở', DONE = 'Đã xong';
   const DATE_B = ['Hôm nay', '7 ngày', 'Tháng này', 'Cũ hơn'];
   const dateBuckets = at => {
@@ -39,20 +45,23 @@
   const TYPES = [
     // XK-1 (D-195 f): Nhập kho = mọi nguồn hàng vào kho – Nhận hàng NCC (GoodsReceipt) + sổ kho ghi tăng: Sau sơ chế (PrepOrder), Bếp trả / giao dư (KitchenReturn / KitchenLeftover), Chuyển kho đến.
     { k: 'gr', screen: 'scm-gr', label: 'Nhập kho', c3: 'Từ', nav: 'scm-gr',
-      load: () => Promise.all([Store.query('GoodsReceipt/GetAll', { Page: 1, PageSize: 500, FromReceiptDate: U.addDays(today(), -89) }), inLedger()]).then(([x, led]) => {
-        if (!x.ok) throw x.message; const G = APP.grStage || { of: () => 'OTHER', label: {} };
-        return listOf(x).map(r => { const s = G.of(r); return { Id: r.id, src: 'Nhận hàng NCC', no: r.receiptNumber, at: r.receiptDate || r.createdDate, c3: r.supplierName, wh: r.warehouseName, kinds: [whKind(whTypeOf(r.warehouseId))],
+      load: () => Promise.all([Store.query('GoodsReceipt/GetAll', { Page: 1, PageSize: 500, FromReceiptDate: U.addDays(today(), -89) }), inLedger(),
+        Store.query('GoodsReceipt/GetActorList', { fromDate: U.addDays(today(), -89) })]).then(([x, led, ax]) => {
+        if (!x.ok) throw x.message; const G = APP.grStage || { of: () => 'OTHER', label: {} }, who = actorMap(ax);
+        return listOf(x).map(r => { const s = G.of(r); return { Id: r.id, src: 'Nhận hàng NCC', no: r.receiptNumber, at: r.receiptDate || r.createdDate, c3: r.supplierName, wh: r.warehouseName, kinds: [whKind(whTypeOf(r.warehouseId))], who: who[r.id],
           text: r.itemNames || '', st: G.label[s] || UI.statusVi('GoodsReceipt', 'Status', r.status) || r.status, tone: s === 'QC' ? 'orange' : s === 'INTAKE' ? 'blue' : s === 'POSTED' ? 'green' : 'gray', open: s === 'QC' || s === 'INTAKE', raw: r }; }).concat(led);
       }),
       open: r => (r.led ? ledgerDlg(r) : APP.go('scm-gr-detail?id=' + r.Id)) },
     { k: 'issue', screen: 'scm-issue', label: 'Xuất kho', c3: 'Cho',
-      load: () => Store.ensure(['MaterialIssue', 'MaterialIssueLine', 'ProductionOrder', 'Ingredient']).then(() => {
-        const from = U.addDays(today(), -89), lines = {};
-        Store.rows('MaterialIssueLine').forEach(l => { (lines[l.MaterialIssueId] = lines[l.MaterialIssueId] || []).push(l); });
-        return Store.rows('MaterialIssue').filter(r => !r.IsDeleted && dayOf(r.IssueDate || r.CreatedDate) >= from).map(r => ({ Id: r.Id, src: issueSrc(r), over: /Vượt định mức/.test(r.Note || ''), no: r.IssueNumber || r.IssueNo, at: r.IssueDate || r.CreatedDate,
-          c3: r.ProductionOrderId && !/^0{8}-/.test(r.ProductionOrderId) ? Store.label('ProductionOrder', r.ProductionOrderId) : (r.Note || ''), // XK-1: phiếu không gắn lệnh lưu Guid rỗng → hiện Ghi chú (lý do) wh: Store.label('Warehouse', r.WarehouseId), kinds: [whKind(whTypeOf(r.WarehouseId))],
+      // PERF-1 đợt 3: MaterialIssue/GetDocList = phiếu 90 ngày + dòng + lệnh sản xuất tham chiếu (trước đây tải nguyên 3 bảng); nhãn vẫn qua Store.label như cũ.
+      load: () => Promise.all([Store.ensure(['Ingredient']), Store.query('MaterialIssue/GetDocList', { fromDate: U.addDays(today(), -89) }), Store.query('MaterialIssue/GetActorList', { fromDate: U.addDays(today(), -89) })]).then(([, dx, ax]) => {
+        const from = U.addDays(today(), -89), lines = {}, who = actorMap(ax), d = (dx && dx.ok && dx.data) || {};
+        const pos = {}; (d.listProductionOrder || []).forEach(o => { const p = Store.fromApi('ProductionOrder', o); pos[p.Id] = p; });
+        (d.listLine || []).map(l => Store.fromApi('MaterialIssueLine', l)).filter(l => !l.IsDeleted).forEach(l => { (lines[l.MaterialIssueId] = lines[l.MaterialIssueId] || []).push(l); });
+        return (d.listIssue || []).map(r => Store.fromApi('MaterialIssue', r)).filter(r => !r.IsDeleted && dayOf(r.IssueDate || r.CreatedDate) >= from).map(r => ({ Id: r.Id, src: issueSrc(r), over: /Vượt định mức/.test(r.Note || ''), no: r.IssueNumber || r.IssueNo, at: r.IssueDate || r.CreatedDate,
+          c3: r.ProductionOrderId && !/^0{8}-/.test(r.ProductionOrderId) ? (pos[r.ProductionOrderId] ? Store.label('ProductionOrder', pos[r.ProductionOrderId]) : '(đã xóa)') : (r.Note || ''), // XK-1: phiếu không gắn lệnh lưu Guid rỗng → hiện Ghi chú (lý do) wh: Store.label('Warehouse', r.WarehouseId), kinds: [whKind(whTypeOf(r.WarehouseId))],
           text: [...new Set((lines[r.Id] || []).map(l => Store.label('Ingredient', l.IngredientId)))].join(', '), st: UI.statusVi('MaterialIssue', 'Status', r.Status) || r.Status,
-          tone: r.Status === 'Draft' ? 'orange' : r.Status === 'Cancelled' ? 'gray' : 'green', open: r.Status === 'Draft', raw: r, lines: lines[r.Id] || [] }));
+          tone: r.Status === 'Draft' ? 'orange' : r.Status === 'Cancelled' ? 'gray' : 'green', open: r.Status === 'Draft', raw: r, lines: lines[r.Id] || [], who: who[r.Id] }));
       }),
       open: r => issueDlg(r) },
     { k: 'transfer', screen: 'scm-transfer', label: 'Chuyển kho', c3: 'Người lập', nav: 'scm-transfer',
@@ -103,11 +112,31 @@
       note => Store.act('MaterialIssue/Cancel', { form: { Id: r.Id, Reason: note }, tables: ISS_TABLES }).then(z => { if (!z.ok) return; UI.toast(issMsg(z, 'Đã hủy phiếu xuất'), 'ok'); re(); }),
       { input: 'Lý do', required: true, ok: 'Xác nhận', danger: true });
   }
+  // XNK-1.7 (D-218 i): chi tiết phiếu xuất = MaterialIssue/GetDetail – dòng + Bếp nhận (số bếp nhận từng dòng) + Người làm (Lập phiếu · Người xuất · Bếp nhận · Hủy) + In phiếu.
+  // Chưa tải xong / lỗi đọc chi tiết → giữ bảng dòng từ dữ liệu đã có (như trước).
+  const issueLinesHtml = (lines, live) => (lines.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th>Lô</th><th class="num">Số xuất</th>${live ? '<th class="num">Bếp nhận</th>' : ''}</tr></thead><tbody>${lines.map(l => {
+    const q = l.quantity != null ? l.quantity : l.Quantity != null ? l.Quantity : l.IssuedQuantity;
+    const name = live ? l.ingredientName : Store.label('Ingredient', l.IngredientId), lot = live ? l.lotNumber : l.MaterialLotId ? Store.label('MaterialLot', l.MaterialLotId) : '';
+    const rq = live ? l.kitchenReceivedQuantity : null, diff = rq != null && Number(rq) !== Number(q);
+    // XNK-1.8 (yêu cầu chéo làn A): dòng vết "Phiếu tự thêm … (vừa nhập kho)" nằm ở ghi chú dòng – hiện chữ nhỏ dưới tên mặt hàng.
+    const nt = live && l.note ? `<div class="small muted">${esc(l.note)}</div>` : '';
+    return `<tr><td>${esc(name || '')}${nt}</td><td>${esc(lot || '–')}</td><td class="num">${U.num(q, 2)} ${esc(live ? l.unitName || '' : '')}</td>${live ? `<td class="num">${rq == null ? '–' : `<span class="${diff ? 'warn' : ''}">${U.num(rq, 2)}</span>`}</td>` : ''}</tr>`;
+  }).join('')}</tbody></table></div>` : '<div class="muted">Phiếu chưa có dòng.</div>');
+  const actorBlock = steps => (steps && steps.length ? `<div class="form-grid mt">${steps.map(s => `<div><div class="small muted">${esc(s.stepName)}</div><b>${esc(actorName(s.actor))}</b>${s.actor && (s.actor.roleName || s.actor.date) ? `<div class="small muted">${esc([s.actor.roleName, s.actor.date ? dhm(s.actor.date) : ''].filter(Boolean).join(' · '))}</div>` : ''}${s.note && s.actor ? `<div class="small muted">${esc(s.note)}</div>` : ''}</div>`).join('')}</div>` : '');
   function issueDlg(r) {
-    const lines = r.lines || [];
+    const canPrint = r.raw && r.raw.Status === 'Issued' && can('scm-issue', 'print');
     UI.modal({ title: 'Phiếu xuất kho ' + esc(r.no || ''), sub: esc([r.wh, r.c3, dhm(r.at)].filter(Boolean).join(' · ')), size: 'lg',
-      body: `<div class="mb">${UI.tag(esc(r.st), r.tone)}</div>` + (lines.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th>Lô</th><th class="num">Số lượng</th></tr></thead><tbody>${lines.map(l => `<tr><td>${esc(Store.label('Ingredient', l.IngredientId))}</td><td>${esc(l.MaterialLotId ? Store.label('MaterialLot', l.MaterialLotId) : '–')}</td><td class="num">${U.num(l.Quantity != null ? l.Quantity : l.IssuedQuantity, 2)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">Phiếu chưa có dòng.</div>'),
-      foot: '<button class="btn" data-close>Đóng</button>' });
+      body: `<div class="mb">${UI.tag(esc(r.st), r.tone)}</div><div data-idl>${issueLinesHtml(r.lines || [], false)}</div><div data-iwho>${actorBlock(r.who)}</div>`,
+      foot: '<button class="btn" data-close>Đóng</button>' + (canPrint ? `<button class="btn primary" data-iprint>${I('export')} In phiếu</button>` : ''),
+      onMount: m => {
+        const pb = m.querySelector('[data-iprint]');
+        if (pb) pb.onclick = () => Store.download('MaterialIssue/Print', { id: r.Id }).then(x => { if (x.ok) UI.toast('Đã tải ' + esc(x.fileName || 'phiếu xuất kho'), 'ok'); });
+        Store.query('MaterialIssue/GetDetail', { id: r.Id }).then(x => {
+          if (!x.ok || !x.data || !m.isConnected) return;
+          m.querySelector('[data-idl]').innerHTML = issueLinesHtml(x.data.listLine || [], true);
+          m.querySelector('[data-iwho]').innerHTML = actorBlock(x.data.listActorStep);
+        });
+      } });
   }
 
   // Hủy hàng: chi tiết + Duyệt / Từ chối (người duyệt – giữ cùng API Phê duyệt) · Xác nhận đã hủy · Rút đề xuất.
@@ -158,7 +187,8 @@
       listOf(x).filter(r => LED_SRC[r.referenceType] && Number(r.quantityIn) > 0).forEach(r => {
         const key = r.referenceType + ':' + (r.referenceId || r.transactionNumber) + ':' + r.warehouseId;
         const o = g[key] || (g[key] = { Id: 'L:' + key, led: true, src: LED_SRC[r.referenceType], refType: r.referenceType, refId: r.referenceId, no: r.referenceName || r.transactionNumber, at: r.transactionDate,
-          c3: r.createdByName || '', wh: r.warehouseName, kinds: [whKind(whTypeOf(r.warehouseId))], st: 'Đã nhập kho', tone: 'green', open: false, lines: [] });
+          c3: r.createdByName || '', wh: r.warehouseName, kinds: [whKind(whTypeOf(r.warehouseId))], st: 'Đã nhập kho', tone: 'green', open: false, lines: [],
+          who: [{ step: 'STOCKED', stepName: 'Nhập kho', actor: r.createdByName ? { fullName: r.createdByName, date: r.transactionDate } : null }] }); // XNK-1.7
         o.lines.push(r);
       });
       return Object.values(g).map(o => Object.assign(o, { text: [...new Set(o.lines.map(l => l.ingredientName))].join(', ') }));
@@ -216,7 +246,7 @@
         tbl = UI.table(host, {
           rows, navKey: t.nav || null, sort: 'at', dir: -1,
           list2: { item: 'chứng từ', unit: 'chứng từ', placeholder: 'Tìm số chứng từ, NCC, mặt hàng…',
-            searchText: r => [r.no, r.c3, r.wh, r.text, r.st].join(' '),
+            searchText: r => [r.no, r.c3, r.wh, r.text, r.st, whoText(r.who)].join(' '),
             filters: (t.k === 'issue' || t.k === 'gr' ? [{ k: 'src', label: 'Nguồn', get: r => r.src || null, order: SRC_ORDER }] : [])
               .concat(t.k === 'issue' ? [{ k: 'over', label: 'Định mức', get: r => (r.over ? 'Vượt định mức' : null) }] : []).concat([{ k: 'wh', label: 'Kho', get: r => [...new Set([...(r.kinds || []), ...String(r.wh || '').split(' → ').filter(Boolean)])], order: ['Kho hàng hóa', 'Kho bảo quản'] },
               { k: 'st', label: 'Trạng thái', get: r => [r.open ? OPEN : DONE, r.st], order: stOrder },
@@ -224,6 +254,7 @@
           cols: [{ k: 'no', label: 'Số chứng từ', render: r => `<b class="dl-code">${esc(r.no || '')}</b>${r.src ? `<div class="small muted">${esc(r.src)}</div>` : ''}` },
             { k: 'at', label: 'Lúc', text: r => dhm(r.at), sortv: r => r.at || '', render: r => esc(dhm(r.at)) },
             { k: 'c3', label: t.c3, render: r => esc(r.c3 || '–') },
+            ...(t.k === 'gr' || t.k === 'issue' ? [{ k: 'who', label: 'Người làm', minor: true, nosort: true, render: r => whoCell(r.who) }] : []), // XNK-1.7 (D-218 i)
             { k: 'wh', label: 'Kho', render: r => esc(r.wh || '') },
             { k: 'text', label: 'Nội dung', render: r => `<div class="dl-one" title="${esc(r.text || '')}">${esc(r.text || '–')}</div>` },
             { k: 'st', label: 'Trạng thái', sortv: r => (r.open ? 0 : 1) + r.st, render: r => UI.tag(esc(r.st || ''), r.tone) + (r.over ? ' ' + UI.tag('Vượt định mức', 'red') : '') }],
@@ -242,7 +273,7 @@
       if (Store.perm(t.screen).exp === false) return UI.toast('Tài khoản không có quyền xuất ' + esc(t.label.toLowerCase()), 'warn');
       loadType(t).then(all => {
         const ids = new Set((UI._nav && t.nav && UI._nav[t.nav]) || []), rows = t.nav && ids.size ? all.filter(r => ids.has(r.Id)) : all;
-        U.csv(rows, [{ k: 'no', label: 'Số chứng từ' }, { k: 'at', label: 'Lúc', text: r => dhm(r.at) }, { k: 'c3', label: t.c3 }, { k: 'wh', label: 'Kho' }, { k: 'text', label: 'Nội dung' }, { k: 'st', label: 'Trạng thái' }],
+        U.csv(rows, [{ k: 'no', label: 'Số chứng từ' }, { k: 'at', label: 'Lúc', text: r => dhm(r.at) }, { k: 'c3', label: t.c3 }, ...(t.k === 'gr' || t.k === 'issue' ? [{ k: 'who', label: 'Người làm', text: r => whoText(r.who) || '–' }] : []), { k: 'wh', label: 'Kho' }, { k: 'text', label: 'Nội dung' }, { k: 'st', label: 'Trạng thái' }],
           `${U.fileName('Chung tu kho ' + t.label)}_${today()}.csv`);
         UI.toast('Đã xuất ' + U.num(rows.length) + ' chứng từ', 'ok');
       });
@@ -350,6 +381,7 @@
       const hot = r => r.isExpired || (r.daysToExpiry != null && r.daysToExpiry <= 2);
       const pick = ids => rows.filter(r => ids.includes(String(r.Id)));
       const oneSup = s => s.length && s.every(r => r.supplierId) && new Set(s.map(r => r.supplierId)).size === 1;
+      if (any) APP.khoLotScan(box, rows, reload);
       UI.table(box, {
         rows, sort: 'expiryDate', dir: 1,
         list2: { item: 'lô', unit: 'lô', placeholder: 'Tìm mặt hàng, lô, NCC…', searchText: r => [r.lotNumber, r.ingredientName, r.ingredientCode, r.supplierName, r.warehouseName].join(' '),
@@ -363,7 +395,7 @@
           { k: 'expiryDate', label: 'Hạn dùng', sortv: r => r.expiryDate || '9999', text: r => (r.expiryDate ? U.date(r.expiryDate) : ''),
             render: r => (r.expiryDate ? U.date(r.expiryDate) : '<span class="muted">–</span>') + (r.isExpired ? ' ' + UI.tag('Quá hạn', 'red') : hot(r) ? ' ' + UI.tag('< 48 giờ', 'orange') : '') },
           { k: 'supplierName', label: 'Nhà cung cấp', render: r => esc(r.supplierName || '–') },
-          { k: 'labelPending', label: 'Tem', text: r => (r.labelPending ? 'Chưa in' : 'Đã in'), render: r => (r.materialLotId ? (r.labelPending ? '<span class="warn-t" style="color:#c2620f">Chưa in</span>' : 'Đã in') : '<span class="muted">–</span>') }],
+          { k: 'labelPending', label: 'Tem', text: r => (r.labelPending ? 'Chưa in' : 'Đã in'), render: r => (r.materialLotId ? (r.labelPending ? '<span class="warn-t" style="color:var(--net-orange-t,#c2620f)">Chưa in</span>' : 'Đã in') : '<span class="muted">–</span>') }],
         onRow: id => { const r = rows.find(z => String(z.Id) === String(id)); if (r && r.materialLotId) APP.go('scm-lot-detail?id=' + r.materialLotId); },
         select: any ? { set: lotSel, can: r => !r.isIntake,
           bar: ids => { const s = pick(ids), n = U.num(s.length), sup = oneSup(s);
@@ -381,6 +413,25 @@
       });
       if (!box.querySelector('.kho-lot-note')) box.insertAdjacentHTML('beforeend', '<div class="small muted mt kho-lot-note">Hành động bắt đầu từ lô đang xem · Chuyển kho là phiếu 2 bước (kho đến nhận ở Việc khác) · Hàng Đang nhập – sơ chế không chuyển / hủy / trả được ở đây.</div>');
     });
+  };
+  // KHO-FIX-2.7: quét tem lô ở Lô & hạn dùng → hộp chọn việc của lô (Chuyển kho · Đề xuất hủy · Kiểm kê · Trả NCC · In tem). Tem không còn tồn trong danh sách → báo lô đang ở đâu, không nhận.
+  // Mất tem: tick dòng lô trong bảng (chọn tay). Ô quét đặt ngay trên bảng (box) – gọi lại khi vẽ lại không nhân đôi.
+  APP.khoLotScan = (box, rows, reload) => {
+    if (!APP.lotTaskScan || !box || !box.parentNode) return;
+    const pT = can('scm-transfer', 'add') || can('scm-transfer', 'edit'), pD = APP.canDispose && APP.canDispose(), pC = can('scm-stockcount', 'add'), pR = can('scm-supplier-return', 'add');
+    const pP = !!(APP.lotLabels && (Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print || Store.perm('scm-gr').print));
+    if (!(pT || pD || pC || pR || pP)) return;
+    const oneSup = s2 => s2.length && s2.every(r => r.supplierId) && new Set(s2.map(r => r.supplierId)).size === 1;
+    let sh = box.previousElementSibling && box.previousElementSibling.id === 'klScan' ? box.previousElementSibling : null;
+    if (!sh) { box.insertAdjacentHTML('beforebegin', '<div class="mb" id="klScan" style="padding:12px 16px 0"></div>'); sh = box.previousElementSibling; }
+    APP.lotTaskScan(sh, { placeholder: 'Quét tem lô để chuyển kho / hủy / kiểm kê / trả NCC (hoặc gõ mã lô) rồi Enter', manual: 'Mất tem: tick dòng lô trong bảng rồi chọn việc (chọn tay).',
+      match: d => { const s2 = rows.filter(r => r.materialLotId === d.id && r.onHandQuantity > 0); return s2.length ? s2 : null; },
+      take: s2 => UI.modal({ title: 'Việc với lô ' + esc(s2[0].lotNumber || ''), size: 'sm', body: s2.map(lotLine).join('<hr>'),
+        foot: '<button class="btn" data-close>Đóng</button>' + (pT ? '<button class="btn" data-lk="tf">Chuyển kho</button>' : '') + (pD ? '<button class="btn" data-lk="dp">Đề xuất hủy</button>' : '')
+          + (pC ? '<button class="btn" data-lk="sc">Kiểm kê</button>' : '') + (pR && oneSup(s2) ? '<button class="btn" data-lk="sr">Trả NCC</button>' : '') + (pP ? '<button class="btn" data-lk="lb">In tem</button>' : ''),
+        onMount: (mm, cl) => mm.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { cl(); const k = b.dataset.lk;
+          if (k === 'tf') transferLots(s2, reload); else if (k === 'dp') disposeLots(s2, reload); else if (k === 'sc') countLots(s2, reload); else if (k === 'sr') returnLots(s2, reload);
+          else APP.lotLabels(s2.map(r => ({ id: r.materialLotId, lotNumber: r.lotNumber, ingredientName: r.ingredientName, expiryDate: r.expiryDate }))); }) }) });
   };
   APP.khoLotHead = () => (can('scm-stockcount', 'add') && APP.scmStockCount && APP.scmStockCount.create ? `<button class="btn" id="ivCount">${I('check')} Kiểm kê…</button>` : '');
   APP.khoLotHeadWire = el => { const b = el.querySelector('#ivCount'); if (b) b.onclick = () => APP.scmStockCount.create(); };

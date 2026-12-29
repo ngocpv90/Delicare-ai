@@ -40,7 +40,7 @@
       UI.modal({
         title: 'Đề xuất hủy hàng', size: 'lg',
         sub: 'Hàng hỏng, dập, hết hạn… – gửi duyệt trước, được duyệt mới đổ bỏ và xác nhận hủy',
-        body: all.length ? `${pre.materialLotId ? '' : '<input class="input mb" type="search" id="sdQ" placeholder="Tìm nguyên liệu, số lô, kho">'}<div class="sd-pick" id="sdList">${list().map(o => opt(o.r, o.i)).join('')}</div>
+        body: all.length ? `${pre.materialLotId || !APP.lotTaskScan ? '' : '<div class="card panel mb" id="sdScan"></div>'}${pre.materialLotId ? '' : '<input class="input mb" type="search" id="sdQ" placeholder="Tìm nguyên liệu, số lô, kho">'}<div class="sd-pick" id="sdList">${list().map(o => opt(o.r, o.i)).join('')}</div>
           <div class="sd-f"><label>Số lượng hủy<input class="input" id="sdQty" inputmode="decimal" placeholder="Nhập số"></label><div><div style="font-size:13px;margin-bottom:4px">Ảnh hàng hỏng (không bắt buộc)</div><div class="sd-img"><button type="button" class="btn" id="sdImgBtn">Chọn ảnh</button><span class="small muted" id="sdImgName">Chưa chọn ảnh</span><input type="file" id="sdImg" accept="image/*" hidden></div></div>
           <label class="full">Lý do hủy<input class="input" id="sdWhy" maxlength="1000" placeholder="Vd: dập nát, ôi, hết hạn, côn trùng…"></label><label class="full">Ghi chú<input class="input" id="sdNote" maxlength="1000"></label></div>
           <div class="small muted mt">Chưa trừ tồn khi gửi. Giá trị hủy tính theo giá vốn lô (hoặc giá bình quân).</div>`
@@ -53,6 +53,11 @@
           img.onchange = () => { const fl = img.files && img.files[0]; m.querySelector('#sdImgName').textContent = fl ? fl.name : 'Chưa chọn ảnh'; };
           const bind = () => box.querySelectorAll('[data-sd]').forEach(d => d.onclick = () => { sel = +d.dataset.sd; box.querySelectorAll('[data-sd]').forEach(z => { const on = +z.dataset.sd === sel; z.classList.toggle('on', on); z.querySelector('input').checked = on; }); });
           bind();
+          // KHO-FIX-2.7: quét tem lô hỏng → chọn đúng dòng tồn; tem không có trong tồn đang xem → báo lô đang ở đâu. Mất tem: tìm và chọn dòng (chọn tay).
+          const sh = m.querySelector('#sdScan');
+          if (sh) APP.lotTaskScan(sh, { placeholder: 'Quét tem lô cần hủy (hoặc gõ mã lô) rồi Enter', manual: 'Mất tem: tìm và chọn dòng bên dưới (chọn tay).',
+            match: d => { const i = all.findIndex(r => r.materialLotId === d.id); return i < 0 ? null : i; },
+            take: (i, d, bx) => { const qi2 = m.querySelector('#sdQ'); if (qi2 && qi2.value) { qi2.value = ''; box.innerHTML = list().map(o => opt(o.r, o.i)).join(''); bind(); } const t = box.querySelector(`[data-sd="${i}"]`); if (t) { t.click(); t.scrollIntoView({ block: 'nearest' }); } m.querySelector('#sdQty').focus(); bx.say(`Đã chọn lô <b>${esc(d.lotNumber || '')}</b> – nhập số lượng và lý do hủy`, 'ok'); } });
           const qi = m.querySelector('#sdQ'); if (qi) qi.oninput = () => { box.innerHTML = list(qi.value.trim().toLowerCase()).map(o => opt(o.r, o.i)).join('') || '<div class="muted small" style="padding:10px">Không có dòng khớp</div>'; bind(); };
           m.querySelector('#sdGo').onclick = () => {
             const r = all[sel]; if (!r) return UI.toast('Chọn dòng tồn cần hủy', 'warn');

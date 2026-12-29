@@ -36,6 +36,10 @@ namespace AppDelicare.Services.Interface
         // BE2.1 (spec 11.5) – chi tiết + hủy yêu cầu duyệt.
         public Task<IResult<AppDelicare.Model.Model.ApprovalDetailModel>> GetDetail(Guid id);
         public Task<IResult<bool>> Cancel(AppDelicare.Model.Request.Custom.ApprovalCancelRequest request);
+        /// <summary>KHT-2 (D-228): rút lại yêu cầu theo nghiệp vụ (không chỉ người gửi – quyền Sửa do controller kiểm).</summary>
+        public Task<IResult<bool>> CancelForBusinessAsync(Guid requestId, string reason);
+        /// <summary>KHT-5 (D-228): ghi lại nội dung hiện tại vào yêu cầu đang mở sau khi người duyệt xác nhận thay đổi.</summary>
+        public Task<string?> RefreshStateAsync(Guid requestId, string? proposalJson = null);
 
         /// <summary>BE2.3: yêu cầu đang mở (Pending / InProgress) của 1 chứng từ + cấp đang chờ; không có → null.</summary>
         public Task<ApprovalProgressModel?> OpenProgressAsync(string businessType, Guid businessId);

@@ -173,6 +173,10 @@ namespace AppDelicare.Model.Request.Custom
         public decimal? Quantity { get; set; }
         [MaxLength(1000)]
         public string? Reason { get; set; }
+        /// <summary>TDM-1 (D-224 l): bữa + lựa chọn. Trống → tự xác định khi món cũ nằm đúng 1 bữa; nằm ở nhiều bữa → bắt chọn.</summary>
+        [MaxLength(20)]
+        public string? MealType { get; set; }
+        public int? OptionNo { get; set; }
     }
 
     /// <summary>BE2.2: duyệt / từ chối yêu cầu đổi món (form). Từ chối bắt buộc Note.</summary>

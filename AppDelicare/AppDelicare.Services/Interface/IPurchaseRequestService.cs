@@ -42,6 +42,9 @@ namespace AppDelicare.Services.Interface
         /// <summary>MH-1.8: kinh doanh từ chối đề nghị của kho (bắt buộc lý do, báo người gửi).</summary>
         public Task<IResult<AppDelicare.Model.Model.StoreRequestListModel>> RejectStoreRequest(AppDelicare.Model.Model.StoreRequestRejectRequest request);
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> GetSlip(Guid id);
+        /// <summary>MUA-01.2: phiếu mua có dòng bất thường → câu yêu cầu lý do khi duyệt; bình thường → null.</summary>
+        public Task<string?> ApproveNoteRequiredAsync(Guid id);
+
         public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> DecideSlip(AppDelicare.Model.Request.Custom.PurchaseSlipDecideRequest request);
         /// <summary>UI-6.18 (D-99): tạo kèm dòng, sửa dòng (Nháp), gợi ý NCC từng dòng, tự lập đơn mua sau khi duyệt cấp cuối.</summary>
         public Task<IResult<AppDelicare.Model.Model.PurchaseRequestDetailModel>> CreateWithLines(AppDelicare.Model.Request.Custom.PurchaseRequestCreateRequest request);

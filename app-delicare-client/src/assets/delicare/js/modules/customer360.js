@@ -17,7 +17,7 @@
     const local = id && Store.get('Customer', id);
     if (!id) { el.innerHTML = APP.header(f, '', { noNote: true }) + failBox('Chưa chọn khách hàng – mở từ danh sách khách hàng.'); return; }
     // Vẽ khung ngay, dữ liệu máy chủ điền sau (GetOverview 1 lần cho phần đầu + thẻ + tab Tổng quan).
-    el.innerHTML = `<div class="page-head"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách khách hàng</a> / <span data-c360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
+    el.innerHTML = `<div class="page-head net-dup"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách khách hàng</a> / <span data-c360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-c360head>${local ? headHtml({ customer: pas(local) }, true) : loading}</div>
       <div class="kpis compact" data-c360kpi>${APP.customerKpis(null, true)}</div></div>
       <div class="tabs c360-tabs" data-c360tabs></div><div data-c360pane></div>`;
@@ -152,8 +152,9 @@
         <div class="card panel">${contractHtml}</div>
       </div>
       <div class="card panel"><div class="spread"><h3>Suất đặt – giao – nhận 30 ngày</h3><div class="c360-legend" data-legend></div></div><div data-trend>${loading}</div></div>
-      <div class="card panel"><div class="spread"><h3>Đơn hàng gần đây</h3><div class="row-flex"><select class="select" data-ost style="width:auto"><option value="">Mọi trạng thái</option>${['Draft', 'Submitted', 'Confirmed', 'Locked', 'InProduction', 'Delivered', 'Reconciled', 'Cancelled'].map(s => `<option value="${s}">${esc(UI.statusVi('Order', 'Status', s))}</option>`).join('')}</select>${can('crm-order') ? `<button class="btn xs" data-go="crm-order">Xem tất cả</button>` : ''}</div></div><div data-orders></div></div>
+      <div class="card panel"><div class="spread"><h3>Đơn hàng gần đây</h3><div class="row-flex"><select class="select" data-ost style="width:auto"><option value="">Mọi trạng thái</option>${['Draft', 'Submitted', 'Confirmed', 'Locked', 'InProduction', 'Delivered', 'Reconciled', 'Cancelled'].map(s => `<option value="${s}">${esc(UI.statusVi('Order', 'Status', s))}</option>`).join('')}</select>${can('crm-order') ? `<button class="btn" data-go="crm-order">Xem tất cả</button>` : ''}</div></div><div data-orders></div></div>
     </div></div>`;
+    APP.D360.netLayout(box); // NET-1.4
     UI.wireInfoPanel(box, cfg);
     box.querySelectorAll('[data-go]').forEach(a => a.onclick = () => APP.go(a.dataset.go));
     box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => UI.form(b.dataset.add, null, { title: b.dataset.add === 'CustomerContact' ? 'Người liên hệ' : 'Điểm giao', defaults: { CustomerId: id }, onSave: () => APP.refresh() }));
@@ -327,7 +328,7 @@
       const a = x.data || {}, warn = a.warningPct, r = (a.listCustomer || []).find(c => c.customerId === id);
       if (!r) { fd.innerHTML = '<div class="small muted">Chưa có ngày nào để so trong 4 tuần qua (cần số gợi ý đã công bố và đơn đã chốt).</div>'; return; }
       const pct = v => (v === null || v === undefined ? '–' : U.num(v) + '%');
-      const err = v => (v !== null && v !== undefined && v > warn ? `<b style="color:var(--red,#D64545)">${pct(v)}</b>` : pct(v));
+      const err = v => (v !== null && v !== undefined && v > warn ? `<b style="color:var(--net-red-t,var(--red,#D64545))">${pct(v)}</b>` : pct(v));
       const lean = v => (v === null || v === undefined || v === 0 ? '' : v > 0 ? 'gợi ý cao hơn ' + pct(v) : 'gợi ý thấp hơn ' + pct(-v));
       const weeks = (a.listWeek || []).filter(w => w.customerId === id).map(w => Object.assign({ label: 'Tuần ' + U.date(U.day(w.weekStart)).slice(0, 5) }, w));
       fd.innerHTML = `<div class="small muted mb">${U.date(U.day(a.from))} – ${U.date(U.day(a.to))} · sai số = tổng chênh lệch từng ngày / tổng suất thực nhận · ngưỡng cảnh báo ${U.num(warn)}%</div>`

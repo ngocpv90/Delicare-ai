@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace AppDelicare.Services.Interface
 {
-    public interface IGoodsReceiptService
+    public partial interface IGoodsReceiptService
     {
         public Task<IResults<GoodsReceiptViewModel>> GetAll(GoodsReceiptSearchRequest request);
         public Task<IResult<bool>> Save(GoodsReceiptRequest request, string typeSave);

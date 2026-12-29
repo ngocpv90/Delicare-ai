@@ -1,6 +1,6 @@
 namespace AppDelicare.Model.Helper
 {
-    public class ConstantHelper
+    public partial class ConstantHelper
     {
         public static readonly string ConnectionStrings = "ConnectionStrings";
         public static readonly string MainConnectionString = "MainConnectionString";
@@ -50,7 +50,7 @@ namespace AppDelicare.Model.Helper
             public const string ApiAccess = "api_access";
         }
 
-        public static class Message
+        public static partial class Message
         {
             // ---------------------------------------------------------------- BE2.7 – API dùng chung: thống kê, xuất, lịch sử, đính kèm, mẫu in
             public static readonly string CommonResourceNotSupported = "Danh sách '{0}' không hỗ trợ chức năng này (xem Common/GetResources)";
@@ -423,6 +423,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalSelfOnlyStepSkipped = "Bỏ qua: người lập là người duyệt duy nhất của cấp này – chuyển thẳng cấp sau (không tự duyệt)";
             public static readonly string ApprovalNotPending = "Yêu cầu không còn chờ duyệt (trạng thái: {0})";
             public static readonly string ApprovalNoRight = "Bạn không có quyền duyệt loại yêu cầu này";
+            /// <summary>Duyệt nhiều cấp: người xem không duyệt được cấp đang chờ (vd. Tổng giám đốc khi COO chưa duyệt) – {0} cấp đang chờ, {1} số cấp.</summary>
+            public static readonly string ApprovalWaitStep = "Bạn không có quyền duyệt cấp {0}/{1} đang chờ – nếu bạn duyệt cấp sau, chờ cấp {0} duyệt xong";
             public static readonly string ApprovalPayloadChanged = "Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại";
             // T13 – thực đơn tuần, phân công thực đơn, đơn hàng (P3)
             public static readonly string StatusActionInvalid = "Chỉ {0} khi {1} ở trạng thái {2} (hiện tại: {3})";
@@ -531,6 +533,10 @@ namespace AppDelicare.Model.Helper
             /// <summary>KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị) → chặn gửi duyệt / khóa / áp dụng công thức.</summary>
             public static readonly string RecipePortionBlocked = "Định lượng bất thường – có thể nhập nhầm đơn vị (vd số gam ghi thành kg): {0}. Định lượng công thức tính cho {1} suất – sửa dòng rồi gửi lại";
             /// <summary>KIT4-E08-1: kế hoạch mua / MRP – món dùng công thức có định lượng / suất bất thường (nhu cầu có thể sai).</summary>
+            /// <summary>MUA-01.2: {0} = các dòng định lượng khác thường.</summary>
+            public static readonly string RecipePortionReasonRequired = "Định lượng khác thường: {0}. Sửa lại nếu nhầm đơn vị; nếu đúng, ghi lý do rồi gửi lại";
+            /// <summary>MUA-01.2: {0} = các dòng bất thường.</summary>
+            public static readonly string PurchaseSlipReasonRequired = "Có dòng mua bất thường – ghi lý do mới duyệt được: {0}";
             public static readonly string MrpRecipePortionAbnormal = "Cảnh báo: món {0} ({1}) có định lượng bất thường – {2}. Nhu cầu mua có thể sai, báo Bếp trưởng sửa công thức trước khi đặt hàng";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
             // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
@@ -618,7 +624,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseSlipNoPrice = "{0} chưa có giá hiệu lực cho {1} ngày giao {2} – chọn NCC khác hoặc cập nhật Bảng giá NCC";
             public static readonly string PurchaseSlipNoConversion = "Giá của {0} cho {1} tính theo {2}, không quy đổi được sang {3} – nhập giá theo {3} ở Nguyên liệu › Giá nhà cung cấp hoặc chọn NCC khác";
             // SCM4-E08-1: cảnh báo dòng bất thường (không chặn).
-            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra đơn vị tính của giá NCC trước khi duyệt:";
+            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra định lượng công thức, đơn vị và giá trước khi duyệt:";
             public static readonly string PurchaseSlipCreated = "Đã lập phiếu mua {0} ({1} dòng) – đã gửi người có quyền duyệt ({2})";
             public static readonly string PurchaseSlipAutoApproved = "Đã lập phiếu mua {0} – tự duyệt (dưới ngưỡng cấu hình), phần duyệt chuyển sang Gửi NCC";
             public static readonly string PurchaseSlipNotPending = "Phiếu mua {0} không còn chờ duyệt";
@@ -721,6 +727,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuChangeOrderDone = "Đã gửi {0} yêu cầu đổi món: {1} tự duyệt, {2} chờ COO duyệt, lỗi {3}";
             public static readonly string MenuChangeAutoApproved = "Đã đổi món {0} – Hệ thống tự duyệt (cùng nhóm, có công thức, FC đạt, trước giờ chốt)";
             public static readonly string MenuChangeSentToApprove = "Đã gửi yêu cầu đổi món {0} chờ COO duyệt ({1})";
+            public static readonly string MenuSwapAutoApproved = "Đã đổi menu {0} – Hệ thống tự duyệt (đủ công thức khóa, FC đạt, trong trần, trước giờ chốt)";
+            public static readonly string MenuSwapSentToApprove = "Đã gửi yêu cầu đổi menu {0} chờ COO duyệt ({1})";
+            public static readonly string MenuImportDishNotFound = "Không thấy món trong danh mục (đang dùng) – kiểm tên hoặc ghi mã món";
+            public static readonly string MenuImportDayLocked = "Ngày đã khóa – không đổi";
+            public static readonly string MenuImportNoServe = "Bữa Không phục vụ – bỏ qua";
+            public static readonly string MenuImportLcInvalid = "Không phải mẫu thực đơn nhiều lựa chọn (mỗi bữa một sheet Sáng / Trưa / Tối / Đêm, cột Thứ · Món · Lựa chọn 1 … 5) – tải mẫu từ nút Xuất thực đơn tuần";
             public static readonly string MenuImportInvalid = "Không phải mẫu thực đơn tuần (tải mẫu từ màn Thực đơn tuần – sheet \"1. Menu\", không đổi tiêu đề cột)";
             public static readonly string MenuImportPreview = "Khớp {0} ô, {1} ô chưa khớp tên món – chọn món gợi ý rồi Ghi";
             public static readonly string MenuImportApplied = "Đã ghi {0} ô vào thực đơn ({1} ô chưa khớp bỏ qua)";
@@ -746,15 +758,87 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderSetIsDefault = "Menu \"{0}\" đang là menu mặc định của bữa – chọn menu khác";
             public static readonly string OrderSetTooManyOptions = "Bữa này đã có 9 lựa chọn trong ngày – không thêm được menu";
             public static readonly string OrderSetMaxPerMeal = "Điểm giao đã có {0} menu cho bữa này (tối đa {0}) – bỏ bớt menu thêm trước";
+            // MKT-2 (D-227): đổi menu cả khách – lý do từng ô, cảnh báo, kết quả, hoàn tác.
+            public static readonly string OrderMenuChangeNeedMeal = "Chọn bữa cần đổi menu";
+            public static readonly string OrderMenuChangePast = "Ngày đã qua";
+            public static readonly string OrderMenuChangeCutoff = "Đã chốt lúc {0}, dùng Đổi món";
+            public static readonly string OrderMenuChangeNoContract = "Không có hợp đồng ngày này";
+            public static readonly string OrderMenuChangeNoMeal = "Không đặt bữa {0}";
+            public static readonly string OrderMenuChangePointNoMeal = "Không có suất bữa {0} trong tuần";
+            public static readonly string OrderMenuChangeNoServe = "Không phục vụ";
+            public static readonly string OrderMenuChangeNoDish = "Chưa có món";
+            public static readonly string OrderMenuChangeIsDefault = "Là menu mặc định của ngày";
+            /// <summary>NLC-4: thực đơn tuần ngày đó không có lựa chọn được chọn (vd. menu phụ 2 chỉ có T2 – T4).</summary>
+            public static readonly string OrderMenuChangeNoWeekOption = "Thực đơn tuần ngày này không có {0}";
+            public static readonly string OrderMenuChangeOrderLocked = "Đơn {0} {1}, dùng Đổi món";
+            public static readonly string OrderMenuChangePending = "Đơn đang chờ duyệt sửa số";
+            public static readonly string OrderMenuChangeNoPortion = "Không có suất ngày này";
+            public static readonly string OrderMenuChangeNewPoint = "Khách mới chưa có số, bỏ qua";
+            public static readonly string OrderMenuChangeAlreadyDefault = "Đang là menu mặc định";
+            public static readonly string OrderMenuChangeOwn = "Đã có menu riêng, giữ nguyên";
+            public static readonly string OrderMenuChangeSame = "Đã là menu này";
+            public static readonly string OrderMenuChangeNeedQty = "Chưa nhập số suất";
+            public static readonly string OrderMenuChangeOverTotal = "Lớn hơn tổng suất của bữa ({0})";
+            public static readonly string OrderMenuChangeFcOver = "FC vượt {0} % theo giá khách: {1}. Chỉ cảnh báo, vẫn áp dụng được.";
+            public static readonly string OrderMenuChangeSlip = "{0} đã có phiếu mua nguyên liệu ({1}) cho menu cũ. Sau khi đổi, Mua hàng cần lập lại phần nguyên liệu thay đổi.";
+            public static readonly string OrderMenuChangeConfirmed = "{0} điểm khách đã xác nhận: giữ trạng thái Đã xác nhận vì tổng suất không đổi. Hệ thống tạo việc nhắc Kinh doanh báo lại khách.";
+            public static readonly string OrderMenuChangeSuggestion = "{0} điểm chưa có số: lấy số gợi ý, lưu nháp.";
+            public static readonly string OrderMenuChangeNothing = "Không có ô nào đổi được – xem lý do từng ô ở Xem trước";
+            public static readonly string OrderMenuChangeNote = "Đổi menu cả khách";
+            public static readonly string OrderMenuChangeUndoNote = "Hoàn tác đổi menu cả khách";
+            public static readonly string OrderMenuChangeDone = "Đã đổi menu {0} ô, bỏ qua {1} ô";
+            public static readonly string OrderMenuChangePartly = "Đã đổi menu {0} ô; {1} ô lỗi khi ghi; bỏ qua {2} ô";
+            public static readonly string OrderMenuChangePointFailed = "Không ghi được điểm giao này – các điểm khác vẫn áp dụng";
+            public static readonly string OrderMenuChangeUndone = "Lần đổi này đã được hoàn tác";
+            public static readonly string OrderMenuChangeUndoEdited = "Không hoàn tác được: có người đã sửa tiếp sau khi đổi ở {0}. Muốn đổi lại thì dùng Đổi menu cả khách.";
+            public static readonly string OrderMenuChangeUndoLocked = "Hết hiệu lực hoàn tác (đã chốt): {0}";
+            public static readonly string OrderMenuChangeUndoDone = "Đã trả lại menu như trước khi đổi ({0} ô)";
+            /// <summary>MKT-1 (D-227 c): bữa đã về 0 rồi nhập lại – số tính vào menu mặc định (menu thêm cũ đã bỏ).</summary>
+            public static readonly string OrderMealZeroToDefault = "{0} {1}: {2} suất tính vào menu mặc định «{3}» (bữa này đã về 0 trước đó). Khách ăn menu khác thì dùng Đổi menu cả khách hoặc + Thêm menu.";
             public static readonly string OrderSetDefaultShort = "Suất mặc định chỉ còn {0} – không chuyển được {1} suất sang menu thêm";
             public static readonly string OrderSetNotFound = "Không tìm thấy menu thêm này của điểm giao trong ngày";
             public static readonly string OrderSetNeedSet = "Chọn menu cần thêm";
             public static readonly string OrderSetDayLocked = "{0} – thêm / đổi menu sau giờ chốt dùng Đổi món";
             public static readonly string OrderSetNoMenu = "Ngày {0} chưa có thực đơn tuần cho bữa này";
             public static readonly string OrderSetSaved = "Đã lưu: {0} – {1} suất (mặc định còn {2})";
+            // TDM-7 (D-224 o): lấy menu riêng của khách từ tuần trước.
+            public static readonly string OrderCopySetNone = "Tuần trước điểm giao này không có menu riêng nào để chép";
+            public static readonly string OrderCopySetDone = "Đã chép {0} / {1} menu riêng từ tuần trước";
+            public static readonly string OrderCopySetNothing = "Không có menu riêng nào chép được – xem lý do từng dòng";
+            public static readonly string OrderCopySetDayLocked = "Ngày đã chốt: {0}";
+            public static readonly string OrderCopySetNoServe = "Bữa Không phục vụ";
+            public static readonly string OrderCopySetNoMeal = "Tuần này không còn bữa này trong hợp đồng";
+            public static readonly string OrderCopySetNoMenu = "Tuần này chưa có thực đơn cho bữa";
+            public static readonly string OrderCopySetExists = "Tuần này đã có menu này";
+            public static readonly string OrderCopySetIsDefault = "Là menu mặc định của bữa tuần này";
+            public static readonly string OrderCopySetShort = "Mặc định chỉ còn {0} suất – cần {1}";
+            public static readonly string OrderCopySetFill = "Lấy luôn số suất tuần trước ({0})";
+            public static readonly string MenuSetStopped = "Menu đã ngừng dùng";
+            // TDM-8 (D-224 o): đổi cả menu của một bữa sau công bố.
+            public static readonly string MenuSwapNotMenuMode = "Đổi cả menu chỉ dùng cho tuần lập kiểu Theo menu – tuần chọn từng món thì đổi từng món";
+            public static readonly string MenuSwapNotPublished = "Chỉ đổi cả menu sau khi thực đơn tuần đã công bố – trước đó sửa trực tiếp trên lưới";
+            public static readonly string MenuSwapSame = "Menu mới trùng menu đang có của bữa – chọn menu khác";
+            public static readonly string MenuSwapWrongMeal = "Menu {0} không dùng cho bữa {1}";
+            public static readonly string MenuSwapEmpty = "Bữa này chưa có món – dùng Bổ sung món";
+            public static readonly string MenuSetNoRecipe = "Món {0} chưa có công thức khóa";
+            public static readonly string MenuSetDishStopped = "Món {0} đã ngừng dùng";
             public static readonly string OrderSetRemoved = "Đã bỏ menu thêm – {0} suất trở về menu mặc định";
             public static readonly string MenuWeekSetUnusable = "Menu \"{0}\" đang ngừng hoặc có món chưa có công thức khóa – không dùng được";
             public static readonly string MenuWeekSetWrongMeal = "Menu \"{0}\" không gắn bữa {1}";
+            // NLC-1 (D-229): thực đơn tuần nhiều lựa chọn.
+            public static readonly string MenuOptionInvalid = "Lựa chọn không hợp lệ – bữa {0} có tối đa {1} lựa chọn";
+            public static readonly string MenuOptionFull = "Bữa {0} đã đủ {1} lựa chọn – không thêm được";
+            public static readonly string MenuOptionMainFixed = "Không bỏ được {0} – mọi khách mặc định ăn lựa chọn này";
+            public static readonly string MenuOptionHasPortions = "{0} bữa {1} đang có {2} suất đã đăng ký – xác nhận để chuyển số suất này về {3}";
+            public static readonly string MenuOptionAdded = "Đã thêm {0} cho bữa {1}";
+            public static readonly string MenuOptionRemoved = "Đã bỏ {0} bữa {1}{2}";
+            public static readonly string MenuOptionRemovedMoved = " – {0} suất chuyển về {1}";
+            public static readonly string MenuOptionLockedKept = " – các ngày đã khóa vẫn giữ món của lựa chọn này";
+            public static readonly string MenuLcRowInvalid = "Dòng món không hợp lệ cho bữa {0}";
+            public static readonly string MenuLcNotThisMode = "Thao tác này chỉ dùng cho thực đơn tuần nhiều lựa chọn";
+            public static readonly string MenuLcSuggested = "Đã gợi ý {0} ô – buộc lặp {1} ô";
+            public static readonly string MenuWeekLcCleared = "Đã xóa trắng món của các lựa chọn trong tuần (giữ menu riêng của khách và ngày đã khóa)";
+            public static readonly string MenuWeekLcCreated = "Đã tạo thực đơn tuần {0} – bảng nhiều lựa chọn";
             public static readonly string MenuWeekSetSameDay = "Menu \"{0}\" đã dùng ở bữa khác trong ngày – chọn menu khác";
             public static readonly string MenuWeekSuggestNote = "{0}/28 ô, buộc lặp {1}";
             public static readonly string MenuWeekSuggested = "Đã gợi ý {0}/28 ô – buộc lặp {1} ô, còn trống {2} ô";
@@ -773,6 +857,43 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuImportSetNotFound = "Không có menu mã / tên này";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
+            // TDM-2 (D-224 a–i): lập thực đơn tuần.
+            public static readonly string MenuWeekDayLocked = "Ngày {0} đã qua hoặc là hôm nay – không sửa được thực đơn ngày này (đổi món qua Yêu cầu đổi món)";
+            public static readonly string MenuWeekCreatePast = "Tuần {0} đã qua – không lập thực đơn cho tuần đã qua";
+            public static readonly string MenuWeekModeInvalid = "Cách lập không hợp lệ";
+            public static readonly string MenuWeekCopyNeedSource = "Chọn tuần cần chép";
+            public static readonly string MenuWeekDishCreated = "Đã tạo thực đơn {0} – chọn từng món cho các bữa";
+            public static readonly string MenuWeekModeConfirm = "Đổi kiểu lập sẽ xóa {0} món đã chọn của các ngày chưa khóa – xác nhận để tiếp tục";
+            public static readonly string MenuWeekModeChanged = "Đã đổi sang kiểu “{0}” (xóa {1} món đã chọn)";
+            public static readonly string MenuNoServeSet = "Đã đặt {0} {1}: Không phục vụ – khách không đăng ký suất bữa này";
+            public static readonly string MenuNoServeCleared = "Đã phục vụ lại {0} {1}";
+            public static readonly string MenuNoServeLocked = "{0} {1} đang đặt Không phục vụ – bỏ Không phục vụ trước khi chọn món";
+            public static readonly string MenuWeekIsDishMode = "Tuần này lập theo từng món – không chọn menu cho ô (đổi kiểu lập nếu cần)";
+            public static readonly string MenuDishRowWrongGroup = "Nhóm {0} không thuộc bữa {1}";
+            public static readonly string MenuDishRowMax = "{0} đã đủ {1} dòng – không thêm được";
+            public static readonly string MenuWeekSelfApprove = "Người lập thực đơn không tự duyệt thực đơn của mình";
+            // KHT (D-228): Kế hoạch tuần – thực đơn + kế hoạch duyệt COO → Tổng giám đốc.
+            public static readonly string WeekPlanMenuNotPublished = "Chưa {0} được: thực đơn tuần {1} – {2} chưa được Tổng giám đốc duyệt công bố. Vẫn nhập, sửa, chép số suất và xác nhận thay khách được";
+            public static readonly string WeekPlanPendingLocked = "Kế hoạch tuần {0} đang chờ duyệt ({1}) – khóa sửa. Muốn sửa: Kế hoạch tuần › bước 4 › Rút lại để sửa";
+            public static readonly string WeekPlanMenuLevel1Approved = "COO đã duyệt thực đơn {0} – chuyển Tổng giám đốc duyệt công bố";
+            public static readonly string WeekPlanNoMenu = "Tuần này chưa có thực đơn chung";
+            public static readonly string WeekPlanMenuNotPublishedSubmit = "Thực đơn tuần chưa được Tổng giám đốc duyệt công bố – chưa trình kế hoạch được";
+            public static readonly string WeekPlanChanged = "Số liệu đã khác lúc trình ({0} chỗ) – xem phần thay đổi rồi bấm Duyệt lại";
+            public static readonly string WeekPlanSubmitted = "Đã trình kế hoạch tuần {0} – chờ COO duyệt";
+            /// <summary>KHT-FIX-1 (D-228 r): câu đầy đủ khi bấm bước 3 / 4 lúc chưa bật công tắc.</summary>
+            public static readonly string WeekPlanStepNotOn = "Bước này chưa bật. Hiện vẫn làm theo Thực đơn tuần và Đăng ký suất tuần. Cần dùng thì báo quản trị viên bật.";
+            public static readonly string WeekPlanNotOn = "Kế hoạch tuần chưa được bật – đang làm theo cách cũ (Thực đơn tuần và Đăng ký suất tuần). Cần bật, liên hệ quản trị viên";
+            public static readonly string WeekPlanDelegateTooEarly = "Chỉ duyệt thay Tổng giám đốc từ {0}";
+            public static readonly string WeekPlanDelegateNote = "Duyệt thay Tổng giám đốc";
+            public static readonly string WeekPlanNothingToSubmit = "Kế hoạch tuần không thay đổi so với bản đã duyệt – không cần trình lại";
+            public static readonly string WeekPlanAfterCutoff = "Đã qua mốc chốt tuần {0} – đổi món, tăng giảm suất theo đường đang chạy, không trình lại kế hoạch";
+            /// <summary>KHT-ALL U19: tiền kế hoạch tuần tính theo đơn thật, khác số đăng ký suất tuần.</summary>
+            public static readonly string WeekPlanMoneyPortions = "Doanh thu, tiền nguyên liệu tính theo {0} suất có đơn; đăng ký suất tuần có {1} suất{2} – kiểm lại đơn trước khi duyệt";
+            public static readonly string WeekPlanPast = "Tuần đã qua – chỉ xem";
+            public static readonly string MenuWeekBackupTooEarly = "Chỉ duyệt thay từ {0} (thứ Sáu tuần trước) – trước đó COO duyệt";
+            public static readonly string MenuWeekNeedSeen = "Tuần còn {0} cảnh báo – đánh dấu “Tôi đã xem các cảnh báo” trước khi tiếp tục";
+            public static readonly string MenuWeekMissingRecipeBlock = "Chưa gửi / duyệt được: {0} món thiếu công thức khóa ({1})";
+            public static readonly string MenuWeekDishSuggested = "Đã gợi ý {0} món{1}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";
             public static readonly string MenuWeekBlankCreated = "Đã tạo khung trống {0} theo mẫu chuẩn";
             public static readonly string BillingBatchEmpty = "Chưa chọn khách hàng nào có bảng kê trong kỳ";
@@ -857,6 +978,33 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepLotShort = "Lô {0} chỉ còn {1} {3} để sơ chế (cần {2} {3}) – {4}. Cách gỡ: Bếp hủy phiếu {5} rồi Kho giao lại.";
             public static readonly string PrepLotWhyDuplicate = "phiếu {0} có cùng lô hai lần (trùng dòng)";
             public static readonly string PrepLotWhyOther = "lô đang nằm trong phiếu sơ chế khác: {0}";
+            /// <summary>KHO-FIX-1 (D-220): xuất / hủy / chuyển / trả / điều chỉnh không được lấn vào phần lô đang nằm trong phiếu sơ chế Nháp.</summary>
+            public static readonly string LotInPrepGuard = "Lô {0} có {1} {2} đang sơ chế (phiếu {3}) – chỉ trừ được {4} {2} (tồn {5} {2}). Nhập kho hoặc hủy phiếu sơ chế trước.";
+            /// <summary>KHO-FIX-1 (D-220): job / nút Xử lý lô hết hạn bỏ qua phần đang sơ chế (giữ tồn, chờ QA kết luận).</summary>
+            public static readonly string LotExpiryInPrepSkipped = "Đang sơ chế (phiếu {0}) – giữ tồn, chờ QA kết luận (không tự hủy)";
+            /// <summary>KHO-FIX-1 (D-220): lô có một phần đang sơ chế – phần ngoài sơ chế vẫn hủy như lô hết hạn.</summary>
+            public static readonly string LotExpiryInPrepPartial = "Giữ {0} đang sơ chế (phiếu {1}) – chờ QA kết luận; phần còn lại hủy như lô hết hạn";
+            /// <summary>KHO-FIX-1.2 (D-220): lô thô quá hạn khi đang sơ chế → chặn nhập kho tới khi QA kết luận.</summary>
+            public static readonly string PrepLotExpiredWaitQa = "Lô {0} quá hạn {1} – chờ QA kết luận. Phiếu {2} chưa nhập kho được (QA: Dùng được → ghi hạn mới; Không dùng → hủy).";
+            public static readonly string LotExpiryQaAlert = "⚠ Lô {0} ({1}) quá hạn {2} khi đang sơ chế: {3} trong phiếu {4}. Hàng giữ nguyên tồn, chưa nhập kho được – QA vào Hậu kiểm › Sự cố để kết luận Dùng được (ghi hạn mới) hoặc Không dùng (hủy).";
+            public static readonly string LotExpiryDecisionInvalid = "Kết luận không hợp lệ – chọn Dùng được hoặc Không dùng.";
+            public static readonly string LotExpiryNotWaiting = "Lô {0} không ở trạng thái chờ QA kết luận (chưa quá hạn hoặc không còn trong phiếu sơ chế Nháp).";
+            public static readonly string LotExpiryNoteRequired = "Nhập lý do kết luận của QA.";
+            public static readonly string LotExpiryNewDateRequired = "Dùng được: chọn hạn dùng mới sau hôm nay.";
+            public static readonly string LotExpiryUsed = "Đã ghi hạn mới {1} cho lô {0} – Kho nhập kho bình thường.";
+            public static readonly string LotExpiryDiscarded = "Đã kết luận không dùng lô {0}: bỏ khỏi phiếu sơ chế {1}, {2}.";
+            public static readonly string LotExpiryDiscardNoStock = "lô đã hết tồn – không hủy thêm";
+            public static readonly string LotExpiryUsedNote = "QA kết luận dùng được (hạn cũ {0} → hạn mới {1}): {2}";
+            public static readonly string LotExpiryDiscardNote = "QA kết luận không dùng (quá hạn {0} khi đang sơ chế): {1}";
+            /// <summary>KHO-FIX-1.3: lý do thiếu tồn tra từ sổ kho – {0} loại, {1} số chứng từ, {2} lúc, {3} số lượng.</summary>
+            public static readonly string PrepLotWhyLedger = "lô đã bị trừ {3} bởi {0} {1} lúc {2}";
+            /// <summary>KHO-FIX-1.3: lô đã hết tồn – không gợi ý "hủy rồi giao lại" (giao lại cũng không có hàng).</summary>
+            public static readonly string PrepLotEmpty = "Lô {0} đã hết tồn – {1}. Phiếu {2} không nhập kho được: Bếp hủy phiếu {2} (lô hết tồn không giao sơ chế lại được).";
+            public static readonly string PrepLotNoStockGive = "Lô {0} ({1}) đã hết tồn – {2}. Không giao sơ chế được.";
+            public static readonly string PrepLotNoStockWhyUnknown = "không còn tồn trong kho";
+            public static readonly string IntakeLotEmpty = "Lô hết tồn";
+            public static readonly string IntakeLotExpiredQa = "Quá hạn {0} – chờ QA";
+            public static readonly string IntakeLotShort = "Lô chỉ còn {0}";
             public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
@@ -1231,11 +1379,18 @@ namespace AppDelicare.Model.Helper
             public static readonly string ForecastVarianceWarning = "Lệch dự báo {0}% (đặt {1} / dự báo {2} suất) vượt ngưỡng {3}% – đã ghi nhận";
             public static readonly string MenuChangeNotFound = "Không tìm thấy yêu cầu đổi món";
             public static readonly string MenuChangeReasonRequired = "Yêu cầu đổi món phải ghi lý do";
+            public static readonly string MenuChangeCellPending = "Món này đã có yêu cầu đổi {0} đang chờ duyệt – chờ duyệt xong (hoặc người duyệt từ chối) rồi mới gửi yêu cầu mới";
+            public static readonly string MenuAddDishNoRecipe = "Món chưa có công thức khóa – không tính được nguyên liệu cần mua, khóa công thức trước khi bổ sung";
+            public static readonly string MenuAddDishExists = "Món này đã có trong bữa – chọn món khác";
+            public static readonly string MenuAddDishTooLate = "Đã qua giờ chốt {0} – không kịp mua nguyên liệu, Mua hàng / bếp xử lý tay";
+            public static readonly string MenuNoServeOrder = "{0} ngày {1} là bữa Không phục vụ – không nhập suất được";
             public static readonly string MenuChangeDishRequired = "Chọn món cũ và món mới (khác nhau, đang dùng)";
             public static readonly string MenuChangeQuantityInvalid = "Số suất đổi phải lớn hơn 0";
             public static readonly string MenuChangeOrderInvalid = "Đơn {0} đang {1} – chỉ đổi món cho đơn chưa giao / chưa hủy";
             public static readonly string MenuChangeDateMismatch = "Ngày ăn phải trùng ngày ăn của đơn ({0})";
             public static readonly string MenuChangeDishNotInMenu = "Món cũ không có trong thực đơn của đơn / thực đơn đã chọn cho ngày {0}";
+            /// <summary>TDM-1 (D-224 l): món cũ có ở nhiều bữa / lựa chọn của ngày – bắt chọn bữa.</summary>
+            public static readonly string MenuChangeMealRequired = "Món cũ có ở nhiều bữa ngày {0} ({1}) – chọn bữa cần đổi";
             public static readonly string MenuChangeCrudBlocked = "Yêu cầu đổi món tạo qua MenuChangeRequest/Create, duyệt / từ chối / hủy qua hộp duyệt – không sửa trực tiếp";
             public static readonly string MenuChangeNotPending = "Yêu cầu đổi món không còn chờ duyệt";
             public static readonly string MenuChangeSubmitted = "Đã tạo yêu cầu đổi món {0} và gửi duyệt ({1})";
@@ -1711,6 +1866,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string TaxCodeLookupDisabled = "Tra cứu mã số thuế chưa được bật – nhập tay thông tin doanh nghiệp";
             public static readonly string TaxCodeLookupNotFound = "Không tìm thấy thông tin cho mã số thuế {0}";
             // CUST-1.B (D-205 j–l): nhập khách hàng từ Excel.
+            /// <summary>NAP-1 (D-223): nhập dữ liệu gốc.</summary>
+            public static readonly string MasterImportNotReady = "Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên.";
             public static readonly string CustomerImportWrongTemplate = "File không đúng mẫu nhập khách hàng ({0}). Vui lòng tải lại file mẫu mới.";
             public static readonly string CustomerImportTooBig = "File vượt quá {0} MB.";
             public static readonly string CustomerImportTooMany = "File có {0} khách hàng – tối đa {1} khách mỗi lần nhập. Hãy chia nhỏ file.";
@@ -1767,6 +1924,53 @@ namespace AppDelicare.Model.Helper
             public static readonly string SupplierAlertPriceExpiring = "{0} giá nguyên liệu hết hiệu lực trong {1} ngày";
             public static readonly string SupplierAlertLotOnHold = "{0} lô nguyên liệu của NCC đang tạm giữ";
             public static readonly string SupplierAlertLotExpiring = "{0} lô nguyên liệu của NCC hết hạn trong {1} ngày";
+            // ---------------------------------------------------------------- DLM (D-230) – định lượng 1 suất, yêu cầu định lượng riêng
+            public static readonly string SpecialPortionDishGone = "Yêu cầu riêng của {0}: món {1} không còn trong bữa {2} ngày {3} – không tính phần định lượng riêng";
+            public static readonly string DishPortionOff = "Chưa bật tính năng đổi định lượng 1 suất";
+            public static readonly string DishPortionInRecipe = "Định lượng 1 suất đổi ở tab Công thức của món (bếp sửa, COO duyệt)";
+            public static readonly string DishPortionUnitLocked = "Món đã khai định lượng 1 suất nên không đổi được đơn vị";
+            public static readonly string DishPortionRange = "Định lượng 1 suất phải từ {0} đến {1} (bằng {2} – {3} % định lượng đang dùng {4})";
+            public static readonly string DishPortionPieceInteger = "Món tính theo {0}: định lượng 1 suất phải là số nguyên";
+            public static readonly string DishPortionPending = "Bản {0} đang chờ duyệt – duyệt xong hoặc từ chối mới đổi tiếp được";
+            public static readonly string DishPortionSwellRange = "Nguyên liệu {0}: tỷ lệ nở phải từ 1 đến 5 lần";
+            public static readonly string DishPortionLoss = "Nguyên liệu {0}: hao hụt phải từ 0 đến dưới 90 %";
+            public static readonly string SpecialRequestType = "Loại yêu cầu không hợp lệ";
+            public static readonly string SpecialRequestReason = "Chưa có lý do";
+            public static readonly string SpecialRequestReasonLong = "Lý do tối đa 500 ký tự";
+            public static readonly string SpecialRequestEmpty = "Chưa chọn điểm giao, ngày hoặc món cần đổi";
+            public static readonly string SpecialRequestOneWeek = "Mỗi lần gửi chỉ cho một tuần";
+            public static readonly string SpecialRequestMenuOff = "Chưa bật đổi menu qua duyệt";
+            public static readonly string SpecialRequestLocation = "Điểm giao không thuộc khách này";
+            public static readonly string SpecialRequestDuplicate = "Khai trùng: {0}";
+            public static readonly string SpecialRequestNoMeals = "Chưa có suất: {0}";
+            public static readonly string SpecialRequestPortions = "Số suất cần đổi phải là số nguyên từ 1 đến {1}: {0}";
+            public static readonly string SpecialRequestDishGroup = "{0}: chỉ đổi định lượng món chính, món phụ";
+            public static readonly string SpecialRequestDishNotInMeal = "{0} không có trong bữa: {1}";
+            public static readonly string SpecialRequestNoStandard = "{0} chưa có định lượng 1 suất – bếp khai ở tab Công thức của món trước";
+            public static readonly string SpecialRequestRange = "{0}: định lượng phải từ {1} đến {2}";
+            public static readonly string SpecialRequestSame = "{0} đang đúng định lượng chuẩn: {1}";
+            public static readonly string SpecialRequestLate = "Ngày {0} đã quá hạn {1}";
+            public static readonly string SpecialRequestReleased = "Ngày {0} đã phát hành kế hoạch nấu, giữ theo số cũ";
+            public static readonly string SpecialRequestAnswer = "Không duyệt thì phải có câu trả lời";
+            public static readonly string SpecialRequestDone = "Yêu cầu này đã có kết quả ({0}), không làm lại được";
+            public static readonly string SpecialRequestDishGone = "Món không còn trong bữa của khách, đang tính theo chuẩn";
+            public static readonly string SpecialRequestNewer = "Đã có yêu cầu mới hơn cho món này";
+            public static readonly string SpecialRequestExpired = "Quá hạn, tính theo định lượng chuẩn";
+            public static readonly string SpecialRequestSent = "Đã gửi Tổng giám đốc duyệt";
+            // YCD-1 (D-230 k → q, s): đổi menu phải Tổng giám đốc duyệt – kiểm ở máy chủ cho mọi đường ghi.
+            public static readonly string MenuChangeNeedsCeo = "{0} {1}: chuyển suất sang {2} phải được Tổng giám đốc duyệt. Dùng nút Đổi menu ở Kế hoạch tuần (bước 3 Khách hàng và món ăn) để gửi yêu cầu kèm lý do";
+            public static readonly string MenuSetReasonRequired = "Đổi menu này phải được Tổng giám đốc duyệt – vui lòng ghi lý do";
+            public static readonly string MenuChangeNoTarget = "Chưa chọn menu đổi sang";
+            public static readonly string MenuChangeApprovedNote = "Đổi menu theo yêu cầu Tổng giám đốc đã duyệt";
+            public static readonly string MenuChangeSent = "Đã gửi {0} ô chờ Tổng giám đốc duyệt – đơn và số mua chưa đổi tới khi được duyệt.";
+            public static readonly string MenuChangeExcelPending = "Phiếu có {0} suất menu khác menu chính ({1}): đã nhận vào menu chính và gửi Tổng giám đốc duyệt phần đổi menu.";
+            public static readonly string MenuChangeExcelReason = "Khách đăng ký menu khác trên phiếu Excel";
+            public static readonly string MenuChangeCopyReason = "Như tuần trước";
+            public static readonly string SpecialRequestApproved = "Đã duyệt";
+            public static readonly string SpecialRequestRejected = "Đã trả lời không duyệt";
+            public static readonly string SpecialRequestWithdrawn = "Đã bỏ yêu cầu";
+            public static readonly string SpecialRequestUndone = "Đã đưa về chờ duyệt";
+            public static readonly string DishPortionExcel = "Món {0} đã khai định lượng 1 suất – đổi công thức ở tab Công thức của món, không nhập bằng Excel";
             // ---------------------------------------------------------------- FE-E.2 – mã QR
             public static readonly string QrBatchSizeInvalid = "Cần 1–200 nội dung để vẽ mã QR";
             public static readonly string QrTextInvalid = "Nội dung mã QR trống hoặc dài quá 512 ký tự";

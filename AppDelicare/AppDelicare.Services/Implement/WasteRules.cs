@@ -15,8 +15,21 @@ namespace AppDelicare.Services.Implement
     {
         private static decimal Pct(decimal? p) => p is { } v && v > 0m && v < 100m ? v : 0m;
 
-        /// <summary>Lượng sau sơ chế (trước chế biến) từ định lượng tinh.</summary>
-        public static decimal AfterPrep(decimal net, decimal? cookPct) => net / (1m - Pct(cookPct) / 100m);
+        /// <summary>DLM-2 (D-230 d): tỷ lệ nở lớn nhất hiểu được (500 = nở 5 lần).</summary>
+        public const decimal MaxSwellPercent = 500m;
+
+        private const decimal SwellMark = 1000m;
+
+        /// <summary>
+        /// DLM-2 (D-230 d): đồ khô nở khi nấu (gạo, bún khô, miến) khai <c>RecipeLine.YieldPercent</c> thay cho hao hụt nấu – 230 = 1 kg khô ra 2,3 kg chín.
+        /// Trả % nấu dùng chung cho mọi phép tính: có tỷ lệ nở (&gt; 100) → mã riêng −(1000 + tỷ lệ nở); không có → % hao hụt nấu như trước (số âm / ≥ 100 nhập sai vẫn bị bỏ qua).
+        /// </summary>
+        public static decimal? CookPct(decimal? cookPct, decimal? yieldPct) => yieldPct is { } y && y > 100m && y <= MaxSwellPercent ? -(SwellMark + y) : cookPct;
+
+        private static decimal Cook(decimal? p) => p is { } v && v < -(SwellMark + 100m) && v >= -(SwellMark + MaxSwellPercent) ? 100m + SwellMark + v : Pct(p);
+
+        /// <summary>Lượng sau sơ chế (trước chế biến) từ định lượng tinh. mã nở khi nấu (<see cref="CookPct"/>).</summary>
+        public static decimal AfterPrep(decimal net, decimal? cookPct) => net / (1m - Cook(cookPct) / 100m);
 
         /// <summary>Lượng mua (trước sơ chế) từ định lượng tinh.</summary>
         public static decimal Gross(decimal net, decimal? prepPct, decimal? cookPct) => AfterPrep(net, cookPct) / (1m - Pct(prepPct) / 100m);

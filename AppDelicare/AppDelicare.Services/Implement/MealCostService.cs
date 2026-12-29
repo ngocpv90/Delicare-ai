@@ -16,6 +16,7 @@ using AppDelicare.Model.Model;
 using AppDelicare.Model.Option;
 using AppDelicare.Model.Request.Custom;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace AppDelicare.Services.Implement
@@ -237,9 +238,12 @@ namespace AppDelicare.Services.Implement
                     .Where(r => !r.IsDeleted && r.OrderId == order.Id && r.Status == ReconciliationStatus.Closed && r.FinalAmount != null)
                     .OrderByDescending(r => r.ReconciliationDate).Select(r => r.FinalAmount).FirstOrDefaultAsync();
                 DateTime day = order.MealDate.Date;
-                var (demands, _, _, _) = await ProductionRules.DishDemandsAsync(db, day,
+                var (demands, dayOrders, _, _) = await ProductionRules.DishDemandsAsync(db, day,
                     [OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled], _rules);
                 var mine = demands.Where(d => d.OrderId == order.Id).ToList();
+                // DLM-5 (D-230 r, t): định lượng riêng đã duyệt → phần nguyên liệu tăng / giảm tính đúng vào khách có yêu cầu; số suất không đổi.
+                var special = await SpecialPortions.LoadAsync(db, _rules, day, demands, SpecialPortions.OwnerOf(dayOrders));
+                var extra = new Dictionary<(Guid Line, Guid Dish, Guid Shift), decimal>();
                 if (mine.Count == 0)
                 {
                     warnings.Add(ConstantHelper.Message.MealCostNoDemand);
@@ -263,14 +267,38 @@ namespace AppDelicare.Services.Implement
                     if (costed.Count != 0 && demand > 0)
                     {
                         price[key] = (costed.Sum(o => stored[o.Id].TotalCost) / demand, "ACTUAL");
+                        await AddSpecialAsync(key, costed.Sum(o => stored[o.Id].MaterialCost), demand);
                         continue;
                     }
-                    decimal? standard = await CostingRules.StandardPerPortionAsync(db, key.DishId);
+                    decimal? standard = await CostingRules.StandardPerPortionAsync(db, key.DishId, day);
                     string dishName = dishes.GetValueOrDefault(key.DishId) ?? key.DishId.ToString();
                     warnings.Add(standard != null
                         ? string.Format(ConstantHelper.Message.MealCostUseStandard, dishName, shifts.GetValueOrDefault(key.ShiftId))
                         : string.Format(ConstantHelper.Message.MealCostNoCost, dishName));
                     price[key] = (standard, standard != null ? "STANDARD" : "NONE");
+                    await AddSpecialAsync(key, null, demand);
+                }
+                // Chênh so với chia đều: có giá thành thực tế → chia lại nguyên liệu đã xuất theo chi phí từng cỡ suất (tổng không đổi); chưa có → cộng chi phí nguyên liệu thêm theo công thức.
+                async Task AddSpecialAsync((Guid DishId, Guid ShiftId) key, decimal? material, decimal demand)
+                {
+                    var parts = special.Of(key.DishId, key.ShiftId).ToList();
+                    if (parts.All(p => p.Size == null))
+                    {
+                        return;
+                    }
+                    var sizes = parts.Select(p => (p.PerMeal, p.Size, p.StandardSize)).Distinct().ToList();
+                    if (await _services.GetRequiredService<IRecipeService>().PortionCostsAsync(key.DishId, day, sizes) is not { Standard: > 0 } cost)
+                    {
+                        return;
+                    }
+                    decimal CostOf(SpecialPortions.Part p) => cost.Costs[sizes.IndexOf((p.PerMeal, p.Size, p.StandardSize))];
+                    decimal weight = parts.Sum(p => p.Quantity * CostOf(p));
+                    foreach (var g in parts.Where(p => p.OrderId == order.Id).GroupBy(p => p.OrderLineId))
+                    {
+                        extra[(g.Key, key.DishId, key.ShiftId)] = material is { } m
+                            ? weight > 0 ? m * (g.Sum(p => p.Quantity * CostOf(p)) / weight - g.Sum(p => p.Quantity) / demand) : 0m
+                            : g.Sum(p => p.Quantity * (CostOf(p) - cost.Standard));
+                    }
                 }
                 var existing = _unitOfWork.MealCostRepository.GetAll().Where(m => m.OrderId == order.Id && !m.IsDeleted).ToList();
                 DateTime now = _clock.Now;
@@ -297,7 +325,7 @@ namespace AppDelicare.Services.Implement
                     {
                         decimal portions = g.Sum(d => d.Quantity);
                         var (perPortion, _) = price[g.Key];
-                        return (g.Key, Portions: portions, Cost: Math.Round(portions * (perPortion ?? 0m), 4));
+                        return (g.Key, Portions: portions, Cost: Math.Round(portions * (perPortion ?? 0m) + extra.GetValueOrDefault((line.Id, g.Key.DishId, g.Key.ShiftId)), 4));
                     }).ToList();
                     decimal lineCost = costs.Sum(c => c.Cost);
                     decimal lineShare = costs.Sum(c => c.Portions);

@@ -1,10 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
+using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
+using AppDelicare.Services.Interface;
 using AppDelicare.Tests.Integration;
 using ClosedXML.Excel;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AppDelicare.Tests.Import
 {
@@ -18,7 +22,17 @@ namespace AppDelicare.Tests.Import
 
         public MasterDataImportTests(InMemoryApiFactory factory) => _factory = factory;
 
-        private static async Task<LegacyResult> ImportAsync(HttpClient c, string tableName, byte[] file, string fileName = "demo.xlsx")
+        /// <summary>NAP-1.8 (D-222): API cũ chỉ còn nhận Nhân viên / máy chấm công → quy tắc từng danh mục kiểm thẳng ở service (trang Khách và màn mới còn dùng).</summary>
+        private async Task<LegacyResult> ImportAsync(HttpClient c, string tableName, byte[] file)
+        {
+            _ = c;
+            using var scope = _factory.Services.CreateScope();
+            using var actor = scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(InMemoryApiFactory.UserId));
+            var result = await scope.ServiceProvider.GetRequiredService<IMasterDataImportService>().Import(tableName, new MemoryStream(file));
+            return new LegacyResult(result.ResponseCode, result.ResponseMessage, JsonSerializer.SerializeToElement(result.Data, new JsonSerializerOptions(JsonSerializerDefaults.Web)), default);
+        }
+
+        private static async Task<LegacyResult> PostImportAsync(HttpClient c, string tableName, byte[] file, string fileName = "demo.xlsx")
         {
             using var form = new MultipartFormDataContent();
             form.Add(new StringContent(tableName), "TableName");
@@ -29,11 +43,12 @@ namespace AppDelicare.Tests.Import
         }
 
         /// <summary>Tải mẫu của danh mục, xóa dòng ví dụ, ghi các dòng dữ liệu (theo thứ tự cột của mẫu).</summary>
-        private static async Task<byte[]> FillTemplateAsync(HttpClient c, string tableName, params string?[][] rows)
+        private Task<byte[]> FillTemplateAsync(HttpClient c, string tableName, params string?[][] rows)
         {
-            var response = await c.GetAsync($"/api/ImportExcel/GetTemplate?tableName={tableName}");
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-            using var wb = new XLWorkbook(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+            _ = c;
+            using var scope = _factory.Services.CreateScope();
+            byte[] template = scope.ServiceProvider.GetRequiredService<IMasterDataImportService>().BuildTemplate(tableName)!;
+            using var wb = new XLWorkbook(new MemoryStream(template));
             var ws = wb.Worksheet("DuLieu");
             ws.Row(2).Clear();
             for (int r = 0; r < rows.Length; r++)
@@ -45,7 +60,28 @@ namespace AppDelicare.Tests.Import
             }
             using var ms = new MemoryStream();
             wb.SaveAs(ms);
-            return ms.ToArray();
+            return Task.FromResult(ms.ToArray());
+        }
+
+        [Fact]
+        public async Task Moved_tables_are_blocked_on_old_api_and_screen_imports_still_work()
+        {
+            using var c = _factory.CreateAuthorizedClient();
+            foreach (string table in new[] { "Customer", "Supplier", "UnitMeasure", "Ingredient", "Warehouse", "Vehicle", "Dish", "RecipeLine", "SupplierMaterial",
+                "CustomerDeliveryLocation", "CustomerContact", "RuleMenu_DishBank", "RuleMenu_DishDetail", "BaoGia_Summary", "supplier" })
+            {
+                (await PostImportAsync(c, table, [1, 2, 3])).Fail("Nhập dữ liệu gốc");
+                (await c.GetAsync($"/api/ImportExcel/GetTemplate?tableName={table}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            }
+            // Nút nhập Excel của màn Nhân viên và máy chấm công ở màn Chấm công giữ nguyên.
+            foreach (string table in new[] { "Employee", "AttendanceMachine" })
+            {
+                var template = await c.GetAsync($"/api/ImportExcel/GetTemplate?tableName={table}");
+                template.StatusCode.Should().Be(HttpStatusCode.OK);
+                var result = await PostImportAsync(c, table, await template.Content.ReadAsByteArrayAsync());
+                (result.Message ?? string.Empty).Should().NotContain("Nhập dữ liệu gốc");
+                result.Code.Should().Be(200);
+            }
         }
 
         [Fact]
@@ -56,9 +92,9 @@ namespace AppDelicare.Tests.Import
             var list = await c.GetResultAsync("/api/ImportExcel/GetTemplateList");
             list.ListData.GetArrayLength().Should().Be(16);   // + AttendanceMachine (BOT-3.3), + Người liên hệ (KH-TEST-1.3)
 
-            var response = await c.GetAsync("/api/ImportExcel/GetTemplate?tableName=Customer");
+            var response = await c.GetAsync("/api/ImportExcel/GetTemplate?tableName=Employee");
             response.Content.Headers.ContentType!.MediaType.Should().Contain("spreadsheetml");
-            using var wb = new XLWorkbook(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+            using var wb = new XLWorkbook(new MemoryStream(await FillTemplateAsync(c, "Customer")));
             wb.Worksheet("DuLieu").Cell(1, 1).GetString().Should().Be("Mã khách hàng", "MA-1.3: mã trống → máy chủ sinh");
         }
 
@@ -124,7 +160,7 @@ namespace AppDelicare.Tests.Import
             ingResult.GetProperty("inserted").GetInt32().Should().Be(1);
             ingResult.GetProperty("listError")[0].GetProperty("message").GetString().Should().Contain("hạn dùng");
             var nl1 = await _factory.QueryAsync(db => db.Ingredient.AsNoTracking().SingleAsync(x => x.Code == "[DEMO]-IMP-NL1"));
-            nl1.StandardWastePercent.Should().Be(5, "0,05 là tỷ lệ → 5%");
+            nl1.StandardWastePercent.Should().Be(0.05m, "NAP-02 (NAP-1.1): ghi sao đọc vậy – 0,05 = 0,05 %, muốn 5 % thì ghi 5");
             nl1.BaseUnitId.Should().NotBeNull();
             nl1.BaseUomId.Should().Be(nl1.BaseUnitId, "ghi song song cột cũ");
 
@@ -238,13 +274,13 @@ namespace AppDelicare.Tests.Import
                 wb.SaveAs(ms);
                 summary = ms.ToArray();
             }
-            var priceResult = (await ImportAsync(c, "BaoGia_Summary", summary, "bao-gia.xlsm")).Ok();
+            var priceResult = (await ImportAsync(c, "BaoGia_Summary", summary)).Ok();
             priceResult.GetProperty("listError").GetArrayLength().Should().Be(1);
             var supplier = await _factory.QueryAsync(db => db.Supplier.AsNoTracking().SingleAsync(x => x.Code == "[DEMO]NCC-A"));
             (await _factory.QueryAsync(db => db.SupplierMaterial.AsNoTracking().SingleAsync(x => x.SupplierId == supplier.Id && x.IngredientId == thit.Id))).UnitPrice.Should().Be(125000);
             (await _factory.QueryAsync(db => db.Ingredient.AnyAsync(x => x.Code == "[DEMO]AD99"))).Should().BeTrue();
 
-            var again = (await ImportAsync(c, "BaoGia_Summary", summary, "bao-gia.xlsm")).Ok();
+            var again = (await ImportAsync(c, "BaoGia_Summary", summary)).Ok();
             again.GetProperty("inserted").GetInt32().Should().Be(0);
             (await _factory.QueryAsync(db => db.SupplierMaterial.CountAsync(x => x.SupplierId == supplier.Id))).Should().Be(2);
         }

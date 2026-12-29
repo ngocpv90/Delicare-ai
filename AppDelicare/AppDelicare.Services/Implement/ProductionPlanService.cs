@@ -351,7 +351,7 @@ namespace AppDelicare.Services.Implement
                 foreach (Guid dishId in dishIds.OrderBy(d => dishNames.GetValueOrDefault(d)))
                 {
                     string dishName = dishNames.GetValueOrDefault(dishId) ?? dishId.ToString();
-                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date);
+                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, date, _rules.DishPortion.Enabled);
                     if (recipe == null || snapshot.Count == 0)
                     {
                         missing.Add(dishName);
@@ -361,7 +361,7 @@ namespace AppDelicare.Services.Implement
                     {
                         warnings.Add(string.Format(ConstantHelper.Message.ReleaseRecipeNotLocked, dishName));
                     }
-                    recipes[dishId] = (recipe, locked && !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0
+                    recipes[dishId] = (recipe, locked && !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 && (_rules.DishPortion.Enabled || ProductionRules.ParseSnapshot(recipe.SnapshotJson).All(l => l.YieldPercent is null or <= 100m))
                         ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
                 }
                 // SX-1 (D-191 b ①): món thiếu công thức chỉ món đó chờ (Bếp trưởng khóa công thức → tự ra lệnh – ReleaseWaitingDishAsync); món khác vẫn ra lệnh.
@@ -382,6 +382,11 @@ namespace AppDelicare.Services.Implement
                 {
                     warnings.Add(w);
                 }
+
+                // DLM-5 (D-230 k, r): phần định lượng riêng đã duyệt cộng vào ảnh chụp định lượng của lệnh; số suất của lệnh giữ nguyên.
+                var special = await SpecialPortions.LoadForProductionAsync(db, _rules, date);
+                var dishUnits = await special.DishUnitsAsync(db, dishIds);
+                warnings.AddRange(special.Warnings);
 
                 // 2) Mỗi ca: giờ xuất bếp riêng → lệnh SX (PH-) theo món + mẻ (ME-yyMMdd-<CA>-NN) lịch ngược riêng.
                 // Sinh mã đầu rồi cộng dần (sp_getapplock giữ tới khi commit); PH- cộng dần qua mọi ca, ME- theo từng ca.
@@ -423,7 +428,7 @@ namespace AppDelicare.Services.Implement
                             PlannedStartDate = batches.Min(b => b.Start),
                             StartTime = batches.Min(b => b.Start),
                             EndTime = batches.Max(b => b.End),
-                            RecipeSnapshotJson = snapshot,
+                            RecipeSnapshotJson = special.Snapshot(planLine.DishId, shift.Id, quantity, recipe, dishUnits.GetValueOrDefault(planLine.DishId), snapshot, _rules),
                             Note = orderNote,
                         };
                         _unitOfWork.ProductionOrderRepository.Add(order);
@@ -493,16 +498,26 @@ namespace AppDelicare.Services.Implement
                 }
                 // 5) BE2.4 (spec 8.1 bước 4, Catalog 126): giữ chỗ nguyên liệu cho các lệnh SX vừa phát hành – thiếu vẫn phát hành, trả cảnh báo (D-53 a).
                 HashSet<Guid> reservedIngredients = [];
-                if (_rules.ProductionReserveOnRelease)
+                // XNK-1.8 (yêu cầu chéo làn A): giữ chỗ lúc phát hành cùng khóa với "phiếu ca tự cập nhật" (ShiftIssueSyncService) – không chạy chen, không giữ quá tồn.
+                await ReservationRules.TopUpGate.WaitAsync();
+                try
                 {
-                    var (touched, reserveWarnings) = await ReservationRules.ReserveAsync(db, _uomConversionService, newOrders, date, _clock.Today, _rules,
-                        r => _unitOfWork.MaterialReservationRepository.Add(r));
-                    reservedIngredients = touched;
-                    warnings.AddRange(reserveWarnings);
+                    await DbLocks.AcquireAsync(db, ReservationRules.TopUpLock);
+                    if (_rules.ProductionReserveOnRelease)
+                    {
+                        var (touched, reserveWarnings) = await ReservationRules.ReserveAsync(db, _uomConversionService, newOrders, date, _clock.Today, _rules,
+                            r => _unitOfWork.MaterialReservationRepository.Add(r));
+                        reservedIngredients = touched;
+                        warnings.AddRange(reserveWarnings);
+                    }
+                    await _unitOfWork.ProductionPlanRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    await ReservationRules.ReallocateAsync(db, reservedIngredients, _clock.Today);
+                    _unitOfWork.CommitTransaction();
                 }
-                await _unitOfWork.ProductionPlanRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                await ReservationRules.ReallocateAsync(db, reservedIngredients, _clock.Today);
-                _unitOfWork.CommitTransaction();
+                finally
+                {
+                    ReservationRules.TopUpGate.Release();
+                }
                 // BIZ-2.5: phiếu xuất Nháp theo ca (sau khi phát hành đã ghi – lỗi chỉ cảnh báo).
                 var shiftCodes = toRelease.ToDictionary(p => p.Shift.Id, p => p.Shift.Code);
                 warnings.AddRange(await CreateShiftIssueDraftsAsync(planNo, [.. newOrders.Select(o => (o.Id, o.ShiftId ?? Guid.Empty, shiftCodes.GetValueOrDefault(o.ShiftId ?? Guid.Empty), o.ProductionOrderNumber ?? o.ProductionOrderNo))]));

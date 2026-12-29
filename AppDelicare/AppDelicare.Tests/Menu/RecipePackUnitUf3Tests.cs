@@ -61,9 +61,10 @@ namespace AppDelicare.Tests.Menu
             (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", fish), ("Quantity", 8.5m), ("UnitId", kg))).Ok();
             var cost = (await c.GetResultAsync($"/api/Recipe/CalculateCost?id={recipe}&mealCount=100")).Ok();
             var lines = cost.GetProperty("listLine").EnumerateArray().ToList();
-            lines.Single(l => l.GetProperty("ingredientId").GetGuid() == sate).GetProperty("portionWarning").GetString().Should().Be("Sa tế UF3 1 Lọ / suất");
+            lines.Single(l => l.GetProperty("ingredientId").GetGuid() == sate).GetProperty("portionWarning").GetString().Should().Be("Sa tế UF3 1 Lọ / suất, thường ≤ 0,2");
             lines.Single(l => l.GetProperty("ingredientId").GetGuid() == fish).GetProperty("portionWarning").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
-            var submit = await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe));
+            (await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe))).Fail("Sa tế UF3 1 Lọ / suất"); // MUA-01.2: bắt lý do
+            var submit = await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe), ("reason", "Lọ nhỏ"));
             submit.Code.Should().Be(200);
             submit.Message.Should().Contain("Sa tế UF3 1 Lọ / suất");
         }

@@ -81,6 +81,7 @@ namespace AppDelicare.WebApi.Security
             ["MaterialRequirement"] = "scm-requirement",
             ["MaterialReservation"] = "scm-reservation",
             ["MealCost"] = "cost-meal",
+            ["MealSpecialRequest"] = "crm-order-week",
             ["MealWasteRecord"] = "prod-waste",
             ["MedicalExamination"] = "dbx-explorer",
             ["MedicineWarehouse"] = "dbx-explorer",

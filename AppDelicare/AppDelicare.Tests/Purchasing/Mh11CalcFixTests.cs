@@ -79,6 +79,31 @@ namespace AppDelicare.Tests.Purchasing
         });
 
         [Fact]
+        public async Task Lot_held_for_catalog_fix_counts_as_incoming_so_plan_does_not_buy_again()
+        {
+            // KHT-ALL U22: cần 10 kg ngày 02/03; kho đã nhận 10 kg nhưng lô giữ chờ khai lại danh mục ([CHO_DANH_MUC], OnHold) → đang về 10, thiếu 0 (không mua trùng).
+            // Lô tạm giữ vì lý do khác (không có thẻ) vẫn không tính → thiếu 10.
+            DateTime d1 = Today.AddDays(1);
+            var held = await SeedAsync(d1, 100, 10);
+            var other = await SeedAsync(d1, 100, 10);
+            await _factory.SeedAsync(async db =>
+            {
+                foreach (var (s, note) in new[] { (held, ReceivingCatalogRules.HoldTag + " chờ khai lại danh mục"), (other, "Tạm giữ chờ QA") })
+                {
+                    var lot = await db.MaterialLot.SingleAsync(l => l.IngredientId == s.Ingredient);
+                    lot.Status = MaterialLotStatus.OnHold;
+                    lot.Note = note;
+                }
+            });
+            (await ShortageAsync(held, d1)).Should().Be(0, "hàng đã nhận chờ sơ chế / khai danh mục là đang về – không mua lại");
+            using var c = _factory.CreateAuthorizedClient();
+            var item = (await c.GetResultAsync($"/api/MaterialRequirement/GetHorizon?FromDate={d1:yyyy-MM-dd}&Days=1&WarehouseId={held.Warehouse}")).Ok()
+                .GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == held.Ingredient);
+            item.GetProperty("listDay").EnumerateArray().Single().GetProperty("incoming").GetDecimal().Should().Be(10);
+            (await ShortageAsync(other, d1)).Should().Be(10, "lô tạm giữ lý do khác vẫn không tính");
+        }
+
+        [Fact]
         public async Task Overdue_purchase_order_not_received_is_not_counted_as_incoming()
         {
             // ① Cần 10 kg ngày 02/03, không tồn. Đơn A hẹn 28/02 (đã qua) chưa giao 10 kg – không tính; đơn B hẹn 02/03 4 kg – tính → thiếu 6.

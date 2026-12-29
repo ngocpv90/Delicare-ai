@@ -489,6 +489,11 @@ namespace AppDelicare.Services.Implement
                 OrderDate = _clock.Now, MealDate = day, DeliveryDate = (request.DeliveryDate ?? day).Date, Status = OrderStatus.Draft, Note = request.Note,
             };
             var lines = new List<OrderLine>();
+            // TDM-4 (D-224 g, AC 8): bữa Không phục vụ của thực đơn tuần → không nhập suất được (mọi đường: đơn ngày, đăng ký tuần, đơn thêm).
+            if (await NoServeErrorAsync(day, input.Select(l => (meals[l.ContractMealId].MealType, l.Quantity))) is { } noServe)
+            {
+                return (null, null, noServe);
+            }
             foreach (var l in input)
             {
                 var meal = meals[l.ContractMealId];
@@ -506,6 +511,11 @@ namespace AppDelicare.Services.Implement
                 if (optionError != null)
                 {
                     return (null, null, optionError);
+                }
+                // YCD-1 (D-230 m, s): đơn mới có suất ở menu phải Tổng giám đốc duyệt → chặn (gửi yêu cầu qua Đổi menu).
+                if (await NewLineApprovalErrorAsync(menu?.MenuId, meal.MealType, day, optionNo, l.Quantity) is { } needCeo)
+                {
+                    return (null, null, needCeo);
                 }
                 // ORD-OPT-1.3: không trùng (loại suất của hợp đồng, ca, lựa chọn) trong một đơn.
                 if (lines.Any(x => x.ContractMealId == meal.Id && x.ShiftId == shiftId && x.MenuOptionNo == optionNo))
@@ -576,6 +586,24 @@ namespace AppDelicare.Services.Implement
                 if (change.Quantity < 0)
                 {
                     return ConstantHelper.Message.OrderQuantityNegative;
+                }
+            }
+            // TDM-4 (D-224 g): bữa Không phục vụ – chỉ được giảm về 0.
+            if (await NoServeErrorAsync(order.MealDate.Date, changes.Select(c => (lines.First(l => l.Id == c.Id).MealType, c.Quantity))) is { } noServe)
+            {
+                return noServe;
+            }
+            // YCD-1 (D-230 m, s): tăng suất ở menu phải Tổng giám đốc duyệt → chặn (trừ suất thêm của bữa đã đổi toàn bộ – D-227 c).
+            if (MenuApprovalOn && changes.Count > 0)
+            {
+                foreach (var meal in lines.GroupBy(l => l.ContractMealId))
+                {
+                    var rows = meal.Select(l => (Option: l.MenuOptionNo ?? 1, Before: l.Quantity, After: changes.FirstOrDefault(c => c.Id == l.Id)?.Quantity ?? l.Quantity)).ToList();
+                    var first = meal.First();
+                    if (await MenuApprovalErrorAsync(first.MenuId, first.MealType, order.MealDate.Date, rows) is { } needCeo)
+                    {
+                        return needCeo;
+                    }
                 }
             }
             var removed = new List<OrderLine>();
@@ -1216,6 +1244,19 @@ namespace AppDelicare.Services.Implement
             public List<OrderCreateLineRequest> NewLines { get; set; } = [];
         }
 
+        /// <summary>TDM-4 (D-224 g, AC 8): dòng có suất (&gt; 0) rơi vào bữa Không phục vụ của thực đơn tuần ngày đó → thông báo; null = được.</summary>
+        private async Task<string?> NoServeErrorAsync(DateTime date, IEnumerable<(string? MealType, decimal Quantity)> lines)
+        {
+            var meals = lines.Where(l => l.Quantity > 0 && !string.IsNullOrWhiteSpace(l.MealType)).Select(l => l.MealType!.Trim().ToUpperInvariant()).Distinct().ToList();
+            if (meals.Count == 0)
+            {
+                return null;
+            }
+            var noServe = await _services.GetRequiredService<IMenuService>().NoServeMealsAsync(date);
+            string? hit = meals.FirstOrDefault(noServe.Contains);
+            return hit == null ? null : string.Format(ConstantHelper.Message.MenuNoServeOrder, MenuService.MealLabel(hit), date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+        }
+
         /// <summary>Kiểm 1 dòng thêm mới: suất thuộc hợp đồng của đơn, ca (mặc định theo loại suất), không trùng (suất, ca) với dòng đang có, tra được giá.</summary>
         private async Task<(OrderLine? Line, string? Error)> BuildNewLineAsync(Order order, OrderCreateLineRequest input, IReadOnlyCollection<OrderLine> existing)
         {
@@ -1229,6 +1270,10 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, ConstantHelper.Message.OrderContractMealInvalid);
             }
+            if (await NoServeErrorAsync(order.MealDate.Date, [(meal.MealType, input.Quantity)]) is { } noServe)
+            {
+                return (null, noServe);
+            }
             Guid? shiftId = input.ShiftId ?? (await DefaultShiftAsync(meal.MealType))?.Id;
             if (shiftId == null)
             {
@@ -1239,6 +1284,11 @@ namespace AppDelicare.Services.Implement
             if (optionError != null)
             {
                 return (null, optionError);
+            }
+            // YCD-1 (D-230 m, s): thêm dòng menu phải Tổng giám đốc duyệt → chặn.
+            if (await NewLineApprovalErrorAsync(menu?.MenuId, meal.MealType, order.MealDate.Date, optionNo, input.Quantity) is { } needCeo)
+            {
+                return (null, needCeo);
             }
             if (existing.Any(l => l.ContractMealId == meal.Id && l.ShiftId == shiftId && l.MenuOptionNo == optionNo))
             {

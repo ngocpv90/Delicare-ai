@@ -10,7 +10,7 @@ using System.Net;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    public class GoodsReceiptController(IGoodsReceiptService service, IPrintService printService, IPrepOrderService prepOrderService) : BaseController
+    public partial class GoodsReceiptController(IGoodsReceiptService service, IPrintService printService, IPrepOrderService prepOrderService) : BaseController
     {
         private readonly IGoodsReceiptService _service = service;
         private readonly IPrintService _printService = printService;

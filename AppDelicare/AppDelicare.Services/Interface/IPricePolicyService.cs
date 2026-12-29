@@ -18,5 +18,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<PricePolicy>> GetById(Guid id);
         // <summary>T45R: tra đơn giá áp dụng.</summary>
         public Task<IResult<PriceResolveModel>> Resolve(PriceResolveRequest request);
+
+        /// <summary>Giá của nhiều ngày liền nhau (cùng khách / hợp đồng / bữa) – đúng quy tắc <see cref="Resolve"/>, đọc một lần (bảng nhiều khách).</summary>
+        public Task<Dictionary<DateTime, decimal?>> ResolveDays(Guid? customerId, Guid? contractId, string? mealType, IReadOnlyCollection<DateTime> days);
     }
 }

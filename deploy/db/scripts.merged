@@ -41,8 +41,10 @@ DB/scripts/UI64_hide_price_policy_menu.sql  # đã gộp – D-134
 DB/scripts/CHECK_menu_permission.sql        # tự kiểm – D-134 (SYNC-1.5)
 DB/scripts/CHECK_sidebar_fingerprint.sql    # công cụ so 2 DB – dấu vân tay sidebar theo vai trò (SYNC-1.6, chỉ đọc)
 DB/scripts/CHECK_count_unit_recipe.sql      # chỉ đọc – KBEP-1: định mức đơn vị đếm bất thường gửi Bếp trưởng
+DB/scripts/CHECK_recipe_portion_locked.sql  # chỉ đọc – MUA-01.3: công thức đã khóa có định lượng / suất vượt ngưỡng (đọc SnapshotJson) gửi Bếp trưởng
 DB/scripts/CHECK_menu_dish_recipe.sql       # chỉ đọc – GOLIVE-1.4 (PLAN-3.6-1): món trong thực đơn 7 ngày tới chưa có công thức duyệt
 DB/scripts/CHECK_prep_integrity.sql         # chỉ đọc – PREP-2: dòng nhập trùng / số lẻ phiếu sơ chế, đơn mua kẹt số lẻ (kỳ vọng 0)
+DB/scripts/CHECK_prep_stuck_lot.sql         # chỉ đọc – KHO-FIX-1.4: phiếu sơ chế Nháp kẹt vì lô thiếu / hết tồn + bút toán đã trừ (kỳ vọng 0)
 DB/scripts/CHECK_deleted_customer_contracts.sql # chỉ đọc – KH-TEST-1 (D-199 d): hợp đồng của khách đã xóa (DuocDon CO / KHONG) – danh sách dọn gửi anh duyệt
 #
 # ---- Chỉ báo cáo / quy trình riêng ----
@@ -61,3 +63,5 @@ DB/scripts/DEMO_purge_customers.sql          # chạy tay – anh Phạm yêu c�
 DB/scripts/KHTEST1_cleanup_deleted_customer_contracts.sql # chạy tay – KH-TEST-1 (D-199 d): xóa mềm hợp đồng thử của khách đã xóa chưa có đơn / bảng kê – CHỈ SAU KHI ANH DUYỆT; DryRun=1 xem trước
 DB/scripts/GOLIVE1_demo_inactive.sql         # chạy tay – GOLIVE-1.4 (D-194 gói 8): ngừng (Status Inactive, không xóa) danh mục [DEMO] trên DB UAT trước go-live; DryRun=1 xem trước, chạy lại 0
 DB/scripts/CUST1_rollback.sql                 # chạy tay – CUST-1.A (D-205 b): lùi dữ liệu CUST1_migrate_contacts (xóa mềm liên hệ script tạo, xóa vai trò / mặc định / thứ tự; không DROP cột) – chỉ khi anh quyết định lùi CUST-1; DryRun=1 xem trước
+DB/scripts/TDM5_drink_groups_rollback.sql     # chạy tay – TDM-5 (D-224 e): lùi TDM5_drink_groups (món nhóm Đồ uống về nhóm cũ ghi trong Note, nhóm Đồ uống TDM-5 tạo → ngừng + xóa mềm) – chỉ khi anh quyết định bỏ nhóm Đồ uống; DryRun=1 xem trước
+DB/scripts/DLM1_portion_size_rollback.sql     # chạy tay – DLM-1 (D-230 y): lùi migration 20261227_01 (bỏ cột Recipe.PortionSize, bảng MealSpecialRequest) – chỉ khi anh yêu cầu; còn dữ liệu thì dừng

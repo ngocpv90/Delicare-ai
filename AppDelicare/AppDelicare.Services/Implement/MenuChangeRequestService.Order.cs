@@ -31,7 +31,7 @@ namespace AppDelicare.Services.Implement
                     return;
                 }
                 string text = $"🔴 Đổi món đã duyệt {r.RequestNo} cho ngày {r.MealDate:dd/MM} nhưng kế hoạch SX {plan.PlanNumber ?? plan.PlanNo} đã phát hành – hệ thống KHÔNG tự sửa kế hoạch.\n"
-                    + $"{(r.OriginalDishId is { } o ? names.GetValueOrDefault(o) : "")} → {(r.RequestedDishId is { } n ? names.GetValueOrDefault(n) : "")} · {r.Quantity:#,0.##} suất. Bếp / kho điều chỉnh nguyên liệu và lệnh SX bằng tay.";
+                    + $"{(MenuChangeScope.ParseSwap(r.Reason) != null ? "Đổi menu " + SwapNames(r.Reason) : (r.OriginalDishId is { } o ? names.GetValueOrDefault(o) + " → " : "Bổ sung ") + (r.RequestedDishId is { } n ? names.GetValueOrDefault(n) : ""))} · {r.Quantity:#,0.##} suất. Bếp / kho điều chỉnh nguyên liệu và lệnh SX bằng tay.";
                 await Messaging.BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                 {
                     Template = Messaging.NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotVanHanh, Data = new { text }, IdempotencyKey = $"MENU_CHANGE_RELEASED:{r.Id:N}",
@@ -133,6 +133,7 @@ namespace AppDelicare.Services.Implement
                     {
                         OrderId = o.Id, OrderNumber = d.OrderNumber, MealDate = d.MealDate, MealName = d.MealName, OptionNo = d.OptionNo, MenuId = d.MenuId,
                         Quantity = o.Id == order.Id && request.Quantity is > 0 ? Math.Min(request.Quantity.Value, d.Quantity) : d.Quantity, RequestedDishId = newDish,
+                        MealType = d.MealType, AllPortions = !(o.Id == order.Id && request.Quantity is > 0 && request.Quantity.Value < d.Quantity),
                     };
                     if (newDish is { } nd)
                     {
@@ -178,7 +179,9 @@ namespace AppDelicare.Services.Implement
                 var result = new OrderDishChangeResultModel();
                 foreach (var item in p.ListItem.Where(i => i.RequestedDishId != null && i.RequestedDishId != request.OriginalDishId))
                 {
-                    string reason = $"Khách xin đổi ({src}){(string.IsNullOrWhiteSpace(request.Note) ? string.Empty : " – " + request.Note.Trim())}";
+                    // TDM-1: nhãn bữa / lựa chọn; đổi cả dòng → mọi suất (suất tăng sau vẫn dùng món mới), đổi một phần → đúng số suất.
+                    string reason = MenuChangeScope.Tag(item.MealType ?? string.Empty, item.OptionNo, item.AllPortions)
+                        + $"Khách xin đổi ({src}){(string.IsNullOrWhiteSpace(request.Note) ? string.Empty : " – " + request.Note.Trim())}";
                     var entity = new MenuChangeRequest
                     {
                         Id = Guid.NewGuid(), OrderId = item.OrderId, MenuId = item.MenuId, OriginalDishId = request.OriginalDishId, RequestedDishId = item.RequestedDishId,

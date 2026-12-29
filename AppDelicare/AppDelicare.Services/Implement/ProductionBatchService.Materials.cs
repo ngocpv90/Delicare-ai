@@ -250,7 +250,7 @@ namespace AppDelicare.Services.Implement
                     return Result<BatchMaterialCostModel>.Fail(ConstantHelper.Message.BatchNotFound);
                 }
                 decimal portions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m;
-                decimal? std = await CostingRules.StandardPerPortionAsync(db, batch.DishId);
+                decimal? std = await CostingRules.StandardPerPortionAsync(db, batch.DishId, batch.StartDate);
                 var costIssues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
                 var costShares = await ProductionRules.IssueSharesAsync(db, batch, costIssues);
                 var issueIds = costIssues.Select(i => i.Id).ToList();

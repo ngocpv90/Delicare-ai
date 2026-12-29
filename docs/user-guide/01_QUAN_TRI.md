@@ -34,7 +34,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | Q (IX) |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | Q (IX) |
 | Quản trị hệ thống › Vận hành trợ lý | `ai-agents` | S |
-| Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | Q (IX) |
+| Quản trị hệ thống › Nhập dữ liệu gốc | `sys-import` | Q (IX) |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | Q (IX) |
 | Quản trị hệ thống › Job tự động | `adm-job` | Q (IX) |
 | Quản trị hệ thống › Nhật ký hệ thống | `adm-audit` | S (IX) |
@@ -240,13 +240,26 @@ Mục "Công ty" đã gộp vào đây (link cũ mở màn này, chọn sẵn c�
 2. Nút tải xuống trên mỗi dòng.
 - Lỗi: *Chỉ nhận tệp …*, *Tệp vượt quá 20 MB*, *Nội dung tệp không khớp đuôi*, *Tệp không còn trên máy chủ – báo quản trị kiểm tra thư mục DocumentStorage:RootPath*.
 
-### 4.8b Nhập dữ liệu gốc từ Excel – `sys-import`
-Menu **Quản trị hệ thống → Nhập dữ liệu gốc (Excel)**. Mỗi người chỉ thấy loại file mà mình có quyền **Nhập (Import)** ở màn danh mục tương ứng (vd. Khách hàng cần quyền Nhập ở `crm-customer`).
-1. Bấm **File mẫu** ở dòng danh mục → mở file, xóa dòng ví dụ `[DEMO]`, điền dữ liệu. Cột có dấu `*` là bắt buộc; rê chuột lên tên cột để xem gợi ý.
-2. Bấm **Nạp file** → chọn file `.xlsx` / `.xlsm` → xác nhận.
-3. Hộp **Kết quả nạp**: số dòng đọc, thêm mới, cập nhật, bỏ qua, và bảng **Dòng lỗi** (số dòng Excel + lý do). Dòng lỗi không được ghi – sửa trong file rồi nạp lại.
-- Nạp lại cùng file không tạo trùng (khớp theo mã). Ô mã để trống → hệ thống tự cấp mã theo quy tắc (`91_PHU_LUC.md` §2).
-- Lỗi: *Chỉ nhận tệp .xlsx / .xlsm*, *Tài khoản không có quyền thao tác này (403)* (thiếu quyền Nhập ở màn danh mục).
+### 4.8b Nhập dữ liệu gốc – `sys-import`
+Dùng khi đưa dữ liệu thật vào hệ thống lần đầu, bằng **một bộ mẫu Excel 23 bảng**. Menu **Quản trị hệ thống → Nhập dữ liệu gốc**. Người có quyền **Nhập** ở màn nào thì thấy và nạp được bảng của màn đó. Nhãn cạnh tiêu đề cho biết đang ở **Hệ thống chạy thật** hay **Bản thử**.
+
+| Đợt | Nội dung | Duyệt |
+|---|---|---|
+| 1 | Đơn vị, chức vụ, đơn vị tính, nhóm nguyên liệu, nhà cung cấp | Không |
+| 2 | Nhân viên, xe, quy cách, kho, khu, dây chuyền, nguyên liệu, nhóm món | Không |
+| 3 | Bảng giá, món, công thức, khách hàng, liên hệ, điểm giao, hợp đồng, giá suất | Có |
+| 4 | Tồn kho đầu kỳ, khay hộp đầu kỳ | Có |
+
+1. Bấm **Tải bộ mẫu**, điền dữ liệu, xóa dòng ví dụ. Mỗi lần chỉ nạp bảng của một đợt, theo thứ tự 1 → 4.
+2. Bấm **Tải tệp lên** → chọn hoặc thả tệp `.xlsx`. Bước này chỉ kiểm tra, chưa ghi gì.
+3. Tab **Lỗi phải sửa**: sửa trong Excel theo cột *Cách sửa* rồi bấm **Tải tệp đã sửa**. Còn một lỗi thì cả đợt chưa nạp được.
+4. Tab **Cần xác nhận**: số khác thường. Đúng thực tế thì ghi lý do rồi bấm **Giữ số này**; sai thì sửa trong Excel.
+5. Đợt 1, 2: bấm **Nạp**. Đợt 3, 4: bấm **Gửi duyệt**. Người duyệt phải **khác** người tải tệp; mở **Phê duyệt → Mở để duyệt**, xem từng số khác thường rồi **Duyệt và nạp** hoặc **Trả lại**.
+6. Trước khi nạp phải sao lưu cơ sở dữ liệu và đánh dấu vào ô xác nhận. Giữ màn hình mở tới khi có kết quả. Một dòng lỗi thì cả đợt không ghi.
+7. Tab **Đối chiếu**: 8 mục phải **Đạt** hết trước khi mở cho người dùng. Bấm **Nhập số kế toán** để so giá trị tồn đầu kỳ. Tab **Lịch sử nạp**: xem lại từng lần và tải lại tệp đã nạp.
+
+- Hiện *Đã tắt nạp lần đầu*: quản trị máy chủ chưa bật chức năng này.
+- Nhập Excel nhân viên vẫn ở màn **Nhân viên**; điểm giao và liên hệ của một khách ở **trang khách hàng**; dữ liệu máy chấm công ở màn **Chấm công** → **Nhập máy chấm công** (cần quyền Nhập ở màn đó).
 
 ### 4.8c Danh mục chọn sẵn (loại suất, loại kho, loại khay…)
 Các trường dưới đây **chỉ chọn trong danh sách**, không gõ chữ tự do – trên mọi form, khi nhập Excel và khi gọi API:

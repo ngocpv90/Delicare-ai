@@ -1,0 +1,1384 @@
+{
+  "day": "2027-05-06",
+  "base": "http://localhost:5125",
+  "merged": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "apply": true,
+  "at": "2026-12-23T17:26:30",
+  "rows": [
+    {
+      "sc": "0",
+      "no": 1,
+      "role": "uat.ops-wh",
+      "what": "Đăng nhập uat.ops-wh",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Vũ Thị Giang",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 2,
+      "role": "uat.ops-scm-head",
+      "what": "Đăng nhập uat.ops-scm-head",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Đặng Văn Hải",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 3,
+      "role": "uat.ops-kit",
+      "what": "Đăng nhập uat.ops-kit",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Bùi Thị Hoa",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 4,
+      "role": "uat.ops-kit-head",
+      "what": "Đăng nhập uat.ops-kit-head",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Văn Thị Mai",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 5,
+      "role": "uat.sal-sales",
+      "what": "Đăng nhập uat.sal-sales",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Lý Thị Ngọc",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 6,
+      "role": "uat.sal-head",
+      "what": "Đăng nhập uat.sal-head",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Mai Thị Quỳnh",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 7,
+      "role": "uat.ceo",
+      "what": "Đăng nhập uat.ceo",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Nguyễn Văn An",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 8,
+      "role": "uat.qa",
+      "what": "Đăng nhập uat.qa",
+      "expect": "Vào được, có token",
+      "actual": "OK · [UAT] Lương Văn Việt",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 9,
+      "role": "uat.ops-wh",
+      "what": "NV kho mở Xuất cho bếp của ngày thử",
+      "expect": "Đọc được (Xem scm-issue)",
+      "actual": "{\"data\":{\"date\":\"2027-05-06T00:00:00\",\"shiftCode\":\"TRUA\",\"hasKitchenStore\":true,\"kitchenStoreEnabled\":false,\"tolerancePercent\":2,\"canPost\":true,\"canSupply\":true",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 10,
+      "role": "uat.ops-scm-head",
+      "what": "Quản lý kho mở Xuất cho bếp",
+      "expect": "Đọc được",
+      "actual": "{\"data\":{\"date\":\"2027-05-06T00:00:00\",\"shiftCode\":\"TRUA\",\"hasKitchenStore\":true,\"kitchenStoreEnabled\":false,\"tolerancePercent\":2,\"canPost\":true,\"canSupply\":true",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 11,
+      "role": "uat.ops-kit",
+      "what": "NV bếp mở khối Nhận hàng cả ca",
+      "expect": "Đọc được (Xem prod-kitchen-today)",
+      "actual": "Lấy thông tin dữ liệu thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 12,
+      "role": "uat.ops-kit-head",
+      "what": "Bếp trưởng mở khối Nhận hàng cả ca",
+      "expect": "Đọc được (Xem prod-kitchen-today)",
+      "actual": "Lấy thông tin dữ liệu thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 13,
+      "role": "uat.ops-wh",
+      "what": "NV kho mở khối Bếp nhận lệch",
+      "expect": "Đọc được",
+      "actual": "Lấy thông tin dữ liệu thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 14,
+      "role": "uat.ops-kit",
+      "what": "NV bếp KHÔNG được xử lý lệch (việc của kho)",
+      "expect": "Bị chặn quyền (403) / lỗi nghiệp vụ",
+      "actual": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"fd630dcc5c8f42d1a488061571afb657\"}",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "0",
+      "no": 15,
+      "role": "uat.ops-wh",
+      "what": "Danh sách người làm MaterialIssue (XNK-1.7)",
+      "expect": "Đọc được (Xem chứng từ)",
+      "actual": "Lấy thông tin dữ liệu thành công · 186 phiếu",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "0",
+      "no": 16,
+      "role": "uat.ops-wh",
+      "what": "Danh sách người làm GoodsReceipt (XNK-1.7)",
+      "expect": "Đọc được (Xem chứng từ)",
+      "actual": "Lấy thông tin dữ liệu thành công · 175 phiếu",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "0",
+      "no": 17,
+      "role": "uat.ops-kit",
+      "what": "Danh sách người làm MaterialIssue (XNK-1.7)",
+      "expect": "Theo quyền Xem scm-issue của NV bếp",
+      "actual": "Lấy thông tin dữ liệu thành công",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "0",
+      "no": 18,
+      "role": "uat.ops-wh",
+      "what": "Ngày thử 2027-05-06 có kế hoạch đã phát hành",
+      "expect": "Có mẻ + dòng nguyên liệu",
+      "actual": "2 mẻ · 3 dòng · ca Trưa",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "1",
+      "no": 1,
+      "role": "uat.ops-wh",
+      "what": "Trước khi hàng về: [DEMO] Gạo DEMOXE06GAO cần 120, phiếu Nháp 70, còn thiếu 50",
+      "expect": "Còn thiếu > 0 (ra lệnh lúc chưa đủ hàng)",
+      "actual": "[[\"[DEMO] Kho hàng hóa DEMOXE06K\",70,50,\"Chờ NCC giao, hẹn 06/05\"]]",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "1",
+      "no": 2,
+      "role": "uat.sal-head",
+      "what": "Trưởng KD lập phiếu mua [DEMO] Gạo DEMOXE06GAO 30",
+      "expect": "Phiếu Chờ CEO duyệt",
+      "actual": "Đã lập phiếu mua PM-261223-0328 (1 dòng) – đã gửi người có quyền duyệt (XN-261223-458)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "1",
+      "no": 3,
+      "role": "uat.ceo",
+      "what": "CEO duyệt phiếu mua",
+      "expect": "Có đơn mua",
+      "actual": "Đã duyệt phiếu mua PM-261223-0328",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "1",
+      "no": 4,
+      "role": "uat.sal-head",
+      "what": "Gửi NCC",
+      "expect": "Đơn Đã gửi NCC",
+      "actual": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXE06 qua Zalo",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "1",
+      "no": 5,
+      "role": "uat.ops-wh",
+      "what": "Form nhận ghi rõ loại hàng trên dòng",
+      "expect": "\"Không cần sơ chế\"",
+      "actual": "DRY · Không cần sơ chế",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "1",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "NV kho nhận [DEMO] Gạo DEMOXE06GAO 30",
+      "expect": "Lưu phiếu nhận = vào tồn (Đã ghi sổ)",
+      "actual": "Đã lập 1 phiếu nhập: 1 đã ghi sổ · PN-261223-0115 · Đã ghi sổ",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "1",
+      "no": 7,
+      "role": "uat.ops-wh",
+      "what": "Chi tiết phiếu nhận ghi người nhận từ NCC (XNK-1.7)",
+      "expect": "[UAT] Vũ Thị Giang · Nhân viên kho · giờ",
+      "actual": "[UAT] Vũ Thị Giang (Nhân viên kho) 17:25",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "1",
+      "no": 8,
+      "role": "uat.ops-wh",
+      "what": "Hàng khô: bước Nhập kho = chính lúc lưu phiếu nhận",
+      "expect": "[UAT] Vũ Thị Giang",
+      "actual": "[UAT] Vũ Thị Giang (Nhân viên kho) 17:25",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "1",
+      "no": 9,
+      "role": "uat.ops-wh",
+      "what": "Lưu phiếu nhận → phiếu ca tự thêm ngay (không cần mở màn Xuất cho bếp)",
+      "expect": "Có số phiếu ca được thêm",
+      "actual": "tự thêm vào: PX-261223-0101 · mở màn chạy bù thêm 0 dòng",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "1",
+      "no": 10,
+      "role": "uat.ops-wh",
+      "what": "Phiếu ca tự thêm phần vừa về: Nháp 70 → 100",
+      "expect": "+30, còn thiếu 20",
+      "actual": "Nháp 100 · thiếu 20",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "1",
+      "no": 11,
+      "role": "uat.ops-wh",
+      "what": "Dòng vết \"Phiếu tự thêm … vừa nhập kho (số phiếu nhận)\" trên màn + trên dòng phiếu",
+      "expect": "PN-261223-0115",
+      "actual": "[DEMO] Gạo DEMOXE06GAO 30 [DEMO] kg XE06 – Phiếu tự thêm vừa nhập kho (PN-261223-0115) | Phiếu tự thêm vừa nhập kho (PN-261223-0115)",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "2",
+      "no": 1,
+      "role": "uat.ops-wh",
+      "what": "Trước khi hàng về: [DEMO] Rau cải DEMOXE06RC (sơ chế) cần 30, Nháp 27, thiếu 3",
+      "expect": "Còn thiếu > 0",
+      "actual": "[[27,3]]",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 2,
+      "role": "uat.sal-head",
+      "what": "Trưởng KD lập phiếu mua mã thô của [DEMO] Rau cải DEMOXE06RC (sơ chế) 9",
+      "expect": "Phiếu Chờ CEO duyệt",
+      "actual": "Đã lập phiếu mua PM-261223-0329 (1 dòng) – đã gửi người có quyền duyệt (XN-261223-459)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 3,
+      "role": "uat.ceo",
+      "what": "CEO duyệt phiếu mua",
+      "expect": "Có đơn mua",
+      "actual": "Đã duyệt phiếu mua PM-261223-0329",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 4,
+      "role": "uat.sal-head",
+      "what": "Gửi NCC",
+      "expect": "Đơn Đã gửi NCC",
+      "actual": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXE06 qua Zalo",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 5,
+      "role": "uat.ops-wh",
+      "what": "Form nhận ghi rõ loại hàng trên dòng",
+      "expect": "\"Cần sơ chế\"",
+      "actual": "PREP · Cần sơ chế",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "2",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "NV kho nhận mã thô 9",
+      "expect": "Phiếu nhận ghi sổ, tự giao tổ sơ chế – chưa vào tồn dùng được",
+      "actual": "Đã lập 1 phiếu nhập: 1 đã ghi sổ, 1 dòng đã giao Tổ sơ chế · PN-261223-0116",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 7,
+      "role": "uat.ops-wh",
+      "what": "Chưa sơ chế → phiếu ca KHÔNG thêm mã đã sơ chế",
+      "expect": "Nháp giữ 27",
+      "actual": "Nháp 27 (thêm 0 dòng)",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "2",
+      "no": 8,
+      "role": "uat.ops-wh",
+      "what": "Lưu phiếu nhận tự giao tổ sơ chế (Prep FULL)",
+      "expect": "Có phiếu sơ chế",
+      "actual": "SC-261223-0040",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 9,
+      "role": "uat.ops-kit",
+      "what": "NV bếp cân sau sơ chế SC-261223-0040: 9 → 7.65",
+      "expect": "Ghi số cân",
+      "actual": "Đã ghi 7,65 [DEMO] kg XE06 [DEMO] Rau cải DEMOXE06RC sau sơ chế – hao hụt 15 % (trung bình 30 ngày 10 %)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 10,
+      "role": "uat.ops-kit",
+      "what": "Người cân KHÔNG tự bấm Nhập kho (tách nhiệm)",
+      "expect": "Bị chặn",
+      "actual": "Nhập kho phiếu sơ chế SC-261223-0040 do Kho làm ở màn Kho hôm nay",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 11,
+      "role": "uat.ops-wh",
+      "what": "NV kho bấm Nhập kho sau sơ chế",
+      "expect": "Lô mã đã sơ chế vào tồn",
+      "actual": "Đã nhập kho 1 phiếu; 0 phiếu chưa nhập",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 12,
+      "role": "uat.ops-wh",
+      "what": "Chi tiết phiếu nhận: người cân sau sơ chế + người nhập kho sau sơ chế (XNK-1.7)",
+      "expect": "[UAT] Bùi Thị Hoa / [UAT] Vũ Thị Giang",
+      "actual": "[UAT] Bùi Thị Hoa (Nhân viên bếp) 17:25 / [UAT] Vũ Thị Giang (Nhân viên kho) 17:25",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "2",
+      "no": 13,
+      "role": "uat.ops-wh",
+      "what": "Sau nhập kho: phiếu ca tự thêm mã đã sơ chế, Nháp 27 → 30",
+      "expect": "+3, hết thiếu",
+      "actual": "Thành công · Nháp 30 · thiếu 0",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "2",
+      "no": 14,
+      "role": "admin (chuẩn bị danh mục [DEMO] XD)",
+      "what": "Dựng danh mục [DEMO] XD: nhóm thịt có gà (Cần sơ chế) + heo (quên tích Cần sơ chế)",
+      "expect": "Tạo được",
+      "actual": "Đã tạo nhóm nguyên liệu – mã NN-00320 · gà có · heo có",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 15,
+      "role": "uat.ops-wh",
+      "what": "Danh sách hàng khai sai danh mục có thịt heo",
+      "expect": "Vấn đề \"quên tích Cần sơ chế\" theo nhóm",
+      "actual": "[DEMO] XD THITHEO XD270506S0P: Danh mục khai thiếu: nhóm [DEMO] XD nhóm thịt XD270506S0P là hàng cần sơ chế nhưng mặt hàng chưa đánh dấu Cần sơ chế",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "2",
+      "no": 16,
+      "role": "uat.sal-head",
+      "what": "Trưởng KD lập phiếu mua [DEMO] XD THITHEO XD270506S0P 5",
+      "expect": "Phiếu Chờ CEO duyệt",
+      "actual": "Đã lập phiếu mua PM-261223-0330 (1 dòng) – đã gửi người có quyền duyệt (XN-261223-460)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 17,
+      "role": "uat.ceo",
+      "what": "CEO duyệt phiếu mua",
+      "expect": "Có đơn mua",
+      "actual": "Đã duyệt phiếu mua PM-261223-0330",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 18,
+      "role": "uat.sal-head",
+      "what": "Gửi NCC",
+      "expect": "Đơn Đã gửi NCC",
+      "actual": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXE06 qua Zalo",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "2",
+      "no": 19,
+      "role": "uat.ops-wh",
+      "what": "Form nhận: dòng thịt heo báo khai sai + mặc định \"Cần sơ chế\"",
+      "expect": "Cảnh báo trên dòng, loại Cần sơ chế",
+      "actual": "Cần sơ chế · Danh mục khai thiếu: nhóm [DEMO] XD nhóm thịt XD270506S0P là hàng cần sơ chế nhưng mặt hàng chưa đánh dấu Cần sơ chế",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "3",
+      "no": 1,
+      "role": "uat.ops-wh",
+      "what": "Mở lại màn Xuất cho bếp 2 lần (chạy bù 2 lượt)",
+      "expect": "Không thêm dòng, số Nháp không đổi",
+      "actual": "lượt 1 thêm 0, lượt 2 thêm 0 · Nháp 100/30 → 100/30",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "3",
+      "no": 2,
+      "role": "uat.ops-kit",
+      "what": "NV bếp không chạy bù phiếu kho (không có quyền Sửa Xuất kho)",
+      "expect": "Bị chặn quyền",
+      "actual": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"27606739bcc04415825b5b67690137b7\"}",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "4",
+      "no": 1,
+      "role": "admin (chuẩn bị danh mục [DEMO] XD)",
+      "what": "Dựng kho thứ 2 [DEMO] XD",
+      "expect": "Có kho",
+      "actual": "Đã tạo kho – mã KO-00345",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "4",
+      "no": 2,
+      "role": "uat.sal-head",
+      "what": "Trưởng KD lập phiếu mua [DEMO] Gạo DEMOXE06GAO 10 (về kho 2)",
+      "expect": "Phiếu Chờ CEO duyệt",
+      "actual": "Đã lập phiếu mua PM-261223-0331 (1 dòng) – đã gửi người có quyền duyệt (XN-261223-461)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "4",
+      "no": 3,
+      "role": "uat.ceo",
+      "what": "CEO duyệt phiếu mua",
+      "expect": "Có đơn mua",
+      "actual": "Đã duyệt phiếu mua PM-261223-0331",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "4",
+      "no": 4,
+      "role": "uat.sal-head",
+      "what": "Gửi NCC",
+      "expect": "Đơn Đã gửi NCC",
+      "actual": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXE06 qua Zalo",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "4",
+      "no": 5,
+      "role": "uat.ops-wh",
+      "what": "NV kho nhận 10 vào kho 2",
+      "expect": "Đã ghi sổ",
+      "actual": "Đã lập 1 phiếu nhập: 1 đã ghi sổ · PN-261223-0117",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "4",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "Hàng về kho 2 → lên phiếu ca Nháp riêng của kho 2 (tự thêm khi lưu phiếu nhận)",
+      "expect": "Có phiếu Nháp ở kho 2",
+      "actual": "tự thêm vào PX-261223-0112 · phiếu Nháp gạo: PX-261223-0101 (kho 1), PX-261223-0112 (kho 2)",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "4",
+      "no": 7,
+      "role": "uat.ops-wh",
+      "what": "Màn Xuất cho bếp có 2 khối kho, mỗi khối một nút Ghi sổ",
+      "expect": "2 khối",
+      "actual": "[DEMO] Kho hàng hóa DEMOXE06K: 2 phiếu | [DEMO] XD Kho 2 XD270506S0P: 1 phiếu",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "4",
+      "no": 8,
+      "role": "uat.ops-wh",
+      "what": "Thiếu một món ([DEMO] Gạo DEMOXE06GAO còn thiếu 10) không mất cả phiếu",
+      "expect": "Chỉ món thiếu báo \"Còn thiếu\" + nguồn; món khác vẫn trên phiếu Nháp",
+      "actual": "[DEMO] Gạo DEMOXE06GAO: thiếu 10 · Chờ NCC giao, hẹn 06/05 · món khác trên phiếu: [DEMO] Rau cải DEMOXE06RC (sơ chế), [DEMO] Thịt bò DEMOXE06BO",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "5",
+      "no": 1,
+      "role": "uat.ops-kit",
+      "what": "NV bếp không bấm được Lấy số mới / Giữ số cũ (việc của kho)",
+      "expect": "Bị chặn quyền",
+      "actual": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"d358e71ff3d445bba6c2498d6d928241\"}",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "5",
+      "no": 2,
+      "role": "uat.ops-wh",
+      "what": "Ca chưa giảm suất: Lấy số mới báo không có gì để giảm, không đổi phiếu",
+      "expect": "400 \"Ca này không có phiếu xuất Nháp nhiều hơn…\"",
+      "actual": "Ca này không có phiếu xuất Nháp nhiều hơn số bếp cần sau khi giảm suất",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "5",
+      "no": 3,
+      "role": "uat.ops-wh",
+      "what": "Màn Xuất cho bếp chưa có dải giảm suất",
+      "expect": "listDecrease rỗng",
+      "actual": "[]",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "5",
+      "no": 4,
+      "role": "uat.sal-sales",
+      "what": "KD gửi yêu cầu sửa sau chốt đơn DH-261223-0026",
+      "expect": "Chờ Trưởng KD duyệt",
+      "actual": "Chưa tới giờ chốt đơn (20:00 05/05/2027) – sửa số suất trực tiếp, không cần duyệt – luồng sửa sau chốt chỉ mở 20:00–23:59 ngày trước ngày ăn; ngày thử 2027-05-06 chưa tới giờ chốt. Tăng / giảm suất + Lấy số mới / Giữ số cũ kiểm bằng test xUnit Xnk1AShiftIssueTests.Portion_decrease_after_lock_offers_take_new_or_keep_old + Kitchen_out_shows_decrease_banner_until_resolved (gọi Order/RequestChange + ApprovalRequest/Decide thật)",
+      "result": "BỎ QUA",
+      "lane": ""
+    },
+    {
+      "sc": "6",
+      "no": 1,
+      "role": "uat.ops-kit",
+      "what": "Chưa bấm nhận vẫn mở được Bếp hôm nay (vẫn nấu được, có nhắc)",
+      "expect": "Màn đọc được",
+      "actual": "Lấy thông tin dữ liệu thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "6",
+      "no": 2,
+      "role": "uat.ops-wh",
+      "what": "NV kho quét tem hàng tươi / sơ chế trên 3 phiếu Nháp",
+      "expect": "Xác nhận lô",
+      "actual": "LO-261223-SC-29: Lưu thông tin thành công | LO-261223-SC-32: Lưu thông tin thành công | LO-261223-NC00388-02: Lưu thông tin thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "6",
+      "no": 3,
+      "role": "uat.ops-kit",
+      "what": "NV bếp không ghi sổ xuất kho được",
+      "expect": "Bị chặn quyền",
+      "actual": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"fea93b0752f2447c9f20878c63941f5d\"}",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "6",
+      "no": 4,
+      "role": "uat.ops-wh",
+      "what": "NV kho ghi sổ xuất ca theo kho [DEMO] Kho hàng hóa DEMOXE06K",
+      "expect": "Phiếu Đã xuất",
+      "actual": "Đã ghi sổ 2 phiếu xuất của ca",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "6",
+      "no": 5,
+      "role": "uat.ops-wh",
+      "what": "NV kho ghi sổ xuất ca theo kho [DEMO] XD Kho 2 XD270506S0P",
+      "expect": "Phiếu Đã xuất",
+      "actual": "Đã ghi sổ 1 phiếu xuất của ca",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "6",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "NV kho không bấm Nhận hàng thay bếp",
+      "expect": "Bị chặn quyền",
+      "actual": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"71c4d8718d574595859df6dac10bf423\"}",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 7,
+      "role": "uat.ops-kit",
+      "what": "NV bếp một nút \"Nhận hàng cả ca\" Trưa (3 phiếu, số điền sẵn, sửa 2 dòng −10 %: [DEMO] Rau cải DEMOXE06RC (sơ chế), [DEMO] Thịt bò DEMOXE06BO)",
+      "expect": "Một lần bấm; dòng lệch > 2 % báo kho",
+      "actual": "Đã nhận 3 phiếu xuất cho ca – 2 dòng lệch quá 2%, đã báo kho xử lý · 2 dòng lệch",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 8,
+      "role": "uat.ops-kit-head",
+      "what": "Bếp trưởng bấm sau → báo \"Ca này đã được … nhận lúc …\"",
+      "expect": "Không nhận trùng, nêu tên + giờ",
+      "actual": "Ca này đã được [UAT] Bùi Thị Hoa (uat.ops-kit) nhận lúc 17:25 23/12",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 9,
+      "role": "uat.ops-wh",
+      "what": "Chi tiết phiếu xuất PX-261223-0100: người bếp nhận + giờ + số bếp nhận từng dòng (XNK-1.7)",
+      "expect": "[UAT] Bùi Thị Hoa · Nhân viên bếp",
+      "actual": "[UAT] Bùi Thị Hoa (Nhân viên bếp) 17:25 · [DEMO] Rau cải DEMOXE06RC (sơ chế): 27→24.3, [DEMO] Rau cải DEMOXE06RC (sơ chế): 3→3, [DEMO] Thịt bò DEMOXE06BO: 200→180",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "6",
+      "no": 10,
+      "role": "uat.ops-wh",
+      "what": "Khối Bếp nhận lệch có đúng các dòng −10 % phải xử lý",
+      "expect": "2 dòng mustResolve",
+      "actual": "[DEMO] Rau cải DEMOXE06RC (sơ chế) -10% true, [DEMO] Thịt bò DEMOXE06BO -10% true",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 11,
+      "role": "uat.ops-wh",
+      "what": "NV kho xử lý \"Kho xuất sai\" [DEMO] Rau cải DEMOXE06RC (sơ chế) (sửa số xuất theo số bếp nhận, tồn đổi theo)",
+      "expect": "Đã sửa số xuất",
+      "actual": "Đã sửa số xuất [DEMO] Rau cải DEMOXE06RC (sơ chế): 27 → 24,3 [DEMO] kg XE06 (kho xuất sai) – tồn kho và giá vốn đã tính lại",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 12,
+      "role": "uat.ops-scm-head",
+      "what": "Xử lý lại dòng đã xử lý",
+      "expect": "Bị chặn \"đã được xử lý\"",
+      "actual": "Dòng lệch này đã được xử lý",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 13,
+      "role": "uat.ops-scm-head",
+      "what": "Hao hụt không lý do bị chặn",
+      "expect": "Báo nhập lý do",
+      "actual": "Nhập lý do xử lý lệch",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 14,
+      "role": "uat.ops-scm-head",
+      "what": "Quản lý kho xử lý \"Hao hụt\" [DEMO] Thịt bò DEMOXE06BO có lý do",
+      "expect": "Đã ghi hao hụt",
+      "actual": "Đã ghi hao hụt [DEMO] Thịt bò DEMOXE06BO 20 [DEMO] kg XE06",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 15,
+      "role": "uat.ops-wh",
+      "what": "Sau xử lý: khối lệch hết dòng mở; lịch sử ghi cách xử lý + người xử lý",
+      "expect": "0 dòng mở",
+      "actual": "0 mở · [DEMO] Rau cải DEMOXE06RC (sơ chế): Kho xuất sai – [UAT] Vũ Thị Giang (uat.ops-wh) (Nhân viên kho) 17:25; [DEMO] Thịt bò DEMOXE06BO: Hao hụt – [UAT] Đặng Văn Hải (uat.ops-scm-head) (Quản lý kho) 17:25",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "6",
+      "no": 16,
+      "role": "uat.ops-kit",
+      "what": "Bếp hôm nay sau khi nhận vẫn đọc được",
+      "expect": "Màn đọc được",
+      "actual": "Lấy thông tin dữ liệu thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 1,
+      "role": "uat.sal-head",
+      "what": "Trưởng KD lập phiếu mua [DEMO] Gạo DEMOXE06GAO 15 (bù phần thiếu 10 + 5 dự phòng xuất thêm)",
+      "expect": "Phiếu Chờ CEO duyệt",
+      "actual": "Đã lập phiếu mua PM-261223-0332 (1 dòng) – đã gửi người có quyền duyệt (XN-261223-462)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 2,
+      "role": "uat.ceo",
+      "what": "CEO duyệt phiếu mua",
+      "expect": "Có đơn mua",
+      "actual": "Đã duyệt phiếu mua PM-261223-0332",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 3,
+      "role": "uat.sal-head",
+      "what": "Gửi NCC",
+      "expect": "Đơn Đã gửi NCC",
+      "actual": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXE06 qua Zalo",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 4,
+      "role": "uat.ops-wh",
+      "what": "NV kho nhận 15: 10 tự vào phiếu ca, 5 còn trống",
+      "expect": "Đã ghi sổ",
+      "actual": "Đã lập 1 phiếu nhập: 1 đã ghi sổ · tự thêm vào PX-261223-0113",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 5,
+      "role": "uat.ops-kit",
+      "what": "NV bếp xin xuất thêm 2 lần cho mẻ ME-270506-TRUA-01",
+      "expect": "Phiếu Bổ sung Nháp chờ kho",
+      "actual": "Đã gửi yêu cầu xin xuất thêm cho [DEMO] XD Kho 2 XD270506S0P, [DEMO] Kho hàng hóa DEMOXE06K – kho sẽ lập phiếu xuất hoặc trả lời | Đã gửi yêu cầu xin xuất thêm cho [DEMO] XD Kho 2 XD270506S0P – kho sẽ lập phiếu xuất hoặc trả lời",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "Kho thấy khối \"Bếp xin xuất thêm\"",
+      "expect": "≥ 2 yêu cầu của mẻ",
+      "actual": "PX-261223-0116 ([DEMO] XD XNK-1 xin lần 2), PX-261223-0115 ([DEMO] XD XNK-1 thiếu khi nấu), PX-261223-0114 ([DEMO] XD XNK-1 thiếu khi nấu)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 7,
+      "role": "uat.ops-wh",
+      "what": "Yêu cầu nhiều món → tách phiếu theo kho",
+      "expect": "≥ 1 phiếu, mỗi kho một phiếu",
+      "actual": "PX-261223-0115, PX-261223-0114",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "7",
+      "no": 8,
+      "role": "uat.ops-wh",
+      "what": "Phiếu PX-261223-0115 giữ loại / số mẻ / lý do / người xin",
+      "expect": "EXTRA · ME-270506-TRUA-01 · \"thiếu khi nấu\" · [UAT] Bùi Thị Hoa",
+      "actual": "EXTRA · Mẻ ME-270506-TRUA-01 – lệnh SX LS-261223-0045 – Bếp xin xuất thêm – Lý do: [DEMO] XD XNK-1 thiếu khi nấu · [UAT] Bùi Thị Hoa (Nhân viên bếp) 17:25",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "7",
+      "no": 9,
+      "role": "uat.ops-wh",
+      "what": "Lập phiếu xuất thêm PX-261223-0115 (hàng sơ chế: chọn lô) khi chưa quét tem",
+      "expect": "Bị chặn – phải quét tem",
+      "actual": "Lưu thông tin thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 10,
+      "role": "uat.ops-wh",
+      "what": "Quét tem + ghi sổ PX-261223-0115",
+      "expect": "Đã xuất",
+      "actual": "LO-261223-SC-29: Lưu thông tin thành công · Lưu thông tin thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 11,
+      "role": "uat.ops-wh",
+      "what": "Phiếu PX-261223-0114 giữ loại / số mẻ / lý do / người xin",
+      "expect": "EXTRA · ME-270506-TRUA-01 · \"thiếu khi nấu\" · [UAT] Bùi Thị Hoa",
+      "actual": "EXTRA · Mẻ ME-270506-TRUA-01 – lệnh SX LS-261223-0045 – Bếp xin xuất thêm – Lý do: [DEMO] XD XNK-1 thiếu khi nấu – Vượt định mức: [DEMO] Gạo DEMOXE06GAO (ngoài công thức của mẻ) · [UAT] Bùi Thị Hoa (Nhân viên bếp) 17:25",
+      "result": "ĐẠT",
+      "lane": "A"
+    },
+    {
+      "sc": "7",
+      "no": 12,
+      "role": "uat.ops-wh",
+      "what": "Lập phiếu xuất thêm PX-261223-0114 (hàng khô: gợi ý lô → ghi sổ)",
+      "expect": "Đã xuất",
+      "actual": "Lưu thông tin thành công · Issued",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 13,
+      "role": "uat.ops-wh",
+      "what": "\"Không xuất\" mà không lý do → bị chặn",
+      "expect": "Bắt buộc lý do",
+      "actual": "Hủy phiếu xuất phải ghi lý do",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "7",
+      "no": 14,
+      "role": "uat.ops-wh",
+      "what": "\"Không xuất\" PX-261223-0116 có lý do",
+      "expect": "Phiếu Hủy, bếp xem được lý do",
+      "actual": "Lưu thông tin thành công · bếp xem: Hủy · Mẻ ME-270506-TRUA-01 – lệnh SX LS-261223-0045 – Bếp xin xuất thêm – Lý do: [DEMO] XD XNK-1 xin lần 2 – Vượt định mức: [DEMO] Gạo DEMOXE06GAO (ngoài công thức của mẻ)\nHủy: [DEMO] XD XNK-1 bếp còn hàng",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "8",
+      "no": 1,
+      "role": "uat.ops-wh",
+      "what": "Hủy phiếu bếp đã nhận PX-261223-0100",
+      "expect": "Bị chặn – dùng Giao dư",
+      "actual": "Bếp đã nhận phiếu này – không hủy được, trả hàng qua Giao dư",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "8",
+      "no": 2,
+      "role": "uat.ops-wh",
+      "what": "Hủy phiếu đã xuất bếp chưa nhận PX-261223-0114",
+      "expect": "Về tồn (bút toán đảo)",
+      "actual": "Đã hủy phiếu xuất – hàng về tồn, giữ chỗ lại cho ca",
+      "result": "ĐẠT",
+      "lane": "B"
+    },
+    {
+      "sc": "8",
+      "no": 3,
+      "role": "uat.ops-wh",
+      "what": "Chi tiết phiếu hủy ghi người hủy + bút toán đảo (XNK-1.7)",
+      "expect": "[UAT] Vũ Thị Giang",
+      "actual": "[UAT] Vũ Thị Giang (Nhân viên kho) 17:25 · Hủy · bút toán 1 → 2",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "9",
+      "no": 1,
+      "role": "admin (chuẩn bị danh mục [DEMO] XD)",
+      "what": "Dựng [DEMO] XD dầu ăn: kho theo kg, NCC bán theo thùng (1 thùng = 18 kg)",
+      "expect": "Có nguyên liệu + quy đổi + giá theo thùng",
+      "actual": "Lưu thông tin thành công · quy đổi có · Lưu thông tin thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "9",
+      "no": 2,
+      "role": "uat.sal-head",
+      "what": "Trưởng KD lập phiếu mua [DEMO] Gạo DEMOXE06GAO 10 + dầu ăn 54 kg (= 3 thùng)",
+      "expect": "Phiếu Chờ CEO duyệt",
+      "actual": "Đã lập phiếu mua PM-261223-0333 (2 dòng) – đã gửi người có quyền duyệt (XN-261223-463)",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "9",
+      "no": 3,
+      "role": "uat.ceo",
+      "what": "CEO duyệt phiếu mua",
+      "expect": "Có đơn mua",
+      "actual": "Đã duyệt phiếu mua PM-261223-0333",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "9",
+      "no": 4,
+      "role": "uat.sal-head",
+      "what": "Gửi NCC",
+      "expect": "Đơn Đã gửi NCC",
+      "actual": "Đã ghi gửi 1 đơn cho [DEMO] NCC toàn luồng DEMOXE06 qua Zalo",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "9",
+      "no": 5,
+      "role": "admin (chuẩn bị danh mục [DEMO] XD)",
+      "what": "Gỡ quy đổi thùng → kg sau khi đã đặt hàng (khai sai)",
+      "expect": "Đã gỡ",
+      "actual": "Xóa thông tin thành công",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "9",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "Form nhận: dầu ăn mua theo thùng, kho theo kg chưa khai quy đổi → bắt nhập số theo đơn vị kho",
+      "expect": "needsStockQuantity, đơn vị kho kg",
+      "actual": "[DEMO] XD thùng XD270506S0P → kho [DEMO] kg XE06 · hệ số chưa khai · bắt nhập true",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 7,
+      "role": "uat.ops-wh",
+      "what": "Nhận hàng quá hạn",
+      "expect": "Bị chặn cứng, trả NCC",
+      "actual": "[DEMO] Gạo DEMOXE06GAO: hạn dùng 22/12/2026 đã qua ngày nhận 06/05/2027 – không nhận, để số nhận 0 và trả lại NCC",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 8,
+      "role": "uat.ops-wh",
+      "what": "Nhận dầu ăn 2 thùng không nhập số kg",
+      "expect": "Bị chặn – nhập số theo đơn vị kho",
+      "actual": "[DEMO] XD dầu ăn XD270506S0P: chưa khai quy đổi [DEMO] XD thùng XD270506S0P → [DEMO] kg XE06 – nhập số theo đơn vị kho ([DEMO] kg XE06)",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 9,
+      "role": "uat.ops-wh",
+      "what": "Nhận [DEMO] Gạo DEMOXE06GAO 4/10 (hạn còn 20 ngày) → Đóng phần thiếu; dầu ăn 2/3 thùng = 36 kg → Chờ giao bù",
+      "expect": "Phiếu nhận; cảnh báo sắp hết hạn; chọn từng món",
+      "actual": "Đã lập 1 phiếu nhập: 1 đã ghi sổ · PN-270506-0001 · [DEMO] XD dầu ăn XD270506S0P: chưa nhập hạn dùng – hệ thống tự tính = ngày nhận + hạn bảo quản / [DEMO] Gạo DEMOXE06GAO: hạn dùng 26/05/2027 – chỉ còn 20 ngày",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 10,
+      "role": "uat.ops-wh",
+      "what": "Hạn dùng còn < 30 ngày chỉ cảnh báo (không chặn)",
+      "expect": "Có cảnh báo sắp hết hạn",
+      "actual": "[DEMO] XD dầu ăn XD270506S0P: chưa nhập hạn dùng – hệ thống tự tính = ngày nhận + hạn bảo quản / [DEMO] Gạo DEMOXE06GAO: hạn dùng 26/05/2027 – chỉ còn 20 ngày",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 11,
+      "role": "uat.ops-wh",
+      "what": "Sau nhận: gạo hết \"còn phải nhận\" (đã đóng phần thiếu), dầu ăn còn 1 thùng chờ giao bù",
+      "expect": "gạo không còn · dầu còn 1",
+      "actual": "gạo: đã đóng · dầu: 1 [DEMO] XD thùng XD270506S0P",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 12,
+      "role": "uat.sal-head",
+      "what": "Đơn mua còn mở (dầu ăn chờ giao bù), dòng gạo ghi đóng phần thiếu",
+      "expect": "Nhận một phần",
+      "actual": "Nhận một phần PartiallyReceived · [DEMO] Gạo DEMOXE06GAO: [DONG_THIEU:6] Đóng phần thiếu 06/05 – NCC không giao bù | [DEMO] XD dầu ăn XD270506S0P: ",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "9",
+      "no": 13,
+      "role": "uat.ops-wh",
+      "what": "Tồn dầu ăn ghi theo đơn vị kho",
+      "expect": "36 kg",
+      "actual": "LO-270506-NC00388-02 · tồn 36 [DEMO] kg XE06",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "10",
+      "no": 1,
+      "role": "uat.ops-kit",
+      "what": "NV bếp không sửa được số nhận",
+      "expect": "Bị chặn quyền",
+      "actual": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.4\",\"title\":\"Forbidden\",\"status\":403,\"traceId\":\"b7beaa1426324526a2e677915588f768\"}",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "10",
+      "no": 2,
+      "role": "uat.ops-scm-head",
+      "what": "Sửa số nhận không lý do",
+      "expect": "Bị chặn – lý do bắt buộc",
+      "actual": "Nhập lý do sửa số nhận (ít nhất 3 ký tự)",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "10",
+      "no": 3,
+      "role": "uat.ops-scm-head",
+      "what": "Quản lý kho sửa số nhận PN-270506-0001: 4 → 5",
+      "expect": "Bút toán điều chỉnh, giữ số cũ → mới",
+      "actual": "Đã sửa số nhận [DEMO] Gạo DEMOXE06GAO: 4 → 5 [DEMO] kg XE06 · 4 → 5 (Δ 1) · Nhận một phần · [UAT] Đặng Văn Hải (uat.ops-scm-head) (Quản lý kho) 17:25",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "10",
+      "no": 4,
+      "role": "uat.ops-wh",
+      "what": "Chi tiết phiếu nhận ghi người sửa số nhận + số cũ → mới (XNK-1.7)",
+      "expect": "[UAT] Đặng Văn Hải · Quản lý kho",
+      "actual": "[UAT] Đặng Văn Hải (Quản lý kho) 17:25 · 4 → 5",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "10",
+      "no": 5,
+      "role": "uat.ops-wh",
+      "what": "Lịch sử sửa số nhận giữ lý do",
+      "expect": "Có dòng lịch sử + lý do",
+      "actual": "4→5 [DEMO] XD XNK-1 cân lại thiếu 1 kg ([UAT] Đặng Văn Hải (uat.ops-scm-head) (Quản lý kho) 17:25)",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "10",
+      "no": 6,
+      "role": "uat.ops-scm-head",
+      "what": "Sửa số nhận: Hàng khô đã xuất cho bếp (phiếu ①)",
+      "expect": "Bị chặn, chỉ dẫn dùng kiểm kê / không sửa sau khi cân",
+      "actual": "Lô LO-261223-NC00388-04 đã xuất / chuyển – không sửa số nhận được nữa, dùng kiểm kê để điều chỉnh",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "10",
+      "no": 7,
+      "role": "uat.ops-scm-head",
+      "what": "Sửa số nhận: Hàng sơ chế đã cân sau sơ chế (phiếu ②)",
+      "expect": "Bị chặn, chỉ dẫn dùng kiểm kê / không sửa sau khi cân",
+      "actual": "Bếp đã ghi số cân sau sơ chế (phiếu SC-261223-0040) – không sửa số nhận được nữa, dùng kiểm kê",
+      "result": "ĐẠT",
+      "lane": "C"
+    },
+    {
+      "sc": "in",
+      "no": 1,
+      "role": "uat.qa",
+      "what": "QA hậu kiểm Đạt phiếu nhận (mới in được)",
+      "expect": "Đã kết luận",
+      "actual": "Đã hậu kiểm: Đạt",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 2,
+      "role": "uat.qa",
+      "what": "QA hậu kiểm Đạt phiếu nhận (mới in được)",
+      "expect": "Đã kết luận",
+      "actual": "Đã hậu kiểm: Đạt",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 3,
+      "role": "uat.qa",
+      "what": "QA hậu kiểm Đạt phiếu nhận (mới in được)",
+      "expect": "Đã kết luận",
+      "actual": "Đã hậu kiểm: Đạt",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 4,
+      "role": "uat.ops-wh",
+      "what": "In phiếu nhận ⑨ (đã sửa số): có dòng người làm",
+      "expect": "[UAT] Vũ Thị Giang · [UAT] Đặng Văn Hải",
+      "actual": "HTTP 200 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet · đủ tên",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "in",
+      "no": 5,
+      "role": "uat.ops-wh",
+      "what": "In phiếu nhận ② (sơ chế): có dòng người làm",
+      "expect": "[UAT] Vũ Thị Giang · [UAT] Bùi Thị Hoa",
+      "actual": "HTTP 200 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet · đủ tên",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "in",
+      "no": 6,
+      "role": "uat.ops-wh",
+      "what": "In phiếu xuất ⑥ (bếp nhận): có dòng người làm",
+      "expect": "[UAT] Vũ Thị Giang · [UAT] Bùi Thị Hoa",
+      "actual": "HTTP 200 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet · đủ tên",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "in",
+      "no": 7,
+      "role": "uat.ops-wh",
+      "what": "Danh sách Chứng từ kho › Nhập kho có cột Người làm (phiếu ①)",
+      "expect": "[UAT] Vũ Thị Giang",
+      "actual": "[UAT] Vũ Thị Giang (Nhân viên kho) 17:25",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "in",
+      "no": 8,
+      "role": "uat.ops-wh",
+      "what": "Danh sách Chứng từ kho › Xuất kho có người bếp nhận (phiếu ⑥)",
+      "expect": "[UAT] Bùi Thị Hoa",
+      "actual": "[UAT] Bùi Thị Hoa (Nhân viên bếp) 17:25",
+      "result": "ĐẠT",
+      "lane": "D"
+    },
+    {
+      "sc": "in",
+      "no": 9,
+      "role": "uat.ops-wh",
+      "what": "Màn scm-today?tab=out 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 10,
+      "role": "uat.ops-wh",
+      "what": "Màn scm-today?tab=out 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 11,
+      "role": "uat.ops-wh",
+      "what": "Màn scm-docs?tab=issue 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 12,
+      "role": "uat.ops-wh",
+      "what": "Màn scm-docs?tab=issue 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 13,
+      "role": "uat.ops-wh",
+      "what": "Màn scm-docs?tab=gr 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 14,
+      "role": "uat.ops-wh",
+      "what": "Màn scm-docs?tab=gr 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 15,
+      "role": "uat.ops-scm-head",
+      "what": "Màn scm-today?tab=out 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 16,
+      "role": "uat.ops-scm-head",
+      "what": "Màn scm-today?tab=out 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 17,
+      "role": "uat.ops-scm-head",
+      "what": "Màn scm-docs?tab=issue 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 18,
+      "role": "uat.ops-scm-head",
+      "what": "Màn scm-docs?tab=issue 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 19,
+      "role": "uat.ops-kit",
+      "what": "Màn prod-kitchen-today 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 20,
+      "role": "uat.ops-kit",
+      "what": "Màn prod-kitchen-today 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 21,
+      "role": "uat.ops-kit-head",
+      "what": "Màn prod-kitchen-today 1366",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    },
+    {
+      "sc": "in",
+      "no": 22,
+      "role": "uat.ops-kit-head",
+      "what": "Màn prod-kitchen-today 390",
+      "expect": "Không lỗi JS / 500, không chữ kỹ thuật",
+      "actual": "sạch",
+      "result": "ĐẠT",
+      "lane": ""
+    }
+  ]
+}

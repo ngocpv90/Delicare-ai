@@ -104,11 +104,11 @@ namespace AppDelicare.Services.Implement.Knowledge
                                    from u in uu.DefaultIfEmpty()
                                    where l.RecipeId == r.Id && !l.IsDeleted
                                    orderby l.SortOrder, i.Name
-                                   select new { i.Code, i.Name, l.Quantity, Unit = u != null ? u.Name : null, l.ExpectedWasteRate }).ToListAsync();
+                                   select new { i.Code, i.Name, l.Quantity, Unit = u != null ? u.Name : null, l.ExpectedWasteRate, l.YieldPercent }).ToListAsync();
                 var sb = new StringBuilder($"# Định mức {r.Name} – phiên bản {r.VersionCode ?? r.VersionNo.ToString(CultureInfo.InvariantCulture)} (đã khóa)\n\n- Mã món: {r.Code}\n- Khóa lúc: {r.LockedAt:dd/MM/yyyy HH:mm}\n- Sản lượng chuẩn: {r.YieldQuantity:0.###}\n\n| Nguyên liệu | Định lượng | ĐVT | Hao hụt dự kiến |\n|---|---:|---|---:|\n");
                 foreach (var l in lines)
                 {
-                    sb.Append($"| {l.Code} {l.Name} | {l.Quantity:0.####} | {l.Unit} | {(l.ExpectedWasteRate is { } w ? w.ToString("0.##", CultureInfo.InvariantCulture) + " %" : string.Empty)} |\n");
+                    sb.Append($"| {l.Code} {l.Name} | {l.Quantity:0.####} | {l.Unit} | {(l.YieldPercent > 100m ? "nở " + (l.YieldPercent.Value / 100m).ToString("0.##", CultureInfo.InvariantCulture) + " lần" : l.ExpectedWasteRate is { } w ? w.ToString("0.##", CultureInfo.InvariantCulture) + " %" : string.Empty)} |\n");
                 }
                 if (!string.IsNullOrWhiteSpace(r.Instructions))
                 {

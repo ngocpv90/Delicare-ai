@@ -75,6 +75,8 @@ namespace AppDelicare.Model.Model
         public decimal Requested { get; set; }
         public decimal SafetyStock { get; set; }
         public int? LeadTimeDays { get; set; }
+        /// <summary>MUA-01.1: món dùng nguyên liệu này ngày đó có định lượng / suất vượt ngưỡng (null = bình thường).</summary>
+        public string? PortionWarning { get; set; }
     }
 
 }

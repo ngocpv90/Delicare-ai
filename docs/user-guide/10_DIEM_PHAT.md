@@ -27,6 +27,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế hoạch kinh doanh › Thực đơn tuần | `menu-menu` | X |
 | Kế hoạch kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
 | Kế hoạch kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
+| Kế hoạch kinh doanh › Kế hoạch tuần | `week-plan` | X |
 | Giao vận › Sổ giao hàng | `log-execution` | S |
 | Giao vận › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S |
 | Kế toán › Đối soát suất ăn | `crm-reconciliation` | S |

@@ -31,7 +31,60 @@ namespace AppDelicare.Services.Implement
         // ------------------------------------------------------------ 1.2 khuôn tóm tắt
 
         /// <summary>Khuôn tóm tắt của 1 yêu cầu: handler.GetSummaryAsync (lỗi / chưa viết → mặc định) + mặc định chung + cảnh báo "người gửi bị từ chối ≥ N lần" + "người duyệt vắng".</summary>
-        private async Task<ApprovalSummaryModel> BuildSummaryAsync(IApprovalHandler? handler, ApprovalRequest r, int stepNo, int stepCount, string? screen)
+        /// <summary>
+        /// PERF-1: dữ liệu đọc một lần cho cả danh sách (Chờ tôi duyệt / Tôi đã gửi / tổng hợp) – số lần bị từ chối theo (người gửi, loại), yêu cầu có dấu
+        /// "người duyệt vắng" hôm nay, tiêu đề chứng từ (DescribeAsync) đã đọc. Cùng kết quả với cách đọc từng yêu cầu; chỉ bớt câu SQL lặp.
+        /// </summary>
+        private sealed class SummaryPrefetch
+        {
+            public Dictionary<(Guid By, string? Type), int>? Rejected;
+            public HashSet<Guid> Absent = [];
+            public Dictionary<(string?, Guid), string?> Titles = [];
+            public Dictionary<string, object> Memo = []; // PERF-1 đợt 3: ApprovalSummaryContext.Memo
+        }
+
+        private async Task<SummaryPrefetch> PrefetchSummaryAsync(IReadOnlyCollection<ApprovalRequest> rows)
+        {
+            var db = _unitOfWork.DbContext;
+            var pre = new SummaryPrefetch();
+            var ids = rows.Select(r => r.Id).ToList();
+            if (ids.Count == 0)
+            {
+                return pre;
+            }
+            if (_rules.ApprovalFlagRejectCount > 0)
+            {
+                DateTime since = _clock.Now.AddDays(-Math.Max(1, _rules.ApprovalFlagRejectDays));
+                var by = rows.Where(r => r.RequestedBy != null).Select(r => r.RequestedBy!.Value).Distinct().ToList();
+                // Yêu cầu trong danh sách đều đang mở (không phải Rejected) → điều kiện "a.Id != r.Id" của cách đọc từng yêu cầu không loại thêm dòng nào.
+                pre.Rejected = (await db.ApprovalRequest.AsNoTracking()
+                        .Where(a => !a.IsDeleted && a.RequestedBy != null && by.Contains(a.RequestedBy.Value) && a.RequestStatus == Rejected && a.CompletedAt >= since)
+                        .GroupBy(a => new { By = a.RequestedBy!.Value, a.BusinessType }).Select(g => new { g.Key.By, g.Key.BusinessType, N = g.Count() }).ToListAsync())
+                    .ToDictionary(x => (x.By, x.BusinessType), x => x.N);
+            }
+            string today = _clock.Today.ToString("yyyy-MM-dd");
+            pre.Absent = (await db.ApprovalItem.AsNoTracking()
+                    .Where(i => ids.Contains(i.ApprovalRequestId) && !i.IsDeleted && i.ActionCode == AbsentActionCode && i.PayloadJson != null && i.PayloadJson.Contains(today))
+                    .Select(i => i.ApprovalRequestId).Distinct().ToListAsync()).ToHashSet();
+            return pre;
+        }
+
+        /// <summary>DescribeAsync nhớ trong lượt gọi (cùng chứng từ được hỏi tiêu đề 2 lần: khuôn tóm tắt + Title của dòng).</summary>
+        private static async Task<string?> TitleOf(IApprovalHandler h, Guid bid, SummaryPrefetch? pre)
+        {
+            if (pre == null)
+            {
+                return await h.DescribeAsync(bid);
+            }
+            var key = (h.BusinessType, bid);
+            if (!pre.Titles.TryGetValue(key, out var title))
+            {
+                pre.Titles[key] = title = await h.DescribeAsync(bid);
+            }
+            return title;
+        }
+
+        private async Task<ApprovalSummaryModel> BuildSummaryAsync(IApprovalHandler? handler, ApprovalRequest r, int stepNo, int stepCount, string? screen, SummaryPrefetch? pre = null)
         {
             ApprovalSummaryModel? s = null;
             var db = _unitOfWork.DbContext;
@@ -43,7 +96,7 @@ namespace AppDelicare.Services.Implement
                     s = await handler.GetSummaryAsync(bid, new ApprovalSummaryContext
                     {
                         Db = db, Rules = _rules, Now = _clock.Now, RequestedBy = r.RequestedBy, ProposalJson = UnwrapPayload(r.PayloadJson).Proposal,
-                        StepNo = stepNo, StepCount = stepCount, StepScreenId = screen,
+                        StepNo = stepNo, StepCount = stepCount, StepScreenId = screen, Memo = pre?.Memo,
                     });
                 }
                 catch (Exception ex)
@@ -59,13 +112,13 @@ namespace AppDelicare.Services.Implement
             s.DocumentNo ??= r.RequestNo;
             if (string.IsNullOrWhiteSpace(s.Title))
             {
-                s.Title = (handler != null && bid != Guid.Empty ? await handler.DescribeAsync(bid) : null) ?? r.RequestNo;
+                s.Title = (handler != null && bid != Guid.Empty ? await TitleOf(handler, bid, pre) : null) ?? r.RequestNo;
             }
             s.Reason ??= "Cần duyệt theo quy trình";
             if (r.RequestedBy is { } by && _rules.ApprovalFlagRejectCount > 0)
             {
                 DateTime since = _clock.Now.AddDays(-Math.Max(1, _rules.ApprovalFlagRejectDays));
-                int rejected = await db.ApprovalRequest.AsNoTracking().CountAsync(a => !a.IsDeleted && a.Id != r.Id && a.RequestedBy == by && a.BusinessType == r.BusinessType
+                int rejected = pre?.Rejected != null ? pre.Rejected.GetValueOrDefault((by, r.BusinessType)) : await db.ApprovalRequest.AsNoTracking().CountAsync(a => !a.IsDeleted && a.Id != r.Id && a.RequestedBy == by && a.BusinessType == r.BusinessType
                     && a.RequestStatus == Rejected && a.CompletedAt >= since);
                 if (rejected >= _rules.ApprovalFlagRejectCount)
                 {
@@ -73,7 +126,7 @@ namespace AppDelicare.Services.Implement
                 }
             }
             string today = _clock.Today.ToString("yyyy-MM-dd");
-            if (await db.ApprovalItem.AsNoTracking().AnyAsync(i => i.ApprovalRequestId == r.Id && !i.IsDeleted && i.ActionCode == AbsentActionCode && i.PayloadJson != null && i.PayloadJson.Contains(today)))
+            if (pre != null ? pre.Absent.Contains(r.Id) : await db.ApprovalItem.AsNoTracking().AnyAsync(i => i.ApprovalRequestId == r.Id && !i.IsDeleted && i.ActionCode == AbsentActionCode && i.PayloadJson != null && i.PayloadJson.Contains(today)))
             {
                 s.Flags.Insert(0, new ApprovalFlagModel { Text = "Người duyệt cấp này đang nghỉ hôm nay – đã báo bậc leo thang", Severity = "high" });
             }
@@ -207,6 +260,8 @@ namespace AppDelicare.Services.Implement
                 var allSteps = await db.ApprovalStep.AsNoTracking().Where(s => ids.Contains(s.ApprovalRequestId) && !s.IsDeleted).ToListAsync();
                 var reminds = await LastRemindsAsync(ids);
                 var routes = await RoutesAsync(ids);
+                var pre = await PrefetchSummaryAsync(rows);
+                var holdersOf = new Dictionary<string, List<Guid>>(StringComparer.OrdinalIgnoreCase); // PERF-1: người có quyền duyệt theo mục – đọc 1 lần / mục
                 DateTime now = _clock.Now;
                 var list = new List<ApprovalSentModel>();
                 foreach (var r in rows)
@@ -216,20 +271,26 @@ namespace AppDelicare.Services.Implement
                     var step = CurrentStep(steps);
                     int stepNo = step?.StepNo ?? r.CurrentStepNo ?? 1, stepCount = Math.Max(routes[r.Id]?.Count ?? 0, Math.Max(steps.Count, 1));
                     string? screen = h == null ? null : await StepScreenAsync(h, r.BusinessId, stepNo, routes[r.Id]);
-                    var holders = screen == null ? [] : (await RecipientResolver.UsersWithApproveAsync(db, screen)).Where(u => u != me).ToList();
+                    if (screen != null && !holdersOf.ContainsKey(screen))
+                    {
+                        holdersOf[screen] = await RecipientResolver.UsersWithApproveAsync(db, screen);
+                    }
+                    var holders = screen == null ? [] : holdersOf[screen].Where(u => u != me).ToList();
                     var names = (await UserNamesAsync(holders.Take(4))).Values.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
                     DateTime? last = reminds.TryGetValue(r.Id, out var lr) ? lr : null;
                     DateTime? due = step?.DueAt ?? r.DueAt;
                     list.Add(new ApprovalSentModel
                     {
                         Id = r.Id, RequestNo = r.RequestNo, BusinessType = r.BusinessType, BusinessId = r.BusinessId,
-                        Summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen), StepNo = stepNo, StepCount = stepCount,
-                        StepName = screen == null ? null : (await StepNamesAsync([screen])).GetValueOrDefault(screen, screen),
+                        Summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen, pre), StepNo = stepNo, StepCount = stepCount,
+                        StepName = screen,
                         HolderNames = holders.Count == 0 ? "Chưa có người được phân quyền" : string.Join(", ", names.Take(3)) + (holders.Count > 3 ? $" và {holders.Count - 3} người khác" : string.Empty),
                         RequestedAt = r.RequestedAt, WaitingHours = Math.Round((now - (step?.AssignedAt ?? r.RequestedAt)).TotalHours, 1), DueAt = due, IsOverdue = due != null && due < now,
                         LastRemindAt = last, CanRemind = holders.Count > 0 && (last == null || last.Value.AddHours(Math.Max(0, _rules.ApprovalRemindHours)) <= now),
                     });
                 }
+                var names2 = await StepNamesAsync(list.Where(x => x.StepName != null).Select(x => x.StepName!)); // PERF-1: tên bước đọc 1 lần cho cả danh sách
+                list.ForEach(x => { if (x.StepName != null) { x.StepName = names2.GetValueOrDefault(x.StepName, x.StepName); } });
                 return new Results<ApprovalSentModel> { ResponseCode = Convert.ToInt32(HttpStatusCode.OK), ResponseMessage = ConstantHelper.Message.GetAllSuccessfully, ListData = list, TotalRecords = list.Count };
             }
             catch (Exception ex)
@@ -704,6 +765,8 @@ namespace AppDelicare.Services.Implement
             var ids = open.Select(a => a.Id).ToList();
             var allSteps = await db.ApprovalStep.AsNoTracking().Where(s => ids.Contains(s.ApprovalRequestId) && !s.IsDeleted).ToListAsync();
             var routes = await RoutesAsync(ids);
+            var pre = await PrefetchSummaryAsync(open);
+            var approversOf = new Dictionary<string, List<Guid>>(StringComparer.OrdinalIgnoreCase);
             DateTime now = _clock.Now;
             // Người duyệt → (chờ, quá hạn, có cảnh báo).
             var per = new Dictionary<Guid, (int Wait, int Over, int Flag)>();
@@ -718,13 +781,17 @@ namespace AppDelicare.Services.Implement
                 var step = CurrentStep(steps);
                 int stepNo = step?.StepNo ?? r.CurrentStepNo ?? 1, stepCount = Math.Max(routes[r.Id]?.Count ?? 0, Math.Max(steps.Count, 1));
                 string screen = await StepScreenAsync(h, r.BusinessId, stepNo, routes[r.Id]);
-                var approvers = (await RecipientResolver.UsersWithApproveAsync(db, screen)).Where(u => u != r.RequestedBy).ToList();
+                if (!approversOf.ContainsKey(screen))
+                {
+                    approversOf[screen] = await RecipientResolver.UsersWithApproveAsync(db, screen);
+                }
+                var approvers = approversOf[screen].Where(u => u != r.RequestedBy).ToList();
                 if (approvers.Count == 0)
                 {
                     continue;
                 }
                 bool over = (step?.DueAt ?? r.DueAt) is { } due && due < now;
-                bool flag = (await BuildSummaryAsync(h, r, stepNo, stepCount, screen)).Flags.Count > 0;
+                bool flag = (await BuildSummaryAsync(h, r, stepNo, stepCount, screen, pre)).Flags.Count > 0;
                 foreach (var u in approvers)
                 {
                     var c = per.GetValueOrDefault(u);

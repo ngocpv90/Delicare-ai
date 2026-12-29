@@ -11,7 +11,7 @@
   const hm = v => String(v || '').slice(11, 16);
   const ref = n => (Store.refList ? Store.refList(n) : []) || [];
   const AT = ['AttendanceEvent', 'ShiftAssignment'];
-  const SYM = { '✓': ['#eef6e8', '#3F5A17'], M: ['#fdf0e6', '#8a3b0b'], V: ['#fdecec', '#b42318'], P: ['#e6f1fb', '#1f4c80'], T: ['#fff4d6', '#8a5a00'], '!': ['#fdecec', '#b42318'], '…': ['#f2f4f1', '#6b756e'] };
+  const SYM = { '✓': ['#eef6e8', 'var(--net-green-t,#3F5A17)'], M: ['#fdf0e6', '#8a3b0b'], V: ['#fdecec', '#b42318'], P: ['#e6f1fb', '#1f4c80'], T: ['#fff4d6', '#8a5a00'], '!': ['#fdecec', '#b42318'], '…': ['#f2f4f1', '#6b756e'] };
   const base = APP.SCREENS['hr-attendance'];
 
   // ---------- Hộp dùng chung ----------
@@ -55,10 +55,11 @@
         bindTabs(); APP.rowExtra(el, tr => tr.querySelectorAll('[data-edit],[data-del]').forEach(b => b.remove()));
         return;
       }
-      el.innerHTML = APP.header(f, `<span id="atUnit"></span><button class="btn" id="atExp">${I('down')} Xuất bảng công</button>`, { noNote: true }) + `<div class="mb">${tabs()}</div><div id="atBody"><div class="card panel small muted">Đang tải…</div></div>`;
+      el.innerHTML = APP.header(f, `<span id="atUnit"></span><button class="btn" id="atExp">${I('down')} Xuất bảng công</button>${perm.imp ? '<button class="btn" id="atImp">Nhập máy chấm công</button>' : ''}`, { noNote: true }) + `<div class="mb">${tabs()}</div><div id="atBody"><div class="card panel small muted">Đang tải…</div></div>`;
       bindTabs();
       APP.unitPicker(el.querySelector('#atUnit'), { value: st.unit, placeholder: 'Mọi tổ / đơn vị', onChange: v => { st.unit = v; draw(); } });
       el.querySelector('#atExp').onclick = () => Store.download('AttendanceEvent/ExportTimesheet', Object.assign({ month: st.month || U.day(Store.ctx.date).slice(0, 7) }, st.unit ? { organizationUnitId: st.unit } : {})).then(r => { if (r.ok) UI.toast('Đã tải bảng công', 'ok'); });
+      const imp = el.querySelector('#atImp'); if (imp) imp.onclick = () => APP.importMachine(() => draw());
       const draw = () => st.tab === 'grid' ? grid() : day();
       function day() {
         const body = el.querySelector('#atBody');
@@ -72,7 +73,7 @@
           const col = (title, color, n, html) => `<div class="card panel" style="background:#fafbf8"><div class="spread mb"><b>${title}</b>${UI.tag(U.num(n), color)}</div>${html || '<div class="small muted">Không có</div>'}</div>`;
           body.innerHTML = `<div class="row-flex mb" style="gap:6px;flex-wrap:wrap">${(b.listShift || []).map(shiftCard).join('') || '<span class="small muted">Hôm nay không có ca được phân.</span>'}</div>
             <div class="kpis">${UI.kpi('Có mặt', `${U.num(b.present || 0)} / ${U.num(b.assigned || 0)}`, 'được phân ca đang chọn', 'users', 'green')}${UI.kpi('Chưa vào ca (quá giờ)', U.num(b.notCheckedInOverdue || 0), '', 'alert', b.notCheckedInOverdue ? 'red' : 'green')}${UI.kpi('Đi muộn', U.num(b.lateMinutesTotal || 0) + ' phút', '', 'clock', 'orange')}${UI.kpi('Cần xử lý', U.num(b.needActionCount || 0), '3 ngày gần nhất', 'check', 'purple')}</div>
-            <style>.at-cols{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px}@media(max-width:1199.98px){.at-cols{grid-template-columns:repeat(2,1fr)}}@media(max-width:767.98px){.at-cols{grid-template-columns:1fr}.at-cols .btn{min-height:40px}}</style><div class="at-cols">
+            <style>.at-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:1199.98px){.at-cols{grid-template-columns:repeat(2,1fr)}}@media(max-width:767.98px){.at-cols{grid-template-columns:1fr}.at-cols .btn{min-height:40px}}</style><div class="at-cols">
             ${col('Chưa vào ca', 'red', (b.listNotCheckedIn || []).length, (b.listNotCheckedIn || []).map(p => item(p, p.overdueMinutes ? `<span class="small bad">quá giờ ${U.num(p.overdueMinutes)}′</span>` : '<span class="small muted">chưa tới giờ</span>') + (canAdd ? `<div class="row-flex mt" style="gap:6px"><button class="btn xs primary" data-px="${p.assignmentId}">Chấm hộ</button>${canEdit && p.overdueMinutes ? `<button class="btn xs" data-ab="${p.assignmentId}">Báo vắng</button>` : ''}</div>` : '') + '</div>').join(''))}
             ${col('Đã vào ca', 'green', (b.listCheckedIn || []).length, (b.listCheckedIn || []).map(p => item(p, `<span class="small">${hm(p.checkInAt)}</span>`) + `<div class="small">${p.lateMinutes ? `<span class="warn">muộn ${U.num(p.lateMinutes)}′</span> ` : ''}${p.outside ? `<span class="bad">ngoài bán kính ${U.num(p.distanceMeters || 0)} m</span>` : ''}</div></div>`).join(''))}
             ${col('Nghỉ phép', 'blue', (b.listOnLeave || []).length, (b.listOnLeave || []).map(p => item(p, `<span class="small muted">${esc(p.leaveRequestNo || '')}</span>`) + '</div>').join(''))}

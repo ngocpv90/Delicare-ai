@@ -103,8 +103,8 @@ namespace AppDelicare.Tests.Menu
                 (await SetCell("TRUA", 1, sang1)).Fail("bữa khác trong ngày");
                 var cleared = (await SetCell("TRUA", 1, null)).Ok();
                 cleared.GetProperty("emptyCells").GetInt32().Should().Be(1);
-                cleared.GetProperty("canSubmit").GetBoolean().Should().BeFalse();
-                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("1 ô trống");
+                cleared.GetProperty("canSubmit").GetBoolean().Should().BeTrue("D-224 g: ô trống chỉ cảnh báo");
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("đã xem");
 
                 var opts = (await c.GetResultAsync($"/api/Menu/GetCellSets?MenuId={menuId}&MealType=TRUA&Day=1")).ListData.EnumerateArray().ToList();
                 opts.Single(o => o.GetProperty("setId").GetGuid() == sang1).GetProperty("usedSameDay").GetBoolean().Should().BeTrue();
@@ -114,7 +114,7 @@ namespace AppDelicare.Tests.Menu
                 set.GetProperty("emptyCells").GetInt32().Should().Be(0);
 
                 // Gửi duyệt → khóa sửa; gửi lại bị chặn; Rút lại → sửa được.
-                var sub = await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Note", "Tuần lễ"));
+                var sub = await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Note", "Tuần lễ"), ("Seen", true));
                 sub.Ok().GetProperty("weekState").GetString().Should().Be("SUBMITTED");
                 (await SetCell("TRUA", 1, null)).Fail("Rút lại để sửa");
                 (await c.PostFormAsync("/api/Menu/SuggestWeek", ("Id", menuId))).Fail("Rút lại để sửa");
@@ -123,14 +123,14 @@ namespace AppDelicare.Tests.Menu
                 (await c.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId))).Fail("Nháp");
 
                 // Gửi lại → COO trả lại (lý do bắt buộc) → người lập sửa, gửi lại → Duyệt & công bố.
-                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Ok();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok();
                 (await c.PostFormAsync("/api/Menu/ReturnWeek", ("Id", menuId))).Fail("lý do");
                 var ret = (await c.PostFormAsync("/api/Menu/ReturnWeek", ("Id", menuId), ("Note", "Trùng món gà"))).Ok();
                 ret.GetProperty("weekState").GetString().Should().Be("RETURNED");
                 ret.GetProperty("returnReason").GetString().Should().Be("Trùng món gà");
                 ret.GetProperty("canSubmit").GetBoolean().Should().BeTrue("bị trả lại → sửa / gửi lại được");
-                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Ok().GetProperty("canApprove").GetBoolean().Should().BeTrue();
-                (await c.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId))).Ok();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok().GetProperty("canApprove").GetBoolean().Should().BeTrue();
+                (await c.PostFormAsync("/api/Menu/ApprovePublish", ("Id", menuId), ("Seen", true))).Ok();
                 var pub = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
                 pub.GetProperty("status").GetString().Should().Be("Published");
                 pub.GetProperty("weekState").GetString().Should().Be("PUBLISHED");

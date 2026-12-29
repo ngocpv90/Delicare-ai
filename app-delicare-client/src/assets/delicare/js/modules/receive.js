@@ -39,7 +39,7 @@
       const defWh = [b.defaultWarehouseId, raw, (whs.find(w => w.WarehouseType === 'RAW') || {}).Id, (whs[0] || {}).Id].find(id => id && whs.some(w => w.Id === id));
       const prepCol = !!b.prepFull && (b.listLine || []).some(l => l.requiresPrep);
       const S = { wh: defWh, inv: '', vt: '', vca: '', src: 'ord', hasDecl: false, open: null, q: '', onlyDiff: false, xls: '', tried: false };
-      const rows = (b.listLine || []).map((l, k) => ({ k, l, w: l.weigh !== false, spot: !!l.spotCheck, q: '', pre: false, chk: false, touched: false, decl: '', lot: '', exp: '', temp: '', rm: '', prep: true, more: false,
+      const rows = (b.listLine || []).map((l, k) => ({ k, l, w: l.weigh !== false, spot: !!l.spotCheck, q: '', pre: false, chk: false, touched: false, decl: '', lot: '', exp: '', temp: '', rm: '', sq: '', prep: true, more: false,
         wh: whs.some(w => w.Id === l.defaultWarehouseId) ? l.defaultWarehouseId : null }));
       const dueSet = new Set(orders.filter(o => o.due).map(o => o.purchaseOrderId));
       const partsOf = r => (r.l.listPart || []).filter(p => sel.has(p.purchaseOrderId));
@@ -84,10 +84,15 @@
       const rmOf = r => String(r.rm || '').trim() || (sharedCa(r) ? String(S.vca).trim() : '');
       const needRowRm = r => needRm(zoneOf(r)) && !sharedCa(r);
       const vehCond = () => pr && visible().some(r => byVehicle(r) && zoneOf(r) === 'CONDITIONAL');
-      const moreOpen = r => r.more || needRowRm(r) || declDiff(r) !== null;
+      const needSq = r => !!r.l.needsStockQuantity && (parse(r.q) || 0) > 0;
+      const moreOpen = r => r.more || needRowRm(r) || declDiff(r) !== null || (needSq(r) && !(num(r.sq) > 0));
       const ordersOf = r => (sel.size > 1 ? `<span class="muted"> · ${esc(partsOf(r).map(p => String(p.purchaseOrderNumber || '').split('-').pop()).join(' + '))}</span>` : '');
-      const tagsOf = r => (r.l.splitOrderId ? UI.tag('Đơn tách – giao riêng', 'purple') + ' ' : '') + (r.w ? [r.l.requiresPrep ? UI.tag('Cần sơ chế', 'green') : '', r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', r.spot ? UI.tag('Cân thật', 'red') : '']
-        : [UI.tag('Đóng gói'), r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', `<span class="muted">${esc(r.l.supplierMaterialCode || r.l.ingredientCode || '')}</span>`]).filter(Boolean).join(' ');
+      // XNK-1.5 (D-218 b, l): mỗi dòng ghi rõ loại hàng; danh mục khai thiếu → cảnh báo (máy chủ giữ lô chờ sơ chế + giao việc); đơn vị mua ≠ đơn vị kho → hiện cả hai.
+      const kindTag = r => UI.tag(r.l.prepKindName || (r.l.requiresPrep ? 'Cần sơ chế' : 'Không cần sơ chế'), r.l.prepKind === 'PREP' || r.l.requiresPrep ? 'green' : '')
+        + (r.l.catalogProblem ? ' ' + `<span class="tag red" title="${esc(r.l.catalogProblem)}">Danh mục khai thiếu – giữ chờ sơ chế</span>` : '')
+        + (r.l.stockFactor && r.l.stockUnitName ? ' ' + UI.tag(`1 ${unit(r)} = ${U.num(r.l.stockFactor, 3)} ${r.l.stockUnitName}`) : r.l.needsStockQuantity ? ' ' + UI.tag(`Chưa khai quy đổi – nhập số ${r.l.stockUnitName || 'đơn vị kho'}`, 'orange') : '');
+      const tagsOf = r => (r.l.splitOrderId ? UI.tag('Đơn tách – giao riêng', 'purple') + ' ' : '') + (r.w ? [kindTag(r), r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', r.spot ? UI.tag('Cân thật', 'red') : '']
+        : [UI.tag('Đóng gói'), kindTag(r), r.l.qcRequired ? UI.tag(pr ? 'Hậu kiểm ưu tiên' : 'Cần QA', 'blue') : '', COLD[String(r.l.storageType || '').toUpperCase()] ? UI.tag(COLD[String(r.l.storageType).toUpperCase()], 'orange') : '', `<span class="muted">${esc(r.l.supplierMaterialCode || r.l.ingredientCode || '')}</span>`]).filter(Boolean).join(' ');
       const qcls = (r, s) => ['rcv-qty', s.k === 'err' ? 'err' : '', s.k === 'pre' ? 'pre' : '', s.k === 'empty' && r.w ? 'req' : ''].filter(Boolean).join(' ');
       const msgOf = (r, s) => (s.k === 'err' ? 'Số không hợp lệ' : s.k === 'empty' && r.w && S.tried ? (r.spot ? 'Dòng Cân thật – bắt buộc gõ số cân' : 'Chưa cân') : '');
       const rowHtml = r => {
@@ -101,6 +106,7 @@
           <td class="rcv-mc"><button type="button" class="rcv-more ${needRowRm(r) ? 'on' : ''}" data-more="${r.k}" title="Lô NCC, hạn dùng, số trên phiếu giao, nhận xét" aria-label="Thông tin thêm">⋯</button></td></tr>`
           + (moreOpen(r) ? `<tr class="rcv-ex" data-x="${r.k}"><td colspan="${cols}"><div class="rcv-exg">
             ${r.l.lotControl ? `<label>Lô NCC<input class="input" data-f="lot" data-i="${r.k}" value="${esc(r.lot)}" placeholder="Trống = lô nội bộ"></label>` : ''}
+            ${r.l.needsStockQuantity ? `<label>Số theo đơn vị kho (${esc(r.l.stockUnitName || '')}) <span class="req">*</span><input class="input ${needSq(r) && !(num(r.sq) > 0) ? 'req' : ''}" inputmode="decimal" data-f="sq" data-i="${r.k}" value="${esc(r.sq)}" placeholder="Chưa khai quy đổi ${esc(unit(r))} → ${esc(r.l.stockUnitName || '')}"></label>` : ''}
             ${r.l.expiryControl ? `<label>Hạn dùng<input class="input ${needExp(r) ? 'req' : ''}" type="date" data-f="exp" data-i="${r.k}" value="${esc(r.exp)}"></label>` : ''}
             <label>Số trên phiếu giao<input class="input" inputmode="decimal" data-f="decl" data-i="${r.k}" value="${esc(r.decl)}" placeholder="Không bắt buộc"></label>
             ${cold(r) ? `<label>Nhiệt độ riêng (°C)<input class="input" inputmode="decimal" data-f="temp" data-i="${r.k}" value="${esc(r.temp)}" placeholder="Theo thùng xe"></label>` : ''}
@@ -291,36 +297,48 @@
                 miss.forEach(x => { x.more = true; }); render();
                 return UI.toast(`Ghi khắc phục (nhiệt độ ở vùng nhận có điều kiện) cho: ${miss.map(x => esc(x.l.ingredientName || '')).join(', ')} – hoặc bỏ dòng`, 'err');
               }
+              if (r.l.expiryControl && r.exp && r.exp < U.day(new Date())) { r.more = true; render(); return UI.toast(`${esc(name)}: hạn dùng ${esc(U.date(r.exp))} đã qua ngày nhận – không nhận, để số 0 và trả lại NCC`, 'err'); }
+              if (needSq(r) && !(num(r.sq) > 0)) { r.more = true; render(); return UI.toast(`${esc(name)}: chưa khai quy đổi ${esc(unit(r))} → ${esc(r.l.stockUnitName || '')} – nhập số theo đơn vị kho`, 'err'); }
               const dl = num(r.decl); if (has(dl) && (isNaN(dl) || dl < 0)) { r.more = true; render(); return UI.toast(`${esc(name)}: số trên phiếu giao NCC không hợp lệ`, 'err'); }
               const dueExp = Math.max(0, dueRemOf(r) - waitOf(r));
-              if (s.v < dueExp - 0.0005) short.push(`${esc(name)}: còn phải nhận ${U.num(dueExp, 2)}, nhận ${U.num(s.v, 2)}`);
+              if (s.v < dueExp - 0.0005) short.push({ k: r.k, text: `${esc(name)}: còn phải nhận ${U.num(dueExp, 2)}, nhận ${U.num(s.v, 2)} ${esc(unit(r))}` });
               out.push({
                 ingredientId: r.l.ingredientId, listPurchaseOrderLineId: partsOf(r).map(p => p.purchaseOrderLineId), receivedQuantity: s.v,
                 entryMethod: r.w ? (r.chk && !r.touched ? 'CONFIRMED' : 'TYPED') : (r.touched ? 'TYPED' : 'CONFIRMED'),
                 supplierLotNumber: r.l.lotControl && r.lot ? r.lot : null, expiryDate: r.l.expiryControl && r.exp ? r.exp : null,
                 temperatureC: cold(r) && has(r.temp) ? num(r.temp) : null, result: null, acceptedQuantity: null, remark: rmOf(r) || null,
                 supplierDeclaredQuantity: has(r.decl) ? num(r.decl) : null, warehouseId: r.wh || null, sendToPrep: prepCol && r.l.requiresPrep ? !!r.prep : null,
+                stockQuantity: r.l.needsStockQuantity ? num(r.sq) : null, shortDecision: shortDecision && shortDecision[r.k] ? shortDecision[r.k] : null, _k: r.k,
               });
             }
             if (!out.length) return UI.toast('Chưa có mặt hàng nào có số thực nhận', 'err');
-            // SCB-1.3 (#24): nhận ít hơn số đến hẹn → hỏi Chờ NCC giao bù / Đóng phần thiếu (cả hai đều lập sự cố "Giao thiếu").
+            // SCB-1.3 (#24) + XNK-1.5 (D-218 l): nhận ít hơn số đến hẹn → chọn TỪNG MÓN Chờ NCC giao bù / Đóng phần thiếu (không đóng cả đơn; đều lập sự cố "Giao thiếu").
             if (short.length && !shortDecision) {
+              const pick = {}; short.forEach(x => { pick[x.k] = 'TOP_UP'; });
               return UI.modal({
-                title: 'Nhận thiếu so với đơn mua', size: 'sm',
-                body: `<p style="margin-top:0">Các dòng nhận ít hơn số còn phải nhận của đơn đã đến hẹn:</p><div class="small">${short.slice(0, 12).join('<br>')}${short.length > 12 ? `<br>… và ${short.length - 12} dòng` : ''}</div><p class="small muted">Hệ thống lập sự cố nhà cung cấp "Giao thiếu". Chọn cách xử lý phần thiếu:</p>`,
-                foot: '<button class="btn" data-close>Quay lại sửa</button><button class="btn" id="shClose">Đóng phần thiếu</button><button class="btn primary" id="shTop">Chờ NCC giao bù</button>',
-                onMount: (mm, cl) => { mm.querySelector('#shTop').onclick = () => { cl(); save('TOP_UP'); }; mm.querySelector('#shClose').onclick = () => { cl(); save('CLOSE'); }; },
+                title: 'Nhận thiếu so với đơn mua', size: 'md',
+                body: `<p style="margin-top:0">Các món nhận ít hơn số còn phải nhận của đơn đã đến hẹn – chọn cách xử lý phần thiếu từng món:</p>
+                  <table class="rcv-t"><tbody>${short.map(x => `<tr><td class="l">${x.text}</td><td><select class="select" data-sh="${x.k}" aria-label="Xử lý phần thiếu"><option value="TOP_UP">Chờ NCC giao bù</option><option value="CLOSE">Đóng phần thiếu</option></select></td></tr>`).join('')}</tbody></table>
+                  <p class="small muted">Hệ thống lập sự cố nhà cung cấp "Giao thiếu". "Đóng phần thiếu" chỉ đóng phần thiếu của món đó – đơn còn món chờ giao bù vẫn mở.</p>`,
+                foot: '<button class="btn" data-close>Quay lại sửa</button><button class="btn" id="shAllClose">Đóng phần thiếu tất cả</button><button class="btn primary" id="shOk">Lưu</button>',
+                onMount: (mm, cl) => {
+                  mm.querySelectorAll('[data-sh]').forEach(sl => { sl.onchange = () => { pick[sl.dataset.sh] = sl.value; }; });
+                  mm.querySelector('#shAllClose').onclick = () => { mm.querySelectorAll('[data-sh]').forEach(sl => { sl.value = 'CLOSE'; pick[sl.dataset.sh] = 'CLOSE'; }); };
+                  mm.querySelector('#shOk').onclick = () => { cl(); save(pick); };
+                },
               });
             }
+            out.forEach(o => { delete o._k; });
             const tem = $('#rcvTem').checked;
             if (APP.autoLabelSet) APP.autoLabelSet(tem);
             $('#rcvSave').disabled = true;
-            Store.act('GoodsReceipt/CreateMany', { json: { warehouseId: S.wh || defWh, receiptDate: U.iso(new Date()), vehicleTemperatureC: num(S.vt), supplierInvoiceNo: S.inv.trim() || null, conclude: false, shortDecision: shortDecision || null, listLine: out }, tables: TABLES }).then(r => {
+            Store.act('GoodsReceipt/CreateMany', { json: { warehouseId: S.wh || defWh, receiptDate: U.iso(new Date()), vehicleTemperatureC: num(S.vt), supplierInvoiceNo: S.inv.trim() || null, conclude: false, shortDecision: null, listLine: out }, tables: TABLES }).then(r => {
               if (!r.ok) { sums(); return; }
               const d = (r.res && r.res.data) || r.data || {}, w = d.listWarning || [], iss = d.listIssue || [];
               const issTxt = iss.length ? '<br>Đã lập sự cố nhà cung cấp: ' + iss.map(i => esc((i.issueTypeName || i.issueType || '') + (i.purchaseOrderNumber ? ' – ' + i.purchaseOrderNumber : ''))).join(', ') : '';
+              const catTxt = (d.listCatalogProblem || []).length ? '<br><b>Danh mục khai thiếu:</b> ' + d.listCatalogProblem.map(esc).join('<br>') : '';
               const prepTxt = b.prepFull && !pr && out.some(o => o.sendToPrep) ? '<br>Hàng cần sơ chế đã giao Tổ sơ chế (hàng chờ QA: giao khi QA Đạt)' : ''; // KHO-6: POST_REVIEW – máy chủ báo "n dòng đã giao Tổ sơ chế"
-              const msg = esc(`Đã lưu ${out.length} mặt hàng`) + ' · ' + esc((r.res && r.res.responseMessage) || '') + issTxt + prepTxt + (w.length ? '<br><span class="small">' + w.slice(0, 6).map(esc).join('<br>') + '</span>' : '');
+              const msg = esc(`Đã lưu ${out.length} mặt hàng`) + ' · ' + esc((r.res && r.res.responseMessage) || '') + issTxt + catTxt + prepTxt + (w.length ? '<br><span class="small">' + w.slice(0, 6).map(esc).join('<br>') + '</span>' : '');
               close(); APP.refresh();
               // D-184 g / D-182 e: Hoàn tác 10 giây cả khi có cảnh báo / sự cố tự lập (máy chủ hủy luôn sự cố do chính lần lưu lập, chưa ai xử lý).
               const ids = (d.listReceipt || []).map(z => (z.goodsReceipt || {}).id).filter(Boolean);
@@ -331,7 +349,7 @@
               if (ids.length) {
                 UI.undoToast(msg, () => { undone = true; return Store.act('GoodsReceipt/Undo', { json: { listId: ids }, tables: TABLES }).then(u => { if (u.ok) { UI.toast('Đã hoàn tác phiếu nhập ' + esc(nos) + ' – hàng về Chờ nhận, tem chưa in', 'ok'); APP.refresh(); } else undone = false; }); }, 10);
                 setTimeout(labels, 10500);
-              } else { UI.toast(msg, w.length || iss.length ? 'warn' : 'ok'); labels(); }
+              } else { UI.toast(msg, w.length || iss.length || catTxt ? 'warn' : 'ok'); labels(); }
             });
           };
           $('#rcvSave').onclick = () => save(null);

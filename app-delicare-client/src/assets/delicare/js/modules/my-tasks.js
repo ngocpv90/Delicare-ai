@@ -111,20 +111,20 @@
 .mt-hero h2{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:700}.mt-hero p{margin:0;color:#6b7a70;font-size:14px}
 .mt-ring{width:96px;height:96px;flex:none;position:relative}.mt-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .mt-ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:17px;font-weight:700;line-height:1.1}.mt-ring b small{display:block;font-size:11px;font-weight:600;color:#6b7a70}
-.mt-meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:16px}.mt-meter div{font-size:13px;color:#6b7a70}.mt-meter b{color:#263238;font-size:15px}
+.mt-meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:16px}.mt-meter div{font-size:13px;color:#6b7a70}.mt-meter b{color:var(--net-ink,#263238);font-size:15px}
 .mt-meter i{display:block;height:6px;border-radius:6px;background:#E3E8DD;margin-top:6px;overflow:hidden}.mt-meter i s{display:block;height:100%;background:#91AF42;text-decoration:none}
 .mt-find{position:relative;margin-bottom:18px}.mt-find input{width:100%;height:48px;padding-left:42px;font-size:15px}.mt-find>svg{position:absolute;left:14px;top:14px;color:#6b7a70}
 .mt-res{position:absolute;left:0;right:0;top:52px;background:#fff;border:1px solid #E8ECE5;border-radius:12px;box-shadow:0 12px 30px rgba(30,50,20,.12);z-index:5;overflow:hidden}
 .mt-res button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:#fff;padding:12px 16px;min-height:44px;cursor:pointer;text-align:left;border-bottom:1px solid #F1F3EE;font-size:14px}
 .oc-drw .drawer-body>.tabs{display:none}.oc-drw .mt-step button{min-width:44px;min-height:44px}
-.mt-frame{padding:0;margin-top:12px}.mt-frame .tabs{padding:0 12px}.mt-frame .tab .badge{margin-left:4px}.mt-tool{display:flex;gap:10px;align-items:center;padding:10px 12px;flex-wrap:wrap}.mt-tool .select{max-width:280px}.mt-tb{width:100%;margin:0;color:#4C584F}.mt-tb thead th{font-size:12px;font-weight:700;color:#7E887F;background:#FBFCFA;border-bottom:1px solid #EDF0EA;padding:10px 12px;white-space:nowrap}.mt-tb tbody td{font-size:13px;padding:10px 12px;border-top:1px solid #F0F2ED;vertical-align:middle}.mt-tb td:nth-child(n+2){white-space:nowrap}.mt-tb td .sub{display:block;font-size:12px;color:var(--muted,#6b7a72);margin-top:2px;white-space:normal}
-    @media (max-width:767px){.mt-tb,.mt-tb tbody{display:block;width:100%}.mt-tb thead{display:none}.mt-tb tr{display:block;border-top:1px solid #F0F2ED;padding:8px 0}.mt-tb tbody td{display:block;border:0;padding:2px 12px;white-space:normal;overflow-wrap:anywhere;height:auto !important;min-height:0;max-width:none;width:auto}.mt-tb tbody td *{white-space:normal}.mt-tb tbody tr{height:auto !important}.mt-tb td[data-lb="Từ"]:empty{display:none}.mt-tb td[data-lb="Từ"]::before,.mt-tb td[data-lb="Hạn"]::before,.mt-tb td[data-lb="Lúc"]::before,.mt-tb td[data-lb="Gửi lúc"]::before,.mt-tb td[data-lb="Đang chờ"]::before{content:attr(data-lb) ": ";color:#7E887F}.mt-tb td.mt-act{text-align:left !important;padding-top:6px}.mt-tb tr.mt-hot td:first-child{box-shadow:none}.mt-tb tr.mt-hot{box-shadow:inset 3px 0 0 #E5484D}.mt-frame .tabs{overflow-x:auto;white-space:nowrap}}.mt-tb .mt-src{display:inline-block;font-size:11px;background:#EFF5E5;color:#6F9131;border-radius:10px;padding:1px 8px;margin-top:4px}.mt-tb tr.mt-hot td:first-child{box-shadow:inset 3px 0 0 #E5484D}.mt-tb .mt-late{color:#C62828;font-weight:600}.mt-tb td.mt-act{white-space:nowrap;text-align:right}.mt-ok{color:#6F9131;font-weight:700}.mt-frame .mt-empty{margin:12px}
+.mt-frame{padding:0;margin-top:12px}.mt-frame .tabs{padding:0 12px}.mt-frame .tab .badge{margin-left:4px}.mt-tool{display:flex;gap:10px;align-items:center;padding:10px 12px;flex-wrap:wrap}.mt-tool .select{max-width:280px}.mt-tb{width:100%;margin:0;color:#4C584F}.mt-tb thead th{font-size:12px;font-weight:700;color:var(--net-muted,#7E887F);background:#FBFCFA;border-bottom:1px solid #EDF0EA;padding:10px 12px;white-space:nowrap}.mt-tb tbody td{font-size:13px;padding:10px 12px;border-top:1px solid #F0F2ED;vertical-align:middle}.mt-tb td:nth-child(n+2){white-space:nowrap}.mt-tb td .sub{display:block;font-size:12px;color:var(--muted,#6b7a72);margin-top:2px;white-space:normal}
+    @media (max-width:767px){.mt-tb,.mt-tb tbody{display:block;width:100%}.mt-tb thead{display:none}.mt-tb tr{display:block;border-top:1px solid #F0F2ED;padding:8px 0}.mt-tb tbody td{display:block;border:0;padding:2px 12px;white-space:normal;overflow-wrap:anywhere;height:auto !important;min-height:0;max-width:none;width:auto}.mt-tb tbody td *{white-space:normal}.mt-tb tbody tr{height:auto !important}.mt-tb td[data-lb="Từ"]:empty{display:none}.mt-tb td[data-lb="Từ"]::before,.mt-tb td[data-lb="Hạn"]::before,.mt-tb td[data-lb="Lúc"]::before,.mt-tb td[data-lb="Gửi lúc"]::before,.mt-tb td[data-lb="Đang chờ"]::before{content:attr(data-lb) ": ";color:var(--net-muted,#7E887F)}.mt-tb td.mt-act{text-align:left !important;padding-top:6px}.mt-tb tr.mt-hot td:first-child{box-shadow:none}.mt-tb tr.mt-hot{box-shadow:inset 3px 0 0 #E5484D}.mt-frame .tabs{overflow-x:auto;white-space:nowrap}}.mt-tb .mt-src{display:inline-block;font-size:11px;background:#EFF5E5;color:var(--net-green-t,#6F9131);border-radius:10px;padding:1px 8px;margin-top:4px}.mt-tb tr.mt-hot td:first-child{box-shadow:inset 3px 0 0 #E5484D}.mt-tb .mt-late{color:#C62828;font-weight:600}.mt-tb td.mt-act{white-space:nowrap;text-align:right}.mt-ok{color:var(--net-green-t,#6F9131);font-weight:700}.mt-frame .mt-empty{margin:12px}
     .mt-h{font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;text-transform:none}
-.mt-hs{font-size:13px;font-weight:600;color:#6F9131;margin:12px 0 6px;padding-left:8px;border-left:3px solid #91AF42}
-.mt-dn{display:flex;align-items:center;gap:10px;padding:8px 4px;color:#6b7a70;font-size:14px;border-bottom:1px solid #E8ECE5}.mt-dn b{color:#263238;font-weight:600}
-.mt-dn .ok{width:22px;height:22px;border-radius:50%;background:#EFF5E5;color:#6F9131;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
-.mt-empty{text-align:center;padding:20px 10px;color:#6b7a70}.mt-empty b{display:block;color:#263238;font-size:16px;margin-bottom:4px}
-.mt-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.mt-facts div{background:#FAFBF8;border:1px solid #E8ECE5;border-radius:10px;padding:10px 12px;font-size:13px;color:#6b7a70}.mt-facts b{display:block;color:#263238;font-size:15px}
+.mt-hs{font-size:13px;font-weight:600;color:var(--net-green-t,#6F9131);margin:12px 0 6px;padding-left:8px;border-left:3px solid #91AF42}
+.mt-dn{display:flex;align-items:center;gap:10px;padding:8px 4px;color:#6b7a70;font-size:14px;border-bottom:1px solid #E8ECE5}.mt-dn b{color:var(--net-ink,#263238);font-weight:600}
+.mt-dn .ok{width:22px;height:22px;border-radius:50%;background:#EFF5E5;color:var(--net-green-t,#6F9131);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.mt-empty{text-align:center;padding:20px 10px;color:#6b7a70}.mt-empty b{display:block;color:var(--net-ink,#263238);font-size:16px;margin-bottom:4px}
+.mt-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.mt-facts div{background:#FAFBF8;border:1px solid #E8ECE5;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--net-muted,#6b7a70)}.mt-facts b{display:block;color:var(--net-ink,#263238);font-size:15px}
 .mt-acts{display:grid;gap:8px}.mt-acts .btn{min-height:44px}
 .mt-sub{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F1F3EE}.mt-sub:last-child{border:0}.mt-sub .nm{flex:1;min-width:0}.mt-sub .nm small{display:block;color:#6b7a70;font-size:12.5px}
 .mt-step{display:flex;align-items:center;gap:6px}.mt-step button{width:40px;height:40px;border-radius:9px;border:1px solid #E8ECE5;background:#fff;cursor:pointer;font-size:18px;line-height:1}
@@ -220,7 +220,8 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     function row(t, i) {
       const acts = actsOf(t, i).map(a => `<button class="btn sm ${a.primary ? 'primary' : ''}" data-kt="${a.key}">${esc(a.label)}</button>`).join(' ');
       const late = t.dueAt && d0(t.dueAt) < d0(st.board.now);
-      const due = t.dueAt ? (U.day(t.dueAt) === U.day(st.board.now) ? hm(t.dueAt) : dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '–';
+      // KHT-FIX-1.3 (D-228 u): hạn cả ngày (23:59 – hạn bước 1 Kế hoạch tuần) hiện ngày, không giờ – khớp Kế hoạch tuần.
+      const due = t.dueAt ? (hm(t.dueAt) === '23:59' ? dm(t.dueAt) : U.day(t.dueAt) === U.day(st.board.now) ? hm(t.dueAt) : dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '–';
       let html = `<tr class="${t.urgency === 'HIGH' ? 'mt-hot' : ''}"><td data-lb="Việc"><b>${esc(t.title)}</b>${t.description ? `<span class="sub">${esc(t.description)}</span>` : ''}<span class="mt-src">${esc(t.sourceName || '')}</span></td>`
         + `<td data-lb="Từ">${esc(t.from || t.customerName || '')}</td><td data-lb="Hạn" class="${late || t.urgency === 'HIGH' ? 'mt-late' : ''}">${esc(due)}</td><td class="mt-act">${acts}</td></tr>`;
       if (t.actionCode === 'NOTICE' && st.openNotice) {
@@ -247,11 +248,11 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       const rank = x => ({ late: 0, soon: 1, today: 2 }[x[2]] ?? 3) * 1e13 + (x[0].dueAt ? d0(x[0].dueAt).getTime() : 9e12);
       const list = (tab === 'late' ? late : tab === 'soon' ? soon : all).slice().sort((x, y) => rank(x) - rank(y));
       const TAG = { late: ['Quá hạn', 'red'], soon: ['Trong 2 giờ', 'orange'], today: ['Hôm nay', 'blue'] };
-      const due = t => (t.dueAt ? (U.day(t.dueAt) === today ? 'hạn ' + hm(t.dueAt) : 'hạn ' + dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '');
+      const due = t => (t.dueAt ? (hm(t.dueAt) === '23:59' ? 'hạn ' + dm(t.dueAt) : U.day(t.dueAt) === today ? 'hạn ' + hm(t.dueAt) : 'hạn ' + dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '');
       const one = (t, i, l) => { const a = actsOf(t, i).filter(x => x.primary).pop() || actsOf(t, i)[0]; return a ? `<button class="btn sm ${l === 'late' ? 'primary' : ''}" data-kt="${a.key}">${esc(a.label)}</button>` : ''; };
       const tabs = [['all', 'Tất cả', all.length], ['late', 'Quá hạn', late.length], ['soon', 'Trong 2 giờ', soon.length]];
       host.innerHTML = `<div class="tabs hm-tabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-ctab="${k}">${l} <span class="badge ${k === 'late' && n ? 'red' : ''}">${U.num(n)}</span></button>`).join('')}</div>`
-        + (list.length ? `<div class="hm-tasks">${list.slice(0, C_MAX).map(([t, i, l]) => `<div class="hm-task ${l}"><span class="bar"></span><div class="hm-tt"><b>${esc(t.title)}</b><div class="hm-mt">${TAG[l] ? UI.tag(TAG[l][0], TAG[l][1]) : ''}<span>${esc(due(t) || t.sourceName || '')}</span></div></div>${one(t, i, l)}</div>`).join('')}</div>`
+        + (list.length ? `<div class="hm-tasks">${list.slice(0, C_MAX).map(([t, i, l]) => `<div class="hm-task ${l}"><span class="bar"></span><div class="hm-tt"><b title="${esc(t.title)}">${esc(t.title)}</b><div class="hm-mt">${TAG[l] ? UI.tag(TAG[l][0], TAG[l][1]) : ''}<span>${esc(due(t) || t.sourceName || '')}</span></div></div>${one(t, i, l)}</div>`).join('')}</div>`
             + (list.length > C_MAX ? `<div class="small muted hm-more-n">Còn ${U.num(list.length - C_MAX)} việc</div>` : '')
           : `<div class="hm-empty"><span class="kpi-icon green">${I('ok')}</span><div><b>${tab === 'all' ? 'Bạn đã xong hết việc' : 'Không có việc ' + (tab === 'late' ? 'quá hạn' : 'trong 2 giờ')}</b><div class="small muted">Việc mới sẽ hiện ở đây.</div></div></div>`)
         + `<div class="hm-more"><a class="btn sm" href="${APP.href('home?tab=todo')}">Xem tất cả việc ›</a></div>`;
@@ -329,9 +330,12 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     }
 
     // Sao chép tin (cả loạt nối bằng dấu ———) rồi ghi "đã báo" (Order/MarkNoticeSent – người, giờ, kênh Zalo).
-    function sendNotice(list) {
+    function sendNotice(list, sure) {
       list = (list || []).filter(c => c && c.hasNumber && c.text);
       if (!list.length) return UI.toast('Không có khách có số để báo', 'warn');
+      // TDM-4 (D-224 m): bữa có suất mà chưa có món → xác nhận trước khi gửi.
+      const nd = list.filter(c => (c.listNoDish || []).length);
+      if (nd.length && !sure) return UI.confirm(`Bữa có suất nhưng chưa có món: ${nd.map(c => esc(c.customerName || '') + ' (' + c.listNoDish.map(esc).join(', ') + ')').join('; ')}. Vẫn gửi tin báo suất?`, () => sendNotice(list, true), { ok: 'Vẫn gửi', title: 'Bữa chưa có món', danger: true });
       const all = list.map(c => c.text).join('\n\n———\n\n');
       const mark = () => Store.act('Order/MarkNoticeSent', { json: { mealDate: U.day(st.board.mealDate), listCustomerId: list.map(c => c.customerId), channel: 'ZALO' } });
       return copyText(all).then(ok => {
@@ -349,7 +353,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
 
     function preview(c) {
       if (!c || !c.text) return UI.toast('Khách chưa có số ngày mai – chưa có tin báo suất', 'warn');
-      UI.modal({ title: 'Tin báo suất – ' + esc(c.customerName), size: 'md', body: `<pre class="mt-msg">${esc(c.text)}</pre>${c.noticeAt ? `<div class="small muted mt">Đã báo ${esc(hm(c.noticeAt))}${c.noticeByName ? ' · ' + esc(c.noticeByName) : ''}${c.noticeChannelName ? ' · ' + esc(c.noticeChannelName) : ''}</div>` : ''}`,
+      UI.modal({ title: 'Tin báo suất – ' + esc(c.customerName), size: 'md', body: `${(c.listNoDish || []).length ? `<div class="notice danger mb">${I('alert')}<div>Bữa chưa có món: <b>${c.listNoDish.map(esc).join(', ')}</b> – tin báo chưa có tên món của bữa này.</div></div>` : ''}<pre class="mt-msg">${esc(c.text)}</pre>${c.noticeAt ? `<div class="small muted mt">Đã báo ${esc(hm(c.noticeAt))}${c.noticeByName ? ' · ' + esc(c.noticeByName) : ''}${c.noticeChannelName ? ' · ' + esc(c.noticeChannelName) : ''}</div>` : ''}`,
         foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="mtCp">Sao chép & ghi đã báo</button>', onMount: (m, close) => { m.querySelector('#mtCp').onclick = () => { close(); sendNotice([c]); }; } });
     }
 

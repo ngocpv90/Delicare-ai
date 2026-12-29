@@ -16,7 +16,7 @@
 .lq-gh b{flex:1;min-width:0}.lq-row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line,#E8ECE5);min-height:44px}.lq-row .w{flex:1;min-width:0}.lq-row .w b{display:block;font-size:14px}
 .lq-row .w span{font-size:13px;color:#6b7a70}.lq-row input[type=checkbox],.lq-gh input[type=checkbox]{width:20px;height:20px}.lq-ck{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-8px 0 -8px -12px;cursor:pointer}.lq-row .cp{width:72px;text-align:right}
 .lq-bar{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid var(--line,#E8ECE5);border-radius:12px;padding:10px 14px;margin-top:10px;box-shadow:0 -2px 8px rgba(0,0,0,.04)}
-.lq-bar button{min-height:44px}.lq-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.lq-tag{border:2px solid #263238;border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden}@media(max-width:820px){.lq-row{flex-wrap:wrap}.lq-bar button{flex:1}}`;
+.lq-bar button{min-height:44px}.lq-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.lq-tag{border:2px solid var(--net-ink,#263238);border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden}@media(max-width:820px){.lq-row{flex-wrap:wrap}.lq-bar button{flex:1}}`;
     document.head.appendChild(s);
   }
 
@@ -81,7 +81,7 @@
             body: '<div class="lq-pv">' + shown.map(t => `<div class="lq-tag"><b>${esc(t.lotNumber || '')}</b><div>${esc(t.ingredientName || '')}</div>`
               + `<div class="small">HSD ${t.expiryDate ? U.date(t.expiryDate) : '—'} · ${esc(t.storageName || '')}</div>`
               + `<div class="small muted">${esc(t.quantityText || '')}${t.copies > 1 ? ` · ${t.copyNo}/${t.copies}` : ''}</div>`
-              + (t.useFirst ? '<div class="small" style="color:#e0533d;font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
+              + (t.useFirst ? '<div class="small" style="color:var(--net-red-t,#e0533d);font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
             foot: '<button class="btn" data-close>Đóng</button>',
           });
         });
@@ -93,6 +93,8 @@
         if (list.some(i => !(i.copies >= 1 && i.copies <= max))) return UI.toast(`Số tem mỗi lô từ 1 đến ${U.num(max)}`, 'err');
         const total = list.reduce((s, i) => s + i.copies, 0);
         if (total > max) return UI.toast(`Mỗi lần in tối đa ${U.num(max)} tem – chọn bớt lô`, 'err');
+        // XNK-1.6 (D-218 n): chỉ ghi "Đã in" khi người dùng xác nhận tem đã ra đủ (APP.labelPrintAndConfirm – kho-today.js).
+        if (APP.labelPrintAndConfirm) return APP.labelPrintAndConfirm(list, () => { st.sel.clear(); st.copies = {}; rerender(); }, print);
         Store.download('MaterialLot/PrintLabels', {}, { listItem: list, baseUrl: location.origin }, { print }).then(r => {
           if (!r.ok) return;
           UI.toast(r.printed ? `Đã gửi ${U.num(total)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(total)} tem – mở PDF và in bằng máy in tem`, 'ok');

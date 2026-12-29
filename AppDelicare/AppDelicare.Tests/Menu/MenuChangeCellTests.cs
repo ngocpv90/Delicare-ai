@@ -72,6 +72,9 @@ namespace AppDelicare.Tests.Menu
             var manual = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/MenuChangeRequest/CreateForCell", new { menuId = menu, mealType = "TRUA", optionNo = 1, day = 3, originalDishId = dOld, requestedDishId = dOtherCat, reasonCode = "QUALITY" }))).Ok();
             manual.GetProperty("request").GetProperty("requestStatus").GetString().Should().Be("Pending");
             (await factory.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessType == "MENU_CHANGE" && a.BusinessId == manual.GetProperty("request").GetProperty("id").GetGuid()))).Should().Be(1);
+            // KHT-ALL U26: cùng ô còn yêu cầu đang chờ → gửi lần nữa bị chặn, nêu số yêu cầu đang chờ.
+            string pendingNo = manual.GetProperty("request").GetProperty("requestNo").GetString()!;
+            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/MenuChangeRequest/CreateForCell", new { menuId = menu, mealType = "TRUA", optionNo = 1, day = 3, originalDishId = dOld, requestedDishId = dOtherCat, reasonCode = "QUALITY" }))).Fail(pendingNo + " đang chờ duyệt");
 
             var tab = await c.GetResultAsync($"/api/MenuChangeRequest/GetWeekChanges?WeekStart={Week:yyyy-MM-dd}");
             var items = tab.ListData.EnumerateArray().Where(x => x.GetProperty("menuId").ValueKind != System.Text.Json.JsonValueKind.Null && x.GetProperty("menuId").GetGuid() == menu).ToList();

@@ -106,6 +106,8 @@ namespace AppDelicare.Model.Model
         public DateTime QueuedAt { get; set; }
         public bool IsRead { get; set; }
         public string? Url { get; set; }
+        /// <summary>U21 (KHT-ALL): đường dẫn nội bộ của tin (<c>data.link</c>, dạng <c>#/màn?tham số</c>) – bấm tin mở đúng màn / tuần / bước.</summary>
+        public string? Link { get; set; }
     }
 
     public class WebInboxModel
