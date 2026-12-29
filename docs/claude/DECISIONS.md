@@ -3493,6 +3493,37 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 | (n) Một nguồn số | Mọi số ở bước 4 lấy từ **đúng tập suất đang hiện ở bước 2**. Suất ngoài đăng ký (đơn phát sinh, đơn trùng, điểm hoặc khách đã ngừng, hết hợp đồng) không cộng vào thẻ; hiện một dòng riêng có số suất, tiền, lý do và mở xem được từng đơn. |
 | (o) Tuần chạy mà chưa duyệt | Ghi đỏ "Đang chạy, chưa duyệt kế hoạch", không có dấu ✓, ẩn nút Trình duyệt. Vẫn mua, nấu, giao theo D-228 (i). |
 
+**Quyết định tự chọn khi làm KHT-FIX-3** (anh giao tự chọn; mỗi việc xét 3 cách, cột cuối là chỗ sửa nếu anh muốn đổi lại):
+
+| Vấn đề | Đã chọn | Hai cách không chọn | Vì sao | Chỗ sửa để đổi lại |
+|---|---|---|---|---|
+| Tuần đang chạy mà thực đơn chưa công bố | Danh sách và bước 4 ghi đỏ "Đang chạy, chưa duyệt kế hoạch"; việc tiếp theo vẫn là "COO duyệt thực đơn"; tuần nằm ở cả tab Chờ duyệt và Đang chạy | Chỉ ghi đỏ khi thực đơn đã công bố (tuần chạy vẫn hiện như tuần thường); thêm một tình trạng mới (đổi mọi bộ lọc) | Đúng D-232 (o), không mất việc tiếp theo | `RunUnapproved` trong `WeekPlanService.BuildItem` |
+| Số gợi ý chưa lưu có tính vào bước 4 không | Có, vì bước 2 đang hiện số đó. Ngày đã qua mà không có đơn thì không tính; bữa Không phục vụ không tính; số gợi ý luôn vào Lựa chọn 1 | Chỉ tính đơn đã lưu (thẻ lệch bước 2); hiện hai con số (hai nguồn) | Đúng D-232 (n): một tập suất | Bỏ phần gợi ý trong hàm lấy tập suất dùng chung |
+| Đổi món đã duyệt | Áp vào giá thành ở cả bước 3 và bước 4 | Chỉ áp ở bước 4 (hai bước lệch FC); chờ gắn lại thực đơn | Hai bước phải cùng FC | Tham số `applyChanges` của `ForDaysAsync` |
+| Ô thiếu giá món trong bảng tổng | Ô lẻ ẩn FC và ghi "thiếu giá n món"; cột Cả tuần vẫn hiện FC kèm số món thiếu giá | Ẩn FC cả tuần (mất chỉ số chỉ vì một món); coi giá = 0 không báo (sai số) | Vẫn duyệt được và thấy rõ phần thiếu | `week-plan-sum.js` |
+| Món có trong thực đơn cũ của ngày đã qua | Ưu tiên thực đơn còn hiệu lực; ngày không có thì lấy thực đơn cũ của đúng ngày đó | Báo thiếu món; bắt lập lại thực đơn tuần cũ | Xem lại tuần cũ vẫn đủ số | `MenuOptionRules.ForDaysAsync` |
+| Chuyển tuần Nháp cũ có khách đã có quá 4 menu riêng | Không chuyển tuần đó, nêu lý do | Bỏ bớt menu (mất dữ liệu); gộp menu (sai món) | Không mất món, không mất suất | `MenuService.OptionsConvert.cs` |
+| Dồn hoặc bỏ lựa chọn khi khách có menu riêng 6 – 9 | Giữ nguyên menu riêng, chỉ dồn phần của lựa chọn 1 – 5 | Dồn cả menu riêng; chặn thao tác | Không đổi thỏa thuận riêng với khách | `MealSplitRules` |
+| Chia lựa chọn ở ngày chưa có đơn | Tạo đơn Nháp cho ngày đó, giữ số gợi ý của bữa khác | Bắt lưu số trước rồi mới chia; chỉ lưu bữa đang chia (mất số gợi ý bữa khác) | Ít thao tác, không mất số | `Order/SaveWeek` |
+| Phạm vi một lần lưu / một lần gửi | Một giao dịch: được hết hoặc không đổi gì | Từng điểm một giao dịch; từng ngày một giao dịch | FIX3-2 mục 3 | `SaveWeek` |
+| Ô trống trong phiếu khách gửi lại | Bữa đã có ít nhất một số thì ô lựa chọn trống = 0; phiếu thiếu hàng lựa chọn thì chỉ nhận tổng mới và chia theo D-227 (c) | Ô trống = giữ số cũ (tổng sai); từ chối phiếu | Tổng của phiếu là tổng khách muốn | Phần đọc phiếu trong `OrderService.Week.cs` |
+| Tin Zalo khi điểm có đơn phát sinh hoặc đơn trùng | Tin chỉ ghi suất đăng ký tuần | Gộp vào tổng; ghi thêm dòng phát sinh | Cùng số với bước 2 | `OrderService.WeekSend.cs` |
+| Đơn phát sinh có trước đơn tuần | Không chặn đơn tuần của cùng điểm, cùng ngày | Chặn; tự gộp hai đơn | Đơn phát sinh là đơn riêng | `CreateCoreAsync` |
+| Khách 0 suất ở tab Theo khách hàng | Ẩn | Hiện dòng 0; gom vào một dòng | Bảng chỉ để xem tiền | `week-plan-kh.js` |
+| 5 thẻ bước 4 | Một hàng 5 thẻ đúng mockup; công cụ rà giao diện có ngoại lệ chỉ cho hàng thẻ này | 4 thẻ + 1 xuống hàng (trái mockup); gộp FC vào thẻ khác (thiếu phần tử) | D-232 (m) nêu rõ 5 thẻ theo mockup | Bỏ lớp `wb-k5` và ngoại lệ trong `responsive-audit.mjs` |
+| Nút "Xem bảng số" của biểu đồ bước 4 | Bỏ, vì bảng Kế hoạch cả tuần nằm ngay dưới | Giữ (hai bảng cùng số); chuyển vào ⋯ | Mockup không có nút này | Tham số gọi `UI.chart` |
+| Chép số tuần gần nhất ở cấp tuần | Chỉ điền ngày chưa có đơn, theo bộ lọc đang chọn | Ghi đè mọi ô; hỏi từng điểm | Không đè số đã nhập | `orderweek.js` |
+| Chép tuần trước ở bước 1 | Lấy tuần liền trước, hỏi lại, thay món ngày chưa khóa; giữ Không phục vụ, menu riêng, lựa chọn đang có suất; không có tuần trước thì báo | Lùi tìm tuần gần nhất có thực đơn (dễ chép nhầm); chỉ điền ô trống | Đúng tên nút, không mất số | `MenuService.OptionsCopy.cs` |
+| Dòng đơn không ghi số lựa chọn | Coi là Lựa chọn 1 | Hiện "chưa rõ lựa chọn"; bỏ qua (thiếu suất) | Đúng cách lưu của dữ liệu cũ | `MenuOptionRules` |
+| Tải phiếu gửi khách khi bỏ ô tích | Phiếu chạy theo bộ lọc; trong hộp Tải phiếu vẫn bỏ bớt được từng điểm | Tải hết, không cho bỏ bớt; quay lại ô tích ở bảng | Đúng D-232 (g), vẫn loại được một điểm | Hộp Tải phiếu trong `orderweek.js` |
+| Phần "Bếp nấu" cuối bảng bước 2 trên điện thoại | Ẩn ở điện thoại, có ở máy tính và máy tính bảng | Thẻ riêng trên điện thoại; bảng cuộn ngang | Mockup điện thoại không có | `app.css` |
+| Ô món chính trống ở bước 1 | Tô cam khi lựa chọn đó đã có món ở ngày khác | Tô mọi ô trống (lựa chọn chưa dùng cũng cam); không tô | Chỉ báo chỗ thật sự thiếu | `menu-week.js` |
+| Bước 3 khi yêu cầu còn chờ Tổng giám đốc | Hiện FC hiện tại và "FC a → b" nếu được duyệt; tiền vẫn tính theo chuẩn | Tính luôn theo yêu cầu (trái D-230 o, q); chỉ hiện nhãn chờ | Người lập thấy trước ảnh hưởng | `OrderService.CustomerMenu.cs` |
+| Câu báo trạng thái dưới đầu trang | Chờ duyệt, Đang điều chỉnh hiện ở mọi bước; Đã duyệt chỉ ở bước 4 | Chỉ ở bước 4; mọi câu ở mọi bước | Người sửa cần biết vì sao bị khóa | `stateNote` trong `week-plan.js` |
+| Kế hoạch bị trả lại | Chặng trả lại trên dải duyệt giữ dấu "!" | Đưa về chưa trình; chỉ hiện câu báo | Thấy ngay ai trả lại | `WeekPlanService` |
+| Tuần xa chưa tính số suất ở danh sách | Ghi "Mở tuần để xem số suất" | Tính hết (danh sách chậm); để trống | Không gây hiểu là 0 suất | `week-plan.js` |
+| Tuần đã qua | Khóa Thêm menu, Lấy menu riêng tuần trước; tuần chưa duyệt không có ✓ | Cho sửa; ẩn hẳn nút | Không sửa dữ liệu đã ăn | `WeekPlanService` phần Locks |
+
 ---
 
 ## D-231 – **Kế hoạch tuần, Định lượng 1 suất, Yêu cầu đặc biệt là tính năng chính thức, bật mặc định; định lượng luôn là cân chín** (anh chốt – 2026-12-29)

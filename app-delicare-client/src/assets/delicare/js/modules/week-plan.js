@@ -346,7 +346,7 @@
   function step4(el, f) {
     const d = st.d;
     let h = APP.header(f, step4Buttons(d), { noNote: true, noSub: true });
-    h += `<div class="card panel dl-card dl-wrap dl-in"><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${t4l(k, l)}</button>`).join('')}<span class="wb-ok small muted">${APP.wpSum.confirmed(d)}</span></div><div id="wp4"${st.t === 'hist' || st.t === 'yc' ? ' class="wp4-pad"' : ''}></div></div>`;
+    h += `<div class="card panel dl-card dl-wrap dl-in"><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${t4l(k, l)}</button>`).join('')}<span class="wb-ok small muted">${APP.wpSum.confirmed(d)}</span></div><div class="wb-okm small muted">${APP.wpSum.confirmed(d)}</div><div id="wp4"${st.t === 'hist' || st.t === 'yc' ? ' class="wp4-pad"' : ''}></div></div>`;
     el.innerHTML = h;
     const box = el.querySelector('#wp4');
     if (st.t === 'hist') box.innerHTML = histTable(d);

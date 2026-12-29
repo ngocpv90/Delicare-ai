@@ -206,12 +206,13 @@ Một màn cho cả tuần: **danh sách** (một dòng một tuần: Tình tr�
 - **Hàng đầu chi tiết (KHT-FIX-1, D-228 p – r):** một hàng duy nhất: *Kế hoạch tuần* · **‹ Tuần n · dd/MM – dd/MM ▾ ›** (bấm tên tuần mở ô chọn các tuần gần đó + *Xem danh sách tuần*) · **một nhãn tình trạng kèm hạn** (rê chuột: việc tiếp theo, ai làm) · nút của bước bên phải (máy tính 1200–1799 px và điện thoại: nút chính + **⋯** chứa nút còn lại). Ngay dưới là **dải 4 bước** (bước đã xong có ✓, bước khóa ghi lý do ngắn). Không còn dòng *‹ Danh sách*, tên tuần, nhãn hay hạn lặp lại trong thân bước.
 - **Hạn bước 1 (D-228 u):** thực đơn tuần phải được duyệt **hết thứ Tư** của tuần trước tuần ăn (09:00 hay 23:00 thứ Tư vẫn chưa quá hạn; 00:01 thứ Năm là quá hạn). Danh sách, chi tiết và Việc của tôi cùng hiện một hạn (*hạn T4 dd/MM*).
 - Cảnh báo đỏ, lý do trả lại (thực đơn hoặc kế hoạch), lý do khóa hiện ngay trên trang – điện thoại không cần rê chuột.
-1. **Lập kế hoạch tuần** (nút đầu trang): chọn tuần + cách lập (gợi ý cả tuần, khung trống, nhân bản tuần khác, tự chọn từng món) → mở bước 1.
+1. **Lập kế hoạch tuần** (nút đầu trang): chọn tuần + cách lập (gợi ý cả tuần, khung trống, nhân bản tuần khác) → mở bước 1.
 2. **Bước 1 – Thực đơn tuần:** làm như màn Thực đơn tuần → **Gửi duyệt**. COO duyệt → chờ Tổng giám đốc; Tổng giám đốc duyệt → **công bố**. Bị trả lại: sửa theo góp ý rồi gửi lại.
-3. **Bước 2 – Đăng ký suất:** nhập / sửa / chép số suất **bất cứ lúc nào**. Thực đơn chưa công bố: **chưa gửi khách được** (nút xám, có lý do); xác nhận thay khách vẫn làm được.
-4. **Bước 3 – Menu riêng của khách** (mở sau khi công bố): thêm menu (tối đa 3 mỗi bữa), đổi menu cả khách, hoàn tác; **Lấy menu riêng tuần trước cho tất cả khách** → xem trước từng điểm → Áp dụng (điểm lỗi không làm hỏng điểm khác; bấm lại không cộng trùng).
-5. **Bước 4 – Duyệt kế hoạch:** xem Tổng hợp (số suất, cần chú ý; tiền chỉ hiện với CEO, COO, Trưởng phòng KD, Kế toán), Theo khách hàng / Theo menu, Nguyên liệu → **Trình duyệt toàn bộ kế hoạch** (COO → Tổng giám đốc). Trong lúc chờ duyệt bạn **không sửa** được kế hoạch (muốn sửa: **Rút lại để sửa**); khách vẫn trả lời số bình thường.
+3. **Bước 2 – Đăng ký suất:** nhập / sửa / chép số suất **bất cứ lúc nào**. Thực đơn chưa công bố: **chưa gửi khách được** (nút mờ, lý do ghi ngay cạnh nút); xác nhận thay khách vẫn làm được. Chia suất Sáng, Đêm: xem §4.4d.
+4. **Bước 3 – Khách hàng và món ăn** (mở sau khi công bố): thêm menu (tối đa 3 mỗi bữa), đổi menu cả khách, hoàn tác; **Lấy menu riêng tuần trước cho tất cả khách** → xem trước từng điểm → Áp dụng (điểm lỗi không làm hỏng điểm khác; bấm lại không cộng trùng).
+5. **Bước 4 – Duyệt kế hoạch:** tab **Tổng hợp** có 5 thẻ (Tổng suất, Doanh thu, Nguyên liệu, FC, Lãi – kèm so tuần trước), biểu đồ từng ngày, **Cần chú ý** và bảng **Kế hoạch cả tuần**; tiền chỉ hiện với CEO, COO, Trưởng phòng KD, Kế toán. Các tab khác: Theo khách hàng, Theo menu, Nguyên liệu, Yêu cầu đặc biệt, Lịch sử duyệt. Dòng **Ngoài đăng ký** là suất của đơn phát sinh, đơn trùng, điểm hoặc khách đã ngừng, hết hợp đồng: không cộng vào thẻ, bấm để xem từng đơn. Xem xong → **Trình duyệt toàn bộ kế hoạch** (COO → Tổng giám đốc). Trong lúc chờ duyệt bạn **không sửa** được kế hoạch (muốn sửa: **Rút lại để sửa**); khách vẫn trả lời số bình thường.
 6. **Đã duyệt mà còn đổi** số / món trước 20:00 thứ Sáu → tình trạng **Đang điều chỉnh** → trình lại cả kế hoạch. Sau 20:00 thứ Sáu không phải trình lại.
+7. **Tuần đã chạy mà chưa duyệt** ghi đỏ *Đang chạy, chưa duyệt kế hoạch*. Bếp vẫn mua, nấu, giao bình thường; nút Trình duyệt không còn hiện.
 
 ### 4.4b Đổi menu cho cả khách một lần (MKT, D-227)
 Dùng khi khách muốn đổi menu **một bữa cho nhiều điểm giao, nhiều ngày** trong tuần (trước giờ chốt ngày 20:00 hôm trước).
@@ -231,6 +232,14 @@ Dùng khi khách muốn đổi menu **một bữa cho nhiều điểm giao, nhi�
 - **Chỉ khách đặc biệt mới đổi menu:** nút **Đổi menu** ở từng điểm giao; **Đổi cả khách** ở dòng khách (khi khách có từ 2 điểm giao). Hộp đổi menu (cùng hộp §4.4b): **Lựa chọn của tuần** đứng đầu, sau đó **Menu riêng của khách**; điền sẵn **Menu phụ 1 · các ngày có suất · toàn bộ suất · điểm đang bấm** (Đổi cả khách: mọi điểm) → thường chỉ **Xem trước → Áp dụng** (≤ 3 lần bấm). Ngày không có lựa chọn đó ghi *(ngày này không có)*. **Về menu chính** đưa suất về menu chính. Hoàn tác, bộ lọc **Có đổi menu**, nhãn **Có đổi menu** ở điểm, chữ cam dưới số (*Phụ 1*, *Phụ 2*, *Riêng 6*) như §4.4b.
 - Tổng suất, thành tiền, trạng thái xác nhận **không đổi** khi đổi menu. Lựa chọn về 0 suất vẫn còn trong thực đơn; menu riêng 6 – 9 về 0 suất tự bỏ.
 - Tối đa **5 menu / bữa / điểm giao**. "Lấy menu riêng tuần trước" chỉ lấy menu riêng của khách, không lấy lựa chọn 1 – 5 của tuần cũ.
+
+**Chia suất bữa Sáng, Đêm theo lựa chọn** (D-232):
+1. Ở dòng bữa Sáng hoặc Đêm của điểm giao, bấm mở khung chia: mỗi hàng là một lựa chọn, mỗi cột là một ngày.
+2. Nhập số suất cho Lựa chọn 2, 3 … **Lựa chọn 1 tự nhận phần còn lại.** Khách ăn trọn một lựa chọn khác: bấm icon dồn ở lựa chọn đó.
+3. Nhập quá tổng của bữa → báo lỗi ngay trong khung, không lưu. Ngày ghi *Chưa có món* thì không nhập được.
+4. Đổi tổng suất khi đã chia: tăng thì cộng vào Lựa chọn 1; giảm dưới số đã chia thì các lựa chọn khác giảm theo tỉ lệ, có thông báo và **Hoàn tác**. Ví dụ 170 / 80 / 50, tổng 300 → 350 thành 220 / 80 / 50; tổng 300 → 100 thành 1 / 61 / 38.
+- **Không còn ô tích chọn điểm.** Gửi khách và Tải phiếu chạy theo bộ lọc đang chọn; Xác nhận thay khách làm ở từng dòng. Đổi menu là icon ⇄ ở dòng khách và dòng điểm giao.
+- **Phiếu Excel** gửi khách có đủ các lựa chọn đã có món; khách điền số vào từng lựa chọn rồi gửi lại. Tổng khác số đã gửi thì màn đọc phiếu báo số cũ → mới. Phiếu mẫu cũ vẫn đọc được. **Tin Zalo** ghi số từng lựa chọn khi điểm có chia.
 
 **Chép số tuần gần nhất** (D-229 k – m, áp cả khi tắt Kế hoạch tuần; số gợi ý ban đêm dùng **cùng quy tắc**):
 - Mỗi điểm giao, mỗi bữa, mỗi thứ lấy số của **tuần gần nhất có số**; tuần điểm đó nghỉ cả bữa, hoặc ngày bếp nghỉ (cả công ty không có suất) thì **tự lùi tiếp, không giới hạn 4 tuần** (vd bếp nghỉ 10 ngày, nghỉ 5 tuần vẫn ra đủ số).

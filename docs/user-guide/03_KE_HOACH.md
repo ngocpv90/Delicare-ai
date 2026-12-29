@@ -174,10 +174,12 @@ Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa 
 **Quyền:** Sửa màn Thực đơn tuần (NV kinh doanh, Bếp trưởng, COO, CEO) lập / sửa / gửi / rút lại; **Duyệt** (COO; CEO từ 15:00 Thứ 6 tuần trước) duyệt & công bố / trả lại; người lập không tự duyệt; các vai trò khác chỉ xem (máy chủ chặn).
 
 ### 4.4a Thực đơn tuần nhiều lựa chọn (NLC, D-229 – tuần lập mới khi quản trị bật Kế hoạch tuần)
-Tuần lập mới dùng **bảng nhiều lựa chọn**; tuần đã có giữ nguyên cách lập cũ.
-- **Sáng, Đêm:** dòng **Đồ uống cả ngày** + tối đa **5 lựa chọn** (Lựa chọn 1 … 5), mỗi lựa chọn 2 dòng *Món chính*, *Món kèm*. Lựa chọn chỉ có món chính + đồ uống **không báo thiếu món**.
+Mọi tuần lập mới, kể cả tuần nhân bản, dùng **bảng nhiều lựa chọn**; không còn chọn kiểu Theo menu / Từng món. Tuần cũ còn Nháp được chuyển sang bảng này (không mất món, không mất suất). Tuần đã gửi duyệt, đã công bố, đang chạy hoặc đã qua giữ cách cũ để tra soát.
+- **Sáng, Đêm:** dòng **Đồ uống cả ngày** + các lựa chọn. Mở sẵn **Sáng 3, Đêm 2**; bấm **+ Thêm lựa chọn** tới tối đa 5, mỗi lựa chọn 2 dòng *Món chính*, *Món kèm*. Lựa chọn chỉ có món chính + đồ uống **không báo thiếu món**.
 - **Trưa, Tối:** **Menu chính** (7 dòng) + **Menu phụ 1, 2 …** (tổng tối đa 5). Ô menu phụ chưa khai hiện chữ mờ *Như menu chính* – menu phụ **tự theo menu chính** (sửa món ở menu chính thì menu phụ đổi theo); chỉ khai dòng khác (vd món chính). Ô đã khai riêng thì không đổi theo.
-- Dòng đầu mỗi lựa chọn: **giá thành · FC** từng ngày. **+ Thêm lựa chọn / menu phụ**; nút **−** bỏ lựa chọn (có suất → hỏi lần hai, suất về menu chính). Lựa chọn về 0 suất **vẫn còn** trong thực đơn.
+- Dòng đầu mỗi lựa chọn: **giá thành · FC** từng ngày, tính riêng từng lựa chọn. Món chưa có giá: ghi **thiếu giá n món** và chưa hiện FC.
+- **Chép tuần trước** (nút **⋯**): lấy món của tuần liền trước cho các ngày chưa khóa. Hệ thống hỏi lại trước khi thay. Ngày đã khóa, ngày Không phục vụ, menu riêng của khách và lựa chọn đang có khách đăng ký được giữ nguyên.
+- **+ Thêm lựa chọn / menu phụ**; nút **−** bỏ lựa chọn (có suất → hỏi lần hai, suất về menu chính). Lựa chọn về 0 suất **vẫn còn** trong thực đơn.
 - **Gợi ý:** cả tuần hoặc một bữa (bữa khác không đổi), chỉ điền ô trống hoặc gợi ý lại; sáng / đêm không trùng món chính giữa các lựa chọn trong ngày.
 - **Excel:** *Tải mẫu* / *Nhập Excel* theo dạng tệp thực đơn – mỗi bữa một sheet, cột Thứ · Món · Lựa chọn 1 … 5.
 - **Sau công bố:** Đổi món / Đổi cả menu / Bổ sung món theo **đúng lựa chọn** của ô. Đổi món ở menu chính → suất menu phụ đang theo menu chính cũng đổi theo.

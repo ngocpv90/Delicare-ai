@@ -145,7 +145,8 @@ Mở **Thực đơn tuần** (tuần sau mặc định): nhãn trạng thái + h
 ### 4.5b Kế hoạch tuần – `week-plan` (KHT, D-228 – khi bật)
 - Danh sách tuần: tab **Chờ duyệt** là việc của bạn (nút **Duyệt**). Cột Doanh thu / FC / Lãi sau nguyên liệu chỉ hiện với CEO, COO, Trưởng phòng KD, Kế toán.
 - **Duyệt thực đơn** (bước 1): COO duyệt cấp 1 → Tổng giám đốc duyệt cấp 2 = **công bố** (gắn món cho đơn, báo Kinh doanh / bếp / kho).
-- **Duyệt kế hoạch** (bước 4): xem Tổng hợp + Cần chú ý + thay đổi so với bản đã trình / đã duyệt → **Duyệt kế hoạch** hoặc **Trả lại** (ghi lý do). Ô "Chi phí khác mỗi suất" chỉ để thử tính, không lưu.
+- **Duyệt kế hoạch** (bước 4): xem Tổng hợp + Cần chú ý + thay đổi so với bản đã trình / đã duyệt → **Duyệt kế hoạch** hoặc **Trả lại** (ghi lý do). Thẻ, biểu đồ, bảng và các tab cùng một nguồn số; suất **Ngoài đăng ký** hiện dòng riêng, không cộng vào thẻ. **Cần chú ý** nêu từng điểm, ngày, bữa, món vượt FC, nặng nhất trước. Ô chi phí mỗi suất cuối bảng chỉ để thử tính, không lưu.
+- Tuần ghi đỏ *Đang chạy, chưa duyệt kế hoạch*: kế hoạch chưa được duyệt trước khi tuần bắt đầu; đơn vẫn chạy.
 - 09:00 thứ Tư / Năm / Sáu: nhắc duyệt thực đơn nếu bạn đang giữ. 20:00 thứ Sáu kế hoạch chưa duyệt: một cảnh báo đỏ – đơn vẫn chạy.
 
 ## 5. Trạng thái

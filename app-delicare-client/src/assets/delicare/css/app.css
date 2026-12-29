@@ -3611,11 +3611,17 @@ button.wb-mm{cursor:pointer}button.wb-mm:hover{text-decoration:underline}
 .wb-pt+.wb-pt{border-top:1px solid #EAEDF1;margin-top:14px;padding-top:14px}
 .wb-h4{font-size:14px;margin:12px 0 6px}
 @media (max-width:1199.98px){html body .wb-top .kpis.compact.wb-k5[data-n="5"][data-n]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.wb-okm{display:none}
+@media (max-width:1199.98px){.tabs>.wb-ok{display:none}.wb-okm:not(:empty){display:block;padding:8px 16px}}
+@media (min-width:768px) and (max-width:1199.98px){.wp-gs a{padding:5px 8px;gap:7px}.wp-gs b,.wp-gs small{white-space:normal;overflow:visible}}
+html body .wb-w .table.wb-t tr:has(>td .wb-op)>td,html body .wb-w .table.wb-m tr:has(>td .wb-op)>td{vertical-align:middle}
+.wp-ltb table.dc-table tbody td.num{overflow-wrap:normal!important;word-break:normal!important}.wp-ltb table.dc-table tbody td.num .small{white-space:nowrap}
+.kh3-bar #khQ{min-width:250px}
 @media (max-width:991.98px){.wb-two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:767.98px){
   html body .wb-top .kpis.compact.wb-k5[data-n="5"][data-n]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.wb-fc .tag{padding:1px 2px;font-size:11px;letter-spacing:-.3px}.kpis.compact.wb-k5[data-n="5"]>.kpi:last-child{grid-column:1/-1}
   .wb-ap>em{width:12px}.wb-two{padding:8px;gap:16px}#wp4.wp4-pad{padding:8px}.wb-off,.wb-cp,.wb-foot{padding:10px 8px}
-  .wb-ok{width:100%;margin:0;padding:6px 8px}.wb-g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wb-okm:not(:empty){padding:8px}.wb-g4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wb-at{flex-wrap:wrap}.wb-at>span:first-child{flex:1 1 100%}.wb-at .btn.sm,.wb-off .btn,.wb-lk,.wb-op{min-height:44px}
 }
 
