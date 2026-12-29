@@ -21,7 +21,7 @@
   bar.id = 'dcTabbar'; bar.className = 'dc-tabbar'; bar.setAttribute('aria-label', 'Điều hướng nhanh');
   bar.innerHTML = `<a class="tb-i" data-tb="role" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
     <button type="button" class="tb-i" data-tb="ck" id="tbCheck">${I('pin')}<span>Chấm công</span></button>
-    <div class="tb-mid"><a class="tb-ck tb-logo" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ"><img src="/icons/icon-192.png" alt="" width="58" height="58"></a></div>
+    <div class="tb-mid"><a class="tb-ck tb-logo" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ"><img src="assets/img/logo/logo-180.png" alt="" width="58" height="58" data-fb="/icons/icon-192.png" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=''}else{this.parentNode.classList.add('tb-noimg');this.remove()}"><span class="tb-home" aria-hidden="true">${I('home')}</span></a></div>
     <button type="button" class="tb-i" data-tb="bell">${I('bell')}<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b></button>
     <button type="button" class="tb-i" data-tb="menu">${I('menu')}<span>Menu</span></button>`;
   wrap.appendChild(bar);
@@ -60,8 +60,9 @@
   // PWA-18 (23/12/2026, sau khi gộp main): chọn màn tài khoản được LÀM (Thêm / Sửa) trước, rồi mới tới màn chỉ được xem – trước đây lấy màn đầu tiên
   //   được xem nên nhân viên kho ra "Sơ chế", kế toán / kinh doanh / QA ra "Báo cáo". Điều phối giao vận (sửa được Giao hàng hôm nay) → Giao hàng, tài xế → Chuyến.
   //   Mua hàng đổi sang màn mới scm-purchase (MH-1, D-217); thêm Kế toán.
+  // UAT-M1 (23/12/2026): màn Kiểm tra cũ (qc-inspection) không còn trên thanh bên nên QA rơi về "Báo cáo" → đổi sang Ghi ATTP hôm nay / Hậu kiểm QA.
   const ROLE = [['log-route', 'route', 'Giao hàng'], ['log-my-trip', 'truck', 'Chuyến'], ['prod-kitchen-today', 'chef', 'Bếp'], ['log-packing-order', 'package', 'Đóng gói'], ['scm-prep', 'utensils', 'Sơ chế'],
-    ['scm-today', 'warehouse', 'Kho'], ['qc-inspection', 'shield', 'Kiểm tra'], ['crm-order', 'clipboard', 'Đơn hàng'], ['scm-purchase', 'file', 'Mua hàng'], ['acc-voucher', 'file', 'Kế toán'], ['hr-shift-assign', 'users', 'Nhân sự']];
+    ['scm-today', 'warehouse', 'Kho'], ['qc-record', 'shield', 'ATTP'], ['qc-review', 'shield', 'Hậu kiểm'], ['crm-order', 'clipboard', 'Đơn hàng'], ['scm-purchase', 'file', 'Mua hàng'], ['acc-voucher', 'file', 'Kế toán'], ['hr-shift-assign', 'users', 'Nhân sự']];
   const REPORT = ['dash-exec', 'chart', 'Báo cáo'];
   const first = bar.querySelector('[data-tb="role"]');
   let roleId = '';

@@ -16,7 +16,7 @@
     date(v) { if (!v) return ''; const s = String(v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : s; },
     dt(v) { if (!v) return ''; const s = String(v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? m[3] + '/' + m[2] + ' ' + m[4] + ':' + m[5] : UTIL.date(s); },
     time(v) { if (!v) return ''; const m = String(v).match(/(\d{2}):(\d{2})/); return m ? m[1] + ':' + m[2] : v; },
-    day(v) { return v ? String(v).slice(0, 10) : ''; },
+    day(v) { if (v instanceof Date) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate()); /* UAT-M3: nhận cả Date – trước đây ra "Wed Dec 23" làm báo cáo km lỗi 400 và so "hôm nay" luôn sai */ return v ? String(v).slice(0, 10) : ''; },
     addDays(ymd, n) { const d = new Date(ymd + 'T00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); },
     sum(arr, f) { return arr.reduce((a, r) => a + (Number(typeof f === 'function' ? f(r) : r[f]) || 0), 0); },
     group(arr, f) { const o = {}; arr.forEach(r => { const k = typeof f === 'function' ? f(r) : r[f]; (o[k] = o[k] || []).push(r); }); return o; },

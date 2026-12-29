@@ -39,7 +39,7 @@
   // Bảng đọc qua action danh sách riêng (không có GetAllData).
   const LIST_PATH = { DocumentFile: 'DocumentFile/GetList?Page=1&PageSize=200' };
   // Bảng nhật ký lớn / không có GetAllData → GetAll phân trang (1 trang 1000 dòng).
-  const PAGED = new Set(['AuditChange', 'LocationTracking', 'CoreDataMergeConflict']);
+  const PAGED = new Set(['AuditChange', 'LocationTracking', 'CoreDataMergeConflict', 'OutboundMessage', 'IntegrationLog', 'AnalyticsRefreshLog', 'InboundMessage']); // UAT-M3: tin gửi đi là nhật ký tăng ~1.500 dòng / ngày – GetAllData trả cả bảng (6,8 MB khi mới 4.687 dòng; nhật ký tích hợp 6,6 MB / 9.543 dòng)
   const PAGE_SIZE = 1000;
   const ctrlOf = t => CLASS[t] || t;
   const MODE_KEY = 'dc-data-mode';
