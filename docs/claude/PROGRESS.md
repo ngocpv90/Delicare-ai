@@ -1,20 +1,20 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- KHT-FINAL-START -->
-## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐANG LÀM, CHƯA TRIỂN KHAI (cập nhật 29/12/2026 14:30)
+## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐANG LÀM, CHƯA TRIỂN KHAI (cập nhật 29/12/2026 14:45)
 
 **Tóm tắt:** phần A, B xong; phần C đang chạy và còn lỗi phải sửa → **chưa được triển khai**. Mã KHT-FINAL **chưa push** `product`.
 
 | Mục | Trạng thái | Commit · bằng chứng |
 |---|---|---|
-| 1. Rà nâng cấp sau 0472de11 | Đang làm | Đã liệt kê 124 commit tới 4290f470 (KHT-0…7, KHT-FIX-1, NLC-0…6, DLM-0…7, YCD-0…5, KHT-LIST-1, KHT-GO-1…5, KHT-ALL, MKT, PERF-WASTE-1, UAT-MAIN-1/2, CICD-3, SEED, GHEP-FE, QR-FIX-1). **Chưa rà:** UAT-M1…M4 máy khác vừa đẩy (b98f11f9). Bảng cuối ghi ở mục 15 |
+| 1. Rà nâng cấp sau 0472de11 | Xong | 124 commit tới 4290f470 và UAT-M1…M4 (b98f11f9). Còn PARTIAL: KHT-7, NLC-6 (phần thử trọn luồng nay nằm trong U1 → U31 và lượt trọn tuần; còn SQL Server 2022), UAT-M1…M4 (chưa build, chưa soát 820 trước khi lên server; làm bù ở mục 7). Bảng cuối ở mục 15 |
 | 2. Log lần deploy gần nhất | Xong, có giới hạn | Mới nhất: run 52451772930, `b98f11f9`, 29/12 11:50, thành công. Trước đó: run 52414883213, `4290f470`, 07:12, thành công. Migration 20261227_01 và CHECK menu / quyền: **suy ra** đạt (deploy dừng nếu lệch), chưa đọc được log chi tiết vì GitHub đòi đăng nhập |
 | 3. Bật mặc định WeekPlan, DishPortion | Xong | dc5c4129 · `KhtFinalTests` |
-| 4. Job luôn chạy đúng 1 bản | Đang làm | dc5c4129 (bỏ profile `job`, `deploy-server.sh` kiểm 1 bản + khỏe). Chạy thử Job mặc định đầy đủ 29/12 14:21 → 29 việc sáng chạy, 1 việc lỗi (`BillingConfirmReminder`), **đã sửa** 343d8dcb. Đang chạy tiếp mốc sáng Thứ 2 và tối Thứ 6 |
+| 4. Job luôn chạy đúng 1 bản | Xong phía mã | dc5c4129, 343d8dcb. Chạy thử Job mặc định đầy đủ ở 3 mốc: sáng 29/12 (1 lỗi, đã sửa), tối Thứ 6 01/01/2027, sáng Thứ 2 04/01/2027: 0 lỗi, không tin nào gửi khách. Chạy đúng 1 bản trên server: kiểm khi triển khai |
 | 5. `#/quan-tri/week-plan` báo không có trang | Xong phía ứng dụng | dc5c4129 · kiểm trình duyệt giả lập host `admin.*`. nginx của máy chủ (ngoài repo) còn chuyển `/` về trang chủ, cần sửa tay: `deploy/README.md` mục 14 |
 | 6. Nhắc hao nấu, độ nở | Xong | dc5c4129 · `Recipe/GetCookGaps`, bộ lọc ở tab Công thức |
 | 7. Test, build, full-flow, giao diện, cú pháp JS | Đang làm | Xem bảng kết quả |
-| 8. U1 → U31 cấu hình mặc định | Đang làm | U1 → U26 đạt, U27 đang chạy |
+| 8. U1 → U31 cấu hình mặc định | Đang làm | U1 → U28 đạt, U29 đang chạy |
 | 9. kd-day, kho-day | Xong | f430b2b4 |
 | 10. Trọn một tuần | Xong | 108/108, `tools/uat/week-full.mjs` |
 | 11. Trường hợp sai | Đang làm | Đạt: không có quyền, quá hạn 20:00, bị trả lại, gửi trùng, hai người sửa cùng lúc. Còn: tuần lập kiểu cũ (U29) |
@@ -28,16 +28,16 @@
 
 | Kiểm | Kết quả | Chạy trên |
 |---|---|---|
-| `dotnet test` đầy đủ | ĐẠT: 1.705 test, 1.702 đạt (10 test hết giờ do máy nghẽn, chạy lại 10/10), 3 bỏ qua, 0 lỗi | 976e5c1c. **Phải chạy lại** trên commit gộp cuối |
-| Test liên quan sau khi sửa quyền kho | ĐẠT 40/40 | f430b2b4 |
-| `ng build`, cú pháp JS | ĐẠT, 112 tệp 0 lỗi | 976e5c1c. **Phải chạy lại** vì product mới có thêm giao diện điện thoại |
+| `dotnet test` đầy đủ | 976e5c1c: ĐẠT, 1.705 test, 1.702 đạt, 3 bỏ qua. **Đang chạy lại** trên 3076c8d2 | 976e5c1c |
+| Test liên quan sau khi sửa | ĐẠT 40/40 (quyền kho), 30/30 (job), 17/17 (thực đơn tuần) | f430b2b4, 343d8dcb, 3076c8d2 |
+| `ng build`, cú pháp JS | ĐẠT, 112 tệp 0 lỗi | 3076c8d2 |
 | full-flow | ĐẠT 260/260 | f430b2b4, ngày ăn 20/03/2028 |
-| U1 → U31 | U1 → U26 ĐẠT · U27 đang chạy · U28 → U31 CHƯA CHẠY | 976e5c1c |
+| U1 → U31 | U1 → U28 ĐẠT (log khớp lượt trước) · U29 đang chạy · U30, U31 CHƯA CHẠY | 976e5c1c |
 | Trọn một tuần | ĐẠT 108/108 (950 suất, doanh thu 33.250.000, nguyên liệu 30.070.000) | 976e5c1c |
 | kd-day | ĐẠT 24/24 | 976e5c1c |
 | kho-day | ĐẠT 23/23, sáng hôm sau 5/5 và 2/2 | f430b2b4 |
-| responsive-audit | CHƯA CHẠY xong: dừng lượt đầu vì giao diện đổi sau khi gộp product mới; chạy lại sau `ng build` | 343d8dcb |
-| Job mặc định đầy đủ | Lượt sáng: 29 việc, 1 lỗi đã sửa (test 30/30). Lượt Thứ 2, Thứ 6 đang chạy | 343d8dcb |
+| responsive-audit | ĐẠT: Món ăn + Kế hoạch tuần 4 vai × 4 cỡ 72 lượt 0 lỗi; nhóm kho, đơn hàng, tài khoản, job 40 lượt 0 lỗi; các danh sách khác cỡ 390 0 lỗi. Còn: soát mọi vai ở 390 và 820 | 3076c8d2 |
+| Job mặc định đầy đủ | ĐẠT ở 3 mốc giờ sau khi sửa | 343d8dcb |
 | SQL Server 2022 | CHƯA CHẠY: máy dev không có Docker | – |
 
 **Lỗi tìm ra khi kiểm**
@@ -47,9 +47,11 @@
 - Đã sửa (343d8dcb): job nhắc khách xác nhận bảng kê ghi nhật ký thiếu người thực hiện nên hỏng mỗi lần có khách cần nhắc. Test cũ chạy DB trong bộ nhớ nên không lộ; nay test kiểm cột này.
 - Đã gộp (60d71198): UAT-M1…M4 từ `product` trên GitHub (11 tệp giao diện điện thoại), không xung đột. Phải build và soát lại giao diện.
 - **Đang vướng:** lệnh `git push` bị cài đặt trên máy (auto mode) chặn. Không lách. Khi phần C đạt hết, cần anh tự push hoặc gỡ chặn.
-- Chưa rõ: `backend-ci` trên `main` báo đỏ ở mọi lần gần đây.
+- Đã sửa (3076c8d2): thực đơn tuần chưa có món nào vẫn gửi duyệt được, COO duyệt được, tới Tổng giám đốc mới chặn. Nay chặn ngay lúc gửi, có test.
+- Đã sửa (3076c8d2): nút «Sửa», «Mở», «⋯» trong danh sách trên điện thoại rộng 35–43 px, nay đủ 44 px.
+- `backend-ci` trên `main` đỏ ở bước Test (build đạt). Tên test lỗi nằm trong tệp kết quả cần đăng nhập GitHub nên chưa đọc được.
 
-**Đã push `product` chưa:** CHƯA. KHT-FINAL chỉ nằm trên máy dev (nhánh `feat/KHT-FINAL`, 343d8dcb).
+**Đã push `product` chưa:** CHƯA. KHT-FINAL chỉ nằm trên máy dev (nhánh `feat/KHT-FINAL`, 3076c8d2).
 
 **Vì sao server vẫn như bản cũ:** server đang chạy `b98f11f9`. Mã Kế hoạch tuần và Định lượng **đã có** trên đó từ lần deploy 07:12 hôm nay, nhưng hai công tắc mặc định tắt nên menu vẫn hiện Thực đơn tuần, Đăng ký suất tuần như cũ. Bản bật mặc định là KHT-FINAL, chưa push. Hai lần deploy hôm nay đều thành công.
 
