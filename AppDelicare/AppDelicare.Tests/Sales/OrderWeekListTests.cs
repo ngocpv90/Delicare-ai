@@ -26,6 +26,8 @@ namespace AppDelicare.Tests.Sales
         public async Task Week_list_states_counts_owner_filter_search_and_past_week_is_read_only()
         {
             using var f = new InMemoryApiFactory();
+            // KHT-FINAL (D-231): test viết theo luồng khi công tắc TẮT (quay lui khẩn cấp) – đặt rõ, không dựa mặc định (nay là bật).
+            f.Settings["BusinessRules:WeekPlan:Enabled"] = "false";
             Guid otherOwner = Guid.NewGuid();
             Guid a = Guid.NewGuid(), locA = Guid.NewGuid(), ctA = Guid.NewGuid(), truaA = Guid.NewGuid();
             Guid b = Guid.NewGuid(), locB = Guid.NewGuid(), ctB = Guid.NewGuid(), truaB = Guid.NewGuid();
@@ -186,6 +188,8 @@ namespace AppDelicare.Tests.Sales
         public async Task Week_list_is_ordered_by_last_update_then_created()
         {
             using var f = new InMemoryApiFactory();
+            // KHT-FINAL (D-231): test viết theo luồng khi công tắc TẮT (quay lui khẩn cấp) – đặt rõ, không dựa mặc định (nay là bật).
+            f.Settings["BusinessRules:WeekPlan:Enabled"] = "false";
             f.Clock.FixedNow = Today.AddHours(9);
             Guid customer = Guid.NewGuid();
             DateTime w1 = new(2026, 11, 16), w2 = new(2026, 11, 23), w3 = new(2026, 11, 30), same = new(2026, 12, 10, 8, 0, 0);

@@ -2,6 +2,11 @@
 <html lang="vi">
 <head>
   <base href="/">
+  <script>
+    // KHT-FINAL: máy chủ admin.* chuyển "/" → "/index.html#/quan-tri" (nginx ngoài Docker), nên địa chỉ "/#/quan-tri/<màn>" bị mất phần sau dấu # khi F5
+    // hoặc mở dấu trang → về Trang chủ. Đổi gốc sang /index.html để thanh địa chỉ luôn là "/index.html#/quan-tri/<màn>": tải lại vẫn đúng màn, đúng tuần.
+    if (/^admin\./i.test(location.hostname)) document.querySelector('base').setAttribute('href', '/index.html');
+  </script>
 	<title>DELI-CARE – CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN</title>
 
 	<meta charset="utf-8">
@@ -38,6 +43,8 @@
     (function () { var m = /^\/l\/([^\/?#]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/quan-tri/l/' + m[1]); })();
     // ATT-QR-1 (D-158 b): QR chấm công <web>/cc/<mã trạm>.<chữ ký> → trang chấm công công khai.
     (function () { var m = /^\/cc\/([A-Za-z0-9_.-]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/cc/' + m[1]); })();
+    // KHT-FINAL: địa chỉ gõ không có dấu # (<web>/quan-tri/week-plan?week=…) → đúng màn trong ứng dụng, không rơi về Trang chủ.
+    (function () { var m = /^\/quan-tri\/([A-Za-z0-9_-]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/quan-tri/' + m[1] + location.search); })();
     // PWA-1: đăng ký service worker (không lưu đệm – chỉ để cài app và nhận thông báo đẩy); giữ lời mời cài để Trang chủ hiện nút "Cài ứng dụng".
     // PWA-16: iPhone bỏ qua user-scalable=no – chặn thêm chụm hai ngón và chạm đúp (chỉ màn cảm ứng; máy tính vẫn Ctrl + / − như cũ).
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) {

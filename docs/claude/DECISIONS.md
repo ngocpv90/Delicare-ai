@@ -3468,9 +3468,31 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 | (s) Thông tin phụ | Kiểu lập, FC trung bình, người lập (bước 1); tổng suất, thành tiền, lập, sửa gần nhất, chốt tuần (bước 2) thành **một dòng chữ** cùng hàng với tab. |
 | (t) Cảnh báo | Một hàng, **chỉ hiện loại có số lớn hơn 0**, bấm để lọc. Ô lặp menu thành một nút trong hàng này. Cảnh báo đỏ (có suất mà không có món), lý do trả lại, lý do không duyệt được **vẫn hiện đủ**. |
 | (u) Hạn bước 1 | Một hạn chung: **hết ngày Thứ Tư** tuần trước. Hiện "T4 03/03", không hiện 00:00. Trong ngày Thứ Tư chưa tính quá hạn. |
-| (v) Bật và ẩn ngay (anh giao 2026-12-28 10:50) | **Thay (n):** không chờ 2 tuần song song. Bật công tắc Kế hoạch tuần để thử và chạy thật; **ẩn hai mục Thực đơn tuần, Đăng ký suất tuần khỏi menu** cùng lúc. Vẫn giữ mã màn, quyền, code; địa chỉ và thông báo cũ tự mở đúng tuần, đúng bước. Vai đang xem hoặc sửa hai màn cũ đều vào được Kế hoạch tuần với đúng quyền cũ theo từng bước. Có cách hiện lại hai mục ngay khi cần. |
+| (v) Bật và ẩn ngay (anh giao 2026-12-28 10:50; **sửa ở D-231 a, d**: bật mặc định, luôn ẩn) | **Thay (n):** không chờ 2 tuần song song. Bật công tắc Kế hoạch tuần để thử và chạy thật; **ẩn hai mục Thực đơn tuần, Đăng ký suất tuần khỏi menu** cùng lúc. Vẫn giữ mã màn, quyền, code; địa chỉ và thông báo cũ tự mở đúng tuần, đúng bước. Vai đang xem hoặc sửa hai màn cũ đều vào được Kế hoạch tuần với đúng quyền cũ theo từng bước. Có cách hiện lại hai mục ngay khi cần. |
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
+
+## D-231 – **Kế hoạch tuần, Định lượng 1 suất, Yêu cầu đặc biệt là tính năng chính thức, bật mặc định; định lượng luôn là cân chín** (anh chốt – 2026-12-29)
+
+**Sửa** D-228 (v) và D-230 (h). Phần còn lại của D-228, D-229, D-230 giữ nguyên.
+
+| # | Đã chốt |
+|---|---|
+| (a) Chính thức, bật mặc định | Kế hoạch tuần, Định lượng 1 suất, Yêu cầu đặc biệt chạy ở mọi môi trường, **không cần tham số `.env`**. `BusinessRules:WeekPlan:Enabled` và `BusinessRules:DishPortion:Enabled` = `true` trong mã và `appsettings.json`; docker-compose và tệp mẫu `.env` không ghi đè. Hai khóa **chỉ giữ để quay lui khẩn cấp** (cách làm: `LEN_THAT_KHT.md` mục 6). Thay D-230 (h) "bật dần, mặc định tắt". |
+| (b) Theo phân quyền | Ai xem, lập, sửa, duyệt, thấy tiền do **phân quyền vai trò** quyết định, không do công tắc. |
+| (c) Luôn là cân chín | Định lượng 1 suất là **cân chín sau khi nấu, cho mọi món**. Đóng mục "Chưa xác nhận: cân chín hay cân sống" của D-230. |
+| (d) Hai màn cũ | Thực đơn tuần, Đăng ký suất tuần **luôn ẩn** khỏi menu và tìm kiếm; liên kết cũ mở Kế hoạch tuần đúng tuần, đúng bước. Dòng menu và quyền trong DB **giữ nguyên**. Thay câu "có cách hiện lại hai mục" của D-228 (v): chỉ hiện lại khi quay lui khẩn cấp. |
+| (e) Nhắc khai hao nấu, độ nở | Tab Công thức **cảnh báo, không chặn** khi thịt / cá chưa khai hao hụt nấu, đồ khô chưa khai tỷ lệ nở. Danh sách Món ăn có bộ lọc các món này. Không tự điền số. |
+| (f) Job | Job luôn chạy **đúng một bản** sau mỗi lần triển khai; không chạy hoặc không khỏe thì lượt triển khai báo lỗi. |
+
+**Quyết định tự chọn khi làm KHT-FINAL** (anh giao tự chọn, mỗi việc xét 3 cách):
+
+| Việc | Đã chọn | Hai cách không chọn |
+|---|---|---|
+| Quay lui khi compose không còn biến công tắc | Tệp `docker-compose.override.yml` tạo tay trên server lúc cần | Giữ biến trong compose (dễ quay về mặc định tắt); sửa appsettings rồi build lại (chậm khi có sự cố) |
+| Nhận ra thịt / cá và đồ khô | Theo nhóm nguyên liệu, rồi tên | Thêm cột loại (phải duyệt DB); bắt bếp gắn nhãn từng mã (thêm việc) |
+| Địa chỉ `/#/quan-tri/week-plan` về Trang chủ | Sửa trong ứng dụng: thanh địa chỉ luôn là `/index.html#/…` | Chỉ sửa nginx (ngoài repo, cần người vận hành); đổi cách định tuyến (chạm mọi liên kết) |
+| Lọc chứng từ theo nguyên liệu thiếu khi quá 1.000 chứng từ | Đọc hết theo từng lượt 1.000 | Bỏ mức trần trong thủ tục SQL (rủi ro tải); viết thủ tục mới cho 4 bảng |
 
 ## D-230 – **Định lượng thành phẩm 1 suất, và yêu cầu đặc biệt theo tuần (tăng định lượng, đổi menu) do Tổng giám đốc duyệt** (anh chốt – 2026-12-27 12:17)
 
@@ -3487,7 +3509,7 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 | (e) Món theo cái | Nem, chả, trứng… khai và tăng theo **cái**. Menu đã khai số phần mỗi suất (`MenuLine.PortionQty`) thì **không nhân hai lần**. |
 | (f) Sửa | Sửa thẳng trên tab Công thức. Hệ thống tự tạo bản mới, **người dùng không phải hiểu về phiên bản**. Chọn ngày áp dụng, duyệt như D-181; ngày đã phát hành kế hoạch nấu giữ số cũ. Hiện số cũ cạnh số mới, FC suất của ngày có món đó. |
 | (g) Ai sửa | **Chỉ bếp** (người có quyền sửa công thức) sửa, COO duyệt như D-181. Ô "Định lượng 1 suất" ở form Món ăn thành **chỉ xem**; nhập Excel, API cũng không được ghi thẳng. Thay D-98 phần ô này. |
-| (h) Bật dần | Có công tắc riêng, **mặc định tắt**. Chỉ bật sau khi bếp xác nhận công thức đang ghi **cân chín hay cân sống** và rà xong danh sách món lệch. |
+| (h) Bật dần **(thay bằng D-231 a: bật mặc định)** | Có công tắc riêng, **mặc định tắt**. Chỉ bật sau khi bếp xác nhận công thức đang ghi **cân chín hay cân sống** và rà xong danh sách món lệch. |
 
 **Phần B – Yêu cầu đặc biệt theo tuần (ROADMAP YCD)**
 
@@ -3517,7 +3539,7 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 
 **Thay:** D-207 (f) và D-227 phần Kinh doanh đổi menu không cần duyệt; D-229 (h) phần áp dụng ngay cho Trưa, Tối. **Bổ sung:** D-181, D-228 (e, f, g). Dữ liệu đổi menu đã có trước khi bật giữ nguyên, không bắt duyệt lại. Tắt công tắc Kế hoạch tuần: đổi menu chạy như cũ.
 
-**Chưa xác nhận:** công thức hiện có ghi cân chín hay cân sống (hỏi bếp). Mockup lệch bảng trên thì theo bảng.
+**Đã xác nhận 2026-12-29 (D-231 c):** luôn là cân chín. Mockup lệch bảng trên thì theo bảng.
 
 ## D-229 – **Thực đơn tuần nhiều lựa chọn (sáng, đêm tối đa 5; trưa, tối menu chính + menu phụ), đăng ký suất mặc định menu chính, chép số tuần gần nhất** (anh chốt – 2026-12-27 09:58)
 

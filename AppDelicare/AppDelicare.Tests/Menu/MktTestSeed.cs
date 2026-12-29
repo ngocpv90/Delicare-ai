@@ -23,6 +23,9 @@ namespace AppDelicare.Tests.Menu
         public static async Task<Seed> SeedAsync(Action<InMemoryApiFactory>? configure = null, int points = 5, bool withToi = false)
         {
             var f = new InMemoryApiFactory();
+            // KHT-FINAL (D-231): mặc định của bộ test này là công tắc TẮT (quay lui khẩn cấp) – đặt rõ; test bật ghi đè trong configure.
+            f.Settings["BusinessRules:WeekPlan:Enabled"] = "false";
+            f.Settings["BusinessRules:DishPortion:Enabled"] = "false";
             configure?.Invoke(f);
             f.Clock.FixedNow = Monday.AddDays(-7).AddHours(10);
             string k = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();

@@ -202,9 +202,9 @@ namespace AppDelicare.Tests.Pilot
                 Guid dishCat = await Insert<Model.Entity.DishCategory>("DishCategory", q => q.Where(x => x.Name == "[DEMO] Nhóm món " + k).Select(x => x.Id).SingleAsync(),
                     ("Code", code + "NM"), ("Name", "[DEMO] Nhóm món " + k), ("Status", "Active"));
                 Guid dishBeef = await Insert<Model.Entity.Dish>("Dish", q => q.Where(x => x.Name == "[DEMO] Bò kho " + k).Select(x => x.Id).SingleAsync(),
-                    ("Code", code + "BOKHO"), ("Name", "[DEMO] Bò kho " + k), ("StandardServingSize", 150m), ("DishCategoryId", dishCat), ("Status", "Active"));
+                    ("Code", code + "BOKHO"), ("Name", "[DEMO] Bò kho " + k), ("DishCategoryId", dishCat), ("Status", "Active"));
                 Guid dishRice = await Insert<Model.Entity.Dish>("Dish", q => q.Where(x => x.Name == "[DEMO] Cơm trắng " + k).Select(x => x.Id).SingleAsync(),
-                    ("Code", code + "COM"), ("Name", "[DEMO] Cơm trắng " + k), ("StandardServingSize", 200m), ("DishCategoryId", dishCat), ("Status", "Active"));
+                    ("Code", code + "COM"), ("Name", "[DEMO] Cơm trắng " + k), ("DishCategoryId", dishCat), ("Status", "Active"));
                 foreach (var (dish, ingredient, qty) in new[] { (dishBeef, beef, 20m), (dishRice, rice, 12m) })
                 {
                     Guid recipe = Id((await Post("/api/Recipe/CreateVersion", ("DishId", dish))).Ok());

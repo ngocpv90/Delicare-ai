@@ -310,6 +310,21 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KHT-FINAL: món còn thịt / cá chưa khai hao hụt nấu, đồ khô chưa khai tỷ lệ nở (bộ lọc danh sách Món ăn, chỉ cảnh báo).</summary>
+        [HttpGet("GetCookGaps")]
+        public async Task<IActionResult> GetCookGaps()
+        {
+            try
+            {
+                return Ok(await _service.GetCookGaps());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCookGaps: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>DLM-2 (D-230 a–f): định lượng 1 suất của món – nguyên liệu chín / sống, giá vốn, chi phí nguyên liệu trên giá bán; số đang áp dụng cạnh số mới.</summary>
         [HttpGet("GetPortion")]
         public async Task<IActionResult> GetPortion(Guid dishId, decimal? size = null)

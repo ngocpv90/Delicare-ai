@@ -128,7 +128,9 @@
     // Năm: ô chọn MỘT năm (anh 28/12), luôn có giá trị – mặc định năm nay; tuần vắt hai năm hiện ở cả hai năm.
     if (!st.year || !years.includes(st.year)) st.year = yearNow;
     // KHT-GO-3: Kinh doanh phụ trách + Đã phục vụ (Order/GetWeeks – cùng hàm danh sách Đăng ký suất tuần cũ); tìm theo tên món (Menu/GetWeeks – Match, D-209 a).
-    if ((!st.ow || st.ow.key !== (st.owner || '')) && st.owBusy !== (st.owner || '')) loadOwnerWeeks().then(() => { if (APP.current === SID && !st.week && el.isConnected) listView(el, f); });
+    // KHT-FIX-2: Order/GetWeeks cần quyền xem Đơn hàng (crm-order) – vai chỉ có Kế hoạch tuần (QA, Bếp) không gọi (tránh 403), ẩn cột Đã phục vụ + ô Kinh doanh phụ trách.
+    const canOrd = !!Store.perm('crm-order').access;
+    if (canOrd && (!st.ow || st.ow.key !== (st.owner || '')) && st.owBusy !== (st.owner || '')) loadOwnerWeeks().then(() => { if (APP.current === SID && !st.week && el.isConnected) listView(el, f); });
     const ow = st.ow && st.ow.key === (st.owner || '') ? st.ow.map : null;
     const rows = () => all.filter(r => (r.Id.slice(0, 4) === st.year || sun(r).slice(0, 4) === st.year) && (!st.owner || !ow || ow[r.Id]));
     const ownerOpts = st.owners || [];
@@ -139,8 +141,7 @@
       { k: 'st', label: 'Tình trạng', text: r => r.stateName || '', sortv: r => STATE_ORDER.indexOf(r.state), render: r => UI.tag(r.stateName || '', COLOR[r.state] || 'gray') },
       { k: 'nx', label: 'Việc tiếp theo', text: r => `${r.nextWho || ''} ${r.nextWhat || ''}`, sortv: r => (r.nextDue || '9'), render: nextCell },
       { k: 'qty', label: 'Suất', num: true, text: () => '', sortv: r => qtyOf(r).portions || 0, render: r => { const q = qtyOf(r); return `${q.portions ? U.num(q.portions) : '–'}${q.points ? `<div class="small muted">${q.confirmed}/${q.points} điểm đã chốt</div>` : ''}`; } },
-      { k: 'dv', label: 'Đã phục vụ', num: true, text: () => '', sortv: r => (ow && ow[r.Id] && ow[r.Id].deliveredTotal) ?? -1, render: r => servedCell(ow && ow[r.Id], qtyOf(r).portions) },
-    ].concat(money2 ? [
+    ].concat(canOrd ? [{ k: 'dv', label: 'Đã phục vụ', num: true, text: () => '', sortv: r => (ow && ow[r.Id] && ow[r.Id].deliveredTotal) ?? -1, render: r => servedCell(ow && ow[r.Id], qtyOf(r).portions) }] : [], money2 ? [
       { k: 'rev', label: 'Doanh thu', num: true, text: () => '', sortv: r => r.revenue ?? -1, render: r => money(r.revenue) },
       { k: 'fc', label: 'FC', num: true, text: () => '', sortv: r => r.fcPct ?? -1, render: r => pct(r.fcPct) },
       { k: 'pf', label: 'Lãi sau nguyên liệu', num: true, text: () => '', sortv: r => r.profit ?? -1e18, render: r => money(r.profit) },

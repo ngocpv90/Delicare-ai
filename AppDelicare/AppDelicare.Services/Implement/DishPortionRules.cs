@@ -108,6 +108,35 @@ namespace AppDelicare.Services.Implement
                 .ThenByDescending(r => r.EffectiveFrom).ThenByDescending(r => r.VersionNo).First().PortionSize!.Value);
         }
 
+        public const string GapCook = "COOK", GapSwell = "SWELL";
+
+        private static readonly string[] MeatWords = ["thịt", "cá", "tôm", "mực", "gà", "vịt", "bò", "lợn", "heo", "sườn", "nạc", "ba chỉ", "ba rọi"];
+        private static readonly string[] DryWords = ["gạo", "miến", "đỗ xanh", "đỗ đen", "đỗ đỏ", "đậu xanh", "đậu đen", "đậu đỏ"];
+        private static readonly string[] SpiceWords = ["hành", "tỏi", "ớt", "tiêu", "sả", "gừng", "gia vị"];
+
+        /// <summary>
+        /// KHT-FINAL: định lượng luôn là cân <b>chín</b> → thịt / cá chưa khai hao hụt nấu (<see cref="GapCook"/>) hoặc đồ khô chưa khai tỷ lệ nở (<see cref="GapSwell"/>) thì
+        /// lượng sống đang tính bằng đúng lượng chín. CHỈ cảnh báo, không chặn, không tự điền số. Nhận theo nhóm nguyên liệu; chưa phân nhóm → theo tên. null = không thiếu.
+        /// Đếm theo cái thì bỏ qua (không quy ra gam). Danh sách từ nhận diện: PROPOSED – BA/PO CONFIRM.
+        /// </summary>
+        public static string? CookGap(string? ingredient, string? category, bool isCount, decimal? cookPct, decimal? yieldPct)
+        {
+            if (isCount || yieldPct > 100m)
+            {
+                return null;
+            }
+            string n = (ingredient ?? string.Empty).Trim().ToLowerInvariant().Normalize(), c = (category ?? string.Empty).Trim().ToLowerInvariant().Normalize();
+            bool Starts(string[] words) => words.Any(w => n == w || n.StartsWith(w + " ", StringComparison.Ordinal));
+            bool spice = Starts(SpiceWords), fresh = n.Contains("tươi", StringComparison.Ordinal);
+            bool dryName = (" " + n + " ").Contains(" khô ", StringComparison.Ordinal) || Starts(DryWords);
+            if (!spice && !fresh && (dryName || c == "gạo" || c.StartsWith("bún", StringComparison.Ordinal)))
+            {
+                return GapSwell;
+            }
+            bool meat = c.Length > 0 ? c.StartsWith("thịt", StringComparison.Ordinal) || c.StartsWith("thủy", StringComparison.Ordinal) || c.StartsWith("thuỷ", StringComparison.Ordinal) : Starts(MeatWords);
+            return meat && cookPct is not > 0m ? GapCook : null;
+        }
+
         /// <summary>Hiện số + đơn vị: "350 g", "3 cái" (món chưa khai đơn vị = gam).</summary>
         public static string Text(decimal size, string? unitName) => ProductionRules.NumVi(size) + " " + (string.IsNullOrWhiteSpace(unitName) ? "g" : unitName.Trim().ToLowerInvariant());
     }

@@ -15,6 +15,8 @@ namespace AppDelicare.Tests.Menu
         private static async Task<(InMemoryApiFactory F, Guid MenuId)> SeedAsync(bool? block, int days = 7)
         {
             var f = new InMemoryApiFactory();
+            // KHT-FINAL (D-231): test viết theo luồng khi công tắc TẮT (quay lui khẩn cấp) – đặt rõ, không dựa mặc định (nay là bật).
+            f.Settings["BusinessRules:WeekPlan:Enabled"] = "false";
             if (block is { } b)
             {
                 f.Settings["BusinessRules:MenuFcBlocksSubmit"] = b ? "true" : "false";

@@ -702,13 +702,13 @@ namespace AppDelicare.Model.Option
     }
 
     /// <summary>
-    /// KHT (D-228 – anh chốt 2026-12-26): <c>BusinessRules:WeekPlan</c>. <see cref="Enabled"/> = false (mặc định) → luật duyệt thực đơn, gửi khách, nhắc việc
-    /// chạy y như trước (D-224); màn Kế hoạch tuần vẫn mở được nhưng chỉ đọc theo luật cũ.
+    /// KHT (D-228 – anh chốt 2026-12-26): <c>BusinessRules:WeekPlan</c>. Tính năng chính thức, bật mặc định (KHT-FINAL). <see cref="Enabled"/> = false chỉ để quay lui khẩn cấp:
+    /// luật duyệt thực đơn, gửi khách, nhắc việc chạy y như trước (D-224); màn Kế hoạch tuần vẫn mở được nhưng chỉ đọc theo luật cũ.
     /// </summary>
     public sealed class WeekPlanOptions
     {
-        /// <summary>Công tắc chung. Tắt = như trước D-228.</summary>
-        public bool Enabled { get; set; }
+        /// <summary>Bật mặc định. Tắt (chỉ khi quay lui khẩn cấp) = như trước D-228.</summary>
+        public bool Enabled { get; set; } = true;
         /// <summary>Mục quyền duyệt cấp 1 (COO) thực đơn tuần – <c>#/wf-inbox?type=&lt;id&gt;</c>.</summary>
         public string MenuLevel1Screen { get; set; } = "week-plan-menu-l1";
         /// <summary>Mục quyền duyệt cấp 2 (Tổng giám đốc – công bố) thực đơn tuần.</summary>
@@ -728,8 +728,8 @@ namespace AppDelicare.Model.Option
     /// <summary>DLM (D-230 – anh chốt 2026-12-27): <c>BusinessRules:DishPortion</c>.</summary>
     public sealed class DishPortionOptions
     {
-        /// <summary>Công tắc chung (D-230 h). Tắt = nhập công thức, tính nguyên liệu, chia suất y như trước.</summary>
-        public bool Enabled { get; set; }
+        /// <summary>Bật mặc định (KHT-FINAL, thay D-230 h). Tắt (chỉ khi quay lui khẩn cấp) = nhập công thức, tính nguyên liệu, chia suất y như trước.</summary>
+        public bool Enabled { get; set; } = true;
         /// <summary>Định lượng mới nhỏ nhất / lớn nhất so với định lượng đang dùng (%), chặn gõ nhầm (300 → 3000). PROPOSED – BA/PO CONFIRM.</summary>
         public decimal MinPct { get; set; } = 50m;
         public decimal MaxPct { get; set; } = 200m;

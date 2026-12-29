@@ -68,6 +68,9 @@ docker compose up -d
 log "Trạng thái"
 docker compose ps
 
+log "Đồng bộ database (migration, CHECK menu / quyền)"
+docker compose logs --no-log-prefix --tail 400 db-sync 2>/dev/null | grep -iE 'migration|backup|CHECK|lệch|LỖI' | tail -40 || true
+
 log "Kiểm tra API (/health/live)"
 API_PORT="$(grep -E '^API_PORT=' .env | tail -1 | cut -d= -f2- | tr -d '"\r ' || true)"
 API_PORT="${API_PORT:-5125}"
@@ -107,6 +110,28 @@ if ! web_check; then
   fi
 fi
 echo "Web chuyển /api tới api đúng (cổng ${WEB_PORT})."
+
+# KHT-FINAL: job (khóa đơn 20:00, hết hạn yêu cầu đặc biệt, nhắc duyệt, MRP…) phải chạy, khỏe, ĐÚNG 1 bản. Không đạt → lượt deploy báo lỗi.
+log "Kiểm tra job (đúng 1 bản, đang chạy, khỏe)"
+job_fail() { echo "::error::Job $1"; docker compose logs --tail 80 job || true; exit 1; }
+job_ids="$(docker compose ps -q --status running job || true)"
+job_count="$(printf '%s' "$job_ids" | grep -c . || true)"
+[ "$job_count" = "1" ] || job_fail "phải chạy đúng 1 bản, đang có ${job_count:-0}"
+job_state=""
+for _ in $(seq 1 36); do   # HEALTHCHECK mỗi 60 giây (file nhịp) – chờ tối đa 3 phút
+  job_state="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$job_ids" 2>/dev/null || true)"
+  [ "$job_state" = "healthy" ] && break
+  sleep 5
+done
+[ "$job_state" = "healthy" ] || job_fail "chưa khỏe sau 3 phút (trạng thái: ${job_state:-không rõ})"
+echo "Job đang chạy, khỏe, đúng 1 bản. Số lần tự khởi động lại: $(docker inspect -f '{{.RestartCount}}' "$job_ids")."
+
+# KHT-FINAL: tin Zalo tới khách chỉ đi khi container messaging bật Zalo – chỉ in bật / tắt, không in khóa.
+if [ "$(docker compose exec -T messaging printenv Zalo__Enabled 2>/dev/null | tr -d '\r' || true)" = "true" ]; then
+  echo "::warning::Zalo khách đang BẬT trên server này – dữ liệu thử có thể gửi tin tới khách thật. Chưa dùng thật thì đặt ZALO_ENABLED=false."
+else
+  echo "Zalo khách đang tắt – không có tin nào tới khách."
+fi
 
 # CICD-3: Hermes (profile "hermes") – "docker compose up -d" ở trên không đụng tới nên đổi cấu hình Hermes trong compose không bao giờ được áp
 # (19/12/2026: API server Hermes không bật → "Trợ lý AI tạm thời không kết nối được"). Server có chạy Hermes thì cập nhật luôn;

@@ -22,6 +22,8 @@ namespace AppDelicare.Tests.Sales
         public OrderOptionTests(InMemoryApiFactory factory)
         {
             _factory = factory;
+            // KHT-FINAL (D-231): test viết theo luồng khi công tắc TẮT (quay lui khẩn cấp) – đặt rõ, không dựa mặc định (nay là bật).
+            _factory.Settings["BusinessRules:WeekPlan:Enabled"] = "false";
             _factory.Clock.FixedNow = new DateTime(2026, 12, 8, 10, 0, 0);
         }
 

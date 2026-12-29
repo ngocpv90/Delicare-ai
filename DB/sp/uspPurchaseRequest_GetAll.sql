@@ -62,7 +62,8 @@ BEGIN
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'requiredDate' THEN r.[RequiredDate] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'createdDate' THEN r.[CreatedDate] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'createdDate' THEN r.[CreatedDate] END DESC,
-		r.[CreatedDate] DESC
+		r.[CreatedDate] DESC,
+		r.[Id]
 	OFFSET (@PageSize * (@Page - 1)) ROWS FETCH NEXT @PageSize ROWS ONLY
 	OPTION (RECOMPILE);
 END

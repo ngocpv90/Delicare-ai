@@ -121,7 +121,7 @@
 | 2.5 Khách tự báo qua bot Zalo (D-165 g) | Khách: **tin tuần** → Đồng ý = Đã xác nhận ngay; Sửa số → chờ KD xem (D-169 e); mục 3 xác nhận / đổi số trong ngày → đề xuất chờ **KD duyệt** (thẻ việc) | SAL-SALES | trước 20:00 D-1 nhận; **sau 20:00 bot trả lời "Đã quá thời gian thay đổi"** + báo KD; đề xuất nhận trước 20:00 mà KD duyệt sau 20:00 → thành sửa sau chốt, Trưởng KD / COO duyệt trước 23:59:59 (D-167 c); **bỏ mục 6 Đổi món** (⏳ KD-1.2) | Đơn sửa / xác nhận | 20:00 D-1 |
 | 2.6 Việc của tôi – KD / Trưởng KD (D-165 b, c, k) | Thẻ việc theo thứ tự gấp + ô "Khách vừa gọi" (đổi số / phản ánh / tin báo suất); Trưởng KD: thẻ duyệt + tiến độ đội | – | cùng nguồn việc mọi vai trò (⏳ KD-1.0, KD-1.5) | – | – |
 
-### 2.7 Kế hoạch tuần (KHT, D-228 – công tắc `BusinessRules:WeekPlan:Enabled`, mặc định tắt)
+### 2.7 Kế hoạch tuần (KHT, D-228 – D-231: bật mặc định, khóa `BusinessRules:WeekPlan:Enabled` chỉ để quay lui)
 
 | Bước | Làm | Duyệt | Cổng chặn | Kết quả | Mốc / hạn |
 |---|---|---|---|---|---|

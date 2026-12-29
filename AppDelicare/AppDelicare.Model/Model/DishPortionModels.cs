@@ -73,10 +73,22 @@ namespace AppDelicare.Model.Model
         public decimal? Amount { get; set; }
         public decimal? CurrentAmount { get; set; }
         public string? Warning { get; set; }
+        /// <summary>KHT-FINAL: COOK = thịt / cá chưa khai hao hụt nấu; SWELL = đồ khô chưa khai tỷ lệ nở; null = đủ. Chỉ cảnh báo, không chặn.</summary>
+        public string? CookGap { get; set; }
         public string? SubstituteGroup { get; set; }
         public decimal? MaxSharePct { get; set; }
         /// <summary>Dòng khai nguyên liệu thay thế (không có định lượng riêng).</summary>
         public bool IsSubstitute { get; set; }
+    }
+
+    /// <summary>KHT-FINAL: món có nguyên liệu chưa khai hao hụt nấu / tỷ lệ nở trong công thức đang áp dụng (bộ lọc danh sách Món ăn).</summary>
+    public class DishCookGapModel
+    {
+        public Guid DishId { get; set; }
+        /// <summary>Thịt, cá chưa khai hao hụt nấu.</summary>
+        public List<string> ListCook { get; set; } = [];
+        /// <summary>Đồ khô chưa khai tỷ lệ nở.</summary>
+        public List<string> ListSwell { get; set; } = [];
     }
 
     /// <summary>Chi phí nguyên liệu trên giá bán của suất ăn gần nhất có món này.</summary>

@@ -247,7 +247,20 @@
     const mainOf = APP.dishMainBuilder();
     const catName = id => (id === '__none' ? NONE : Store.label('DishCategorie', id));
     const missingPrice = d => { const m = mainOf(d); return !!m.recipe && m.lines.some(l => !APP.lineHasPrice(l)); };
+    // KHT-FINAL: món có thịt / cá chưa khai hao hụt nấu, đồ khô chưa khai tỷ lệ nở – máy chủ tính, cùng quy tắc với tab Công thức.
+    const gaps = APP._cookGaps || (APP._cookGaps = { on: false, by: {}, at: 0, key: '' });
+    if (canRecipe && Date.now() - gaps.at > 15000) {
+      gaps.at = Date.now();
+      APP.portionCfg().then(() => APP.portionOn ? Store.query('Recipe/GetCookGaps') : null).then(x => {
+        if (!x || !x.ok) return;
+        const list = x.list || [], key = list.map(g => g.dishId + (g.listCook || []).join() + '|' + (g.listSwell || []).join()).sort().join(';');
+        const changed = !gaps.on || key !== gaps.key; gaps.on = true; gaps.key = key; gaps.by = {}; list.forEach(g => { gaps.by[g.dishId] = g; });
+        if (changed && APP.current === 'menu-dish') { APP._restoreList = 'menu-dish'; APP.refresh(); }
+      });
+    }
+    const gapTip = d => { const g = gaps.by[d.Id]; return g ? [(g.listCook || []).length ? 'Chưa khai hao hụt nấu: ' + g.listCook.join(', ') : '', (g.listSwell || []).length ? 'Chưa khai tỷ lệ nở: ' + g.listSwell.join(', ') : ''].filter(Boolean).join('. ') : ''; };
     const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true }].concat(canRecipe ? [{ k: 'nr', label: 'Chưa có công thức', pred: d => !mainOf(d).recipe, warn: true }, { k: 'nw', label: 'Tên lệch công thức', pred: d => mainOf(d).mismatch, warn: true }] : [])
+      .concat(canRecipe && gaps.on ? [{ k: 'ng', label: 'Chưa khai hao nấu, nở', pred: d => !!gaps.by[d.Id], warn: true }] : [])
       .concat(cost && canRecipe ? [{ k: 'nc', label: 'Thiếu giá NCC', pred: missingPrice, warn: true }] : []);
     const filters = [{ k: 'g', label: 'Nhóm món', get: r => catOf(r, 'DishCategoryId', 'CategoryId'), fmt: catName, foot: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? '<button type="button" class="lk" data-gmng>Quản lý nhóm…</button>' : '' },
       { k: 'm', label: 'Nguyên liệu chính', get: r => mainOf(r).main, order: MAIN_ORDER },
@@ -262,7 +275,7 @@
         { k: 'Name', label: 'Tên món', render: r => `<span class="dl-nm">${esc(r.Name || '')}</span>${r.Status === 'Inactive' ? ' ' + UI.tag('Ngừng dùng', 'gray') : ''}` },
         { k: 'DishCategoryId', label: 'Nhóm món', text: r => catName(catOf(r, 'DishCategoryId', 'CategoryId')), sortv: r => catName(catOf(r, 'DishCategoryId', 'CategoryId')), render: r => esc(catName(catOf(r, 'DishCategoryId', 'CategoryId'))) },
         { k: 'main', label: 'Nguyên liệu chính', col: false, text: r => mainOf(r).main, sortv: r => MAIN_ORDER.indexOf(mainOf(r).main), render: r => { const m = mainOf(r); return esc(m.main) + (m.mismatch ? ` <span class="tag orange" title="Tên món gợi ý ${esc(m.nameMain)}, công thức dùng chủ yếu ${esc(m.recipeMain)}">lệch tên</span>` : ''); } },
-        { k: 'rcp', label: 'Công thức', col: false, text: () => '', sortv: r => mainOf(r).lines.length, render: r => { const m = mainOf(r); return m.recipe ? UI.tag(U.num(m.lines.length) + ' nguyên liệu', 'green') : UI.tag('Chưa có', 'orange'); } }]
+        { k: 'rcp', label: 'Công thức', col: false, text: () => '', sortv: r => mainOf(r).lines.length, render: r => { const m = mainOf(r); return m.recipe ? UI.tag(U.num(m.lines.length) + ' nguyên liệu', 'green') + (gaps.by[r.Id] ? ` <span class="tag orange" title="${esc(gapTip(r))}">thiếu hao nấu, nở</span>` : '') : UI.tag('Chưa có', 'orange'); } }]
         .filter(c => canRecipe || c.k !== 'rcp').concat(cost && canRecipe ? [{ k: 'cpp', label: 'CP NVL / suất', col: false, num: true, text: () => '', sortv: r => { const m = mainOf(r); return m.recipe && !missingPrice(r) ? APP.recipeCost(m.recipe.Id) : -1; }, render: r => { const m = mainOf(r); return !m.recipe ? '<span class="muted">–</span>' : missingPrice(r) ? '<span class="muted">thiếu giá</span>' : U.money(APP.recipeCost(m.recipe.Id)); } }] : []),
     }));
     const openG = () => APP.groupsModal(grp, id => tbl.setMulti('g', [id]));

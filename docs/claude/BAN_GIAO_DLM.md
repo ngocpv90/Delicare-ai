@@ -2,7 +2,7 @@ DLM XONG – mã commit: 9d47a861 (nhánh `feat/DLM`, tách từ `ad955d2a` củ
 
 # Bàn giao DLM cho phiên làm YCD (D-230)
 
-Mọi phần dưới đây chỉ chạy khi `BusinessRules:DishPortion:Enabled = true`. Mặc định `false`: API trả "chưa bật", số mua, giá thành, kế hoạch nấu, đóng gói như trước.
+Mọi phần dưới đây chỉ chạy khi `BusinessRules:DishPortion:Enabled = true`. Mặc định `true` từ D-231; khi tắt để quay lui: API trả "chưa bật", số mua, giá thành, kế hoạch nấu, đóng gói như trước.
 
 ## 1. Gộp nhánh
 1. Gộp `feat/DLM` vào `feat/KHT` (một chiều). `git diff --stat ad955d2a` của nhánh này không có tệp nào ở cột "Phiên 1".
