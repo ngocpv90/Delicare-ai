@@ -3472,6 +3472,29 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 
+## D-232 – Bữa Sáng, Đêm chia suất theo lựa chọn ở bước 2; bước 4 theo đúng mockup, một nguồn số (anh chốt – 2026-12-29)
+
+**Sửa** D-229 (a, g, h, o). **Bổ sung** D-227 (c), D-228 (f, i). Phần khác giữ nguyên.
+
+| # | Đã chốt |
+|---|---|
+| (a) Số lựa chọn mở sẵn | Tuần mới: **Sáng 3, Đêm 2**. Bấm **+ Thêm lựa chọn** tới tối đa 5. Lựa chọn thêm có nút **−** đỏ để bỏ. Tuần nhân bản giữ số lựa chọn của tuần nguồn. Trưa, Tối không đổi. |
+| (b) Chia suất ở bước 2 | Mỗi dòng bữa Sáng, Đêm của điểm giao mở được khung chia suất: hàng là lựa chọn, cột là ngày. Lựa chọn 1 tự nhận phần còn lại. Khách ăn trọn một lựa chọn khác thì lựa chọn đó tự nhận. Mặc định mọi khách vẫn ăn Lựa chọn 1. |
+| (c) Hiện bao nhiêu lựa chọn | Mở sẵn theo (a). Điểm đang có suất ở lựa chọn 4, 5 thì tự hiện. Chỉ thêm được lựa chọn mà bước 1 đã có; hết thì ẩn nút thêm. Ngày lựa chọn chưa có món thì không nhập được, ghi "Chưa có món". |
+| (d) Chia vượt tổng | Báo lỗi ngay trong khung, không lưu. |
+| (e) Đổi tổng suất | Giữ D-227 (c), một quy tắc cho mọi đường nhập. Giảm dưới số đã chia thì các lựa chọn khác giảm theo tỉ lệ, phần lẻ vào Lựa chọn 1, có thông báo và Hoàn tác. |
+| (f) Dồn suất | Icon ở mỗi lựa chọn: dồn cả tuần (điện thoại: từng ngày) vào lựa chọn đó. Bỏ qua ngày chưa có món và nói rõ. |
+| (g) Bỏ ô tích ở bước 2 | Bỏ cột ô tích, ô chọn cả bảng, thanh "Đã chọn n điểm giao". Gửi khách và tải phiếu chạy theo bộ lọc đang chọn. Xác nhận thay khách làm ở từng dòng. |
+| (h) Đổi menu là icon | Icon ⇄ như bước 3, ở dòng khách và dòng điểm giao, có tên khi rê chuột và khi dùng bàn phím, có nhãn cho trình đọc màn hình. Không dùng nút chữ. |
+| (i) Khách thấy gì | Phiếu Excel của bữa Sáng, Đêm có đủ các lựa chọn đã có món, kể cả khi điểm chưa chia. Tin Zalo ghi số từng lựa chọn khi điểm có chia. |
+| (k) Một kiểu lập | Bỏ hai kiểu Theo menu và Từng món cho **mọi tuần lập mới**, kể cả tuần nhân bản. Tuần cũ còn Nháp thì chuyển sang bảng nhiều lựa chọn. Tuần cũ đã gửi duyệt, đã công bố, đang chạy, đã qua thì giữ nguyên để tra soát. |
+| (l) Giá thành bước 1 | Sáng, Đêm: giá thành và FC **riêng từng lựa chọn, từng ngày**, không cộng gộp. Món chưa có giá thì ghi "thiếu giá n món", không hiện FC. FC cả tuần tính theo số suất. |
+| (m) Bước 4 | Theo đúng mockup `ke-hoach-tuan` và `dinh-luong-mon`: dải duyệt, 5 thẻ có so tuần trước, biểu đồ từng ngày, Cần chú ý nêu từng chỗ, bảng Kế hoạch cả tuần, tab Theo khách hàng và Theo menu riêng nhau. |
+| (n) Một nguồn số | Mọi số ở bước 4 lấy từ **đúng tập suất đang hiện ở bước 2**. Suất ngoài đăng ký (đơn phát sinh, đơn trùng, điểm hoặc khách đã ngừng, hết hợp đồng) không cộng vào thẻ; hiện một dòng riêng có số suất, tiền, lý do và mở xem được từng đơn. |
+| (o) Tuần chạy mà chưa duyệt | Ghi đỏ "Đang chạy, chưa duyệt kế hoạch", không có dấu ✓, ẩn nút Trình duyệt. Vẫn mua, nấu, giao theo D-228 (i). |
+
+---
+
 ## D-231 – **Kế hoạch tuần, Định lượng 1 suất, Yêu cầu đặc biệt là tính năng chính thức, bật mặc định; định lượng luôn là cân chín** (anh chốt – 2026-12-29)
 
 **Sửa** D-228 (v) và D-230 (h). Phần còn lại của D-228, D-229, D-230 giữ nguyên.

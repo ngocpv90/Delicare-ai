@@ -4,6 +4,17 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ KHT-FIX-3 – KẾ HOẠCH TUẦN: ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, SỬA SỐ LIỆU BƯỚC 4 (D-232, anh giao 2026-12-29 20:46) · `ĐANG LÀM`
+
+Yêu cầu đầy đủ: `docs/claude/KHT_FIX_3.md`. Bảng đối chiếu từng phần tử: `docs/claude/KHT_FIX_3_DOI_CHIEU.md`. Nhánh `feat/KHT-FIX-3`; không push, không gộp, không triển khai khi anh chưa ra lệnh.
+
+- `ĐANG LÀM` **FIX3-0** Rà lại cả 4 bước theo màn thật và mockup.
+- `TODO` **FIX3-1** Bước 1: Sáng 3, Đêm 2; một kiểu lập; giá thành từng lựa chọn; tính lại tiền khi bỏ lựa chọn.
+- `TODO` **FIX3-2** Bước 2: khung chia suất Sáng, Đêm; lưu một giao dịch.
+- `TODO` **FIX3-3** Phiếu Excel và tin Zalo theo từng lựa chọn.
+- `TODO` **FIX3-4** Bước 4 theo mockup, một nguồn số, dòng Ngoài đăng ký.
+- `TODO` **FIX3-5** Rà và chặn đơn tuần trùng.
+
 ## ★ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY THẬT (D-231, anh giao 2026-12-29) · `PARTIAL` (đã triển khai b2456963 ngày 29/12/2026; còn đọc log server – xem PROGRESS mục KHT-FINAL)
 
 - `DONE` **Rà và sửa (mục 1 → 6):** bật mặc định Kế hoạch tuần, Định lượng, Yêu cầu đặc biệt; job luôn chạy một bản; sửa địa chỉ `#/quan-tri/week-plan`; nhắc hao nấu, độ nở.
