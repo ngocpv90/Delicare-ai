@@ -35,7 +35,7 @@ namespace AppDelicare.Services.Interface
         /// <summary>KD-1.1: <see cref="AppDelicare.Model.Helper.OrderChangeWindow"/> FREE / AFTER_CUTOFF / CLOSED theo giờ hiện tại.</summary>
         public string ChangeWindowOf(DateTime mealDate);
         /// <summary>Nội bộ (duyệt ORDER_DEVIATION): ghi số suất mới, chạy trong transaction của người gọi; trả lỗi hoặc null.</summary>
-        public Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<AppDelicare.Model.Request.Custom.OrderLineQuantityRequest> changes);
+        public Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<AppDelicare.Model.Request.Custom.OrderLineQuantityRequest> changes, IReadOnlyCollection<AppDelicare.Model.Entity.OrderLine>? added = null);
         /// <summary>YCD-1 (D-230 m): đổi menu theo yêu cầu đặc biệt – kiểm, áp khi Tổng giám đốc duyệt, trả lại (chạy trong giao dịch của người gọi).</summary>
         public Task<string?> ValidateSpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
         public Task<string?> ApplySpecialMenuAsync(AppDelicare.Model.Entity.MealSpecialRequest request);
@@ -60,7 +60,9 @@ namespace AppDelicare.Services.Interface
         /// <summary>UI-6.6 (D-85): tổng quan tuần mọi khách / điểm giao, xác nhận nhiều điểm, lấy số dự báo, tải nhiều phiếu.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekOverviewModel>> GetWeekOverview(AppDelicare.Model.Model.OrderWeekOverviewRequest request);
         /// <summary>DKT-3.1 (D-211): danh sách tuần đăng ký suất (chỉ đọc).</summary>
-        public Task<IResult<AppDelicare.Model.Model.OrderWeekListModel>> GetWeeks(AppDelicare.Model.Model.OrderWeekListRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekListModel>> GetWeeks(AppDelicare.Model.Model.OrderWeekListRequest request, Func<DateTime, bool>? boardFor = null);
+        /// <summary>KHT-FIX-3 (D-232 m, n): bảng số của tuần theo đúng suất đang hiện ở bước 2 – nguồn duy nhất cho bước 4, danh sách tuần, xuất Excel, ảnh chụp khi trình, FC tuần bước 1. Có tiền – nơi gọi phải bỏ tiền theo quyền.</summary>
+        public Task<AppDelicare.Model.Model.WeekBoardModel> GetWeekBoardAsync(DateTime weekStart, AppDelicare.Model.Model.OrderWeekOverviewModel? overview = null, bool full = true);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekConfirmResultModel>> ConfirmWeekPoints(AppDelicare.Model.Model.OrderWeekConfirmRequest request);
         /// <summary>DKT-1.2: gửi khách bảng tuần (Zalo / phiếu), ghi đã gửi.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSendResultModel>> SendWeek(AppDelicare.Model.Model.OrderWeekSendRequest request);

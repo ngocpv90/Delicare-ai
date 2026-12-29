@@ -485,6 +485,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderWeekReplyRefused = "Đã quá thời gian thay đổi (20:00 hôm trước) cho: {0} – vui lòng liên hệ nhân viên kinh doanh.";
             public static readonly string OrderWeekNoForecast = "Không có dự báo đã công bố cho buổi còn trống trong tuần (mở màn Dự báo suất ăn để công bố)";
             public static readonly string OrderWeekForecastFilled = "Đã điền số dự báo vào {0} buổi còn trống (chưa lưu – rời ô hoặc bấm Lưu nháp)";
+            // KHT-FIX-3 (D-232 b – e)
+            public static readonly string OrderSplitOver = "{0}: các lựa chọn cộng lại {1} suất, tổng bữa là {2} suất. Sửa lại số lựa chọn hoặc tăng tổng suất.";
+            public static readonly string OrderSplitTotalChanged = "{0}: tổng suất đang là {1}, không phải {2}. Tải lại trang rồi chia lại.";
+            public static readonly string OrderSplitNoDish = "{0}: {1} chưa có món nên chưa chia suất được.";
+            public static readonly string OrderWeekConflict = "{0}: số suất vừa được người khác sửa ({1} → {2}). Màn hình đã tải số mới, xem lại rồi sửa tiếp.";
+            public static readonly string OrderSlipTotalChanged = "{0}: tổng {1} → {2} suất";
             public static readonly string OrderSlipWrongWeek = "Phiếu của tuần {0}, không phải tuần đang mở ({1})";
             public static readonly string OrderSlipBatchRead = "Đã lưu Nháp {0} / {1} phiếu (lỗi {2})";
             public static readonly string OrderSlipNote = "Nhập từ phiếu đăng ký khách gửi lại";
@@ -839,6 +845,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuLcNotThisMode = "Thao tác này chỉ dùng cho thực đơn tuần nhiều lựa chọn";
             public static readonly string MenuLcSuggested = "Đã gợi ý {0} ô – buộc lặp {1} ô";
             public static readonly string MenuWeekLcCleared = "Đã xóa trắng món của các lựa chọn trong tuần (giữ menu riêng của khách và ngày đã khóa)";
+            public static readonly string MenuLcConverted = "Đã chuyển tuần này sang bảng nhiều lựa chọn, giữ nguyên món và số suất";
+            public static readonly string MenuLcConvertNotAllowed = "Chỉ chuyển được tuần còn Nháp, chưa gửi duyệt và chưa tới tuần chạy";
+            public static readonly string MenuLcConvertTooMany = "Bữa {0} đang có {1} menu riêng của khách, bảng nhiều lựa chọn chỉ chứa {2}. Bỏ bớt menu riêng ở bước 3 rồi mở lại tuần này";
             public static readonly string MenuWeekLcCreated = "Đã tạo thực đơn tuần {0} – bảng nhiều lựa chọn";
             public static readonly string MenuWeekSetSameDay = "Menu \"{0}\" đã dùng ở bữa khác trong ngày – chọn menu khác";
             public static readonly string MenuWeekSuggestNote = "{0}/28 ô, buộc lặp {1}";
@@ -889,7 +898,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string WeekPlanNothingToSubmit = "Kế hoạch tuần không thay đổi so với bản đã duyệt – không cần trình lại";
             public static readonly string WeekPlanAfterCutoff = "Đã qua mốc chốt tuần {0} – đổi món, tăng giảm suất theo đường đang chạy, không trình lại kế hoạch";
             /// <summary>KHT-ALL U19: tiền kế hoạch tuần tính theo đơn thật, khác số đăng ký suất tuần.</summary>
-            public static readonly string WeekPlanMoneyPortions = "Doanh thu, tiền nguyên liệu tính theo {0} suất có đơn; đăng ký suất tuần có {1} suất{2} – kiểm lại đơn trước khi duyệt";
+            public static readonly string WeekPlanNoDish = "{0} suất chưa có món, tiền chưa gồm các suất này";
+            public static readonly string WeekPlanMissingCost = "{0} món chưa có giá, tiền nguyên liệu đang thấp hơn thật";
             public static readonly string WeekPlanPast = "Tuần đã qua – chỉ xem";
             public static readonly string MenuWeekBackupTooEarly = "Chỉ duyệt thay từ {0} (thứ Sáu tuần trước) – trước đó COO duyệt";
             public static readonly string MenuWeekNeedSeen = "Tuần còn {0} cảnh báo – đánh dấu “Tôi đã xem các cảnh báo” trước khi tiếp tục";

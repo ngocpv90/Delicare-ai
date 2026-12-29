@@ -65,6 +65,9 @@ namespace AppDelicare.Model.Model
         public int FcOver { get; set; }
         public int DuplicateMain { get; set; }
         public decimal? AvgFcPct { get; set; }
+        /// <summary>KHT-FIX-3 (D-232 l): AvgFcPct tính theo số suất của tuần (false = trung bình các lựa chọn, tuần chưa có suất); số món chưa có giá đang làm FC thấp hơn thật.</summary>
+        public bool FcByPortions { get; set; }
+        public int FcMissingCost { get; set; }
         public decimal FcTargetPct { get; set; }
         public int CustomerCount { get; set; }
         /// <summary>Gửi duyệt được khi không còn ô trống / món thiếu công thức (FC vượt + trùng món chỉ cảnh báo – D-196; cờ MenuFcBlocksSubmit = true thì FC vượt cũng khóa).</summary>

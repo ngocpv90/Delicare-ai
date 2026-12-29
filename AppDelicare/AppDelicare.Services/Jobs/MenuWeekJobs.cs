@@ -1,6 +1,7 @@
 using AppDelicare.Data.Interface;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
+using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Implement.Messaging;
 using AppDelicare.Services.Interface;
 
@@ -23,7 +24,7 @@ namespace AppDelicare.Services.Jobs
             {
                 return new JobOutcome(JobRunStatus.Succeeded, 0, today, "Không phải thứ Hai");
             }
-            var r = await menus.AutoDraft(today.AddDays(7));
+            var r = await menus.CreateWeek(new MenuWeekCreateRequest { WeekStart = today.AddDays(7), Mode = "SUGGEST" }); // D-232 k: tuần tự lập cũng là bảng nhiều lựa chọn
             return new JobOutcome(r.ResponseCode == 200 ? JobRunStatus.Succeeded : JobRunStatus.Failed, r.Data?.Created == true ? 1 : 0, today.AddDays(7), r.ResponseMessage);
         }
     }

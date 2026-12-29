@@ -145,7 +145,8 @@ namespace AppDelicare.Services.Implement
             int fcN = 0;
             if (lcMode)
             {
-                _ = LcBuildMeals(model, menu, lines, dishes, categories, prices, monday, noServe, prevLines, ref fcSum, ref fcN);
+                var costs = menu == null || _weekPre != null ? null : await MenuOptionRules.ForDaysAsync(db, [menu.Id], model.ListDate, true);
+                _ = LcBuildMeals(model, menu, lines, dishes, categories, prices, monday, noServe, prevLines, ref fcSum, ref fcN, costs);
                 meals = [];
             }
             foreach (string mealType in meals.OrderBy(MealRank))
@@ -318,6 +319,15 @@ namespace AppDelicare.Services.Implement
             {
                 // Kiểu món / nhiều lựa chọn: số của tuần theo lưới món (FillWeekSetsAsync đếm theo ô menu).
                 (model.EmptyCells, model.DuplicateMain, model.AvgFcPct) = dishCounts;
+            }
+            // D-232 (l): FC cả tuần theo số suất đang có ở bước 2; tuần chưa có suất thì giữ trung bình các lựa chọn (giao diện ghi rõ).
+            if (lcMode && menu != null && _weekPre == null && _services.GetService(typeof(IOrderService)) is IOrderService orderSvc)
+            {
+                var board = await orderSvc.GetWeekBoardAsync(monday, null, false);
+                if (board.MenuId == menu.Id && board.FcPct is { } weekFc)
+                {
+                    (model.AvgFcPct, model.FcByPortions, model.FcMissingCost) = (weekFc, true, board.MissingCost);
+                }
             }
             if (model.WeekState == StateSubmitted)
             {

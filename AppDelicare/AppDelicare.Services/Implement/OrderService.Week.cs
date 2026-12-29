@@ -202,7 +202,8 @@ namespace AppDelicare.Services.Implement
                         int defaultNo = options.Min(o => o.OptionNo);
                         foreach (var option in options)
                         {
-                            if (option.OptionNo != defaultNo && !(order != null && orderLines.Any(l => l.OrderId == order.Id && l.ContractMealId == meal.Id && l.MenuOptionNo == option.OptionNo && l.Quantity > 0)))
+                            // KHT-FIX-3 (D-232 b, i): Sáng, Đêm của tuần nhiều lựa chọn trả đủ mọi lựa chọn đã có món, kể cả 0 suất.
+                            if (option.OptionNo != defaultNo && !(option.IsWeekOption && IsChoiceMeal(meal.MealType)) && !(order != null && orderLines.Any(l => l.OrderId == order.Id && l.ContractMealId == meal.Id && l.MenuOptionNo == option.OptionNo && l.Quantity > 0)))
                             {
                                 continue;
                             }
@@ -286,6 +287,9 @@ namespace AppDelicare.Services.Implement
         /// ORD-OPT-1.4: lưu nháp / xác nhận cả tuần – từng ngày độc lập: chưa có đơn → Create (dòng số &gt; 0); có đơn sửa được → thêm dòng mới + UpdateLines
         /// (0 = bỏ dòng; đơn Đã xác nhận lệch &gt; ngưỡng → gửi duyệt như sửa đơn thường). Ngày khóa bỏ qua và báo lại. Confirm → Nháp: gửi + xác nhận; Đã gửi: xác nhận.
         /// </summary>
+        /// <summary>Bữa chia suất theo lựa chọn (Sáng, Đêm – D-232 b).</summary>
+        private static bool IsChoiceMeal(string? mealType) => MenuService.IsChoiceMeal(mealType);
+
         /// <summary>
         /// KHT-5 (D-228): Kinh doanh nhập / sửa số trên màn (Order/SaveWeek) – kế hoạch tuần đang chờ duyệt thì khóa. <see cref="SaveWeek"/> là hàm lõi
         /// (khách trả lời, chép tuần, gửi khách, đổi menu) nên KHÔNG đặt khóa ở đó.
@@ -299,7 +303,101 @@ namespace AppDelicare.Services.Implement
             return await SaveWeek(request);
         }
 
+        /// <summary>
+        /// KHT-FIX-3 (D-232 d, e): sửa tổng bữa / chia suất trên màn = một giao dịch cho mọi ô gửi lên (dồn cả tuần, Hoàn tác): một ô không ghi được thì không ô nào đổi.
+        /// Lưu cả tuần theo ListCell (gửi khách, phiếu, nhập từ lưới) giữ cách cũ: từng ngày độc lập, mỗi ngày một giao dịch.
+        /// </summary>
         public async Task<IResult<OrderWeekSaveModel>> SaveWeek(OrderWeekSaveRequest request)
+        {
+            var db = _unitOfWork.DbContext;
+            if (request.ListSplit is not { Count: > 0 } && request.ListMealTotal is not { Count: > 0 } || !db.Database.IsRelational() || db.Database.CurrentTransaction != null)
+            {
+                return OneShot(request, await SaveWeekCoreAsync(request));
+            }
+            await using var tran = await db.Database.BeginTransactionAsync();
+            var saved = OneShot(request, await SaveWeekCoreAsync(request));
+            if (saved.ResponseCode != (int)HttpStatusCode.OK)
+            {
+                await tran.RollbackAsync();
+                db.ChangeTracker.Clear();
+                return saved;
+            }
+            await tran.CommitAsync();
+            return saved;
+        }
+
+        /// <summary>Lưu một lần mà có ngày lỗi → trả lỗi (không báo "đã lưu" một phần).</summary>
+        private static IResult<OrderWeekSaveModel> OneShot(OrderWeekSaveRequest request, IResult<OrderWeekSaveModel> saved)
+        {
+            if (request.ListSplit is not { Count: > 0 } && request.ListMealTotal is not { Count: > 0 } || saved.ResponseCode != (int)HttpStatusCode.OK)
+            {
+                return saved;
+            }
+            var failed = (saved.Data?.ListDay ?? []).Where(d => d.Action is WeekError or WeekSkipped).Select(d => d.Message).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
+            return failed.Count == 0 ? saved : Result<OrderWeekSaveModel>.Fail(string.Join(" ", failed));
+        }
+
+        /// <summary>D-232: số lựa chọn người dùng đang thấy khác số đang lưu → câu báo (không ghi đè). null = khớp / không kiểm.</summary>
+        private static string? SeenConflict(OrderWeekModel week, int index, Guid contractMealId, List<OrderWeekSplitOptionRequest>? seen)
+        {
+            if (seen == null)
+            {
+                return null;
+            }
+            var now = OptionQuantities(week, index, contractMealId);
+            var old = seen.Where(s => s.Quantity > 0).GroupBy(s => s.OptionNo).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+            return now.Count == old.Count && now.All(kv => old.GetValueOrDefault(kv.Key) == kv.Value) ? null
+                : string.Format(ConstantHelper.Message.OrderWeekConflict, CellName(week, index, contractMealId), SplitText(old), SplitText(now));
+        }
+
+        private static string SplitText(Dictionary<int, decimal> q) => q.Count == 0 ? "0" : string.Join(" / ", q.OrderBy(kv => kv.Key).Select(kv => ProductionRules.NumVi(kv.Value)));
+
+        private static Dictionary<int, decimal> OptionQuantities(OrderWeekModel week, int index, Guid contractMealId)
+            => week.ListRow.Where(r => r.ContractMealId == contractMealId && r.ListCell[index].Quantity > 0).GroupBy(r => MenuOptionRules.OptionOf(r.MenuOptionNo)).ToDictionary(g => g.Key, g => g.Sum(r => r.ListCell[index].Quantity));
+
+        /// <summary>"T2 11/01 Sáng" – gọi tên ô trong câu báo.</summary>
+        private static string CellName(OrderWeekModel week, int index, Guid contractMealId)
+            => $"{DayCodes[index]} {week.WeekStart.AddDays(index):dd/MM} {MenuService.MealName(week.ListRow.FirstOrDefault(r => r.ContractMealId == contractMealId)?.MealType)}".TrimEnd();
+
+        /// <summary>D-232 (b, c, d): chia suất một bữa → dòng của từng lựa chọn. Kiểm: tổng lựa chọn = tổng bữa; tổng không đổi (trừ Hoàn tác); lựa chọn có món ngày đó.</summary>
+        private static (List<OrderWeekCellRequest> Cells, string? Error) SplitToCells(OrderWeekModel week, int index, OrderWeekMealSplitRequest split)
+        {
+            string name = CellName(week, index, split.ContractMealId);
+            var rows = week.ListRow.Where(r => r.ContractMealId == split.ContractMealId).ToList();
+            var want = split.ListOption.GroupBy(o => o.OptionNo).ToDictionary(g => g.Key, g => g.Last().Quantity);
+            if (want.Values.Any(q => q < 0) || split.Total < 0)
+            {
+                return ([], ConstantHelper.Message.OrderQuantityNegative);
+            }
+            if (want.Values.Sum() != split.Total)
+            {
+                return ([], string.Format(ConstantHelper.Message.OrderSplitOver, name, ProductionRules.NumVi(want.Values.Sum()), ProductionRules.NumVi(split.Total)));
+            }
+            var now = OptionQuantities(week, index, split.ContractMealId);
+            if (!split.Undo && week.ListDay[index].OrderId != null && now.Values.Sum() != split.Total)
+            {
+                return ([], string.Format(ConstantHelper.Message.OrderSplitTotalChanged, name, ProductionRules.NumVi(now.Values.Sum()), ProductionRules.NumVi(split.Total)));
+            }
+            Guid? shift = rows.FirstOrDefault(r => r.IsDefault)?.ShiftId ?? rows.FirstOrDefault()?.ShiftId;
+            var cells = new List<OrderWeekCellRequest>();
+            foreach (int no in want.Keys.Union(now.Keys).OrderBy(n => n))
+            {
+                decimal qty = want.GetValueOrDefault(no), had = now.GetValueOrDefault(no);
+                var row = rows.Where(r => MenuOptionRules.OptionOf(r.MenuOptionNo) == no).OrderByDescending(r => r.ListCell[index].Quantity).ThenByDescending(r => r.ShiftId == shift).FirstOrDefault();
+                var cell = row?.ListCell[index];
+                if (qty > had && !(no == 1 && rows.All(r => r.MenuOptionNo == null)) && (cell == null || !cell.Available || cell.NoDish))
+                {
+                    return ([], string.Format(ConstantHelper.Message.OrderSplitNoDish, name, MenuService.OptionName(rows.FirstOrDefault()?.MealType, no)));
+                }
+                if (row != null)
+                {
+                    cells.Add(new OrderWeekCellRequest { MealDate = week.WeekStart.AddDays(index), ContractMealId = split.ContractMealId, ShiftId = row.ShiftId, MenuOptionNo = row.MenuOptionNo, Quantity = qty });
+                }
+            }
+            return (cells, null);
+        }
+
+        private async Task<IResult<OrderWeekSaveModel>> SaveWeekCoreAsync(OrderWeekSaveRequest request)
         {
             try
             {
@@ -310,16 +408,42 @@ namespace AppDelicare.Services.Implement
                 }
                 var mealNotes = new List<string>();
                 // DKT-3.1b (D-211 l, m): ô bữa × ngày của màn tuần → dòng của chính bữa đó (menu thêm giữ, Mặc định bù); ngày quá giờ chốt / khóa → sửa ở Đơn hàng theo ngày.
-                if ((request.ListMealTotal ?? []).Count > 0)
+                OrderWeekModel? prebuilt = null;
+                if ((request.ListMealTotal ?? []).Count > 0 || (request.ListSplit ?? []).Count > 0)
                 {
                     var (mw, mErr) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
                     if (mErr != null)
                     {
                         return Result<OrderWeekSaveModel>.Fail(mErr);
                     }
+                    prebuilt = mw;
                     var expanded = (request.ListCell ?? []).ToList();
                     var mealLocked = new List<string>();
-                    foreach (var m in request.ListMealTotal!)
+                    foreach (var s in request.ListSplit ?? [])
+                    {
+                        int idx = (int)(s.MealDate.Date - monday).TotalDays;
+                        if (idx < 0 || idx > 6)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderWeekCellOutside, Day(monday), Day(next.AddDays(-1))));
+                        }
+                        if (IsAfterCutoff(s.MealDate.Date) || mw!.ListDay[idx].Locked || !mw.ListRow.Any(r => r.ContractMealId == s.ContractMealId && r.ListCell[idx].Available && !r.ListCell[idx].Locked))
+                        {
+                            mealLocked.Add(DayCodes[idx]);
+                            continue;
+                        }
+                        if (SeenConflict(mw, idx, s.ContractMealId, s.ListSeen) is { } conflict)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(conflict);
+                        }
+                        var (splitCells, splitError) = SplitToCells(mw, idx, s);
+                        if (splitError != null)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(splitError);
+                        }
+                        expanded.RemoveAll(x => x.MealDate.Date == s.MealDate.Date && x.ContractMealId == s.ContractMealId);
+                        expanded.AddRange(splitCells);
+                    }
+                    foreach (var m in request.ListMealTotal ?? [])
                     {
                         int idx = (int)(m.MealDate.Date - monday).TotalDays;
                         if (idx < 0 || idx > 6)
@@ -335,6 +459,10 @@ namespace AppDelicare.Services.Implement
                         {
                             mealLocked.Add(DayCodes[idx]);
                             continue;
+                        }
+                        if (SeenConflict(mw!, idx, m.ContractMealId, m.ListSeen) is { } conflict)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(conflict);
                         }
                         expanded.RemoveAll(x => x.MealDate.Date == m.MealDate.Date && x.ContractMealId == m.ContractMealId);
                         expanded.AddRange(mc);
@@ -362,7 +490,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderQuantityNegative);
                 }
-                var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
+                var (week, error) = prebuilt != null ? (prebuilt, null) : await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
                 if (error != null)
                 {
                     return Result<OrderWeekSaveModel>.Fail(error);
@@ -436,7 +564,7 @@ namespace AppDelicare.Services.Implement
                     }
                     else
                     {
-                        var (action, message) = await SaveWeekDayAsync(day.OrderId.Value, dayCells);
+                        var (action, message) = await SaveWeekDayAsync(day.OrderId.Value, dayCells, week);
                         item.Action = action;
                         item.Message = message;
                         if (action == WeekUpdated)
@@ -485,7 +613,7 @@ namespace AppDelicare.Services.Implement
                     result.ListDay.Add(item);
                 }
                 // MENU-SET-3: menu thêm về 0 → lựa chọn không còn ai dùng tự bỏ khỏi thực đơn.
-                var zeroDays = cells.Where(c => c.MenuOptionNo > 1 && c.Quantity == 0).Select(c => c.MealDate).ToList();
+                var zeroDays = cells.Where(c => c.MenuOptionNo > 1 && c.Quantity == 0 && !week.ListRow.Any(r => r.ContractMealId == c.ContractMealId && r.MenuOptionNo == c.MenuOptionNo && r.ListCell[(int)(c.MealDate.Date - monday).TotalDays].IsWeekOption)).Select(c => c.MealDate).ToList();
                 if (zeroDays.Count != 0)
                 {
                     await CleanupWeekSetOptionsAsync(request.DeliveryLocationId, zeroDays);
@@ -530,84 +658,132 @@ namespace AppDelicare.Services.Implement
             await db.SaveChangesAsync();
         }
 
-        /// <summary>Ngày đã có đơn: thêm dòng (lựa chọn) mới rồi sửa số dòng đã có qua UpdateLines (cùng kiểm tra / duyệt lệch).</summary>
-        private async Task<(string Action, string? Message)> SaveWeekDayAsync(Guid orderId, List<OrderWeekCellRequest> cells)
+        /// <summary>
+        /// Ngày đã có đơn: ghi dòng mới, dòng đổi số, dòng về 0 trong MỘT giao dịch (KHT-FIX-3, D-232 – trước đây thêm dòng xong mới giảm dòng cũ, lần sau lỗi thì dư suất).
+        /// Khóa điểm × ngày rồi đọc lại đơn: số từng lựa chọn khác lúc người dùng mở (<paramref name="week"/>) → không ghi đè, báo số mới.
+        /// </summary>
+        private async Task<(string Action, string? Message)> SaveWeekDayAsync(Guid orderId, List<OrderWeekCellRequest> cells, OrderWeekModel week)
         {
-            var current = await _unitOfWork.OrderLineRepository.GetAll().AsNoTracking().Where(l => l.OrderId == orderId && !l.IsDeleted).ToListAsync();
-            var changes = new List<OrderLineQuantityRequest>();
-            var added = new List<OrderWeekCellRequest>();
-            foreach (var cell in cells)
+            using var tran = await _unitOfWork.OpenTransaction();
+            (string, string?) Stop(string? error)
             {
-                var line = current.FirstOrDefault(l => l.ContractMealId == cell.ContractMealId && l.MenuOptionNo == cell.MenuOptionNo
-                    && (cell.ShiftId == null || l.ShiftId == cell.ShiftId));
-                if (line == null)
+                _unitOfWork.RollbackTransaction();
+                _unitOfWork.DbContext.ChangeTracker.Clear();
+                return (WeekError, error);
+            }
+            try
+            {
+                await LockOrderDayAsync(orderId);
+                var order = _unitOfWork.OrderRepository.GetSingle(o => o.Id == orderId && !o.IsDeleted);
+                var current = await _unitOfWork.OrderLineRepository.GetAll().AsNoTracking().Where(l => l.OrderId == orderId && !l.IsDeleted).ToListAsync();
+                if (order == null)
                 {
-                    if (cell.Quantity > 0)
+                    return Stop(ConstantHelper.Message.RecordNotFoundMessage);
+                }
+                int index = (int)(order.MealDate.Date - week.WeekStart).TotalDays;
+                foreach (Guid mealId in cells.Select(c => c.ContractMealId).Distinct())
+                {
+                    var now = current.Where(l => l.ContractMealId == mealId && l.Quantity > 0).GroupBy(l => MenuOptionRules.OptionOf(l.MenuOptionNo)).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+                    var seen = OptionQuantities(week, index, mealId);
+                    if (now.Count != seen.Count || now.Any(kv => seen.GetValueOrDefault(kv.Key) != kv.Value))
                     {
-                        added.Add(cell);
+                        return Stop(string.Format(ConstantHelper.Message.OrderWeekConflict, CellName(week, index, mealId), SplitText(seen), SplitText(now)));
                     }
                 }
-                else if (line.Quantity != cell.Quantity)
+                var changes = new List<OrderLineQuantityRequest>();
+                var added = new List<OrderWeekCellRequest>();
+                foreach (var cell in cells)
                 {
-                    changes.Add(new OrderLineQuantityRequest { Id = line.Id, Quantity = cell.Quantity });
-                }
-            }
-            if (added.Count == 0 && changes.Count == 0)
-            {
-                return (WeekUnchanged, null);
-            }
-            if (added.Count != 0)
-            {
-                using var tran = await _unitOfWork.OpenTransaction();
-                try
-                {
-                    var order = _unitOfWork.OrderRepository.GetSingle(o => o.Id == orderId && !o.IsDeleted);
-                    var existing = _unitOfWork.OrderLineRepository.GetAll().Where(l => l.OrderId == orderId && !l.IsDeleted).ToList();
-                    foreach (var cell in added)
+                    var line = current.FirstOrDefault(l => l.ContractMealId == cell.ContractMealId && l.MenuOptionNo == cell.MenuOptionNo
+                        && (cell.ShiftId == null || l.ShiftId == cell.ShiftId));
+                    if (line == null)
                     {
-                        var (line, error) = await BuildNewLineAsync(order!, new OrderCreateLineRequest
+                        if (cell.Quantity > 0)
                         {
-                            ContractMealId = cell.ContractMealId, ShiftId = cell.ShiftId, MenuOptionNo = cell.MenuOptionNo, Quantity = cell.Quantity,
-                        }, existing);
-                        if (error != null)
-                        {
-                            _unitOfWork.RollbackTransaction();
-                            _unitOfWork.DbContext.ChangeTracker.Clear();
-                            return (WeekError, error);
+                            added.Add(cell);
                         }
-                        _unitOfWork.OrderLineRepository.Add(line!);
-                        existing.Add(line!);
                     }
-                    await _unitOfWork.OrderLineRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                    string? totalsError = await ApplyLinesAsync(orderId, []);
-                    if (totalsError != null)
+                    else if (line.Quantity != cell.Quantity)
                     {
-                        _unitOfWork.RollbackTransaction();
-                        _unitOfWork.DbContext.ChangeTracker.Clear();
-                        return (WeekError, totalsError);
+                        changes.Add(new OrderLineQuantityRequest { Id = line.Id, Quantity = cell.Quantity });
                     }
-                    _unitOfWork.CommitTransaction();
                 }
-                catch
+                if (added.Count == 0 && changes.Count == 0)
                 {
                     _unitOfWork.RollbackTransaction();
-                    _unitOfWork.DbContext.ChangeTracker.Clear();
-                    throw;
+                    return (WeekUnchanged, null);
                 }
+                string? error = order.Status is not (OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed)
+                        ? InvalidStatus(order, "sửa số suất", OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed)
+                    : IsClosed(order.MealDate) ? ClosedMessage(order.MealDate)
+                    : IsAfterCutoff(order.MealDate) ? AfterCutoff(order.MealDate, "sửa số suất")
+                    : await PendingDeviationAsync(orderId) is { } pending ? string.Format(ConstantHelper.Message.OrderApprovalPending, pending.RequestNo)
+                    : null;
+                if (error != null)
+                {
+                    return Stop(error);
+                }
+                var lines = new List<OrderLine>();
+                foreach (var cell in added)
+                {
+                    var (line, lineError) = await BuildNewLineAsync(order, new OrderCreateLineRequest
+                    {
+                        ContractMealId = cell.ContractMealId, ShiftId = cell.ShiftId, MenuOptionNo = cell.MenuOptionNo, Quantity = cell.Quantity,
+                    }, [.. current, .. lines]);
+                    if (lineError != null)
+                    {
+                        return Stop(lineError);
+                    }
+                    lines.Add(line!);
+                }
+                decimal before = current.Sum(l => l.Quantity), after = before + lines.Sum(l => l.Quantity) + changes.Sum(c => c.Quantity - current.First(l => l.Id == c.Id).Quantity);
+                // BIZ-2.1 (D-77 – B1): lệch so trung bình 4 tuần chỉ ghi lịch sử đơn; chia lại lựa chọn (tổng không đổi) thì không nhắc.
+                if (after != before && await HistoryDeviationWarningAsync(order, after) is { } history)
+                {
+                    AddOrderLog(orderId, LogHistoryVariance, history);
+                }
+                if (await ApplyLinesAsync(orderId, changes, lines) is { } applyError)
+                {
+                    return Stop(applyError);
+                }
+                _unitOfWork.CommitTransaction();
+                return (WeekUpdated, null);
             }
-            if (changes.Count != 0)
+            catch
             {
-                var updated = await UpdateLines(new OrderUpdateLinesRequest { Id = orderId, ListLine = changes });
-                if (updated.ResponseCode != (int)HttpStatusCode.OK)
+                _unitOfWork.RollbackTransaction();
+                _unitOfWork.DbContext.ChangeTracker.Clear();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// D-232 (i): phiếu khách gửi lại, xét từng bữa của từng ngày. Khách đã ghi ít nhất một lựa chọn → ô để trống của lựa chọn khác là 0;
+        /// lựa chọn đang có suất mà phiếu không có hàng (phiếu mẫu cũ, phiếu tải trước khi chia) → số trên phiếu là tổng mới, chia theo D-227 (c). Tổng khác số đang lưu → báo cũ → mới.
+        /// </summary>
+        private static void SettleSlipMeals(OrderWeekModel week, DateTime monday, OrderWeekSlipModel model, HashSet<(Guid Meal, DateTime Day, int Option)> slipOptions)
+        {
+            foreach (var g in model.ListCell.GroupBy(c => (c.ContractMealId, Day: c.MealDate.Date, c.ShiftId)).ToList())
+            {
+                int index = (int)(g.Key.Day - monday).TotalDays;
+                var rows = week.ListRow.Where(r => r.ContractMealId == g.Key.ContractMealId && r.ShiftId == g.Key.ShiftId && r.ListCell[index].Available && !r.ListCell[index].Locked).ToList();
+                var written = g.Select(c => MenuOptionRules.OptionOf(c.MenuOptionNo)).ToHashSet();
+                var blank = rows.Where(r => r.ListCell[index].Quantity > 0 && !written.Contains(MenuOptionRules.OptionOf(r.MenuOptionNo))).ToList();
+                decimal old = rows.Sum(r => r.ListCell[index].Quantity), total = g.Sum(c => c.Quantity);
+                if (blank.Any(r => !slipOptions.Contains((g.Key.ContractMealId, g.Key.Day, MenuOptionRules.OptionOf(r.MenuOptionNo)))))
                 {
-                    return (WeekError, updated.ResponseMessage);
+                    model.ListCell.RemoveAll(c => g.Contains(c));
+                    model.ListCell.AddRange((MealTotalToCells(week, index, g.Key.ContractMealId, total) ?? []).Select(c => new OrderWeekSlipCellModel { MealDate = c.MealDate, ContractMealId = c.ContractMealId, ShiftId = c.ShiftId, MenuOptionNo = c.MenuOptionNo, Quantity = c.Quantity }));
                 }
-                if (updated.Data?.ApprovalRequested == true)
+                else
                 {
-                    return (WeekApproval, updated.ResponseMessage);
+                    model.ListCell.AddRange(blank.Select(r => new OrderWeekSlipCellModel { MealDate = g.Key.Day, ContractMealId = r.ContractMealId, ShiftId = r.ShiftId, MenuOptionNo = r.MenuOptionNo, Quantity = 0m }));
+                }
+                if (old > 0 && total != old)
+                {
+                    model.ListChange.Add(string.Format(ConstantHelper.Message.OrderSlipTotalChanged, CellName(week, index, g.Key.ContractMealId), ProductionRules.NumVi(old), ProductionRules.NumVi(total)));
                 }
             }
-            return (WeekUpdated, null);
         }
 
         /// <summary>ORD-OPT-1.4: số tuần trước (cùng thứ, suất hợp đồng, ca) làm gợi ý cho tuần này – chỉ trả về, không lưu; ô khóa bỏ qua.
@@ -735,6 +911,10 @@ namespace AppDelicare.Services.Implement
                 ws.Cell(8, 1).Value = hasMenu
                     ? "Ô vàng: ghi số suất · Ô xám: ngày không phục vụ / đã chốt, không sửa được · Không thêm, xóa hay đổi chỗ hàng, cột."
                     : "Thực đơn tuần này chưa lập – Quý khách vẫn ghi số suất theo buổi; thực đơn sẽ gửi sau. Ô vàng: ghi số suất · Ô xám: ngày không phục vụ / đã chốt.";
+                if (week.LcWeek && week.ListRow.Any(x => IsChoiceMeal(x.MealType) && x.MenuOptionNo > 1))
+                {
+                    ws.Cell(8, 1).Value += " · Bữa có nhiều lựa chọn: ghi số suất từng lựa chọn, cộng lại là tổng suất của bữa.";
+                }
                 ws.Range(7, 1, 8, 1).Style.Font.SetFontSize(10);
                 ws.Cell(7, 1).Style.Font.SetBold();
                 if (!hasMenu)
@@ -768,7 +948,8 @@ namespace AppDelicare.Services.Implement
                         var dish = ws.Cell(r, firstDayCol + i);
                         if (!cell.Available)
                         {
-                            dish.Value = "Không phục vụ";
+                            // D-232 (c): lựa chọn chưa có món ngày đó, bữa vẫn phục vụ ở lựa chọn khác.
+                            dish.Value = week.LcWeek && row.MenuOptionNo != null && week.ListRow.Any(x => x.ContractMealId == row.ContractMealId && x.ListCell[i].Available) ? "Chưa có món" : "Không phục vụ";
                             dish.Style.Font.SetFontColor(XLColor.FromHtml("#9CA3AF"));
                         }
                         else if (string.IsNullOrWhiteSpace(cell.DishText))
@@ -874,6 +1055,7 @@ namespace AppDelicare.Services.Implement
                         dates[i] = DateTime.TryParseExact(ws.Cell(2, firstDayCol + i).GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.Date : null;
                     }
                     int lastRow = ws.LastRowUsed()?.RowNumber() ?? 0;
+                    var slipOptions = new HashSet<(Guid Meal, DateTime Day, int Option)>();
                     for (int r = 3; r <= lastRow; r++)
                     {
                         string code = ws.Cell(r, codeCol).GetString().Trim();
@@ -891,6 +1073,10 @@ namespace AppDelicare.Services.Implement
                         int? option = int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var o) ? o : null;
                         var row = week!.ListRow.FirstOrDefault(x => x.ContractMealId == mealId && x.ShiftId == shiftId && x.MenuOptionNo == option);
                         string[] setCodes = parts.Length == 4 ? parts[3].Split(',') : [];
+                        foreach (var d in dates.Where(d => d != null))
+                        {
+                            slipOptions.Add((mealId, d!.Value, MenuOptionRules.OptionOf(option)));
+                        }
                         string label = $"{MenuService.MealLabel(ws.Cell(r - 1, 1).GetString())} {(option is { } n ? "lựa chọn " + n : string.Empty)}".Trim();
                         for (int i = 0; i < 7; i++)
                         {
@@ -934,6 +1120,7 @@ namespace AppDelicare.Services.Implement
                             model.ListCell.Add(new OrderWeekSlipCellModel { MealDate = date, ContractMealId = mealId, ShiftId = shiftId, MenuOptionNo = cellOption, Quantity = qty });
                         }
                     }
+                    SettleSlipMeals(week!, monday, model, slipOptions);
                     return Result<OrderWeekSlipModel>.Success(model, string.Format(ConstantHelper.Message.OrderSlipRead, model.ListCell.Count, model.ListError.Count));
                 }
             }

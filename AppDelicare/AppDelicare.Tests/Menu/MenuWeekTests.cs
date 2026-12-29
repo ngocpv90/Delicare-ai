@@ -22,7 +22,7 @@ namespace AppDelicare.Tests.Menu
             Guid cat = Guid.NewGuid(), dA = Guid.NewGuid(), dB = Guid.NewGuid(), dC = Guid.NewGuid(), dNoRecipe = Guid.NewGuid(), source = Guid.NewGuid(), cus = Guid.NewGuid();
             await factory.SeedAsync(db =>
             {
-                db.DishCategory.Add(new DishCategory { Id = cat, Code = "MC" + k, Name = "Món chính " + k });
+                db.DishCategory.Add(new DishCategory { Id = cat, Code = "MC" + k, Name = "Món chính" });
                 foreach (var (id, name, cost) in new[] { (dA, "Gà kho " + k, 15000m), (dB, "Cá chiên " + k, 12000m), (dC, "Thịt rim " + k, 14000m), (dNoRecipe, "Bò mới " + k, 16000m) })
                 {
                     db.Dish.Add(new Dish { Id = id, Code = "D" + id.ToString("N")[..6], Name = name, DishCategoryId = cat, StandardCost = cost, Status = "Active" });
@@ -55,7 +55,7 @@ namespace AppDelicare.Tests.Menu
             w.GetProperty("menuId").GetGuid().Should().Be(menuId);
             var trua = w.GetProperty("listMeal").EnumerateArray().Single(m => m.GetProperty("mealType").GetString() == "TRUA");
             trua.GetProperty("price").GetDecimal().Should().Be(40000);
-            var row = trua.GetProperty("listOption")[0].GetProperty("listRow").EnumerateArray().Single(r => r.GetProperty("categoryId").ValueKind != System.Text.Json.JsonValueKind.Null);
+            var row = trua.GetProperty("listOption")[0].GetProperty("listRow").EnumerateArray().Single(r => r.GetProperty("rowNo").GetInt32() == 1); // KHT-FIX-3 (D-232 k): tuần nhân bản cũng là bảng nhiều lựa chọn
             var cells = row.GetProperty("listCell").EnumerateArray().ToList();
             cells[2].GetProperty("flag").GetString().Should().Be("NO_RECIPE");
             cells[5].GetProperty("flag").GetString().Should().Be("EMPTY");
@@ -64,18 +64,19 @@ namespace AppDelicare.Tests.Menu
             (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("thiếu công thức khóa (Bò mới");
 
             // Gợi ý cho thứ 3 (ô thiếu công thức): cùng nhóm, có công thức trước; A đã dùng trong tuần nguồn (> 14 ngày) nên không bị trừ.
-            var sug = await c.GetResultAsync($"/api/Menu/SuggestDish?MenuId={menuId}&MealType=TRUA&OptionNo=1&CategoryId={cat}&Day=3");
+            var sug = await c.GetResultAsync($"/api/Menu/SuggestDish?MenuId={menuId}&MealType=TRUA&OptionNo=1&Slot=1&Day=3");
             var names = sug.ListData.EnumerateArray().Select(x => x.GetProperty("dishName").GetString()).ToList();
             names.Should().HaveCountLessOrEqualTo(5);
             names.Take(3).Should().OnlyContain(n => n!.EndsWith(k) && !n.StartsWith("Bò mới"), "có công thức khóa xếp trước");
             sug.ListData.EnumerateArray().First().GetProperty("newFcPct").ValueKind.Should().NotBe(System.Text.Json.JsonValueKind.Null);
 
             // Sửa ô thứ 3 → B (SaveCell giữ cho dữ liệu cũ / test); D-224: ô trống không còn chặn, chỉ cảnh báo.
-            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Menu/SaveCell", new { menuId, mealType = "TRUA", optionNo = 1, categoryId = cat, day = 3, dishId = dB }))).Ok();
+            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Menu/SaveCell", new { menuId, mealType = "TRUA", optionNo = 1, slot = 1, day = 3, dishId = dB }))).Ok();
             w = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
             w.GetProperty("missingRecipe").GetInt32().Should().Be(0);
-            w.GetProperty("emptyCells").GetInt32().Should().Be(23, "28 ô – 5 ô Trưa có món");
-            w.GetProperty("listSetCell").EnumerateArray().Count(x => x.GetProperty("legacy").GetBoolean()).Should().Be(5, "ô có món nhưng không theo menu");
+            NlcPlanTests.Option(w, "TRUA", 1).GetProperty("listRow").EnumerateArray().Single(r => r.GetProperty("rowNo").GetInt32() == 1).GetProperty("listCell").EnumerateArray()
+                .Select(x => x.GetProperty("flag").ValueKind == System.Text.Json.JsonValueKind.Null ? null : x.GetProperty("flag").GetString()).Where((_, i) => i >= 5).Should().Equal("EMPTY", "EMPTY");
+            w.GetProperty("emptyCells").GetInt32().Should().BeGreaterThan(0);
             // D-224 g, h: ô trống chỉ cảnh báo – gửi duyệt cần đánh dấu đã xem.
             (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Fail("đã xem");
             (await c.PostAsJsonAsync("/api/Menu/FillRow", new { menuId })).StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound, "MENU-SET-2 bỏ Điền cả hàng");

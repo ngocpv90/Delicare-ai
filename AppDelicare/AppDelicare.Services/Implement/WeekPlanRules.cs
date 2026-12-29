@@ -28,13 +28,15 @@ namespace AppDelicare.Services.Implement
         /// bản Đã công bố trước, rồi Hết hiệu lực, rồi bản tạo sau cùng – để danh sách, chi tiết Kế hoạch tuần và màn Thực đơn tuần cùng một thực đơn
         /// (trước đây lấy bản tạo sau cùng: tuần có bản nháp mới cạnh bản đã công bố thì chi tiết báo "Đang lập", danh sách báo đã công bố).
         /// </summary>
-        public static Task<Menu?> CommonMenuAsync(DatabaseContext db, DateTime monday)
+        /// <param name="past">Tuần đã qua. KHT-FIX-3: tuần chưa qua thì bản Hết hiệu lực đứng sau cùng – đúng như WeekPicksAsync (trước đây lấy nhầm thực đơn ngày đã hết hạn).</param>
+        public static Task<Menu?> CommonMenuAsync(DatabaseContext db, DateTime monday, bool past = false)
         {
+            int expired = past ? 1 : 3;
             // Thực đơn bắt đầu trong tuần (danh sách Thực đơn tuần nhóm theo thứ Hai của EffectiveFrom) – bản bắt đầu đúng thứ Hai trước.
             DateTime from = monday.Date, to = monday.Date.AddDays(7);
             return db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom >= from && m.EffectiveFrom < to)
                 .OrderByDescending(m => m.EffectiveFrom == from)
-                .ThenBy(m => m.Status == MenuStatus.Published ? 0 : m.Status == MenuStatus.Expired ? 1 : 2).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
+                .ThenBy(m => m.Status == MenuStatus.Published ? 0 : m.Status == MenuStatus.Expired ? expired : 2).ThenByDescending(m => m.CreatedDate).FirstOrDefaultAsync();
         }
 
         /// <summary>

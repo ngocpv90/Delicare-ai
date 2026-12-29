@@ -114,9 +114,9 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
-        public async Task Money_counted_from_orders_of_an_inactive_customer_is_flagged_on_the_plan()
+        public async Task Order_of_an_inactive_customer_is_listed_as_off_registration_and_never_mixed_into_the_plan_numbers()
         {
-            // KHT-ALL U19: khách ngừng hoạt động vẫn còn đơn trong tuần → tiền tính cả đơn đó, kế hoạch nêu rõ số suất lệch và tên khách.
+            // KHT-FIX-3 (D-232 n): khách đã ngừng vẫn còn đơn trong tuần → không cộng vào suất, tiền của kế hoạch; hiện ở dòng Ngoài đăng ký kèm lý do.
             var s = await SeedAsync("KHT19", published: true);
             var c = s.F.CreateAuthorizedClient();
             (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer, listDeliveryLocationId = new[] { s.Loc } })).Ok();
@@ -131,10 +131,13 @@ namespace AppDelicare.Tests.Menu
             });
             var item = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Monday:yyyy-MM-dd}")).Ok();
             item.GetProperty("item").GetProperty("portions").GetDecimal().Should().Be(2100);
-            item.GetProperty("item").GetProperty("moneyPortions").GetDecimal().Should().Be(2200);
-            item.GetProperty("item").GetProperty("revenue").GetDecimal().Should().Be(2200 * 40000m);
-            item.GetProperty("listWarn").EnumerateArray().Select(w => w.GetString()).Should()
-                .Contain(string.Format(ConstantHelper.Message.WeekPlanMoneyPortions, "2.200", "2.100", " (khách ngừng hoạt động: Khách cũ KHT19)"));
+            item.GetProperty("item").GetProperty("revenue").GetDecimal().Should().Be(2100 * 40000m, "tiền tính đúng số suất trên thẻ");
+            var off = item.GetProperty("board").GetProperty("off");
+            off.GetProperty("portions").GetDecimal().Should().Be(100);
+            off.GetProperty("revenue").GetDecimal().Should().Be(100 * 40000m);
+            var reason = off.GetProperty("listReason").EnumerateArray().Should().ContainSingle().Subject;
+            reason.GetProperty("name").GetString().Should().Be("Khách đã ngừng");
+            reason.GetProperty("listOrder").EnumerateArray().Should().ContainSingle().Which.GetProperty("orderNumber").GetString().Should().Be("DH-KHT19-OLD");
         }
 
         [Fact]

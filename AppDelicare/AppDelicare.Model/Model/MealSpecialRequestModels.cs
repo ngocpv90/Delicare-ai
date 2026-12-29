@@ -30,6 +30,23 @@ namespace AppDelicare.Model.Model
         public List<Guid> ListRequestId { get; set; } = [];
     }
 
+    /// <summary>KHT-FIX-3 (D-232 n): một yêu cầu định lượng đã duyệt, tách tới điểm giao × ngày × bữa × món.</summary>
+    public class SpecialPortionPartModel
+    {
+        public Guid CustomerId { get; set; }
+        public Guid? DeliveryLocationId { get; set; }
+        public DateTime MealDate { get; set; }
+        public string MealType { get; set; } = "";
+        public Guid DishId { get; set; }
+        public string? DishName { get; set; }
+        /// <summary>Số suất áp (trống = cả bữa).</summary>
+        public decimal? Portions { get; set; }
+        /// <summary>Chi phí nguyên liệu thêm của MỘT suất (âm = giảm).</summary>
+        public decimal ExtraPerMeal { get; set; }
+        public string? StandardText { get; set; }
+        public string? SizeText { get; set; }
+    }
+
     /// <summary>Các yêu cầu giống nhau (loại, bữa, món, số gam, lý do) của nhiều điểm giao, nhiều ngày.</summary>
     public class MealSpecialRequestLineModel
     {

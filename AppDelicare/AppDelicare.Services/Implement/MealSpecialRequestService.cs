@@ -502,6 +502,52 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>Chi phí nguyên liệu thêm của MỘT suất theo từng yêu cầu định lượng – mỗi (món, ngày) tính công thức một lần.</summary>
+        private async Task<Dictionary<MealSpecialRequest, decimal>> ExtraPerMealAsync(List<MealSpecialRequest> portionRows, Dictionary<DateTime, DayData> days)
+        {
+            decimal PerMeal(MealSpecialRequest r) => days[r.MealDate.Date].Demands.Of(r.CustomerId, r.DeliveryLocationId, Meal(r.MealType)).Where(d => d.DishId == r.DishId).Select(d => d.PerMeal > 0 ? d.PerMeal : 1m).FirstOrDefault(1m);
+            var result = new Dictionary<MealSpecialRequest, decimal>();
+            foreach (var g in portionRows.GroupBy(r => (Dish: r.DishId!.Value, Date: r.MealDate.Date)))
+            {
+                var sizes = g.Select(r => (PerMeal(r), r.RequestedSize, r.StandardSize)).Distinct().ToList();
+                var cost = await _recipeService.PortionCostsAsync(g.Key.Dish, g.Key.Date, sizes);
+                foreach (var r in g)
+                {
+                    int i = sizes.IndexOf((PerMeal(r), r.RequestedSize, r.StandardSize));
+                    result[r] = cost is { } c ? (c.Costs[i] - c.Standard) * sizes[i].Item1 : 0m;
+                }
+            }
+            return result;
+        }
+
+        public async Task<List<SpecialPortionPartModel>> ApprovedPortionsAsync(DateTime monday)
+        {
+            if (!_rules.DishPortion.Enabled)
+            {
+                return [];
+            }
+            var db = _unitOfWork.DbContext;
+            var rows = await db.MealSpecialRequest.AsNoTracking().Where(r => !r.IsDeleted && r.WeekStart == monday && r.Status == MealSpecialRequestStatus.Approved
+                && r.RequestType == MealSpecialRequestType.Portion && r.DishId != null && r.RequestedSize != null).ToListAsync();
+            if (rows.Count == 0)
+            {
+                return [];
+            }
+            var days = await LoadDaysAsync(db, rows.Select(r => r.MealDate));
+            rows = [.. rows.Where(r => Gone(r, days[r.MealDate.Date]) == null)];
+            var extra = await ExtraPerMealAsync(rows, days);
+            var ids = rows.Select(r => r.DishId!.Value).Distinct().ToList();
+            var names = await db.Dish.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var units = await DishPortionRules.LoadUnitsAsync(db);
+            var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+            string Unit(Guid? id) => units.IsCount(id) && id is { } u ? unitNames.GetValueOrDefault(u) ?? "cái" : "g";
+            return [.. rows.Select(r => new SpecialPortionPartModel
+            {
+                CustomerId = r.CustomerId, DeliveryLocationId = r.DeliveryLocationId, MealDate = r.MealDate.Date, MealType = Meal(r.MealType), DishId = r.DishId!.Value, DishName = names.GetValueOrDefault(r.DishId!.Value),
+                Portions = r.Portions, ExtraPerMeal = extra.GetValueOrDefault(r), StandardText = r.StandardSize is { } s ? DishPortionRules.Text(s, Unit(r.UnitId)) : null, SizeText = DishPortionRules.Text(r.RequestedSize!.Value, Unit(r.UnitId)),
+            })];
+        }
+
         private async Task<List<MealSpecialRequestCardModel>> CardsAsync(List<MealSpecialRequest> rows, Dictionary<DateTime, DayData> days)
         {
             var db = _unitOfWork.DbContext;
@@ -520,18 +566,7 @@ namespace AppDelicare.Services.Implement
             // Chi phí 1 phần món theo từng cỡ – mỗi (món, ngày) tính một lần.
             var cells = rows.ToDictionary(r => r, r => days[r.MealDate.Date].Demands.Of(r.CustomerId, r.DeliveryLocationId, Meal(r.MealType)).ToList());
             var portionRows = rows.Where(r => r.RequestType == MealSpecialRequestType.Portion && r.DishId != null && r.RequestedSize != null).ToList();
-            decimal PerMeal(MealSpecialRequest r) => cells[r].Where(d => d.DishId == r.DishId).Select(d => d.PerMeal > 0 ? d.PerMeal : 1m).FirstOrDefault(1m);
-            var extraPerMeal = new Dictionary<(Guid Dish, DateTime Date, decimal Per, decimal Size, decimal? Std), decimal>();
-            foreach (var g in portionRows.GroupBy(r => (Dish: r.DishId!.Value, Date: r.MealDate.Date)))
-            {
-                var sizes = g.Select(r => (PerMeal(r), r.RequestedSize, r.StandardSize)).Distinct().ToList();
-                var cost = await _recipeService.PortionCostsAsync(g.Key.Dish, g.Key.Date, sizes);
-                for (int i = 0; i < sizes.Count; i++)
-                {
-                    var (per, size, std) = sizes[i];
-                    extraPerMeal[(g.Key.Dish, g.Key.Date, per, size!.Value, std)] = cost is { } c ? (c.Costs[i] - c.Standard) * per : 0m;
-                }
-            }
+            var extraPerMeal = await ExtraPerMealAsync(portionRows, days);
             var dishIds = rows.Where(r => r.DishId != null).Select(r => r.DishId!.Value).Concat(cells.Values.SelectMany(c => c.Select(d => d.DishId))).Distinct().ToList();
             var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).Select(d => new { d.Id, d.Name, d.StandardCost }).ToDictionaryAsync(d => d.Id);
 
@@ -545,7 +580,7 @@ namespace AppDelicare.Services.Implement
                 return r.Portions is { } p ? Math.Min(p, all) : all;
             }
             decimal ExtraOf(MealSpecialRequest r) => r.RequestType != MealSpecialRequestType.Portion || r.RequestedSize == null || Gone(r, days[r.MealDate.Date]) != null ? 0m
-                : MealsOf(r) * extraPerMeal.GetValueOrDefault((r.DishId!.Value, r.MealDate.Date, PerMeal(r), r.RequestedSize.Value, r.StandardSize));
+                : MealsOf(r) * extraPerMeal.GetValueOrDefault(r);
 
             var cards = new List<MealSpecialRequestCardModel>();
             foreach (var g in rows.GroupBy(r => (r.CustomerId, r.WeekStart, r.Status)))

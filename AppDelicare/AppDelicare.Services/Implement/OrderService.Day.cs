@@ -331,13 +331,7 @@ namespace AppDelicare.Services.Implement
                     CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, MealDate = request.MealDate,
                     Note = text, ListLine = request.ListLine ?? [],
                     AfterCutoffReason = IsAfterCutoff(request.MealDate.Date) ? "Đơn phát sinh: " + text : null,
-                }, true);
-                if (created.ResponseCode == (int)HttpStatusCode.OK && created.Data?.Order?.Id is { } newId && await _unitOfWork.DbContext.Order.FirstOrDefaultAsync(o => o.Id == newId) is { } extraOrder)
-                {
-                    extraOrder.ExtraReasonCode = reason; // GAP-COL-1 P2: lý do đơn phát sinh ở cột
-                    await _unitOfWork.DbContext.SaveChangesAsync(ConstantHelper.TypeSave.Update);
-                    created.Data.Order.ExtraReasonCode = reason;
-                }
+                }, reason);
                 if (created.ResponseCode != (int)HttpStatusCode.OK || created.Data?.Order == null || created.Data.ApprovalRequested)
                 {
                     return created;

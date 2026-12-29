@@ -37,6 +37,8 @@ namespace AppDelicare.Model.Request.Custom
         public List<OrderWeekCellRequest> ListCell { get; set; } = [];
         /// <summary>DKT-3.1b (D-211 l, m): sửa tại ô màn tuần – số cả bữa của (ngày, suất hợp đồng); trong bữa giữ menu thêm, Mặc định bù (D-207 f). Không chia sang bữa khác.</summary>
         public List<OrderWeekMealTotalRequest> ListMealTotal { get; set; } = [];
+        /// <summary>KHT-FIX-3 (D-232 b, d, f): chia suất một bữa của một ngày cho các lựa chọn (đủ mọi lựa chọn đang có suất). Mọi ô của một lần lưu: được hết hoặc không đổi gì.</summary>
+        public List<OrderWeekMealSplitRequest> ListSplit { get; set; } = [];
         /// <summary>YCD-1 (D-230 s): có lý do → phần suất ở menu phải Tổng giám đốc duyệt được nhận vào menu chính và gửi thành yêu cầu chờ duyệt
         /// (phiếu Excel của khách). Trống → ô đó bị chặn, báo dùng Đổi menu.</summary>
         public string? MenuRequestReason { get; set; }
@@ -49,6 +51,29 @@ namespace AppDelicare.Model.Request.Custom
         [Required]
         public Guid ContractMealId { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>D-232: số từng lựa chọn người dùng đang thấy – khác số đang lưu (người khác vừa sửa) thì không ghi đè. Trống = không kiểm (bot, API cũ).</summary>
+        public List<OrderWeekSplitOptionRequest>? ListSeen { get; set; }
+    }
+
+    public class OrderWeekSplitOptionRequest
+    {
+        [Range(1, 9)]
+        public int OptionNo { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
+    public class OrderWeekMealSplitRequest
+    {
+        [Required]
+        public DateTime MealDate { get; set; }
+        [Required]
+        public Guid ContractMealId { get; set; }
+        /// <summary>Tổng suất của bữa – phải bằng tổng các lựa chọn.</summary>
+        public decimal Total { get; set; }
+        public List<OrderWeekSplitOptionRequest> ListOption { get; set; } = [];
+        public List<OrderWeekSplitOptionRequest>? ListSeen { get; set; }
+        /// <summary>Hoàn tác: trả lại cả số tổng cũ; bình thường chia suất không được đổi tổng.</summary>
+        public bool Undo { get; set; }
     }
 
     public class OrderWeekCellRequest
