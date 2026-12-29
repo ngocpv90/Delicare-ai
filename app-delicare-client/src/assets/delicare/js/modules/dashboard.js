@@ -14,7 +14,7 @@
     el.querySelector('#dDate').onchange = e => { st.date = e.target.value; APP.refresh(); };
     el.querySelector('#dShift').onchange = e => { st.shift = e.target.value; APP.refresh(); };
   }
-  const pad2 = n => String(n || 0).padStart(2, '0');
+  const pad2 = n => (n ? String(n).padStart(2, '0') : '0'); // UAT-M3: số 0 hiện "0" (trước hiện "00")
   // Trả true khi đã vẽ (hoặc đang chờ) bằng số liệu server; false → backend chưa có API, vẽ cách cũ.
   function renderLive(el, f, date, sh, shifts, embed) {
     const key = [date, sh, Store.ctx.branch || ''].join('|');
@@ -122,8 +122,8 @@
       ${UI.kpi('Đơn hàng trong ngày', U.num(orders.length), Object.entries(U.group(orders, 'Status')).map(([k, v]) => v.length + ' ' + UI.statusVi('Order', 'Status', k).toLowerCase()).join(' · '), 'clipboard', 'orange', 'crm-order')}
       ${UI.kpi('Tiến độ sản xuất', U.pct(prog, 0), `${U.num(doneQ)} / ${U.num(planQ)} phần`, 'factory', 'blue', 'prod-batch')}
       ${UI.kpi('Giao hàng hoàn tất', `${delivered}/${exe.length || dvs.length}`, '', 'truck', 'purple', 'log-execution')}
-      ${UI.kpi('Cảnh báo tồn kho', String(under).padStart(2, '0'), '<span class="warn">Cần xử lý</span>', 'alert', 'red', 'scm-inv-balance')}
-      ${UI.kpi('QC tạm giữ / loại', String(qcHold).padStart(2, '0'), '', 'shield', 'red', 'qc-inspection')}
+      ${UI.kpi('Cảnh báo tồn kho', pad2(under), '<span class="warn">Cần xử lý</span>', 'alert', 'red', 'scm-inv-balance')}
+      ${UI.kpi('QC tạm giữ / loại', pad2(qcHold), '', 'shield', 'red', 'qc-inspection')}
       ${UI.kpi('Nhân sự theo ca', `${sa.filter(a => ['CheckedIn', 'Completed'].includes(a.AssignmentStatus)).length}/${sa.length}`, 'đã chấm công', 'users', 'green', 'hr-shift-assign')}
       ${UI.kpi('Phản ánh đang mở', String(cmp.length).padStart(2, '0'), '', 'msg', 'orange', 'log-complaint')}
     </div>

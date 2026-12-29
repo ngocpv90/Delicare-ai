@@ -182,7 +182,8 @@
   }
   // PWA-14 (anh chốt 21/12/2026): xin nghỉ nằm trong phần Chấm công – nút "Xin nghỉ" trong hộp chấm công và ở khối Công của tôi dùng chung form này.
   // LeaveRequest/Create không gửi EmployeeId (máy chủ lấy nhân viên của tài khoản), không cần quyền màn Nghỉ & đổi ca.
-  APP.leaveNew = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
+  APP.leaveNew = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', plainTitle: true, saveLabel: 'Gửi đơn', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'], required: ['Reason'],
+    defaults: { FromDate: U.day(Store.ctx.date), ToDate: U.day(Store.ctx.date) }, // UAT-M3: điền sẵn hôm nay, người dùng chỉ sửa khi nghỉ ngày khác
     validate: o => (o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null),
     submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(r => { if (!r.ok) return; close(); UI.toast('Đã gửi đơn nghỉ – chờ quản lý duyệt', 'ok'); }) });
   // ATT-PHOTO-1 (anh chốt 21/12/2026): chụp ảnh khuôn mặt tại chỗ khi tự chấm công, gửi kèm lần chấm.

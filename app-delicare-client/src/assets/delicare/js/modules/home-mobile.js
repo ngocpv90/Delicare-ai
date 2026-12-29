@@ -139,25 +139,25 @@
       const t = (d.listToday || [])[0];
       const today = !t ? '<div><span class="small muted">Hôm nay</span><div>Không có ca</div></div>'
         : `<div><span class="small muted">Hôm nay · ${esc(t.shiftName || t.shiftCode || '')} ${esc(U.time(t.plannedStart))} – ${esc(U.time(t.plannedEnd))}</span><div>${t.checkInAt ? `Vào ca <b>${esc(U.time(t.checkInAt))}</b>${t.lateMinutes ? ' ' + UI.tag('muộn ' + t.lateMinutes + ' phút', 'orange') : ''}${t.checkOutAt ? ` · Ra ca <b>${esc(U.time(t.checkOutAt))}</b>` : ' · chưa ra ca'}` : UI.tag('Chưa vào ca', 'orange')}</div></div>`
-          + (!t.checkInAt ? '<button class="btn primary" data-ck="in">Vào ca</button>' : !t.checkOutAt ? '<button class="btn" data-ck="out">Ra ca</button>' : UI.tag('Đủ công', 'green'));
+          + (!t.checkInAt ? '<button class="btn primary" data-ck="in">Vào ca</button>' : !t.checkOutAt ? '<button class="btn" data-ck="out">Ra ca</button>' : UI.tag('Đã ra ca', 'green'));
       const m = d.month ? new Date(String(d.month).slice(0, 10) + 'T00:00') : new Date();
       const lead = (m.getDay() + 6) % 7;
       const k = (n, l, tone) => `<div class="hm-k ${n && tone ? tone : ''}"><b>${n}</b><span>${l}</span></div>`;
       const acts = '<button class="btn sm primary" data-lv>Xin nghỉ</button> <button class="btn sm" data-lvs>Đơn của tôi ›</button> <button class="btn sm" data-ts>Bảng công ›</button>';
       const act = !t ? '' : !t.checkInAt ? 'in' : !t.checkOutAt ? 'out' : '';
-      const head = page ? `<div class="hm-today ckp-today">${today.replace(/<button[^>]*data-ck[^>]*>[^<]*<\/button>/, '')}</div>${act ? `<div data-hm-near><div class="ck-near ck-orange">${I('pin')}<div>Đang lấy vị trí…</div></div></div><button type="button" class="btn primary ckp-go" data-ckp disabled>${I('pin')} ${act === 'in' ? 'Chấm công vào ca' : 'Chấm công ra ca'}</button>` : ''}${!act ? `<div class="ck-near ck-green">${I('ok')}<div>${t ? 'Hôm nay bạn đã chấm đủ công.' : 'Hôm nay bạn không có ca được phân nên không cần chấm công.'}</div></div>` : ''}<div class="ckp-acts">${acts.replace(/btn sm/g, 'btn')}</div>`
+      const head = page ? `<div class="hm-today ckp-today">${today.replace(/<button[^>]*data-ck[^>]*>[^<]*<\/button>/, '')}</div>${act ? `<div data-hm-near><div class="ck-near ck-orange">${I('pin')}<div>Đang lấy vị trí…</div></div></div><button type="button" class="btn primary ckp-go" data-ckp disabled>${I('pin')} ${act === 'in' ? 'Chấm công vào ca' : 'Chấm công ra ca'}</button>` : ''}${!act ? `<div class="ck-near ck-green">${I('ok')}<div>${t ? 'Hôm nay bạn đã chấm đủ vào ca và ra ca.' : 'Hôm nay bạn không có ca được phân nên không cần chấm công.'}</div></div>` : ''}<div class="ckp-acts">${acts.replace(/btn sm/g, 'btn')}</div>`
         : `<div class="hm-today">${today}</div><div data-hm-near></div>`;
       box.innerHTML = (page ? (title, sub, a, body) => `<div class="ckp">${body}</div>` : card)('Công của tôi', '', acts, `${head}
         <div class="small mt mb"><b>Tháng ${pad(m.getMonth() + 1)}/${m.getFullYear()}</b> (đến ${esc(U.date(d.today).slice(0, 5))})</div>
         <div class="hm-kp k5">${k(`${d.workedDays}<small>/${d.scheduledDays}</small>`, 'ngày công')}${k(U.num(d.workedHours, 1), 'giờ công')}${k(d.lateCount, 'lần muộn', 'o')}${k(d.absentCount, 'vắng', 'r')}${k(d.leaveDaysUsedYear, 'ngày phép (năm)')}</div>
-        <div class="hm-cal"><span class="hd">T2</span><span class="hd">T3</span><span class="hd">T4</span><span class="hd">T5</span><span class="hd">T6</span><span class="hd">T7</span><span class="hd">CN</span>${'<span class="hm-cd hm-c-x"></span>'.repeat(lead)}${(d.listDay || []).map(x => { const c = CAL(x); return `<span class="hm-cd hm-c-${c[0]} ${U.day(x.date) === U.day(d.today) ? 'td' : ''}" title="${esc(U.date(x.date))}${x.shiftCodes ? ' · ca ' + esc(x.shiftCodes) : ''}">${c[1]}</span>`; }).join('')}</div>
+        <div class="hm-cal"><span class="hd">T2</span><span class="hd">T3</span><span class="hd">T4</span><span class="hd">T5</span><span class="hd">T6</span><span class="hd">T7</span><span class="hd">CN</span>${'<span class="hm-cd hm-c-x"></span>'.repeat(lead)}${(d.listDay || []).map(x => { const c = CAL(x); return `<span class="hm-cd hm-c-${c[0]} ${U.day(x.date) === U.day(d.today) ? 'td' : ''}" title="${esc(U.date(x.date))}${x.shiftCodes ? ' · ca ' + esc(x.shiftCodes) : ''}${c[1] ? ' · ' + ({ P: 'nghỉ phép', V: 'vắng', M: 'đi muộn', '✓': 'đủ công', '·': 'có ca, chưa chấm' }[c[1]] || '') : ''}">${new Date(x.date).getDate()}</span>`; }).join('')}</div>
         <div class="small muted hm-cl"><span><i class="hm-cd hm-c-ok"></i>đủ</span><span><i class="hm-cd hm-c-m"></i>muộn</span><span><i class="hm-cd hm-c-v"></i>vắng</span><span><i class="hm-cd hm-c-p"></i>phép</span><span><i class="hm-cd hm-c-w"></i>có ca, chưa chấm</span><span><i class="hm-cd hm-c-n"></i>không có ca</span></div>`);
       if (page && act && APP.ckInline) APP.ckInline(box.querySelector('[data-hm-near]'), act === 'in', box.querySelector('[data-ckp]'), () => { if (box.isConnected) cong(box, true, close); });
       else if (t && !t.checkOutAt && APP.nearHint) APP.nearHint(box.querySelector('[data-hm-near]')); // PWA-1: đã cấp quyền vị trí → báo sẵn đang ở điểm nào
       box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.ck === 'in', b) : APP.go('home?tab=todo')));
       // PWA-13 (anh chốt 21/12/2026): nhân viên xin nghỉ ngay trên Trang chủ – LeaveRequest/Create không gửi EmployeeId (máy chủ lấy nhân viên của tài khoản), không cần quyền màn Nghỉ & đổi ca.
       box.querySelector('[data-lv]').onclick = () => APP.leaveNew && APP.leaveNew();
-      box.querySelector('[data-lvs]').onclick = () => { if (close) close(); APP.go('hr-my?me=1'); };
+      box.querySelector('[data-lvs]').onclick = () => { if (close) close(); APP.go('home?tab=todo&me=1'); }; // UAT-M1: #/hr-my chuyển hướng về Trang chủ làm rơi me=1 → đi thẳng tab việc + mở phần cá nhân
       box.querySelector('[data-ts]').onclick = () => UI.modal({ title: 'Bảng công của tôi – tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), size: 'md',
         body: `<div class="table-wrap" style="max-height:460px"><table class="table dc-table dt"><thead><tr><th>Ngày</th><th>Ca</th><th>Công</th><th class="num">Giờ công</th></tr></thead><tbody>${(d.listDay || []).filter(x => x.hasShift || x.onLeave).map(x => `<tr><td>${esc(U.date(x.date))}</td><td>${esc(x.shiftCodes || '')}</td><td>${x.isFuture ? '<span class="muted">chưa tới</span>' : x.onLeave ? UI.tag('Phép', 'blue') : x.absent ? UI.tag('Vắng', 'red') : x.late ? UI.tag('Muộn', 'orange') : x.present ? UI.tag(x.missingCheckOut ? 'Thiếu ra ca' : 'Đủ', x.missingCheckOut ? 'orange' : 'green') : '<span class="muted">chưa chấm</span>'}</td><td class="num">${x.workedMinutes ? U.num(x.workedMinutes / 60, 1) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tháng này chưa có ca</td></tr>'}</tbody></table></div>` });
     });
@@ -185,7 +185,7 @@
     const depts = tab === 'all' ? (b.listDept || []) : [];
     const list = rows.slice(0, 8);
     const acts = (b.canAssign ? `<button class="btn sm primary" data-new>${I('plus')} Giao việc</button>` : '') + `<a class="btn sm" href="${APP.href('wf-task' + (tab === 'mine' ? '' : '?tab=' + tab))}">Xem tất cả ›</a>`;
-    box.innerHTML = card('Việc được giao', 'Một bảng việc chung: việc <b>Agent</b> tự sinh + việc <b>lãnh đạo giao</b>', acts,
+    box.innerHTML = card('Việc được giao', 'Một bảng việc chung: việc <b>Trợ lý</b> tự sinh + việc <b>lãnh đạo giao</b>', acts,
       `<div class="tabs" role="tablist">${tabs.map(([k, l, r]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-wtab="${k}">${l}${k === 'all' && !b.company && b.scopeName ? ' · ' + esc(b.scopeName) : ''} <span class="badge">${U.num(open(r).length)}</span></button>`).join('')}</div>
       ${depts.length ? `<div class="hm-dp">${depts.map(d => `<span>${esc(d.dept)} <b>${U.num(d.count)}</b>${d.overdue ? ' ' + UI.tag(U.num(d.overdue) + ' quá hạn', 'red') : ''}</span>`).join('')}</div>` : ''}
       ${list.length ? `<div class="hm-gl">${list.map(t => itemHtml(t, tab)).join('')}</div>${rows.length > list.length ? `<div class="small muted mt">Còn ${U.num(rows.length - list.length)} việc – bấm Xem tất cả.</div>` : ''}`
@@ -204,11 +204,16 @@
 
   // ------------------------------------------------------------------ PWA-1: lối tắt theo vai trò + mời cài ứng dụng (chỉ hiện ở điện thoại / máy tính bảng dọc – app.css)
   // Thứ tự ưu tiên = việc làm hằng ngày tại hiện trường trước (tài xế, bếp, kho, QC), rồi duyệt / đơn hàng / nhân sự. Chỉ lấy màn tài khoản thấy ở thanh bên.
-  const QUICK = [['log-my-trip', 'truck'], ['prod-kitchen-today', 'chef'], ['log-packing-order', 'package'], ['scm-prep', 'utensils'], ['scm-kstore', 'utensils'], ['qc-checklist-result', 'check'], ['qc-temperature', 'thermo'], ['log-execution', 'route'], ['prod-book', 'file'], ['prod-order', 'chef'], ['scm-gr', 'package'], ['scm-issue', 'warehouse'],
-    ['wf-inbox', 'check'], ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-purchase', 'file'], ['acc-voucher', 'file'], ['qc-inspection', 'shield'], ['scm-inv-balance', 'warehouse'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['dash-exec', 'chart'], ['wf-task', 'flow']];
+  // UAT-M1 (23/12/2026): danh sách theo đúng màn đang có trên thanh bên (bản cũ còn mã màn đã gộp nên kho mất "Việc kho hôm nay", QA mất "Ghi ATTP");
+  //   màn tài khoản được LÀM (Thêm / Sửa) xếp trước màn chỉ được xem – kinh doanh thấy Đơn hàng trước, không phải "Bếp hôm nay".
+  const QUICK = [['log-my-trip', 'truck'], ['log-route', 'route'], ['prod-kitchen-today', 'chef'], ['log-packing-order', 'package'], ['scm-today', 'warehouse'], ['qc-record', 'shield'], ['qc-review', 'shield'],
+    ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-purchase', 'file'], ['acc-voucher', 'file'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['wf-inbox', 'check'],
+    ['log-execution', 'route'], ['prod-book', 'file'], ['scm-inv-balance', 'warehouse'], ['scm-docs', 'file'], ['crm-customer', 'users'], ['dash-exec', 'chart']];
   function quick(box) {
     const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access !== false;
-    const list = QUICK.filter(q => seen(q[0])).slice(0, 6);
+    const can = id => { const p = Store.perm(id); return p.edit === true || p.add === true; };
+    const mine = QUICK.filter(q => seen(q[0]));
+    const list = [...mine.filter(q => can(q[0])), ...mine.filter(q => !can(q[0]))].slice(0, 6);
     if (list.length < 2) return;
     box.hidden = false;
     box.innerHTML = `<nav class="hm-quick" aria-label="Lối tắt">${list.map(([id, ic]) => `<a class="hm-qt" href="${APP.href(id)}">${I(ic)}<span>${esc(APP.FN[id].name)}</span></a>`).join('')}</nav>`;
