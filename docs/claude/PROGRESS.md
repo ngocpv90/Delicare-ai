@@ -1,9 +1,9 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- KHT-FINAL-START -->
-## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐANG LÀM, CHƯA TRIỂN KHAI (cập nhật 29/12/2026 15:20)
+## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐÃ TRIỂN KHAI, CÒN THEO DÕI (cập nhật 29/12/2026 16:55)
 
-**Tóm tắt:** phần A, B xong. Phần C đạt mọi mục chạy được trên máy dev; **còn SQL Server 2022** (cần push nhánh `ci/kht-final`). Mã chốt 6b5213dc. **Chưa push, chưa triển khai.**
+**Tóm tắt:** server chạy b2456963 từ 16:23 ngày 29/12/2026. Phần C đạt đủ, gồm SQL Server 2022 (kết quả có sau khi triển khai; anh quyết triển khai trước vì dữ liệu trên server là giả lập). **Chưa kiểm được:** log 500 trên server, log chi tiết CHECK menu / quyền, bấm thử trên web thật bằng tài khoản từng vai.
 
 | Mục | Trạng thái | Commit · bằng chứng |
 |---|---|---|
@@ -18,10 +18,10 @@
 | 9. kd-day, kho-day | Xong | 24/24 · 23/23 + 5/5 + 2/2 trên 3c35feaf |
 | 10. Trọn một tuần | Xong | 108/108, `tools/uat/week-full.mjs` |
 | 11. Trường hợp sai | Xong | Không có quyền, quá hạn 20:00, bị trả lại, gửi trùng, hai người sửa cùng lúc, tuần lập kiểu cũ (U29, U30) |
-| 12. SQL Server 2022 | Chưa chạy | Đẩy nhánh `ci/kht-final` là chạy, không triển khai. Lệnh push bị chặn trên máy này |
-| 13. Triển khai | Chưa làm | Chờ phần C |
-| 14. Kiểm sau deploy | Chưa làm | – |
-| 15. Báo cáo cuối | Chưa làm | – |
+| 12. SQL Server 2022 | Xong | GitHub Actions run 52489849956, b2456963: DB trống, db-init 2 lần, API, full-flow đều đạt |
+| 13. Triển khai | Xong | Run 52489851666, 16:19 → 16:23, thành công. Không có migration mới nên không có bản sao lưu tự động; chưa xác nhận bản sao lưu tay |
+| 14. Kiểm sau deploy | Một phần | Web, API đạt; job khỏe, đúng 1 bản (deploy-server.sh kiểm); Zalo khách tắt; thăm dò 30 phút 18/18 lần đạt. Chưa đọc được log server |
+| 15. Báo cáo cuối | Xong | Bảng này |
 | 16. Quyết định, tài liệu | Xong | dc5c4129 · **D-231**, BUSINESS_RULES §18 và §20, LEN_THAT_KHT, CONFIG_KEYS |
 
 **Kết quả kiểm thật**
@@ -38,7 +38,7 @@
 | kho-day | ĐẠT 23/23, sáng hôm sau 5/5 và 2/2 | 3c35feaf |
 | responsive-audit | 20 vai, mọi màn trong menu, cỡ 390 + 820: 500 lượt, 4 lượt lỗi, đã sửa; đo lại các màn liên quan 0 lỗi | 3c35feaf → 6b5213dc |
 | Job mặc định đầy đủ | ĐẠT ở 3 mốc giờ sau khi sửa | 343d8dcb |
-| SQL Server 2022 | CHƯA CHẠY: máy dev không có Docker | – |
+| SQL Server 2022 | ĐẠT (db-init 2 lần + full-flow) | b2456963 |
 
 **Lỗi tìm ra khi kiểm**
 - Đã sửa (f430b2b4): Nhân viên kho không thấy việc "Nhận lại hàng đã sơ chế" vì thẻ việc xét quyền màn Sơ chế thay vì Việc kho hôm nay (D-182 g). Có test theo vai kho và Tổ sơ chế.
@@ -46,7 +46,7 @@
 - Đã sửa (f430b2b4): kịch bản kd-day, kho-day lạc hậu, trước đây coi "không có dữ liệu" là đạt. Nay dựng dữ liệu bằng `tools/uat/day-prep.mjs`.
 - Đã sửa (343d8dcb): job nhắc khách xác nhận bảng kê ghi nhật ký thiếu người thực hiện nên hỏng mỗi lần có khách cần nhắc. Test cũ chạy DB trong bộ nhớ nên không lộ; nay test kiểm cột này.
 - Đã gộp (60d71198): UAT-M1…M4 từ `product` trên GitHub (11 tệp giao diện điện thoại), không xung đột. Phải build và soát lại giao diện.
-- **Đang vướng:** lệnh `git push` bị cài đặt trên máy (auto mode) chặn. Không lách. Khi phần C đạt hết, cần anh tự push hoặc gỡ chặn.
+- Lệnh `git push` bị cài đặt trên máy chặn với Claude; anh tự đẩy `main`, `product`, `ci/kht-final` lúc 16:19.
 - Đã sửa (3076c8d2): thực đơn tuần chưa có món nào vẫn gửi duyệt được, COO duyệt được, tới Tổng giám đốc mới chặn. Nay chặn ngay lúc gửi, có test.
 - Đã sửa (3076c8d2): nút «Sửa», «Mở», «⋯» trong danh sách trên điện thoại rộng 35–43 px, nay đủ 44 px.
 - Đã sửa (6b5213dc): "Việc của tôi" ở Trang chủ thỉnh thoảng lỗi 500 khi có người đang ghi dữ liệu (khóa chéo SQL). **Quyết định tự chọn:** đọc lại tối đa 3 lần. Phương án khác: bật READ_COMMITTED_SNAPSHOT cho cả DB (trị gốc, nhưng đổi cách khóa mọi giao dịch, cần anh duyệt); để nguyên.
@@ -56,11 +56,11 @@
 - **Tồn đọng:** màn khác ngoài "Việc của tôi" vẫn có thể gặp lỗi khóa chéo khi đọc lúc có người ghi.
 - `backend-ci` trên `main` đỏ ở bước Test (build đạt). Tên test lỗi nằm trong tệp kết quả cần đăng nhập GitHub nên chưa đọc được.
 
-**Đã push `product` chưa:** CHƯA. KHT-FINAL chỉ nằm trên máy dev (nhánh `feat/KHT-FINAL`, 6b5213dc).
+**Đã push `product` chưa:** RỒI. `main` và `product` trên GitHub cùng ở b2456963.
 
-**Vì sao server vẫn như bản cũ:** server đang chạy `b98f11f9`. Mã Kế hoạch tuần và Định lượng **đã có** trên đó từ lần deploy 07:12 hôm nay, nhưng hai công tắc mặc định tắt nên menu vẫn hiện Thực đơn tuần, Đăng ký suất tuần như cũ. Bản bật mặc định là KHT-FINAL, chưa push. Hai lần deploy hôm nay đều thành công.
+**Trước đó server như bản cũ vì sao:** bản b98f11f9 đã có mã Kế hoạch tuần nhưng hai công tắc mặc định tắt. Bản b2456963 bật mặc định.
 
-**Quay lui:** về `b98f11f9` (bản server đang chạy), không phải 4290f470.
+**Quay lui:** về `b98f11f9`, chỉ cần quay lui mã vì không đổi cấu trúc DB.
 <!-- KHT-FINAL-END -->
 
 <!-- TDM-START -->
