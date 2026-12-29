@@ -1,7 +1,7 @@
 // NLC-6 (D-229): chạy trọn tuần NHIỀU LỰA CHỌN trên DB dev, đúng vai UAT – mọi thay đổi qua API (không chèn SQL).
 //   Tuần LC đã lập ở NLC-3 (Sáng 3 lựa chọn – D-232 a; tuần lập trước D-232 còn 5 · Trưa menu chính + 2 menu phụ · Tối 1 + 1 · Đêm 3 lựa chọn).
 //   KD gửi duyệt → TGĐ trước COO bị chặn → COO → TGĐ → công bố → đăng ký: mọi điểm ở menu chính, mỗi điểm 1 dòng
-//   → Đổi cả khách sang Menu phụ 1 (điền sẵn – 2 lần bấm) → tổng / trạng thái không đổi → Hoàn tác về đúng như cũ
+//   → Đổi cả khách sang Menu phụ 1 (có lý do, Tổng giám đốc duyệt – D-230) → tổng / trạng thái không đổi → Hoàn tác về đúng như cũ
 //   → điểm X2 cả tuần Menu phụ 1 · điểm X3 thứ 4 30 suất Menu phụ 2 → đơn theo món + số mua so tính tay → trình KH 2 cấp → tốc độ.
 // Dùng: UAT_API=http://localhost:5135 node tools/uat/nlc-6-flow.mjs --yes [--week 2027-07-26] [--out kq.json]
 // Mật khẩu: UAT_PASSWORD (tools/uat/uat.local.env), không in ra. Chạy lại được: đầu mỗi lần đặt lại số Trưa của các điểm.
@@ -104,8 +104,18 @@ const days = (meta.data?.listDay || []).filter(d => (d.listWeekOptionKey || []).
 const req = { customerId: CUSTOMER, weekStart: WEEK, mealType: 'TRUA', mode: 'ALL', listDay: days, listLocationId: [], overwrite: false };
 const pv = await KD.json('/Order/PreviewChangeMenu', req);
 log(`  xem trước: ${pv.data?.changeCount} ô đổi · ${pv.data?.skipCount} ô bỏ qua`);
-const [ap, msAp] = await timeit(() => KD.json('/Order/ApplyChangeMenu', req));
-check('Áp dụng (2 lần bấm ≤ 3)', `${pv.data?.changeCount} ô`, `${ap.data?.appliedCount} ô · ${msAp} ms · ${msg(ap)}`, ok(ap) && ap.data?.appliedCount === pv.data?.changeCount && ap.data?.appliedCount > 0);
+// D-230 (k, m): Trưa, Tối sang menu phụ phải có lý do và chờ Tổng giám đốc duyệt; chưa duyệt thì số vẫn ở menu chính.
+const REASON = '[UAT NLC-6] khách đề nghị đổi menu';
+const waiting = async st => ((await CEO.get('/MealSpecialRequest/GetList', { Status: st })).listData || []).filter(x => x.customerId === CUSTOMER && day10(x.weekStart) === WEEK).flatMap(x => x.listRequestId || []);
+const approve = async () => { const l = await waiting('PENDING'); return l.length ? CEO.json('/MealSpecialRequest/Decide', { listId: l, approve: true }) : { responseCode: 0, responseMessage: 'không có yêu cầu chờ' }; };
+const no = await KD.json('/Order/ApplyChangeMenu', req);
+check('Đổi menu Trưa không ghi lý do → chặn', 'chặn', code(no) + ' ' + msg(no), !ok(no) && /lý do/.test(msg(no)));
+const [ap, msAp] = await timeit(() => KD.json('/Order/ApplyChangeMenu', { ...req, reason: REASON }));
+check('Gửi duyệt (≤ 3 lần bấm)', 200, `${code(ap)} · ${msAp} ms · ${msg(ap)}`, ok(ap));
+const wWait = byOpt(await getWeek(P.A));
+check('Chờ duyệt: suất vẫn ở menu chính', '100 / 0', `${wWait['1']?.[0]} / ${wWait['2']?.[0] || 0}`, wWait['1']?.[0] === 100 && !wWait['2']?.[0]);
+const dc = await approve();
+check('Tổng giám đốc duyệt yêu cầu đổi menu', 200, code(dc) + ' ' + msg(dc), ok(dc));
 ov = await ov0();
 const totals1 = Object.fromEntries(Object.keys(P).map(k => [k, Number(pt(k).totalWeek || 0)]));
 check('Tổng suất từng điểm không đổi', JSON.stringify(totals0), JSON.stringify(totals1), JSON.stringify(totals0) === JSON.stringify(totals1));
@@ -116,8 +126,10 @@ check('Điểm A thứ 2: Menu phụ 1 = 100, menu chính 0', '100 / 0', `${wA['
 check('Danh sách: chữ cam "Menu phụ 1"', 'Menu phụ 1', (rowsOf('A')[0]?.listCell[0]?.listSet || []).map(s => s.name).join(', '), (rowsOf('A')[0]?.listCell[0]?.listSet || []).some(s => s.name === 'Menu phụ 1'));
 const mw = await mweek();
 check('Thực đơn tuần còn đủ lựa chọn (không sinh menu riêng)', 'Trưa 3 lựa chọn · 0 menu thêm', `Trưa ${mw.listMeal.find(m => m.mealType === 'TRUA').listOption.length} · menu thêm ${mw.extraCount}`, mw.listMeal.find(m => m.mealType === 'TRUA').listOption.length === 3);
-const last = ((await KD.get('/Order/GetChangeMenuLast', { CustomerId: CUSTOMER, WeekStart: WEEK })).listData || [])[0];
-const un = await KD.form('/Order/UndoChangeMenu', { batchId: last?.batchId || ap.data?.batchId });
+const ids = await waiting('APPROVED');
+const un = await CEO.json('/MealSpecialRequest/Undo', { listId: ids });
+const wd = await KD.json('/MealSpecialRequest/Withdraw', { listId: await waiting('PENDING') });
+check('Tổng giám đốc hoàn tác, Kinh doanh bỏ yêu cầu', '200 · 200', `${code(un)} · ${code(wd)} ${ok(wd) ? '' : msg(wd)}`, ok(un) && ok(wd));
 const afterUndo = await snap();
 check('Hoàn tác về đúng như cũ', 'trùng', afterUndo === before ? 'trùng' : 'lệch ' + msg(un), afterUndo === before);
 const mw2 = await mweek();
@@ -125,9 +137,12 @@ check('Hoàn tác: Menu phụ 1 vẫn còn trong thực đơn (0 suất không x
 
 // ---------- 4. Một khách, một điểm: X2 cả tuần Menu phụ 1 · X3 thứ 4 30 suất Menu phụ 2
 log('\n== 4. Đổi menu một điểm');
-const one = await KD.json('/Order/ApplyChangeMenu', { ...req, listLocationId: [P.X2] });
-check('X2: Đổi menu (nút ở điểm giao) sang Menu phụ 1', '5 ô', `${one.data?.appliedCount} ô`, ok(one) && one.data?.appliedCount === 5);
-const part = await KD.json('/Order/ApplyChangeMenu', { customerId: CUSTOMER, weekStart: WEEK, mealType: 'TRUA', mode: 'PART', listDay: [{ mealDate: D(2), setId: wkKey(3) }], listLocationId: [P.X3], listPart: [{ deliveryLocationId: P.X3, quantity: 30 }], overwrite: false });
+const one = await KD.json('/Order/ApplyChangeMenu', { ...req, listLocationId: [P.X2], reason: REASON });
+await approve();
+const wX2 = byOpt(await getWeek(P.X2));
+check('X2: Đổi menu (nút ở điểm giao) sang Menu phụ 1, đã duyệt', '5 ngày × 100', `${wX2['2']?.slice(0, 5).join(' ')} ${ok(one) ? '' : msg(one)}`, wX2['2']?.slice(0, 5).every(q => q === 100) && !wX2['1']?.some(q => q > 0));
+const part = await KD.json('/Order/ApplyChangeMenu', { customerId: CUSTOMER, weekStart: WEEK, mealType: 'TRUA', mode: 'PART', listDay: [{ mealDate: D(2), setId: wkKey(3) }], listLocationId: [P.X3], listPart: [{ deliveryLocationId: P.X3, quantity: 30 }], overwrite: false, reason: REASON });
+await approve();
 const wX3 = byOpt(await getWeek(P.X3));
 check('X3 thứ 4: menu chính 70 / Menu phụ 2 30', '70 / 30', `${wX3['1']?.[2]} / ${wX3['3']?.[2]} ${ok(part) ? '' : msg(part)}`, wX3['1']?.[2] === 70 && wX3['3']?.[2] === 30);
 const cf = await KD.json('/Order/ConfirmWeekPoints', { weekStart: WEEK, listDeliveryLocationId: Object.values(P), channel: 'PHONE', fillSuggestion: false });
@@ -181,7 +196,7 @@ for (let i = 0; i < 5; i++) {
       const pct = x => (x > 0 && x < 100 ? x : 0) / 100;
       const ing = await ingOf(l.ingredientId);
       const prep = l.wastePercent ?? ing?.standardWastePercent;
-      const gross = q * Number(l.quantity || 0) / Number(v.recipe.yieldQuantity || 1) / (1 - pct(l.expectedWasteRate)) / (1 - pct(prep));
+      const gross = q * Number(l.quantity || 0) / Number(v.recipe.yieldQuantity || 1) / (Number(l.yieldPercent) > 0 ? Number(l.yieldPercent) / 100 : 1) / (1 - pct(l.expectedWasteRate)) / (1 - pct(prep)); // độ nở: 200 g cơm chín, nở 250 % = 80 g gạo (D-230)
       const buyId = ing?.sourceIngredientId || l.ingredientId;
       handI.set(buyId, (handI.get(buyId) || 0) + gross);
     }
