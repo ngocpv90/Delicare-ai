@@ -516,7 +516,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderDeviationRequested = "Số suất lệch {0}% (> {1}%) so với đơn đã xác nhận – đã gửi duyệt {2}, số mới chỉ ghi khi được duyệt";
             public static readonly string OrderDeviationPending = "Đơn đang có yêu cầu duyệt lệch suất {0} – chờ duyệt / từ chối trước khi sửa tiếp";
             // T16 – sổ kho, xuất kho, kiểm kê (P4)
-            public static readonly string LedgerInsertBlocked = "Sổ kho chỉ ghi thêm qua nghiệp vụ: điều chỉnh (InventoryTransaction/Adjust), chuyển kho (Transfer), xuất kho (MaterialIssue/Post), kiểm kê (StockCount/Post), đảo bút toán (Reverse)";
+            public static readonly string LedgerInsertBlocked = "Sổ kho không sửa trực tiếp – dùng phiếu điều chỉnh, chuyển kho, xuất kho, kiểm kê hoặc đảo bút toán";
             public static readonly string BalanceCrudBlocked = "Tồn kho được tính từ sổ cái – không thêm / sửa / xóa trực tiếp (quản trị: InventoryBalance/RebuildBalance)";
             public static readonly string WarehouseNotFound = "Không tìm thấy kho";
             public static readonly string StorageLocationNotInWarehouse = "Vị trí lưu kho không thuộc kho đã chọn";
@@ -738,6 +738,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuImportApplied = "Đã ghi {0} ô vào thực đơn ({1} ô chưa khớp bỏ qua)";
             public static readonly string MenuWeekNotDraft = "Thực đơn không còn ở Nháp – chỉ đọc; đổi món sau công bố qua Yêu cầu đổi món";
             public static readonly string MenuCellInvalid = "Ô thực đơn không hợp lệ (buổi / ngày)";
+            public static readonly string MenuWeekNoDish = "Thực đơn tuần chưa có món nào – chọn món trước khi gửi duyệt";
             public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa{2}";
             public static readonly string MenuWeekBlockedFc = ", {0} suất FC% vượt mục tiêu";
             // MENU-SET-1 (D-207 a, b): Danh sách menu

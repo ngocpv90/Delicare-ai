@@ -80,6 +80,21 @@ namespace AppDelicare.Tests.Menu
 
         private static string Approve(string screen) => IPermissionService.ApproveMenuPrefix + screen;
 
+        /// <summary>KHT-FINAL: khung tuần trống (chưa có món nào) không gửi duyệt được, kể cả đã tick "đã xem"; có món rồi thì gửi được.</summary>
+        [Fact]
+        public async Task Empty_week_menu_cannot_be_submitted()
+        {
+            var s = await SeedAsync(on: true);
+            using (s.F)
+            {
+                using var c = s.F.CreateAuthorizedClient();
+                Guid menuId = (await c.PostFormAsync("/api/Menu/CreateWeek", ("WeekStart", Week.ToString("yyyy-MM-dd")), ("Mode", "DISH"))).Ok().GetProperty("menuId").GetGuid();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Fail("chưa có món nào");
+                (await c.PostFormAsync("/api/Menu/SuggestWeek", ("Id", menuId))).Ok();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok();
+            }
+        }
+
         private static async Task<Guid> SubmittedMenuAsync(HttpClient c)
         {
             Guid menuId = (await c.PostFormAsync("/api/Menu/CreateWeek", ("WeekStart", Week.ToString("yyyy-MM-dd")), ("Mode", "DISH"))).Ok().GetProperty("menuId").GetGuid();

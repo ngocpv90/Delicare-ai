@@ -619,6 +619,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuWeekAlreadySubmitted, w);
                 }
+                // KHT-FINAL: cả tuần chưa có món nào thì không có gì để duyệt (ô trống lẻ vẫn chỉ cảnh báo – D-224 h).
+                if (!await _unitOfWork.DbContext.MenuLine.AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted && l.DishId != Guid.Empty))
+                {
+                    return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuWeekNoDish, w);
+                }
                 // TDM-2 (D-224 h): chỉ thiếu công thức khóa chặn (nêu tên món); cảnh báo khác → người gửi phải tick "đã xem" (ghi lịch sử).
                 if (w.MissingRecipe > 0)
                 {
