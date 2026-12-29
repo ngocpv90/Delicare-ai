@@ -270,6 +270,11 @@ namespace AppDelicare.Tests.Menu
             four = board.GetProperty("listCustomer").EnumerateArray().SelectMany(k => k.GetProperty("listPoint").EnumerateArray()).ToDictionary(p => p.GetProperty("deliveryLocationId").GetGuid(), p => p.GetProperty("fcPct").GetDecimal());
             four[w.LocB].Should().Be(90m, "bước 4 cùng số với bước 3");
             four[w.LocA].Should().Be((await CellAsync(w.LocA)).Fc!.Value);
+
+            // Chi tiết điểm giao và phiếu gửi khách (cùng Order/GetWeek) phải ghi món mới, không ghi món đã bị đổi.
+            var texts = (await c.GetResultAsync($"/api/Order/GetWeek?CustomerId={w.CustB}&DeliveryLocationId={w.LocB}&WeekStart={mon:yyyy-MM-dd}")).Ok().GetProperty("listRow").EnumerateArray()
+                .Where(r => r.GetProperty("mealType").GetString() == "TRUA").Select(r => r.GetProperty("listCell")[(day - mon).Days].GetProperty("dishText").GetString()).ToList();
+            texts.Should().NotBeEmpty().And.OnlyContain(t => t == "Món đổi đã duyệt", "dòng đơn cũ và hàng mặc định đều theo món đã duyệt đổi");
         }
 
         private static DateTime DlmMonday(DlmWorld.World w) => w.F.Clock.FixedNow!.Value.Date;

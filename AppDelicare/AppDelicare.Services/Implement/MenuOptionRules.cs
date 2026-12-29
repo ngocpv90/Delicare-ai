@@ -119,14 +119,14 @@ namespace AppDelicare.Services.Implement
             };
         }
 
-        /// <summary>Lựa chọn của 1 thực đơn / loại suất / ngày (rỗng khi chưa có thực đơn hoặc không có món).</summary>
-        public static async Task<List<MenuOptionModel>> OptionsAsync(DatabaseContext db, Guid? menuId, string? mealType, DateTime day)
+        /// <summary>Lựa chọn của 1 thực đơn / loại suất / ngày (rỗng khi chưa có thực đơn hoặc không có món). <paramref name="applyChanges"/>: xem <see cref="ForDaysAsync"/>.</summary>
+        public static async Task<List<MenuOptionModel>> OptionsAsync(DatabaseContext db, Guid? menuId, string? mealType, DateTime day, bool applyChanges = false)
         {
             if (menuId == null || string.IsNullOrWhiteSpace(mealType))
             {
                 return [];
             }
-            var all = await ForMenusAsync(db, [menuId.Value], day);
+            var all = (await ForDaysAsync(db, [menuId.Value], [day], applyChanges))[day.Date];
             return all.GetValueOrDefault((menuId.Value, mealType.Trim().ToUpperInvariant())) ?? [];
         }
 

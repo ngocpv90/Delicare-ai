@@ -185,7 +185,8 @@ namespace AppDelicare.Services.Implement
                             model.ListPrice.Add(new OrderWeekPriceModel { MealType = meal.MealType, MealName = meal.MealName, UnitPrice = unitPrice });
                         }
                         var menu = await _menuAssignmentService.ResolveAsync(customerId, locationId, meal.MealType, date);
-                        var options = await MenuOptionRules.OptionsAsync(db, menu?.MenuId, meal.MealType, date);
+                        // KHT-FIX-3: món đã được duyệt đổi sau công bố → ô điểm giao, phiếu gửi khách cùng món với bếp và bước 3, bước 4.
+                        var options = await MenuOptionRules.OptionsAsync(db, menu?.MenuId, meal.MealType, date, true);
                         if (options.Count == 0)
                         {
                             // Chưa có thực đơn / thực đơn không có món cho loại suất → 1 ô không theo lựa chọn (như tạo đơn hiện nay).
