@@ -3617,6 +3617,7 @@ button.wb-mm{cursor:pointer}button.wb-mm:hover{text-decoration:underline}
 html body .wb-w .table.wb-t tr:has(>td .wb-op)>td,html body .wb-w .table.wb-m tr:has(>td .wb-op)>td{vertical-align:middle}
 .wp-ltb table.dc-table tbody td.num{overflow-wrap:normal!important;word-break:normal!important}.wp-ltb table.dc-table tbody td.num .small{white-space:nowrap}
 .kh3-bar #khQ{min-width:250px}
+html body #content .kh3-t tbody td.l>b{overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important}
 @media (max-width:991.98px){.wb-two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:767.98px){
   html body .wb-top .kpis.compact.wb-k5[data-n="5"][data-n]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.wb-fc .tag{padding:1px 2px;font-size:11px;letter-spacing:-.3px}.kpis.compact.wb-k5[data-n="5"]>.kpi:last-child{grid-column:1/-1}

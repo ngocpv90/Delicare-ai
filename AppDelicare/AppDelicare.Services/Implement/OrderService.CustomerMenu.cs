@@ -132,6 +132,11 @@ namespace AppDelicare.Services.Implement
                         var cur = CurrentOf(day, order);
                         decimal total = cur.Values.Sum();
                         decimal suggested = order != null ? 0m : suggestions.GetValueOrDefault((p.DeliveryLocationId, i));
+                        // Ô mới có số gợi ý (chưa có đơn): vẫn hiện món và FC của menu chính – bước 4 đang tính tiền đúng số suất này.
+                        if (suggested > 0 && cur.Count == 0 && day.Default != null)
+                        {
+                            cur[Def] = 0m;
+                        }
                         var cell = new OrderCustomerMenuCellModel { Date = day.Date, Quantity = total, Suggested = suggested, Reason = day.Reason };
                         var sizes = sizeCache.GetValueOrDefault(day.Date) ?? [];
                         var dayReqs = pr.Where(r => r.MealDate.Date == day.Date).ToList();

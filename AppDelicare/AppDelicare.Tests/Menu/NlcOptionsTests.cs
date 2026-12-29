@@ -169,6 +169,64 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Step_3_shows_dishes_and_cost_ratio_for_portions_that_are_only_suggested()
+        {
+            // KHT-FIX-3 (D-232 n): ngày chưa có đơn, chỉ có số gợi ý – bước 4 tính tiền số đó theo menu chính, bước 3 phải hiện cùng món, cùng FC (cơm 15.000 ₫ / giá 30.000 ₫ = 50 %).
+            DateTime a = MondayOf(new DateTime(2035, 3, 5));
+            var s = await CopySeedAsync(a.AddDays(14), 1);
+            s.F.Clock.FixedNow = a.AddDays(8).AddHours(9);
+            await s.F.SeedAsync(async db =>
+            {
+                foreach (var d in await db.Dish.ToListAsync()) { d.StandardCost = 15000; }
+                foreach (var m in await db.ContractMeal.ToListAsync()) { m.UnitPrice = 30000; }
+                foreach (var l in await db.CustomerDeliveryLocation.ToListAsync()) { l.Status = "Active"; }
+            });
+            await s.F.SeedAsync(db =>
+            {
+                for (int i = 0; i < 7; i++)
+                {
+                    db.Forecast.Add(new Forecast { Id = Guid.NewGuid(), CustomerId = s.Customer, DeliveryLocationId = s.Loc, ForecastDate = a.AddDays(14 + i), MealType = "TRUA", ForecastQuantity = 100 + i, Status = "Published" });
+                }
+                return Task.CompletedTask;
+            });
+            using var c = s.F.CreateAuthorizedClient();
+            string week = $"{a.AddDays(14):yyyy-MM-dd}";
+            var cells = (await c.GetResultAsync($"/api/Order/GetCustomerMenu?weekStart={week}&mealType=TRUA")).Ok().GetProperty("listCustomer").EnumerateArray().Single().GetProperty("listPoint").EnumerateArray().Single().GetProperty("listCell").EnumerateArray().ToList();
+            cells.Select(x => (x.GetProperty("quantity").GetDecimal(), x.GetProperty("suggested").GetDecimal())).Should().Equal(Enumerable.Range(0, 7).Select(i => (0m, 100m + i)));
+            cells.Should().OnlyContain(x => x.GetProperty("listPart").GetArrayLength() == 1 && x.GetProperty("listPart")[0].GetProperty("listDish").GetArrayLength() == 1);
+            cells.Select(x => x.GetProperty("fcPct").GetDecimal()).Should().OnlyContain(x => x == 50m);
+            var board = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={week}")).Ok().GetProperty("board");
+            (board.GetProperty("portions").GetDecimal(), board.GetProperty("fcPct").GetDecimal()).Should().Be((721m, 50m), "bước 4 cùng số suất, cùng FC");
+        }
+
+        [Theory]
+        [InlineData("Expired", true)]
+        [InlineData("Draft", false)]
+        public async Task Step_3_of_a_past_week_uses_the_expired_menu_like_step_4(string status, bool shown)
+        {
+            // KHT-FIX-3: tuần đã qua, thực đơn Hết hiệu lực – bước 3 và bước 4 cùng món, cùng FC; thực đơn chưa công bố thì cả hai không hiện FC.
+            DateTime a = MondayOf(new DateTime(2035, 3, 5));
+            var s = await CopySeedAsync(a, 1);
+            s.F.Clock.FixedNow = a.AddDays(15).AddHours(9);
+            await AddOrderAsync(s, a.AddDays(1), (1, 80));
+            await s.F.SeedAsync(async db =>
+            {
+                foreach (var d in await db.Dish.ToListAsync()) { d.StandardCost = 15000; }
+                foreach (var m in await db.ContractMeal.ToListAsync()) { m.UnitPrice = 30000; }
+                foreach (var l in await db.CustomerDeliveryLocation.ToListAsync()) { l.Status = "Active"; }
+                foreach (var l in await db.OrderLine.ToListAsync()) { l.UnitPrice = 30000; }
+                (await db.Menu.FirstAsync(m => m.Id == s.Menu)).Status = status;
+            });
+            using var c = s.F.CreateAuthorizedClient();
+            var cell = (await c.GetResultAsync($"/api/Order/GetCustomerMenu?weekStart={a:yyyy-MM-dd}&mealType=TRUA")).Ok().GetProperty("listCustomer")[0].GetProperty("listPoint")[0].GetProperty("listCell")[1];
+            var board = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={a:yyyy-MM-dd}")).Ok().GetProperty("board");
+            cell.GetProperty("quantity").GetDecimal().Should().Be(80m);
+            decimal? Num(JsonElement e) => e.ValueKind == JsonValueKind.Number ? e.GetDecimal() : null;
+            Num(cell.GetProperty("fcPct")).Should().Be(shown ? 50m : null);
+            Num(board.GetProperty("fcPct")).Should().Be(shown ? 50m : null);
+        }
+
+        [Fact]
         public async Task Copy_after_kitchen_off_5_weeks_goes_back_to_the_last_week_with_numbers()
         {
             DateTime a = MondayOf(new DateTime(2035, 3, 5));
