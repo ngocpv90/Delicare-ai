@@ -241,6 +241,28 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Approved_plan_with_split_portions_shows_no_false_change_and_adjusting_restarts_the_stages()
+        {
+            var s = await SeedAAsync();
+            using var c = s.F.CreateAuthorizedClient();
+            (await c.PostFormAsync("/api/WeekPlan/Submit", ("WeekStart", Mon.ToString("yyyy-MM-dd")), ("WarningsSeen", "true"))).Ok();
+            await s.F.SeedAsync(async db =>
+            {
+                var r = await db.ApprovalRequest.SingleAsync(x => x.BusinessId == s.Menu);
+                (r.RequestStatus, r.CompletedAt) = ("Approved", s.F.Clock.FixedNow);
+            });
+            var ok = await Detail(c);
+            ok.GetProperty("item").GetProperty("state").GetString().Should().Be("PLAN_OK");
+            ok.GetProperty("listDiff").GetArrayLength().Should().Be(0, "chưa sửa gì thì không báo thay đổi menu của khách");
+
+            await s.F.SeedAsync(async db => (await db.OrderLine.SingleAsync(l => l.OrderId == s.Order && l.MenuOptionNo == 2)).Quantity = 90);
+            var adj = await Detail(c);
+            adj.GetProperty("item").GetProperty("state").GetString().Should().Be("PLAN_ADJ");
+            adj.GetProperty("listDiff").GetArrayLength().Should().BeGreaterThan(0);
+            adj.GetProperty("listStage").EnumerateArray().Select(x => x.GetProperty("state").GetString()).Should().Equal("doing", "wait", "wait");
+        }
+
+        [Fact]
         public async Task Every_new_week_is_multi_option_and_an_old_draft_converts_without_losing_a_dish()
         {
             var s = await SeedAsync(true);

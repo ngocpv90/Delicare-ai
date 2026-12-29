@@ -82,6 +82,42 @@ namespace AppDelicare.Tests.Menu
             => s.F.QueryAsync(db => db.MenuLine.AsNoTracking().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.DayOfWeek == day).ToListAsync());
 
         [Fact]
+        public async Task Copy_previous_week_replaces_dishes_keeps_customer_menu_and_no_serve_and_reports_when_empty()
+        {
+            var s = await SeedAsync();
+            using var c = s.F.CreateAuthorizedClient();
+            Guid prev = await CreateLcAsync(c);
+            await Cell(c, prev, "SANG", 1, 9, 1, s.D["sua"]);
+            await Cell(c, prev, "SANG", 1, 1, 1, s.D["banh1"]);
+            await Cell(c, prev, "SANG", 3, 1, 1, s.D["banh3"]);
+            await Cell(c, prev, "TRUA", 1, 1, 2, s.D["chinhA"]);
+            await Cell(c, prev, "TRUA", 1, 5, 2, s.D["canhA"]);
+            await Cell(c, prev, "TRUA", 2, 1, 2, s.D["chinhB"]);
+            await Cell(c, prev, "TRUA", 1, 1, 4, s.D["chinhC"]);
+            DateTime next = Week.AddDays(7);
+            Guid id = (await c.PostFormAsync("/api/Menu/CreateWeek", ("weekStart", next.ToString("yyyy-MM-dd")), ("Mode", "LC"))).Ok().GetProperty("menuId").GetGuid();
+            await Cell(c, id, "TRUA", 1, 1, 5, s.D["chinhB"]);
+            await s.F.SeedAsync(db => { db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = id, DishId = s.D["chinhC"], MealType = "TRUA", DayOfWeek = 2, SequenceNo = 6, SortOrder = 201, PortionQty = 1 }); return Task.CompletedTask; });
+            (await c.PostFormAsync("/api/Menu/SetNoServe", ("Id", id), ("MealType", "TRUA"), ("Day", 4), ("NoServe", true))).Ok();
+
+            var w = (await c.PostFormAsync("/api/Menu/CopyPreviousWeek", ("Id", id))).Ok();
+            CellOf(w, "SANG", 1, 1, 1).GetProperty("dishId").GetGuid().Should().Be(s.D["banh1"]);
+            CellOf(w, "SANG", 3, 1, 1).GetProperty("dishId").GetGuid().Should().Be(s.D["banh3"]);
+            CellOf(w, "TRUA", 2, 1, 2).GetProperty("dishId").GetGuid().Should().Be(s.D["chinhB"]);
+            CellOf(w, "TRUA", 2, 5, 2).GetProperty("inherited").GetBoolean().Should().BeTrue("menu phụ vẫn theo canh của menu chính");
+            CellOf(w, "TRUA", 1, 1, 5).GetProperty("dishId").ValueKind.Should().Be(JsonValueKind.Null, "món đang có được thay bằng tuần trước");
+            (await LinesAsync(s, id, "SANG", 1)).Where(l => l.SequenceNo == 3).Select(l => l.DishId).Should().BeEquivalentTo([s.D["banh3"], s.D["sua"]], "đồ uống cả ngày áp cho mọi lựa chọn");
+            (await LinesAsync(s, id, "TRUA", 4)).Should().BeEmpty("bữa Không phục vụ của tuần này giữ nguyên");
+            (await LinesAsync(s, id, "TRUA", 2)).Should().Contain(l => l.SequenceNo == 6 && l.DishId == s.D["chinhC"], "menu riêng của khách giữ nguyên");
+            int n = (await LinesAsync(s, id, "TRUA", 2)).Count;
+            (await c.PostFormAsync("/api/Menu/CopyPreviousWeek", ("Id", id))).Ok();
+            (await LinesAsync(s, id, "TRUA", 2)).Should().HaveCount(n, "chép lại không nhân đôi món");
+            (await LinesAsync(s, prev, "TRUA", 2)).Should().HaveCount(4, "tuần nguồn không đổi");
+
+            (await c.PostFormAsync("/api/Menu/CopyPreviousWeek", ("Id", prev))).Fail("chưa có thực đơn để chép");
+        }
+
+        [Fact]
         public async Task Lc_week_has_options_per_meal_sub_menus_follow_main_and_drink_applies_to_every_option()
         {
             var s = await SeedAsync();

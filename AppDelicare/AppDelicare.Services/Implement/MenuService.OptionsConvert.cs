@@ -68,35 +68,8 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (var day in mine.Where(l => MenuOptionRules.OptionOf(l.SequenceNo) == 1).GroupBy(l => l.DayOfWeek))
                 {
-                    var taken = new HashSet<(int Option, int Slot)>();
-                    int dishNo = 0;
-                    foreach (var l in day.OrderBy(l => l.SortOrder).ThenBy(l => l.CreatedDate).ThenBy(l => l.Id).ToList())
+                    foreach (var (l, option, slot) in LcPlace(meal, day, Drink, cats))
                     {
-                        int option = 1, slot;
-                        if (IsChoiceMeal(meal) && Drink(l))
-                        {
-                            slot = DrinkSlot;
-                            while (taken.Contains((1, slot)))
-                            {
-                                slot++;
-                            }
-                        }
-                        else if (IsChoiceMeal(meal))
-                        {
-                            option = dishNo % WeekOptionMax + 1;
-                            int round = dishNo / WeekOptionMax;
-                            slot = round < 2 ? round + 1 : ExtraSlot;
-                            while (taken.Contains((option, slot)))
-                            {
-                                slot++;
-                            }
-                            dishNo++;
-                        }
-                        else
-                        {
-                            slot = SlotForCategory(meal, cats.GetValueOrDefault(l.DishId), taken.Select(t => t.Slot).ToHashSet());
-                        }
-                        taken.Add((option, slot));
                         l.SequenceNo = option;
                         l.SortOrder = MealSort(meal) + slot;
                         if (IsChoiceMeal(meal))

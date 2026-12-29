@@ -520,14 +520,16 @@ namespace AppDelicare.Services.Implement
             return result;
         }
 
-        public async Task<List<SpecialPortionPartModel>> ApprovedPortionsAsync(DateTime monday)
+        /// <param name="pending">true = yêu cầu còn chờ duyệt (bước 3 hiện FC "nếu được duyệt"); mặc định = đã duyệt.</param>
+        public async Task<List<SpecialPortionPartModel>> ApprovedPortionsAsync(DateTime monday, bool pending = false)
         {
+            string status = pending ? MealSpecialRequestStatus.Pending : MealSpecialRequestStatus.Approved;
             if (!_rules.DishPortion.Enabled)
             {
                 return [];
             }
             var db = _unitOfWork.DbContext;
-            var rows = await db.MealSpecialRequest.AsNoTracking().Where(r => !r.IsDeleted && r.WeekStart == monday && r.Status == MealSpecialRequestStatus.Approved
+            var rows = await db.MealSpecialRequest.AsNoTracking().Where(r => !r.IsDeleted && r.WeekStart == monday && r.Status == status
                 && r.RequestType == MealSpecialRequestType.Portion && r.DishId != null && r.RequestedSize != null).ToListAsync();
             if (rows.Count == 0)
             {

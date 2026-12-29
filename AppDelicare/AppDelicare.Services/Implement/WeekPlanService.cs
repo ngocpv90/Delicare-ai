@@ -96,7 +96,7 @@ namespace AppDelicare.Services.Implement
             public List<string> Warnings { get; set; } = [];
         }
 
-        private async Task<PlanSnap?> SnapAsync(Menu menu, OrderWeekOverviewModel? overview = null)
+        private async Task<PlanSnap?> SnapAsync(Menu menu)
         {
             if (menu.EffectiveFrom is not { } from)
             {
@@ -138,7 +138,7 @@ namespace AppDelicare.Services.Implement
                     })
                     .OrderBy(x => x.D).ThenBy(x => x.M, StringComparer.Ordinal).ThenBy(x => x.O).ToList(),
             };
-            overview ??= (await _orders.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
+            var overview = (await _orders.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
             foreach (var c in overview?.ListCustomer ?? [])
             {
                 foreach (var p in c.ListPoint)
@@ -383,6 +383,9 @@ namespace AppDelicare.Services.Implement
             public ApprovalRequest? PlanApproved { get; init; }
             public ApprovalRequest? PlanLastClosed { get; init; }
             public int ChangedSinceApproved { get; init; }
+
+            /// <summary>Danh sách thay đổi so với bản đã duyệt – cùng phép so với <see cref="ChangedSinceApproved"/> (bước 4 hiện đúng danh sách này).</summary>
+            public List<WeekPlanDiffModel>? DiffSinceApproved { get; init; }
             public bool CanMenuEdit { get; init; }
             public bool CanSalesEdit { get; init; }
             public bool CanMenuDecide { get; init; }
@@ -431,6 +434,12 @@ namespace AppDelicare.Services.Implement
                         it.EmptyCells > 0 ? $"Chọn món cho {it.EmptyCells} bữa còn trống, rồi trình duyệt" : ms == "RETURNED" ? "Sửa theo góp ý rồi trình duyệt lại" : "Trình duyệt thực đơn",
                         WeekPlanRules.MenuDueAt(f.Monday));
                     it.NextDueAllDay = true;
+                }
+                // D-232 (o): tuần đã chạy mà thực đơn còn chưa công bố thì kế hoạch cũng chưa duyệt → cùng ghi đỏ; việc tiếp theo vẫn là việc duyệt thực đơn.
+                if (f.Enabled && f.Monday <= f.Today)
+                {
+                    it.RunUnapproved = true;
+                    it.StateName = "Đang chạy, chưa duyệt kế hoạch";
                 }
             }
             else if (f.Monday <= f.Today)
@@ -529,6 +538,7 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             ApprovalRequest? menuOpen = null, planOpen = null, planApproved = null, planLast = null;
             int changed = 0;
+            List<WeekPlanDiffModel>? diff = null;
             bool canMenuDecide = false, canPlanDecide = false;
             if (menu != null)
             {
@@ -552,14 +562,15 @@ namespace AppDelicare.Services.Implement
                 if (withDiff && planOpen == null && planApproved != null && monday.AddDays(6) >= _clock.Today)
                 {
                     var old = ParseSnap(ApprovalRequestService.UnwrapPayload(planApproved.PayloadJson).State);
-                    changed = Diff(old, await ExcuseSpecialAsync(old, await SnapAsync(menu), monday)).Count;
+                    diff = Diff(old, await ExcuseSpecialAsync(old, await SnapAsync(menu), monday));
+                    changed = diff.Count;
                 }
             }
             return new WeekFacts
             {
                 Monday = monday, Today = _clock.Today, Now = _clock.Now, LockAt = _orders.WeekLockOf(monday),
                 Menu = menuItem, MenuStep = menuOpen?.CurrentStepNo, MenuPublished = WeekPlanRules.Published(menu), Enabled = WeekPlanRules.On(_rules),
-                Order = orderItem, PlanOpen = planOpen, PlanApproved = planApproved, PlanLastClosed = planLast, ChangedSinceApproved = changed,
+                Order = orderItem, PlanOpen = planOpen, PlanApproved = planApproved, PlanLastClosed = planLast, ChangedSinceApproved = changed, DiffSinceApproved = diff,
                 CanMenuEdit = ctx.MenuEdit, CanSalesEdit = ctx.SalesEdit, CanMenuDecide = canMenuDecide, CanPlanDecide = canPlanDecide,
             };
         }
@@ -870,6 +881,10 @@ namespace AppDelicare.Services.Implement
                 model.Locks["customerMenu"] = why;
                 model.Locks["submitPlan"] = why;
             }
+            if (it.IsPast)
+            {
+                model.Locks["customerMenu"] = $"Tuần {range} đã qua, không thêm hay đổi menu được nữa"; // KHT-FIX-3: tuần đã qua chỉ xem
+            }
             if (facts.PlanOpen != null)
             {
                 model.Locks["salesEdit"] = string.Format(ConstantHelper.Message.WeekPlanPendingLocked, monday.ToString("dd/MM"), facts.PlanOpen.RequestNo);
@@ -895,7 +910,6 @@ namespace AppDelicare.Services.Implement
             // Khác biệt: đang chờ → so bản đã trình; đã duyệt → so bản đã duyệt.
             if (menu != null && (facts.PlanOpen ?? facts.PlanApproved) is { } basis)
             {
-                var now = await SnapAsync(menu, oi?.Overview);
                 var (state, proposed) = ApprovalRequestService.UnwrapPayload(basis.PayloadJson);
                 var old = ParseSnap(state);
                 if (proposed != null && JsonConvert.DeserializeObject<PlanProposal>(proposed) is { } pp)
@@ -906,7 +920,8 @@ namespace AppDelicare.Services.Implement
                         Portions = pp.Portions, Revenue = see ? pp.Revenue : null, Cost = see ? pp.Cost : null, Profit = see ? pp.Revenue - pp.Cost : null, FcPct = see ? Math.Round(pp.Cost / pp.Revenue * 100m, 1) : null,
                     };
                 }
-                model.ListDiff = Diff(old, facts.PlanOpen == null ? await ExcuseSpecialAsync(old, now, monday) : now);
+                // Không dùng oi.Overview: bản rút gọn của danh sách tuần không có menu theo điểm (ListSet) → báo thay đổi giả "Menu của khách".
+                model.ListDiff = facts.PlanOpen != null ? Diff(old, await SnapAsync(menu)) : facts.DiffSinceApproved ?? Diff(old, await ExcuseSpecialAsync(old, await SnapAsync(menu), monday));
                 model.DiffBase = facts.PlanOpen != null ? "SUBMITTED" : "APPROVED";
             }
             model.ListWarn = Warnings(it, mi);
@@ -987,7 +1002,7 @@ namespace AppDelicare.Services.Implement
                     LockReason = !model.Enabled ? ConstantHelper.Message.WeekPlanStepNotOn : pub ? null : model.Locks.GetValueOrDefault("customerMenu") ?? MenuNotPublished(it),
                     LockShort = !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1", // YCD-2 (D-230 u, mockup C): chữ phụ = yêu cầu đang chờ / số yêu cầu / Theo chuẩn.
                     Summary = !pub ? null : model.SpecialPendingGroups > 0 ? $"{model.SpecialPendingGroups} chờ TGĐ duyệt" : model.SpecialCount > 0 ? $"{model.SpecialCount} yêu cầu" : "Theo chuẩn" },
-                new() { No = 4, Name = "Duyệt kế hoạch", State = it.RunUnapproved ? "warn" : it.State == "PAST" ? (f.PlanApproved != null || !model.Enabled ? "done" : "wait") : it.State is "PLAN_OK" or "RUN" ? "done" : !model.Enabled || !pub ? "lock" : "doing",
+                new() { No = 4, Name = "Duyệt kế hoạch", State = it.RunUnapproved && pub ? "warn" : it.State == "PAST" ? (f.PlanApproved != null || !model.Enabled ? "done" : "wait") : it.State is "PLAN_OK" or "RUN" ? "done" : !model.Enabled || !pub ? "lock" : "doing",
                     LockReason = !model.Enabled ? ConstantHelper.Message.WeekPlanStepNotOn : pub ? null : model.Locks.GetValueOrDefault("submitPlan") ?? MenuNotPublished(it),
                     LockShort = it.State is "PLAN_OK" or "RUN" or "PAST" ? null : !model.Enabled ? "Chưa bật" : pub ? null : "Chờ bước 1",
                     Summary = it.State is "PLAN_WAIT" or "PLAN_OK" or "PLAN_ADJ" or "PLAN_BACK" or "RUN" or "PAST" ? it.StateName : !pub ? null : it.AfterCutoff ? "Chưa trình – quá mốc chốt" : "Chưa trình" },
@@ -1027,9 +1042,10 @@ namespace AppDelicare.Services.Implement
         {
             var stages = new List<WeekPlanStageModel> { new() { Name = "Kinh doanh trình" }, new() { Name = "COO" }, new() { Name = "Tổng giám đốc" } };
             var req = f.PlanOpen ?? f.PlanLastClosed ?? f.PlanApproved;
-            if (req == null)
+            // Đang điều chỉnh (mockup ke-hoach-tuan): phải trình lại từ đầu, dải quay về chặng Kinh doanh trình; lần duyệt trước xem ở Lịch sử duyệt.
+            if (req == null || it.State == "PLAN_ADJ")
             {
-                (stages[0].State, stages[0].Text) = it.State is "RUN" or "PAST" ? ("wait", "Không trình") : ("doing", "Chưa trình");
+                (stages[0].State, stages[0].Text) = it.State is "RUN" or "PAST" ? ("wait", "Không trình") : ("doing", it.State == "PLAN_ADJ" ? "Chưa trình lại" : "Chưa trình");
                 stages[0].DueAt = it.State is "RUN" or "PAST" ? null : it.WeekLockAt;
                 return stages;
             }

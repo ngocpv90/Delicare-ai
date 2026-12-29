@@ -847,6 +847,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuLcSuggested = "Đã gợi ý {0} ô – buộc lặp {1} ô";
             public static readonly string MenuWeekLcCleared = "Đã xóa trắng món của các lựa chọn trong tuần (giữ menu riêng của khách và ngày đã khóa)";
             public static readonly string MenuLcConverted = "Đã chuyển tuần này sang bảng nhiều lựa chọn, giữ nguyên món và số suất";
+            public static readonly string MenuLcCopied = "Đã chép {0} món từ tuần {1}";
+            public static readonly string MenuLcCopyNoSource = "Tuần trước ({0}) chưa có thực đơn để chép";
             public static readonly string MenuLcConvertNotAllowed = "Chỉ chuyển được tuần còn Nháp, chưa gửi duyệt và chưa tới tuần chạy";
             public static readonly string MenuLcConvertTooMany = "Bữa {0} đang có {1} menu riêng của khách, bảng nhiều lựa chọn chỉ chứa {2}. Bỏ bớt menu riêng ở bước 3 rồi mở lại tuần này";
             public static readonly string MenuWeekLcCreated = "Đã tạo thực đơn tuần {0} – bảng nhiều lựa chọn";

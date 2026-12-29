@@ -373,6 +373,7 @@
         if (typeof res === 'string') return bad(res);           // JwtInterceptor nuốt 401 / 403
         // ACC-XLSX-1: giữ dữ liệu kèm lỗi nghiệp vụ (lỗi từng dòng khi tạo hàng loạt / nhập Excel) – trước đây mất, chỉ còn câu báo.
         const fail = failOf(res); if (fail) return Object.assign(bad(fail), { res, data: res && res.data !== undefined ? res.data : undefined });
+        if (opt.tables) document.dispatchEvent(new CustomEvent('dc:saved', { detail: { path } })); // KHT-FIX-3: phần tổng quanh màn (thanh bước Kế hoạch tuần) tự lấy số mới
         return Store.reload(opt.tables).then(() => ({ ok: true, res, data: res && res.data !== undefined ? res.data : res }));
       }).catch(e => bad(HOST.errorText(e)));
     },

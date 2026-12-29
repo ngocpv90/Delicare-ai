@@ -145,7 +145,8 @@ namespace AppDelicare.Services.Implement
             var miss = menuIds.Where(id => !loaded.Contains(id)).Distinct().ToList();
             if (miss.Count > 0)
             {
-                foreach (var kv in await MenuOptionRules.ForMenusAsync(db, miss, date))
+                // KHT-FIX-3: bước 3 của Kế hoạch tuần (GridOnly) hiện món đã được duyệt đổi sau công bố – món thật sẽ nấu, cùng món và giá thành với bước 4.
+                foreach (var kv in (await MenuOptionRules.ForDaysAsync(db, miss, [date], cache.GridOnly))[date.Date])
                 {
                     map[kv.Key] = kv.Value;
                 }

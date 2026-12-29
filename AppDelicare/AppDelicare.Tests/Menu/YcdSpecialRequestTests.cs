@@ -215,6 +215,66 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Step_3_cost_ratio_includes_approved_portions_shows_pending_apart_and_matches_step_4()
+        {
+            // KHT-FIX-3 (D-232 n). Giá 50.000 ₫, chuẩn 300 g = 30.000 ₫ → 60 %; đã duyệt 350 g = 35.000 ₫ → 70 %; đang chờ 400 g = 40.000 ₫ → "nếu duyệt" 80 %.
+            var w = await DlmWorld.SeedAsync();
+            using var f = w.F;
+            DateTime mon = DlmMonday(w), day = mon.AddDays(1);
+            await f.SeedAsync(async db =>
+            {
+                db.StandardCost.Add(new StandardCost { Id = Guid.NewGuid(), DishId = w.Dish, RecipeId = w.Recipe, TotalCost = 30000, CostPerServing = 30000, EffectiveFrom = mon.AddDays(-30), Status = "Active" });
+                foreach (var (cust, order) in new[] { (w.CustA, w.OrderA), (w.CustB, w.OrderB) })
+                {
+                    Guid contract = Guid.NewGuid(), meal = Guid.NewGuid();
+                    db.Contract.Add(new Contract { Id = contract, CustomerId = cust, ContractNumber = "HD" + contract.ToString("N")[..5], Status = "Active", EffectiveFrom = mon.AddDays(-30) });
+                    db.ContractMeal.Add(new ContractMeal { Id = meal, ContractId = contract, MealType = "TRUA", MealName = "Trưa", UnitPrice = 50000 });
+                    foreach (var l in await db.OrderLine.Where(l => l.OrderId == order).ToListAsync())
+                    {
+                        l.ContractMealId = meal;
+                    }
+                }
+                foreach (var l in await db.CustomerDeliveryLocation.ToListAsync())
+                {
+                    l.Status = "Active";
+                }
+            });
+            await DlmWorld.RequestAsync(w, 350);
+            using var c = f.CreateAuthorizedClient();
+            async Task<(decimal? Fc, decimal? Pending)> CellAsync(Guid loc)
+            {
+                var m = (await c.GetResultAsync($"/api/Order/GetCustomerMenu?weekStart={mon:yyyy-MM-dd}&mealType=TRUA")).Ok();
+                var x = m.GetProperty("listCustomer").EnumerateArray().SelectMany(k => k.GetProperty("listPoint").EnumerateArray()).Single(p => p.GetProperty("deliveryLocationId").GetGuid() == loc)
+                    .GetProperty("listCell")[(day - mon).Days];
+                decimal? N(string p) => x.GetProperty(p) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetDecimal() : null;
+                return (N("fcPct"), N("pendingFcPct"));
+            }
+            (await CellAsync(w.LocA)).Should().Be((70m, (decimal?)null));
+            (await CellAsync(w.LocB)).Should().Be((60m, (decimal?)null), "yêu cầu của khách A không đụng khách B");
+            var board = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={mon:yyyy-MM-dd}")).Ok().GetProperty("board");
+            var four = board.GetProperty("listCustomer").EnumerateArray().SelectMany(k => k.GetProperty("listPoint").EnumerateArray()).ToDictionary(p => p.GetProperty("deliveryLocationId").GetGuid(), p => p.GetProperty("fcPct").GetDecimal());
+            (four[w.LocA], four[w.LocB]).Should().Be((70m, 60m), "bước 3 và bước 4 cùng một số");
+            await DlmWorld.RequestAsync(w, 400, "PENDING");
+            (await CellAsync(w.LocA)).Should().Be((70m, 80m), "đang chờ duyệt: số đang tính giữ nguyên, số nếu duyệt để riêng");
+
+            // Đổi món đã duyệt sau công bố (chỉ phủ lên thực đơn): bước 3 phải theo món mới như bước 4 – 45.000 ₫ = 90 %; định lượng riêng của món cũ không còn tính.
+            Guid other = Guid.NewGuid();
+            await f.SeedAsync(async db =>
+            {
+                var old = await db.Dish.FirstAsync(d => d.Id == w.Dish);
+                db.Dish.Add(new Dish { Id = other, Code = "MOI1", Name = "Món đổi đã duyệt", DishCategoryId = old.DishCategoryId, StandardCost = 45000, Status = "Active" });
+                db.MenuChangeRequest.Add(new MenuChangeRequest { Id = Guid.NewGuid(), RequestNo = "DM-T1", Reason = "Thiếu hàng", MenuId = w.Menu, MealDate = day, OriginalDishId = w.Dish, RequestedDishId = other, RequestStatus = "Approved", CreatedDate = day });
+            });
+            (await CellAsync(w.LocB)).Should().Be((90m, (decimal?)null), "món đã được duyệt đổi → bước 3 tính theo món mới");
+            board = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={mon:yyyy-MM-dd}")).Ok().GetProperty("board");
+            four = board.GetProperty("listCustomer").EnumerateArray().SelectMany(k => k.GetProperty("listPoint").EnumerateArray()).ToDictionary(p => p.GetProperty("deliveryLocationId").GetGuid(), p => p.GetProperty("fcPct").GetDecimal());
+            four[w.LocB].Should().Be(90m, "bước 4 cùng số với bước 3");
+            four[w.LocA].Should().Be((await CellAsync(w.LocA)).Fc!.Value);
+        }
+
+        private static DateTime DlmMonday(DlmWorld.World w) => w.F.Clock.FixedNow!.Value.Date;
+
+        [Fact]
         public async Task Customer_menu_prints_the_approved_size_for_that_customer_only()
         {
             var w = await DlmWorld.SeedAsync();

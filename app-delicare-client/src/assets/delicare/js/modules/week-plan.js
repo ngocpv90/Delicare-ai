@@ -109,7 +109,7 @@
     const expBtn = Store.perm(SID).exp !== false ? `<button class="btn" id="wpExp">${I('down')} Xuất Excel</button>` : '';
     let h = APP.header(f, newBtn + expBtn, { noNote: true, noSub: true });
     if (d && !d.enabled) h += `<div class="notice warn">${I('alert')}<div>Kế hoạch tuần đang <b>tắt</b> – thực đơn và đăng ký suất chạy theo luật cũ (một cấp duyệt). Màn này chỉ để xem tình trạng.</div></div>`;
-    h += '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="wpBody"></div></div>';
+    h += '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="wpBody" class="wp-ltb"></div></div>';
     el.innerHTML = h;
     const nb = el.querySelector('#wpNew');
     if (nb) nb.onclick = () => APP.menuWeekCreate(el, APP.FN['menu-menu'], d && d.nextWeek ? iso(d.nextWeek) : null);
@@ -145,7 +145,7 @@
       { k: 'fc', label: 'FC', num: true, text: () => '', sortv: r => r.fcPct ?? -1, render: r => pct(r.fcPct) },
       { k: 'pf', label: 'Lãi sau nguyên liệu', num: true, text: () => '', sortv: r => r.profit ?? -1e18, render: r => money(r.profit) },
     ] : []);
-    const tabs = LTABS.map(([k, l]) => ({ k, label: l, pred: r => k === 'all' || r.tab === k, warn: k === 'cho' }));
+    const tabs = LTABS.map(([k, l]) => ({ k, label: l, pred: r => k === 'all' || r.tab === k || (k === 'run' && !!r.runUnapproved), warn: k === 'cho' }));
     let tbl = null, ready = false;
     tbl = UI.table(body, {
       rows, navKey: SID, sort: 'wk', dir: -1,
@@ -246,6 +246,17 @@
     return `<div class="notice bad wp-lock" data-wpback>${I('alert')}<div><b>Kế hoạch bị trả lại</b>${h ? ` ${esc(dt(h.at))}${h.who ? ' – ' + esc(h.who) : ''}${h.note ? `: “${esc(h.note)}”` : ''}` : ''}. Sửa theo góp ý rồi trình duyệt lại.</div></div>`;
   }
 
+  // Mockup ke-hoach-tuan (D-228 g, i): đang chờ duyệt / đang điều chỉnh báo ở mọi bước vì ảnh hưởng việc sửa; đã duyệt thì chỉ báo ở bước 4.
+  function stateNote() {
+    const d = st.d; if (!d || !d.item) return '';
+    const it = d.item, due = it.weekLockAt ? `${String(it.weekLockAt).slice(11, 16)} ${dowOf(it.weekLockAt)} ${dm(it.weekLockAt)}` : 'hạn chốt tuần';
+    const box = t => `<div class="notice info wp-lock" data-wpnote>${I('alert')}<div>${t}</div></div>`;
+    if (it.state === 'PLAN_WAIT') return d.canRecall ? box('Kế hoạch đang chờ duyệt nên khóa sửa. Muốn sửa thì bấm Rút lại để sửa ở bước 4.') : '';
+    if (it.state === 'PLAN_ADJ') return box(`Kế hoạch đã duyệt đang được điều chỉnh. Sửa xong thì trình duyệt lại ở bước 4. Tới ${esc(due)} chưa duyệt lại thì vẫn mua, nấu theo số hiện có và báo COO, Tổng giám đốc.`);
+    if (it.state === 'PLAN_OK' && st.step === 4) return box(it.afterCutoff ? 'Đã qua hạn chốt tuần: đổi món, tăng giảm suất làm như hiện nay, không phải trình lại.' : `Trước ${esc(due)} sửa thì trình lại kế hoạch; sau đó đổi món, tăng giảm suất làm như hiện nay, không phải trình lại.`);
+    return '';
+  }
+
   // Màn cũ vẽ lại (tải xong, bấm tab…) → gắn lại hàng đầu + thanh 4 bước ngay sau tiêu đề trang (MutationObserver chạy trước khi trình duyệt vẽ – không chớp, không nhảy).
   function mount(el, f) {
     const put = () => {
@@ -260,7 +271,7 @@
         if (acts && extra && !acts.querySelector('[data-wpcopyall], [data-wp4]')) { delete acts.dataset.rc; acts.insertAdjacentHTML('afterbegin', extra); }
       }
       const tmp = document.createElement('div');
-      tmp.innerHTML = stepBar() + lockNote() + backNote() + (st.step === 4 && st.d ? APP.wpSum.top(st.d) + (st.t === 'nl' ? step4Tabs() : '') : '');
+      tmp.innerHTML = stepBar() + lockNote() + backNote() + stateNote() + (st.step === 4 && st.d ? APP.wpSum.top(st.d) + (st.t === 'nl' ? step4Tabs() : '') : '');
       const nodes = [...tmp.children];
       if (hd) nodes.reverse().forEach(n => hd.after(n)); else nodes.reverse().forEach(n => el.prepend(n));
       bindBar(el, f);
@@ -276,6 +287,21 @@
     const old = el.querySelector('[data-wphd]'); if (!old) return;
     const tmp = document.createElement('span'); tmp.innerHTML = headHtml(); old.replaceWith(tmp.firstElementChild); bindBar(el, f);
   }
+
+  // KHT-FIX-3 (D-232 d – một nguồn số): lưu món / số suất ở bước 1–3 xong thì thanh bước và nhãn tình trạng lấy lại số – không để "0 suất" cạnh bảng đã có 300.
+  let savT = 0, savN = 0;
+  document.addEventListener('dc:saved', () => {
+    if (APP.current !== SID || !st.week || !(st.step < 4)) return;
+    const n = ++savN; clearTimeout(savT);
+    savT = setTimeout(() => loadDetail(true).then(() => {
+      const el = document.querySelector('#content'), bar = el && el.querySelector('[data-wpbar]');
+      if (n !== savN || APP.current !== SID || !bar || !(st.step < 4)) return;
+      const tmp = document.createElement('div'); tmp.innerHTML = stepBar();
+      const at = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.wpstepgo : null;
+      bar.replaceWith(tmp.firstElementChild); redrawHead(el, APP.FN[SID]); bindBar(el, APP.FN[SID]);
+      if (at) { const a = el.querySelector(`[data-wpstepgo="${at}"]`); if (a) a.focus({ preventScroll: true }); }
+    }), 500);
+  });
 
   function bindBar(el, f) {
     el.querySelectorAll('[data-wplist]').forEach(b => b.onclick = () => { st.pick = false; go(st.tab !== 'all' ? 'tab=' + st.tab : ''); });

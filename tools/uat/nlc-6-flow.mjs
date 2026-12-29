@@ -1,5 +1,5 @@
 // NLC-6 (D-229): chạy trọn tuần NHIỀU LỰA CHỌN trên DB dev, đúng vai UAT – mọi thay đổi qua API (không chèn SQL).
-//   Tuần LC đã lập ở NLC-3 (Sáng 5 lựa chọn · Trưa menu chính + 2 menu phụ · Tối 1 + 1 · Đêm 3 lựa chọn).
+//   Tuần LC đã lập ở NLC-3 (Sáng 3 lựa chọn – D-232 a; tuần lập trước D-232 còn 5 · Trưa menu chính + 2 menu phụ · Tối 1 + 1 · Đêm 3 lựa chọn).
 //   KD gửi duyệt → TGĐ trước COO bị chặn → COO → TGĐ → công bố → đăng ký: mọi điểm ở menu chính, mỗi điểm 1 dòng
 //   → Đổi cả khách sang Menu phụ 1 (điền sẵn – 2 lần bấm) → tổng / trạng thái không đổi → Hoàn tác về đúng như cũ
 //   → điểm X2 cả tuần Menu phụ 1 · điểm X3 thứ 4 30 suất Menu phụ 2 → đơn theo món + số mua so tính tay → trình KH 2 cấp → tốc độ.
@@ -34,7 +34,7 @@ const mweek = async () => (await KD.get('/Menu/GetWeek', { WeekStart: WEEK })).d
 let w = await mweek();
 const opts = Object.fromEntries(w.listMeal.map(m => [m.mealType, m.listOption.map(o => o.name)]));
 log('  lựa chọn:', JSON.stringify(opts));
-check('Sáng 5 lựa chọn', 5, opts.SANG?.length, opts.SANG?.length === 5);
+check('Sáng 3 đến 5 lựa chọn (tuần mới mở sẵn 3)', '3–5', opts.SANG?.length, opts.SANG?.length >= 3 && opts.SANG?.length <= 5);
 check('Trưa menu chính + 2 menu phụ', 'Menu chính, Menu phụ 1, Menu phụ 2', (opts.TRUA || []).join(', '), (opts.TRUA || []).join() === 'Menu chính,Menu phụ 1,Menu phụ 2');
 if (w.weekState === 'DRAFT' || w.weekState === 'RETURNED') {
   let r = await KD.form('/Menu/SubmitWeek', { Id: w.menuId });

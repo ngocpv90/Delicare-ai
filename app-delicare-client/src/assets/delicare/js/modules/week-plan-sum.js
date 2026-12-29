@@ -13,7 +13,7 @@
   const tr = v => { const a = Math.abs(v) / 1e6; return nf(v / 1e6, 1, a && a < 0.095 ? 3 : 1); };
   const TR = v => no(v) ? '<span class="muted">–</span>' : `<span title="${full(v)}">${tr(v)}</span>`;
   const N = v => Number(v) ? U.num(v) : '<span class="muted">–</span>';
-  const P = v => nf(v, 0, 1) + ' %';
+  const P = v => nf(v, 0, 1) + '\u00a0%';
   const lim = b => Number(b.fcTargetPct) || 65;
   const fcCls = (b, v) => v > lim(b) ? 'red' : v > lim(b) - 5 ? 'orange' : 'green';
   const fcTag = (b, v) => no(v) ? '<span class="muted">–</span>' : UI.tag(P(v), fcCls(b, v));
@@ -30,7 +30,7 @@
     const NAME = ['Kinh doanh trình', 'COO duyệt', 'Tổng giám đốc duyệt'];
     const at = v => v ? U.dt(v) : '';
     return `<div class="wb-ap" role="list" aria-label="Các chặng duyệt">${(d.listStage || []).map((s, i) => {
-      const sub = [s.state === 'wait' && i > 0 ? '' : s.text, s.who, s.at ? at(s.at) : s.dueAt && s.state === 'doing' ? 'hạn ' + at(s.dueAt) : ''].filter(Boolean).join(' · ');
+      const sub = [s.state === 'wait' && i > 0 ? '' : s.text, String(s.who || '').replace(/\s*\([^()]*\)$/, ''), s.at ? at(s.at) : s.dueAt && s.state === 'doing' ? 'hạn ' + at(s.dueAt) : ''].filter(Boolean).join(' · ');
       return `<span role="listitem" class="${s.state}"${s.note ? ` title="${esc(s.note)}"` : ''}><i>${s.state === 'done' ? '✓' : s.state === 'back' ? '!' : i + 1}</i><span><b>${NAME[i] || esc(s.name || '')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></span>`;
     }).join('<em></em>')}</div>`;
   }
@@ -73,7 +73,6 @@
     let h = '';
     if (it.runUnapproved) h += `<div class="notice bad wp-lock">${I('alert')}<div><b>Đang chạy, chưa duyệt kế hoạch.</b> Bếp, kho và giao hàng vẫn làm theo số suất đang có.</div></div>`;
     if (!b.published) h += `<div class="notice warn wp-lock">${I('alert')}<div>Thực đơn ở bước 1 chưa được Tổng giám đốc duyệt công bố nên mới có số suất tạm tính. Doanh thu, nguyên liệu và lãi hiện sau khi thực đơn được công bố.</div></div>`;
-    else if (it.state === 'PLAN_ADJ') h += `<div class="notice info wp-lock">${I('alert')}<div>Kế hoạch đã duyệt đang được điều chỉnh. Sửa xong thì trình duyệt lại.</div></div>`;
     return h + `<div class="wb-top">${stages(d)}${diff(d)}${cards(d)}${money(d) && Number(b.noDish) ? `<div class="small muted wb-nd">Tiền chưa gồm ${U.num(b.noDish)} suất chưa có món.</div>` : ''}</div>`;
   }
 
@@ -89,7 +88,9 @@
   function attention(d) {
     const b = d.board, l = b.listAttention || [], max = 4, rest = l.length - max;
     const row = (x, i) => `<div class="wb-at"><span>${esc(x.text || '')}</span>${x.kind === 'FC' ? `${fcTag(b, x.fcPct)}<b class="dn" title="${full(x.excess)}">vượt ${over(x.excess)}</b>` : x.kind === 'NO_DISH' ? UI.tag('Chờ bổ sung', 'red') : UI.tag('Thiếu giá', 'orange')}<button type="button" class="btn sm" data-wbat="${i}">Xem</button></div>`;
-    const more = (d.listWarn || []).filter(w => !/chưa có món|chưa có giá|yêu cầu đặc biệt chưa quyết/.test(w));
+    // Suất chưa có món, món chưa có giá làm tiền thấp hơn thật: mục của loại đó không nằm trong 4 mục đầu thì vẫn nêu một dòng tổng.
+    const seen = new Set(l.slice(0, max).map(x => x.kind));
+    const more = (d.listWarn || []).filter(w => /chưa có món/.test(w) ? !seen.has('NO_DISH') : /chưa có giá/.test(w) ? !seen.has('MISSING_COST') : !/yêu cầu đặc biệt chưa quyết/.test(w));
     let h = `<div class="wb-att"><h3>Cần chú ý</h3>${l.slice(0, max).map(row).join('')}`;
     if (d.specialPendingGroups) h += `<div class="wb-at"><span>${U.num(d.specialPendingGroups)} yêu cầu đặc biệt chưa quyết, đang tính theo chuẩn</span><button type="button" class="btn sm" data-wbyc>Xem</button></div>`;
     more.forEach(w => { h += `<div class="wb-at"><span>${esc(w)}</span></div>`; });

@@ -183,6 +183,7 @@
     else if ((s === 'DRAFT' || s === 'RETURNED') && canEdit && d.editable) {
       b.push(`<button class="btn primary" data-mw="submit">${I('approve')} ${s === 'RETURNED' ? 'Gửi duyệt lại' : 'Gửi duyệt'}</button>`);
       b.push(`<button class="btn" data-mw="suggest">${I('reset')} ${lc ? 'Gợi ý cả tuần' : 'Hệ thống gợi ý ' + (dish ? 'món' : 'menu')}</button>`);
+      if (lc) b.push(`<button class="btn" data-mw="copyprev">${I('clipboard')} Chép tuần trước</button>`);
       if (!lc && !d.lcNewWeeks) b.push(`<button class="btn" data-mw="mode">Đổi kiểu lập</button>`); // D-229 d: một bảng lập – không còn hai kiểu để đổi
     } else if (s === 'SUBMITTED') {
       if (canApprove) {
@@ -545,6 +546,7 @@
     if (a === 'create') return createWeek(el, f, st.week);
     if (a === 'suggest') return suggestDialog(el, f);
     if (a === 'mode') return changeMode(el, f);
+    if (a === 'copyprev') return UI.confirm('Chép đủ mọi lựa chọn và đồ uống của tuần trước. Món đang có của các ngày chưa khóa sẽ được thay.', () => form('Menu/CopyPreviousWeek').then(done), { ok: 'Chép tuần trước', title: 'Chép tuần trước' });
     if (a === 'clear') return UI.confirm('Bỏ hết món / menu của các ngày chưa khóa trong tuần?', () => form('Menu/ClearWeek').then(done), { ok: 'Xóa trắng', danger: true, title: 'Xóa trắng tuần' });
     if (a === 'submit') return seenDialog(el, f, 'submit');
     if (a === 'approve') return seenDialog(el, f, 'approve');

@@ -2119,6 +2119,9 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .ow4-mn{gap:8px;flex-wrap:nowrap;min-width:0}
 .ow4-ck{display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px -8px -10px -10px;cursor:pointer;flex:none}
 .ow4-foot{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line)}
+.page-heading>.heading-actions:empty{display:none}
+.notice .ow5-sb{margin-left:auto;flex:0 0 auto}
+@media(min-width:1200px){.wp-ltb table.dc-table{min-width:0}.wp-ltb table.dc-table th,.wp-ltb table.dc-table td{padding-left:7px;padding-right:7px}.wp-ltb table.dc-table th:first-child,.wp-ltb table.dc-table td:first-child{padding-left:16px}html.net body.dc-body .dl-card .wp-ltb table.dt tbody td.dt-st:not(.empty),html.net body.dc-body .dl-card .wp-ltb table.dt td.dt-st .tag{white-space:normal}.dl-card .wp-ltb table.dt td.dt-ti .tag{display:block;width:fit-content}.dl-card .wp-ltb table.dt td.dt-st{min-width:136px}}
 .ow4-foot .ow4-hint{flex:1 1 280px}.ow4-fb{display:inline-flex;gap:6px;margin-left:auto}
 .ow4-dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
 .ow4-dt h1{font-size:20px;margin:0;line-height:1.3}.ow4-dt .ow3-dot{vertical-align:middle}
@@ -2906,7 +2909,7 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .mwd-bar .chip{font-size:12.5px;min-height:32px;font-weight:600}.mwd-bar .chip:disabled{opacity:.55;cursor:default}
 .mwd-bar .chip.orange{background:#FFF4E5;color:#A34A07;border-color:#F3D2A8}.mwd-bar .chip.red{background:#FDECEA;color:#B42318;border-color:#F1C7C2}
 .mwd-bar .chip.active{outline:2px solid currentColor;outline-offset:0}
-.mwd-wrap{margin:0}.mwd-grid{width:100%;min-width:1040px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
+.mwd-wrap{margin:0}.mwd-grid{width:100%;min-width:1000px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
 .mwd-grid col.ml{width:150px}
 .mwd-grid th{background:#FAFBF8;font-size:12px;font-weight:600;color:#4E5C51;padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}
 .mwd-grid td{padding:4px;vertical-align:middle;border-bottom:1px solid #EEF1E9;border-right:1px solid #EEF1E9}
@@ -3352,6 +3355,7 @@ body:has(.tl-fl) .as-fab{display:none}
   .page-heading:has(>.wp-title)>.hdr-fold>.acts-more{display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;padding:0 12px}
   .page-heading:has(>.wp-title)>.hdr-fold>.acts-menu{display:none}
   .page-heading:has(>.wp-title)>.hdr-fold>.hdr-keep{display:none}
+  .page-heading:has(>.wp-title)>.hdr-fold>.hdr-keep[data-wp4=recall]{display:inline-flex}
   .page-heading:has(>.wp-title)>.acts-open>.acts-menu>.hdr-proxy{display:flex!important}
 }
 @media (max-width:1199.98px){.page-heading:has(>.wp-title)>.heading-actions{flex-basis:100%}}
@@ -3367,7 +3371,7 @@ body:has(.tl-fl) .as-fab{display:none}
 .wp-pop .wp-all{border-top:1px solid #EAEDF1;border-radius:0 0 8px 8px;color:#3D7420;font-weight:600}
 .wp-pop .wp-pl{padding:10px}
 .wp-tg{font-size:13px;white-space:normal}
-.wp-gs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid #E6EAEE;border-radius:12px;overflow:hidden;margin:0 0 8px}
+.wp-gs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.26fr) minmax(0,1fr) minmax(0,1fr);background:#fff;border:1px solid #E6EAEE;border-radius:12px;overflow:hidden;margin:0 0 8px}
 .wp-gs a{display:flex;align-items:center;gap:9px;border-left:1px solid #EAEDF1;min-height:46px;padding:4px 14px;color:#333E4A;text-decoration:none;min-width:0;position:relative}
 .wp-gs a:first-child{border-left:0}
 .wp-gs a:hover{background:#FAFBF9}
@@ -3412,7 +3416,7 @@ body:has(.tl-fl) .as-fab{display:none}
 .wp-list td{vertical-align:top}
 .red-text{color:var(--red)}
 @media (max-width:767.98px){.page-heading:has(>.wp-title) .heading-actions .btn,.page-heading:has(>.wp-title) .resp-more{min-height:44px}.wp-title .help-q{position:relative}.wp-title .help-q::after{content:"";position:absolute;inset:-11px}.page-heading>.wp-title,.wp-hd{width:100%}.wp-wk{flex:1 1 auto}.wp-wk>button{min-height:44px;min-width:44px}.wp-wk>.wp-wn{flex:1;padding:0 8px;font-size:13.5px}
-  .wp-gs a{flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;text-align:center;min-height:56px}.wp-gs a>span{align-items:center}.wp-gs b{font-size:12px;white-space:normal;line-height:1.2}.wp-gs small{display:none}
+  .wp-gs{grid-template-columns:repeat(4,minmax(0,1fr))}.wp-gs a{flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;text-align:center;min-height:56px}.wp-gs a>span{align-items:center}.wp-gs b{font-size:12px;white-space:normal;line-height:1.2}.wp-gs small{display:none}
   .mws-trow{padding:0 8px}.mws-meta{margin-left:0;width:100%}.mwd-bar.mwd-emb{padding:8px}
   /* KHT-FIX-1.5 (AC6): nhãn tình trạng luôn một hàng riêng – «Đang tải…» ngắn không còn nằm cạnh tuần rồi xuống hàng khi có tình trạng thật */
   .wp-hd>.wp-wk{flex-basis:100%}}
@@ -3430,7 +3434,7 @@ body:has(.tl-fl) .as-fab{display:none}
 .kh3-t th.l,.kh3-t td.l{min-width:210px;position:sticky;left:0;background:#fff;z-index:1}
 .kh3-cu td{background:#F7FAF4}
 .kh3-cu td.l{background:#F7FAF4}
-.kh3-cn{display:flex;gap:2px;align-items:center}.kh3-cn b{flex:1 1 auto;min-width:0}
+.kh3-cn{display:flex;gap:2px;align-items:center}.kh3-cn b{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 @media (min-width:1200px){.kh3-t{table-layout:fixed;width:100%}#content .kh3-t th,#content .kh3-t td{min-width:0;padding-left:6px;padding-right:6px}#content .kh3-t th.l{width:210px}#content .kh3-t th.num{width:64px}}
 #content .kh3-cn .btn.sm.icon{flex:0 0 30px;width:30px;min-height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:none;color:#3D7420}#content .kh3-cn .btn.sm.icon:hover,#content .kh3-cn .btn.sm.icon:focus-visible{border-color:#C9DDAE;background:#EFF5E5}
 #content .kh3-t td{vertical-align:top}#content .kh3-t .kh3-cu td{vertical-align:middle}#content .kh3-t .kh3-cu td:not(.l):not(:last-child){text-align:left;font-weight:600}#content .kh3-t small.kh3-rs{display:block;padding:6px 0;line-height:1.35;white-space:normal}
@@ -3656,3 +3660,6 @@ button.wb-mm{cursor:pointer}button.wb-mm:hover{text-decoration:underline}
 #content .ow5-table thead th:not(.l),#content .ow5-table .ow5-dh{white-space:normal;line-height:1.35}#content .ow5-table thead th:not(.l){padding-left:3px;padding-right:3px}
 #content .ow5-table .ow5-sum{white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:0;width:100%;max-width:76px;box-sizing:border-box;padding:4px 5px}#content .ow5-table tr.fw-foot>td,#content .ow5-table tr.fw-cus>td:not(.l){white-space:nowrap;overflow-wrap:normal;word-break:normal}.mdr .ib.rm{margin-left:8px;vertical-align:middle}#content .ow5-table>tbody>tr>td.r{padding-right:12px}
 @media(max-width:767.98px){.ib{width:44px;height:44px;background:#fff;border-color:#DCE1E6}.ib[data-tip]:hover::after,.ib[data-tip]:focus-visible::after{display:none}.fw-card-h .ib{margin-right:auto}.ow4-mn{flex-wrap:wrap}}
+/* KHT-FIX-3: bảng Thay đổi so với bản đã duyệt trên điện thoại – đủ 4 cột, không cuộn ngang */
+.wb-df{table-layout:fixed;min-width:0!important}.wb-df th,.wb-df td{white-space:normal!important}.wb-df th:first-child{width:110px}.wb-df th:nth-child(2){width:24%}
+@media (max-width:700px){.wb-df th:first-child{width:64px}.wb-df th,.wb-df td{white-space:normal!important;padding:8px 5px!important;font-size:12.5px}.wb-df td:nth-child(2){overflow-wrap:anywhere}}
