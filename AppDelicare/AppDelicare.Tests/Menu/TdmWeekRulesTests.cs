@@ -144,6 +144,7 @@ namespace AppDelicare.Tests.Menu
                 (await s.F.QueryAsync(db => db.MenuLine.CountAsync(l => l.MenuId == menuId && !l.IsDeleted))).Should().Be(0);
                 // Kiểu menu: SaveCell (chọn từng món) vẫn giữ cho dữ liệu cũ; kiểu lập chỉ đổi ở Nháp.
                 (await c.PostFormAsync("/api/Menu/ChangeWeekMode", ("Id", menuId), ("Mode", "MON"))).Ok();
+                (await SaveCell(c, menuId, "TRUA", s.Cat["Món chính"], 1, s.Dishes["Món chính"][0])).Ok();
                 (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId), ("Seen", true))).Ok();
                 (await c.PostFormAsync("/api/Menu/ChangeWeekMode", ("Id", menuId), ("Mode", "MENU"), ("Confirm", true))).Fail("Rút lại để sửa");
             }

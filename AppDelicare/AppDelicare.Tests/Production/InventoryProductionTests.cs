@@ -217,7 +217,7 @@ namespace AppDelicare.Tests.Production
             (await c.PostFormAsync("/api/ProductionOrder/Cancel", ("Id", soupOrder))).Fail("lý do");
             var soupBatch = await _factory.QueryAsync(db => db.ProductionBatch.AsNoTracking().SingleAsync(b => b.ProductionOrderId == soupOrder));
             (await c.PostFormAsync("/api/ProductionBatch/CreateMaterialIssue", ("Id", soupBatch.Id), ("WarehouseId", s.Warehouse), ("Post", true))).Ok();
-            (await c.PostFormAsync("/api/ProductionOrder/Cancel", ("Id", soupOrder), ("Reason", "Khách đổi món"))).Fail("MaterialIssue/Cancel");
+            (await c.PostFormAsync("/api/ProductionOrder/Cancel", ("Id", soupOrder), ("Reason", "Khách đổi món"))).Fail("hủy phiếu xuất trước");
             var issueId = await _factory.QueryAsync(db => db.MaterialIssue.AsNoTracking().Where(i => i.ProductionOrderId == soupOrder).Select(i => i.Id).SingleAsync());
             (await c.PostFormAsync("/api/MaterialIssue/Cancel", ("Id", issueId), ("Reason", "Trả lại kho"))).Ok();
             (await _factory.QueryAsync(db => db.MaterialReservation.AsNoTracking().SingleAsync(r => r.ProductionOrderId == soupOrder))).Status

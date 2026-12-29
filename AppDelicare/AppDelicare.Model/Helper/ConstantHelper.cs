@@ -516,7 +516,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderDeviationRequested = "Số suất lệch {0}% (> {1}%) so với đơn đã xác nhận – đã gửi duyệt {2}, số mới chỉ ghi khi được duyệt";
             public static readonly string OrderDeviationPending = "Đơn đang có yêu cầu duyệt lệch suất {0} – chờ duyệt / từ chối trước khi sửa tiếp";
             // T16 – sổ kho, xuất kho, kiểm kê (P4)
-            public static readonly string LedgerInsertBlocked = "Sổ kho không sửa trực tiếp – dùng phiếu điều chỉnh, chuyển kho, xuất kho, kiểm kê hoặc đảo bút toán";
+            public static readonly string LedgerInsertBlocked = "Sổ kho chỉ ghi thêm – dùng phiếu điều chỉnh, chuyển kho, xuất kho, kiểm kê hoặc đảo bút toán";
             public static readonly string BalanceCrudBlocked = "Tồn kho được tính từ sổ cái – không thêm / sửa / xóa trực tiếp (quản trị: InventoryBalance/RebuildBalance)";
             public static readonly string WarehouseNotFound = "Không tìm thấy kho";
             public static readonly string StorageLocationNotInWarehouse = "Vị trí lưu kho không thuộc kho đã chọn";
