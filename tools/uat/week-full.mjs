@@ -79,7 +79,10 @@ if (PHASE === 'plan') {
   must('KD', 'Xem trước tăng định lượng', await KD.json('/MealSpecialRequest/Preview', pr));
   must('KD', 'Gửi yêu cầu tăng định lượng 120 → 180 g', await KD.json('/MealSpecialRequest/Submit', pr));
   const wait = ((await CEO.get('/MealSpecialRequest/GetList', { WeekStart: W, CustomerId: CUS })).listData || []).filter(x => x.status === 'PENDING'), ids = wait.flatMap(x => x.listRequestId);
-  eq('TGĐ', 'Thẻ duyệt: chi phí thêm (50 × 100 g sống × 150.000)', 750000, wait.reduce((a, x) => a + x.extraCost, 0));
+  const extraOf = t => wait.flatMap(x => x.listLine || []).filter(l => l.requestType === t).reduce((a, l) => a + Number(l.extraCost || 0), 0);
+  eq('TGĐ', 'Thẻ duyệt, tăng định lượng (50 × 100 g sống × 150.000)', 750000, extraOf('PORTION'));
+  eq('TGĐ', 'Thẻ duyệt, đổi menu (40 × (gà 12.500 − thịt 30.000))', 40 * (12500 - 30000), extraOf('MENU'));
+  eq('TGĐ', 'Thẻ duyệt: tổng chi phí thêm', 750000 - 700000, wait.reduce((a, x) => a + x.extraCost, 0));
   if (wait.length) {
     deny('Bếp', 'Bếp duyệt yêu cầu đặc biệt', await KIT.json('/MealSpecialRequest/Decide', { listId: ids, approve: true }));
     must('TGĐ', `Duyệt ${ids.length} yêu cầu đặc biệt`, await CEO.json('/MealSpecialRequest/Decide', { listId: ids, approve: true, note: '[UAT] đồng ý' }));

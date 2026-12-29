@@ -1,5 +1,50 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- KHT-FIX-3-START -->
+## ▶ KHT-FIX-3 – KẾ HOẠCH TUẦN ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, MỘT NGUỒN SỐ Ở BƯỚC 4 (D-232) – `PARTIAL` (cập nhật 30/12/2026)
+
+Nhánh `feat/KHT-FIX-3`, mã ứng dụng cuối `305ed161`. Chưa đẩy, chưa gộp, chưa triển khai. Còn một mục: chạy trên SQL Server 2022 thật.
+
+| Mục | Kết quả | Bằng chứng |
+|---|---|---|
+| FIX3-0 Rà 4 bước | Đạt | `KHT_FIX_3_DOI_CHIEU.md`: 151 phần tử đạt, 0 không đạt. `YCD_DOI_CHIEU.md`: 120 dòng đã đóng |
+| FIX3-1 Bước 1 | Đạt | `b805b74b`, `1fd3f3c3`, `7613ae6b` |
+| FIX3-2 Bước 2, chia suất, lưu một giao dịch | Đạt | `b805b74b`, `1fd3f3c3`, `305ed161` |
+| FIX3-3 Phiếu Excel, tin Zalo | Đạt | `b805b74b`, `7ff66cc4` |
+| FIX3-4 Bước 4 | Đạt | `b805b74b`, `a71c3573`, `3ae9aa90`, `7303846d` |
+| FIX3-5 Đơn tuần trùng | Đạt | `b805b74b`: khóa theo điểm giao × ngày khi tạo đơn |
+
+**Lượt cuối, cùng mã `305ed161`**
+
+| Kiểm | Kết quả |
+|---|---|
+| `dotnet test` | 1.734 đạt, 0 hỏng, 3 bỏ qua |
+| `ng build`, cú pháp JS | Đạt; 114 tệp, 0 lỗi |
+| U1 → U31 | 61/61 phép so, 0 dòng trượt |
+| Trọn một tuần đúng vai | 110/110; tuần có chia lựa chọn 62/62 |
+| full-flow | 260/260 (ngày 15/08/2028) |
+| nlc-6-flow | 40/40 |
+| Cân số | 56 tuần lệch 0; bước 3 với bước 4: 1.397 ô lệch 0; chi tiết điểm giao với bước 3: 178 ô lệch 0 |
+| responsive-audit | 0 lỗi ở mọi lượt đo; bốn vai × 40 lượt, chi tiết điểm giao 2 × 16 lượt |
+| net-audit | 27 + 30 lượt, 0 lỗi |
+| SQL Server 2022 | **Chưa chạy.** Máy không có Docker, chạy trên GitHub phải đẩy nhánh. Task không đổi script SQL; test `SqlServer2022CompatibilityTests` đạt |
+
+**Lỗi có từ trước, tìm thấy và đã sửa**
+- Suất bị nhân đôi: nhập số khi tuần chưa có thực đơn, công bố xong nhập lại ở trang chi tiết điểm giao thì ra hai dòng (100 thành 200). Bản sao DB dev có 0 đơn bị; **dữ liệu trên server chưa kiểm**.
+- Thẻ duyệt Đổi menu luôn ghi chi phí thêm 0 ₫, FC không đổi.
+- Kịch bản `week-full.mjs` coi thẻ Đổi menu là 0 ₫: nay kiểm riêng tăng định lượng (+750.000) và đổi menu (−700.000), số tính tay.
+
+**Chưa làm, còn rủi ro**
+- Hai người duyệt công bố hai tuần cùng một lúc: một lệnh có thể báo lỗi do khóa chéo (`ApprovalRequestService.Decide`), làm lại thì được.
+- Chậm: `PurchasePlan/GetMaterialShortage` khoảng 7 giây; `WeekPlan/GetDetail` khoảng 2,5 giây ở tuần 55.450 suất.
+- Món đã duyệt đổi chưa áp ở: chi tiết đơn, bản in, đối soát (các chỗ gọi thực đơn không có `applyChanges`). Màn Ngày, bảng Tuần làm ở DHN-1.
+- Tab Nguyên liệu chỉ tính 31 ngày tới, màn có ghi rõ.
+- Công cụ rà giao diện có một ngoại lệ hẹp cho hàng 5 thẻ của bước 4 (D-232 m).
+- Kỳ vọng U19, U20 đổi theo D-232 (n): 800 suất = 28.000.000 ₫, nguyên liệu 68.421.070 ₫; thêm 20 suất = 28.700.000 ₫, 73.009.112,8 ₫.
+
+Ảnh: `D:\Duan\Delicare\KHT-FIX-3-anh\ghep` (38 ảnh, mockup cạnh màn thật), `…\co-man-hinh` (1366, 820, 390).
+<!-- KHT-FIX-3-END -->
+
 <!-- KHT-FINAL-START -->
 ## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐÃ TRIỂN KHAI, CÒN THEO DÕI (cập nhật 29/12/2026 16:55)
 
