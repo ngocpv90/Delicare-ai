@@ -100,6 +100,8 @@
   // KHT-LIST-1 (anh 28/12): danh sách theo khung chung list2 như Thực đơn tuần – ô tìm, chọn Năm (một năm, mặc định năm nay) · lọc Tháng · Tình trạng, tab có số, phân trang.
   const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
   const STATE_ORDER = ['MENU_DRAFT', 'MENU_BACK', 'MENU_WAIT', 'PORTION', 'PLAN_DRAFT', 'PLAN_WAIT', 'PLAN_BACK', 'PLAN_ADJ', 'PLAN_OK', 'RUN', 'PAST'];
+  // Tên cố định cho ô lọc Tình trạng: đủ mọi mã trong STATE_ORDER, kể cả tình trạng chưa có tuần nào (trước đây hiện mã MENU_BACK, PLAN_WAIT…). Khớp WeekPlanService.BuildItem.
+  const STATE_NAME = { MENU_DRAFT: 'Đang lập thực đơn', MENU_BACK: 'Thực đơn bị trả lại', MENU_WAIT: 'Chờ duyệt thực đơn', PORTION: 'Đang nhập suất', PLAN_DRAFT: 'Chờ trình kế hoạch', PLAN_WAIT: 'Chờ duyệt kế hoạch', PLAN_BACK: 'Kế hoạch bị trả lại', PLAN_ADJ: 'Đang điều chỉnh', PLAN_OK: 'Đã duyệt', RUN: 'Đang chạy', PAST: 'Đã qua' };
   function listView(el, f) {
     // KHT-LIST-1: quay về danh sách từ một tuần → tắt bộ gắn hàng đầu / thanh 4 bước của trang tuần (trước đây gắn lại lên danh sách – điện thoại hiện 'Tuần … NaN').
     if (el._wpmo) { el._wpmo.disconnect(); el._wpmo = null; }
@@ -134,7 +136,6 @@
     const ow = st.ow && st.ow.key === (st.owner || '') ? st.ow.map : null;
     const rows = () => all.filter(r => (r.Id.slice(0, 4) === st.year || sun(r).slice(0, 4) === st.year) && (!st.owner || !ow || ow[r.Id]));
     const ownerOpts = st.owners || [];
-    const stateName = {}; all.forEach(r => { if (r.stateName) stateName[r.state] = r.stateName; });
     const cols = [
       { k: 'wk', label: 'Tuần', text: r => `Tuần ${r.weekNo} ${range(r.Id)} ${r.weekTag || ''}`, sortv: r => r.Id,
         render: r => `<b>Tuần ${r.weekNo}</b> · ${range(r.Id)}${r.weekTag ? ` ${UI.tag(r.weekTag, r.weekTag === 'Tuần này' ? 'green' : 'blue')}` : ''}` },
@@ -153,7 +154,7 @@
       list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm tuần, ngày, tình trạng, việc tiếp theo…', tabsEl: el.querySelector('[data-dltabs]'), tabs,
         get pre() { return `<select class="select wp-year" data-wpyear aria-label="Năm">${years.map(y => `<option value="${y}" ${y === st.year ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>${ownerOpts.length ? `<select class="select wp-year" data-wpowner aria-label="Kinh doanh phụ trách"><option value="">Mọi Kinh doanh phụ trách</option>${ownerOpts.map(o => `<option value="${o.id}" ${o.id === st.owner ? 'selected' : ''}>${esc(o.name || '')} (${o.customerCount} khách)</option>`).join('')}</select>` : ''}`; },
         filters: [{ k: 'mo', label: 'Tháng', get: r => [r.Id.slice(5, 7), sun(r).slice(5, 7)], order: MONTHS, fmt: v => 'Tháng ' + (+v) },
-          { k: 'ws', label: 'Tình trạng', get: r => r.state, order: STATE_ORDER, fmt: v => stateName[v] || v }],
+          { k: 'ws', label: 'Tình trạng', get: r => r.state, order: STATE_ORDER, fmt: v => STATE_NAME[v] || 'Khác' }],
         searchText: r => [U.date(r.Id), U.date(sun(r)), r.menuCode || '', r.planRequestNo || '', st.dish && st.dish.q === (tbl && tbl.state.q) ? st.dish.hit[r.Id] || '' : ''].join(' ') },
       cols,
       actions: actionBtn,

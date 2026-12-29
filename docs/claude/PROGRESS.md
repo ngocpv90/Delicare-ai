@@ -61,6 +61,8 @@
 **Trước đó server như bản cũ vì sao:** bản b98f11f9 đã có mã Kế hoạch tuần nhưng hai công tắc mặc định tắt. Bản b2456963 bật mặc định.
 
 **Quay lui:** về `b98f11f9`, chỉ cần quay lui mã vì không đổi cấu trúc DB.
+
+**Sau triển khai – ô lọc Tình trạng hiện mã (anh báo 29/12/2026):** ô lọc chỉ lấy tên từ các tuần đang có, tình trạng chưa có tuần nào thì hiện mã (`MENU_BACK`, `PLAN_WAIT`…). Đã đặt tên cố định cho đủ 11 tình trạng (`STATE_NAME` trong `week-plan.js`). Kiểm: test `WeekPlanStateNameTests` đạt; ng build đạt; Chrome 1440 + 390 với `uat.sal-sales` hiện đủ 11 tên, lọc "Đã qua" đúng; responsive-audit 4 lượt, 0 lỗi. Chưa làm: chưa gộp, chưa triển khai; chưa chạy lại toàn bộ `dotnet test`.
 <!-- KHT-FINAL-END -->
 
 <!-- TDM-START -->
