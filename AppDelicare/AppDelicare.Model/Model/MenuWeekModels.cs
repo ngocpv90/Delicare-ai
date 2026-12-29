@@ -67,6 +67,8 @@ namespace AppDelicare.Model.Model
         public decimal? AvgFcPct { get; set; }
         /// <summary>KHT-FIX-3 (D-232 l): AvgFcPct tính theo số suất của tuần (false = trung bình các lựa chọn, tuần chưa có suất); số món chưa có giá đang làm FC thấp hơn thật.</summary>
         public bool FcByPortions { get; set; }
+        /// <summary>D-232 (k): tuần Nháp kiểu cũ – người có quyền sửa mở ra thì giao diện gọi ChangeWeekMode (LC).</summary>
+        public bool NeedConvert { get; set; }
         public int FcMissingCost { get; set; }
         public decimal FcTargetPct { get; set; }
         public int CustomerCount { get; set; }

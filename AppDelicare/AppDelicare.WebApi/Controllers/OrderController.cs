@@ -373,6 +373,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KHT-FIX-3: chép số tuần gần nhất cho nhiều điểm giao (lưu Nháp, chỉ ngày chưa có đơn). JSON vì có danh sách. Quyền Sửa trên crm-order.</summary>
+        [HttpPost("CopyLatestWeek")]
+        public async Task<IActionResult> CopyLatestWeek([FromBody] OrderWeekCopyRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CopyLatestWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopyLatestWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>ORD-OPT-1.4: số tuần trước làm gợi ý (chỉ trả về, không lưu).</summary>
         [HttpGet("CopyPreviousWeek")]
         public async Task<IActionResult> CopyPreviousWeek([FromQuery] OrderWeekRequest request)

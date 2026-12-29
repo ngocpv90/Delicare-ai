@@ -44,6 +44,16 @@ namespace AppDelicare.Model.Request.Custom
         public string? MenuRequestReason { get; set; }
     }
 
+    /// <summary>KHT-FIX-3 (YCD dòng 16): chép số tuần gần nhất cho nhiều điểm giao (giao diện gửi từng nhóm).</summary>
+    public class OrderWeekCopyRequest
+    {
+        [Required]
+        public DateTime WeekStart { get; set; }
+        [Required, MinLength(1), MaxLength(20)]
+        public List<Guid> ListDeliveryLocationId { get; set; } = [];
+        public Guid? BranchId { get; set; }
+    }
+
     public class OrderWeekMealTotalRequest
     {
         [Required]

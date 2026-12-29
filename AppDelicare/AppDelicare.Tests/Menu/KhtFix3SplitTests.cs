@@ -91,6 +91,89 @@ namespace AppDelicare.Tests.Menu
                 .Should().Equal("Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3", "Lựa chọn 4", "Lựa chọn 5", "Đồ uống cả ngày");
         }
 
+        /// <summary>Đơn tạo từ số tổng không ghi số lựa chọn (= Lựa chọn 1): bỏ lựa chọn khác, dồn đi rồi dồn về đều phải lưu được.</summary>
+        [Fact]
+        public async Task Line_without_option_number_counts_as_option_1_when_moving_portions()
+        {
+            var s = await SeedAAsync();
+            await s.F.SeedAsync(async db =>
+            {
+                (await db.OrderLine.FirstAsync(l => l.OrderId == s.Order && l.MenuOptionNo == 1)).MenuOptionNo = null;
+                var other = new Order { Id = Guid.NewGuid(), OrderNumber = "DH-KF3-2", OrderNo = "DH-KF3-2", CustomerId = s.Customer, DeliveryLocationId = s.Loc, OrderDate = Mon.AddDays(-10), MealDate = Mon.AddDays(1), DeliveryDate = Mon.AddDays(1), Status = "Draft", TotalQuantity = 60, TotalAmount = 1200000 };
+                db.Order.Add(other);
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = other.Id, ContractMealId = s.Meal, MenuId = s.Menu, MealType = "SANG", ShiftId = s.Shift, MenuOptionNo = null, Quantity = 60, UnitPrice = 20000, LineAmount = 1200000, Amount = 1200000 });
+            });
+            using var c = s.F.CreateAuthorizedClient();
+            var w = (await c.GetResultAsync($"/api/Order/GetWeek?customerId={s.Customer}&deliveryLocationId={s.Loc}&weekStart={Mon:yyyy-MM-dd}")).Ok();
+            w.GetProperty("listRow").EnumerateArray().Where(r => r.GetProperty("menuOptionNo").ValueKind == JsonValueKind.Null).SelectMany(r => r.GetProperty("listCell").EnumerateArray())
+                .Where(x => x.GetProperty("quantity").GetDecimal() > 0).Should().HaveCount(2).And.OnlyContain(x => !x.GetProperty("noDish").GetBoolean());
+            (await SaveAsync(c, s, split: Split(s, 300, Opt(220, 80), Opt(170, 80, 50)))).Ok(); // bỏ Lựa chọn 3
+            await ShouldBeAsync(s, 220, 80);
+            (await SaveAsync(c, s, split: Split(s, 300, Opt(0, 300)))).Ok(); // dồn hết sang Lựa chọn 2 – dòng không số bị bỏ
+            await ShouldBeAsync(s, 0, 300);
+            (await SaveAsync(c, s, split: Split(s, 300, Opt(170, 80, 50), undo: true))).Ok(); // Hoàn tác về lại Lựa chọn 1
+            await ShouldBeAsync(s, 170, 80, 50);
+            (await SaveAsync(c, s, total: Total(s, 350))).Ok();
+            await ShouldBeAsync(s, 220, 80, 50);
+        }
+
+        private static async Task<Guid> AddLunchAsync(KhtFix3Tests.Fix s)
+        {
+            Guid lunch = Guid.NewGuid();
+            await s.F.SeedAsync(async db =>
+            {
+                Guid contract = (await db.ContractMeal.FirstAsync(m => m.Id == s.Meal)).ContractId;
+                if (!await db.Shift.AnyAsync(x => x.Code == "TRUA"))
+                {
+                    db.Shift.Add(new Shift { Id = Guid.NewGuid(), Code = "TRUA", Name = "Ca trưa" });
+                }
+                db.ContractMeal.Add(new ContractMeal { Id = lunch, ContractId = contract, MealType = "TRUA", MealName = "Suất trưa", UnitPrice = 40000 });
+                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = s.Menu, DishId = s.Dish[4], MealType = "TRUA", SequenceNo = 1, DayOfWeek = 3, SortOrder = 101, PortionQty = 1 });
+                foreach (var (meal, q) in new[] { ("SANG", 90m), ("TRUA", 150m) })
+                {
+                    db.Forecast.Add(new Forecast { Id = Guid.NewGuid(), CustomerId = s.Customer, DeliveryLocationId = s.Loc, ForecastDate = Mon.AddDays(2), MealType = meal, ForecastQuantity = q, Status = "Published" });
+                }
+            });
+            return lunch;
+        }
+
+        /// <summary>Ngày chưa có đơn, màn đang hiện số gợi ý cả hai bữa: sửa bữa Sáng không được làm bữa Trưa về 0.</summary>
+        [Fact]
+        public async Task Editing_one_meal_on_a_day_without_an_order_keeps_the_suggested_number_of_the_other_meal()
+        {
+            var s = await SeedAAsync();
+            await AddLunchAsync(s);
+            using var c = s.F.CreateAuthorizedClient();
+            string wed = Mon.AddDays(2).ToString("yyyy-MM-dd");
+            (await SaveAsync(c, s, total: new { mealDate = wed, contractMealId = s.Meal, quantity = 100 })).Ok();
+            var lines = await s.F.QueryAsync(db => (from l in db.OrderLine join o in db.Order on l.OrderId equals o.Id where o.MealDate == Mon.AddDays(2) && !l.IsDeleted select new { l.MealType, l.Quantity }).ToListAsync());
+            lines.Select(l => (l.MealType, l.Quantity)).Should().BeEquivalentTo(new (string?, decimal)[] { ("SANG", 100), ("TRUA", 150) });
+        }
+
+        /// <summary>"Chép số tuần gần nhất" cho nhiều điểm: chỉ điền ngày chưa có đơn, ngày đã có số giữ nguyên, tuần đã qua từ chối.</summary>
+        [Fact]
+        public async Task Copy_latest_week_fills_empty_days_only()
+        {
+            var s = await SeedAAsync();
+            await s.F.SeedAsync(async db =>
+            {
+                Guid contract = (await db.ContractMeal.FirstAsync(m => m.Id == s.Meal)).ContractId;
+                foreach (int d in new[] { 0, 3 })
+                {
+                    var o = new Order { Id = Guid.NewGuid(), OrderNumber = "DH-KF3-P" + d, OrderNo = "DH-KF3-P" + d, CustomerId = s.Customer, ContractId = contract, DeliveryLocationId = s.Loc, OrderDate = Mon.AddDays(-14), MealDate = Mon.AddDays(d - 7), DeliveryDate = Mon.AddDays(d - 7), Status = "Confirmed", TotalQuantity = 120, TotalAmount = 2400000 };
+                    db.Order.Add(o);
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o.Id, ContractMealId = s.Meal, MealType = "SANG", ShiftId = s.Shift, MenuOptionNo = 1, Quantity = 120, UnitPrice = 20000, LineAmount = 2400000, Amount = 2400000 });
+                }
+            });
+            using var c = s.F.CreateAuthorizedClient();
+            var r = (await c.PostJsonAsync("/api/Order/CopyLatestWeek", new { weekStart = Mon.ToString("yyyy-MM-dd"), listDeliveryLocationId = new[] { s.Loc } })).Ok();
+            (r.GetProperty("points").GetInt32(), r.GetProperty("days").GetInt32(), r.GetProperty("portions").GetDecimal()).Should().Be((1, 1, 120));
+            await ShouldBeAsync(s, 170, 80, 50);
+            var thu = await s.F.QueryAsync(db => db.Order.AsNoTracking().Where(o => o.MealDate == Mon.AddDays(3)).ToListAsync());
+            thu.Select(o => o.TotalQuantity).Should().Equal(120m);
+            (await c.PostJsonAsync("/api/Order/CopyLatestWeek", new { weekStart = Mon.AddDays(-21).ToString("yyyy-MM-dd"), listDeliveryLocationId = new[] { s.Loc } })).Fail("Tuần");
+        }
+
         // ------------------------------------------------------------ phiếu Excel (D-232 i)
         private static async Task<byte[]> SlipAsync(HttpClient c, KhtFix3Tests.Fix s)
         {

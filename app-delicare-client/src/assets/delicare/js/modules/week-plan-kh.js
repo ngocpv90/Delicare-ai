@@ -74,7 +74,7 @@
     const full = parts.length === 1 && main && !main.isDefault ? main.setId : '';
     const off = !canEdit || !!dd.reason || !Number(x.quantity);
     const opts = (dd.listOption || []).map(o => `<option value="${o.isDefault ? '' : o.setId}" ${(o.isDefault ? '' : o.setId) === (full || '') ? 'selected' : ''}>${esc(o.isDefault ? 'Mặc định' : o.name || '')}</option>`).join('');
-    let h = `<select class="select sm kh3-s${full ? ' c' : ''}" data-khs="${p.deliveryLocationId}|${day(x.date)}|${c.customerId}" aria-label="Menu ${esc(p.locationName || '')} ${dname(x.date)} ${dm(x.date)}" ${off ? 'disabled' : ''} ${dd.reason ? `title="${esc(dd.reason)}"` : ''}>${opts}</select>`;
+    let h = !opts ? '' : `<select class="select sm kh3-s${full ? ' c' : ''}" data-khs="${p.deliveryLocationId}|${day(x.date)}|${c.customerId}" aria-label="Menu ${esc(p.locationName || '')} ${dname(x.date)} ${dm(x.date)}" ${off ? 'disabled' : ''} ${dd.reason ? `title="${esc(dd.reason)}"` : ''}>${opts}</select>`;
     const shown = main || null;
     (shown ? shown.listDish : []).forEach(m => {
       const can = canEdit && d.portionOn && !d.immediate && !dd.reason && Number(x.quantity) > 0;
@@ -83,7 +83,7 @@
     parts.slice(1).forEach(o => { h += `<small class="kh3-up">${U.num(o.quantity)} suất ăn ${esc(o.name || '')}</small>`; });
     if (x.pendingMenu) h += `<small class="kh3-wt">Chờ TGĐ duyệt: ${esc(x.pendingMenu)}</small>`;
     if (x.fcPct !== null && x.fcPct !== undefined && Number(x.quantity) > 0) h += ` ${UI.tag('FC ' + pct(x.fcPct), x.fcPct > d.fcWarnPct ? 'red' : 'green')}`;
-    if (dd.reason && !Number(x.quantity)) h += `<small class="muted">${esc(dd.reason)}</small>`;
+    if (dd.reason && !Number(x.quantity)) h += `<small class="muted kh3-rs">${esc(dd.reason)}</small>`;
     return h;
   }
 

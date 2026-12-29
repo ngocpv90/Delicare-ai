@@ -18,9 +18,11 @@ namespace AppDelicare.Services.Implement
     public partial class MenuService
     {
         /// <summary>Tuần kiểu cũ còn sửa được nội dung: Nháp, chưa gửi duyệt, chưa tới tuần chạy (tuần gửi duyệt / công bố / đang chạy / đã qua giữ nguyên).</summary>
-        internal bool CanConvertToLc(Menu? menu)
-            => menu != null && WeekPlanRules.On(_rules) && MenuScope.IsCommon(menu.MenuType) && !IsLc(menu) && menu.Status == MenuStatus.Draft
-               && WeekStateOf(menu) != StateSubmitted && menu.EffectiveFrom is { } from && OrderService.MondayOf(from) > _clock.Today;
+        internal bool CanConvertToLc(Menu? menu) => CanConvertToLc(menu, _rules, _clock.Today);
+
+        internal static bool CanConvertToLc(Menu? menu, AppDelicare.Model.Option.BusinessRulesOptions rules, DateTime today)
+            => menu != null && WeekPlanRules.On(rules) && MenuScope.IsCommon(menu.MenuType) && !IsLc(menu) && menu.Status == MenuStatus.Draft
+               && WeekStateOf(menu) != StateSubmitted && menu.EffectiveFrom is { } from && OrderService.MondayOf(from) > today;
 
         /// <summary>Đổi dòng món và dòng đơn sang kiểu nhiều lựa chọn (chưa mở giao dịch – người gọi mở). Trả lỗi hoặc null.</summary>
         private async Task<string?> LcConvertAsync(Menu entity, bool dropCustomerMenus)

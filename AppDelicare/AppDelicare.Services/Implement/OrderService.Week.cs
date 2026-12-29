@@ -263,6 +263,11 @@ namespace AppDelicare.Services.Implement
                     row.ListCell[i].Locked = model.ListDay[i].Locked || row.ListCell[i].NoServe;
                     // Ô có dòng đơn mà thực đơn không có món ngày đó (dòng lựa chọn khác / dòng chưa gắn thực đơn) cũng là "chưa có món".
                     var cl = row.ListCell[i];
+                    // KHT-FIX-3: dòng đơn không ghi số lựa chọn = lựa chọn mặc định → lấy món của hàng mặc định, không báo "chưa có món".
+                    if (row.MenuOptionNo == null && cl.OrderLineId != null && string.IsNullOrWhiteSpace(cl.DishText))
+                    {
+                        cl.DishText = rows.Values.FirstOrDefault(r => r.ContractMealId == row.ContractMealId && r.MenuOptionNo != null && r.IsDefault && !string.IsNullOrWhiteSpace(r.ListCell[i].DishText))?.ListCell[i].DishText;
+                    }
                     cl.NoDish = cl.Available && !cl.NoServe && string.IsNullOrWhiteSpace(cl.DishText) && string.IsNullOrWhiteSpace(cl.SetName);
                 }
             }
@@ -383,7 +388,8 @@ namespace AppDelicare.Services.Implement
             foreach (int no in want.Keys.Union(now.Keys).OrderBy(n => n))
             {
                 decimal qty = want.GetValueOrDefault(no), had = now.GetValueOrDefault(no);
-                var row = rows.Where(r => MenuOptionRules.OptionOf(r.MenuOptionNo) == no).OrderByDescending(r => r.ListCell[index].Quantity).ThenByDescending(r => r.ShiftId == shift).FirstOrDefault();
+                var row = rows.Where(r => MenuOptionRules.OptionOf(r.MenuOptionNo) == no).OrderByDescending(r => r.ListCell[index].Quantity)
+                    .ThenByDescending(r => r.ListCell[index].Available && !r.ListCell[index].NoDish).ThenByDescending(r => r.ShiftId == shift).FirstOrDefault();
                 var cell = row?.ListCell[index];
                 if (qty > had && !(no == 1 && rows.All(r => r.MenuOptionNo == null)) && (cell == null || !cell.Available || cell.NoDish))
                 {
@@ -395,6 +401,21 @@ namespace AppDelicare.Services.Implement
                 }
             }
             return (cells, null);
+        }
+
+        /// <summary>KHT-FIX-3: ngày chưa có đơn đang hiện số gợi ý cho cả bốn bữa – sửa một bữa thì đơn mới giữ số gợi ý của các bữa kia (trước đây ba bữa còn lại về 0).</summary>
+        private async Task<List<OrderWeekCellRequest>> KeepSuggestedMealsAsync(OrderWeekSaveRequest request, OrderWeekModel week, DateTime monday)
+        {
+            var touched = (request.ListSplit ?? []).Select(s => (Day: s.MealDate.Date, s.ContractMealId)).Concat((request.ListMealTotal ?? []).Select(m => (Day: m.MealDate.Date, m.ContractMealId))).ToHashSet();
+            var fresh = week.ListDay.Where(d => d.OrderId == null && !d.Locked).Select(d => d.MealDate.Date).Where(d => touched.Any(t => t.Day == d)).ToHashSet();
+            if (fresh.Count == 0)
+            {
+                return [];
+            }
+            var filled = await FillWeekFromForecast(new OrderWeekRequest { CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, WeekStart = monday });
+            return filled.Data == null ? [] : [.. filled.Data.ListRow.SelectMany(r => r.ListCell
+                .Where(c => fresh.Contains(c.MealDate.Date) && c.Quantity > 0 && !c.Locked && !touched.Contains((c.MealDate.Date, r.ContractMealId)))
+                .Select(c => new OrderWeekCellRequest { MealDate = c.MealDate.Date, ContractMealId = r.ContractMealId, ShiftId = r.ShiftId, MenuOptionNo = r.MenuOptionNo, Quantity = c.Quantity }))];
         }
 
         private async Task<IResult<OrderWeekSaveModel>> SaveWeekCoreAsync(OrderWeekSaveRequest request)
@@ -479,6 +500,7 @@ namespace AppDelicare.Services.Implement
                     {
                         return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderWeekTotalsLocked, string.Join(", ", mealLocked)));
                     }
+                    expanded.AddRange(await KeepSuggestedMealsAsync(request, mw!, monday));
                     request.ListCell = expanded;
                 }
                 var cells = request.ListCell ?? [];

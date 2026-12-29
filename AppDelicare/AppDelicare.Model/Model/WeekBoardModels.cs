@@ -39,6 +39,24 @@ namespace AppDelicare.Model.Model
         /// <summary>Giá thành 1 suất; null = chưa có giá (hoặc không có quyền xem tiền).</summary>
         public decimal? Cost { get; set; }
         public bool Missing { get; set; }
+        /// <summary>"Cá trắm 120 g · Dầu ăn 5 g" – chỉ có ở WeekPlan/GetMenuCost.</summary>
+        public string? PortionText { get; set; }
+    }
+
+    /// <summary>D-232 (m): hộp giá thành của một lựa chọn trong một ngày (Món · Định lượng một suất · Giá thành).</summary>
+    public class WeekMenuCostModel
+    {
+        public string? Name { get; set; }
+        public decimal? UnitCost { get; set; }
+        public List<WeekBoardDishModel> ListDish { get; set; } = [];
+    }
+
+    public class WeekMenuCostRequest
+    {
+        /// <summary>Khóa của lựa chọn trong số liệu bước 4: "thực đơn|ngày (0–6)|bữa|số lựa chọn".</summary>
+        [System.ComponentModel.DataAnnotations.Required]
+        public string? Key { get; set; }
+        public DateTime? WeekStart { get; set; }
     }
 
     /// <summary>Một lựa chọn / menu của một bữa trong một ngày (tab Theo menu, hộp chi tiết).</summary>

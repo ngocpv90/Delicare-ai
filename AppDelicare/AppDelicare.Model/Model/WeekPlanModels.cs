@@ -131,6 +131,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Số ghi vào nội dung trình (đủ tiền) – chỉ dùng trong máy chủ.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public WeekMoneyModel? PlanMoney { get; set; }
+        /// <summary>D-232 (k): thực đơn tuần còn Nháp kiểu cũ và người xem có quyền sửa → giao diện chuyển sang nhiều lựa chọn trước khi vẽ các bước.</summary>
+        public bool NeedConvert { get; set; }
         /// <summary>Ba chặng của lần trình gần nhất: Kinh doanh trình → COO → Tổng giám đốc.</summary>
         public List<WeekPlanStageModel> ListStage { get; set; } = [];
         public List<string> ListWarn { get; set; } = [];

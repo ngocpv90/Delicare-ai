@@ -77,6 +77,9 @@ namespace AppDelicare.Model.Model
         public string? DishName { get; set; }
         /// <summary>TDM-4 (D-224): món chính (nhóm có chữ "chính" / món ăn sáng / món ăn đêm) – cột Menu của đơn ngày hiện món chính.</summary>
         public bool IsMain { get; set; }
+        /// <summary>Số phần của món trong 1 suất (thường 1). Không trả ra API đơn hàng.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public decimal PerMeal { get; set; } = 1m;
         /// <summary>Giá thành trong 1 suất tại ngày ăn; null = chưa có giá. Không trả ra API đơn hàng.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public decimal? Cost { get; set; }

@@ -58,7 +58,7 @@ namespace AppDelicare.Services.Implement
                 result[g.Key] = g.GroupBy(r => OptionOf(r.SequenceNo)).OrderBy(o => o.Key).Select(o =>
                 {
                     var dishes = o.OrderBy(r => r.SortOrder).ThenBy(r => r.Name)
-                        .Select(r => new MenuOptionDishModel { DishId = r.DishId, DishCode = r.Code, DishName = r.Name, IsMain = IsMainDish(r.Cat), IsDrink = r.Cat?.Contains("uống", StringComparison.OrdinalIgnoreCase) == true, Cost = costs.On(r.DishId, day, r.StandardCost) is { } dc ? dc * (r.PortionQty is > 0 ? r.PortionQty.Value : 1m) : null }).ToList();
+                        .Select(r => new MenuOptionDishModel { DishId = r.DishId, DishCode = r.Code, DishName = r.Name, IsMain = IsMainDish(r.Cat), IsDrink = r.Cat?.Contains("uống", StringComparison.OrdinalIgnoreCase) == true, PerMeal = r.PortionQty is > 0 ? r.PortionQty.Value : 1m, Cost = costs.On(r.DishId, day, r.StandardCost) is { } dc ? dc * (r.PortionQty is > 0 ? r.PortionQty.Value : 1m) : null }).ToList();
                     Guid? setId = o.Select(r => r.SourceMenuId).FirstOrDefault(x => x != null);
                     var set = setId is { } sid ? sets.GetValueOrDefault(sid) : null;
                     bool week = lcMenus.Contains(g.Key.MenuId) && o.Key < MenuService.CustomerOptionMin;

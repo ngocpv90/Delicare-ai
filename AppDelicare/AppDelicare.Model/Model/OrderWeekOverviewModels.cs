@@ -128,6 +128,16 @@ namespace AppDelicare.Model.Model
         public List<OrderWeekMealCellModel> ListCell { get; set; } = [];
     }
 
+    /// <summary>KHT-FIX-3: kết quả chép số tuần gần nhất – điểm giao đã ghi, số ngày, số suất, điểm không có ngày trống / không có tuần cũ.</summary>
+    public class OrderWeekCopyResultModel
+    {
+        public int Points { get; set; }
+        public int Days { get; set; }
+        public decimal Portions { get; set; }
+        public int Skipped { get; set; }
+        public List<string> ListError { get; set; } = [];
+    }
+
     public class OrderWeekOptionQtyModel
     {
         public int OptionNo { get; set; }

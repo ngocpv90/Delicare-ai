@@ -372,7 +372,7 @@ namespace AppDelicare.Services.Implement
             {
                 return null;
             }
-            var g = rows.GroupBy(r => r.ShiftId).OrderByDescending(x => x.Any(r => r.IsDefault)).First().OrderByDescending(r => r.IsDefault).ToList();
+            var g = rows.GroupBy(r => r.ShiftId).OrderByDescending(x => x.Any(r => r.IsDefault)).First().OrderByDescending(r => r.IsDefault).ThenByDescending(r => r.ListCell[index].Quantity).ToList();
             DateTime day = week.WeekStart.AddDays(index);
             var extras = g.Where(r => !r.IsDefault).ToList();
             var def = g.FirstOrDefault(r => r.IsDefault);

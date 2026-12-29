@@ -161,7 +161,7 @@ namespace AppDelicare.Services.Implement
                     };
                     var sizes = extras.Where(x => x.Key.Item2 == i && x.Key.MealType == meal).GroupBy(x => x.Key.Item1)
                         .Select(g => (Loc: g.Key, Meals: g.Max(x => x.Meals), Text: string.Join(", ", g.OrderBy(x => x.S.DishName).Select(x => $"{x.S.DishName} {x.S.SizeText}")), Dish: g.First().S.DishId)).ToList();
-                    foreach (var g in here.Where(x => x.R.Option != null).GroupBy(x => (x.R.MenuId, x.R.Option!.OptionNo)))
+                    foreach (var g in here.Where(x => x.R.Option != null).GroupBy(x => (x.R.MenuId, x.R.Option!.OptionNo)).OrderBy(g => g.Key.OptionNo))
                     {
                         var opt = g.First().R.Option!;
                         decimal sized = sizes.Sum(s => s.Meals * ShareOf(s.Dish, (s.Loc, i, meal), opt.OptionNo, g.Key.MenuId));

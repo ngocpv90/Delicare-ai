@@ -486,6 +486,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderWeekNoForecast = "Không có dự báo đã công bố cho buổi còn trống trong tuần (mở màn Dự báo suất ăn để công bố)";
             public static readonly string OrderWeekForecastFilled = "Đã điền số dự báo vào {0} buổi còn trống (chưa lưu – rời ô hoặc bấm Lưu nháp)";
             // KHT-FIX-3 (D-232 b – e)
+            public static readonly string OrderWeekCopiedPoints = "Đã chép số tuần gần nhất: {0} điểm giao, {1} ngày, {2} suất (lưu Nháp)";
             public static readonly string OrderSplitOver = "{0}: các lựa chọn cộng lại {1} suất, tổng bữa là {2} suất. Sửa lại số lựa chọn hoặc tăng tổng suất.";
             public static readonly string OrderSplitTotalChanged = "{0}: tổng suất đang là {1}, không phải {2}. Tải lại trang rồi chia lại.";
             public static readonly string OrderSplitNoDish = "{0}: {1} chưa có món nên chưa chia suất được.";

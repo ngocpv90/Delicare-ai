@@ -22,8 +22,6 @@
   const range = w => `${dm(w)} – ${dm(U.addDays(w, 6))}`;
   const dt = d => d ? U.dt(d) : '';
   const money = v => v === null || v === undefined ? '–' : U.num(Math.round(v));
-  // Thẻ chỉ số trên điện thoại: số tiền rút gọn (43,1 tr) cho vừa thẻ; máy tính để đủ số.
-  const kmoney = v => v === null || v === undefined ? '–' : window.innerWidth < 700 ? UI.chartShort(Math.round(v)) : money(v);
   const pct = v => v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toLocaleString('vi-VN') + ' %';
   const iso = d => String(d || '').slice(0, 10);
   const go = q => { location.hash = baseHref(SID + (q ? '?' + q : '')); };
@@ -139,7 +137,7 @@
     const cols = [
       { k: 'wk', label: 'Tuần', text: r => `Tuần ${r.weekNo} ${range(r.Id)} ${r.weekTag || ''}`, sortv: r => r.Id,
         render: r => `<b>Tuần ${r.weekNo}</b> · ${range(r.Id)}${r.weekTag ? ` ${UI.tag(r.weekTag, r.weekTag === 'Tuần này' ? 'green' : 'blue')}` : ''}` },
-      { k: 'st', label: 'Tình trạng', text: r => r.stateName || '', sortv: r => STATE_ORDER.indexOf(r.state), render: r => UI.tag(r.stateName || '', COLOR[r.state] || 'gray') },
+      { k: 'st', label: 'Tình trạng', text: r => r.stateName || '', sortv: r => STATE_ORDER.indexOf(r.state), render: r => UI.tag(r.stateName || '', r.runUnapproved ? 'red' : COLOR[r.state] || 'gray') },
       { k: 'nx', label: 'Việc tiếp theo', text: r => `${r.nextWho || ''} ${r.nextWhat || ''}`, sortv: r => (r.nextDue || '9'), render: nextCell },
       { k: 'qty', label: 'Suất', num: true, text: () => '', sortv: r => qtyOf(r).portions || 0, render: r => { const q = qtyOf(r); return `${q.portions ? U.num(q.portions) : '–'}${q.points ? `<div class="small muted">${q.confirmed}/${q.points} điểm đã chốt</div>` : ''}`; } },
     ].concat(canOrd ? [{ k: 'dv', label: 'Đã phục vụ', num: true, text: () => '', sortv: r => (ow && ow[r.Id] && ow[r.Id].deliveredTotal) ?? -1, render: r => servedCell(ow && ow[r.Id], qtyOf(r).portions) }] : [], money2 ? [
@@ -204,7 +202,7 @@
   function stateTag() {
     const it = st.d && st.d.item; if (!it) return '<span class="tag wp-tg gray">Đang tải…</span>';
     const due = dueText(it), tip = it.nextWhat ? `Việc tiếp theo: ${it.nextWho ? it.nextWho + ' · ' : ''}${it.nextWhat}${due ? ' · hạn ' + due : ''}` : it.stateName;
-    return `<span class="tag wp-tg ${it.overdue ? 'red' : COLOR[it.state] || 'gray'}" title="${esc(tip || '')}">${esc(it.stateName || '')}${due ? ` · hạn ${esc(due)}${it.overdue ? ' – quá hạn' : ''}` : ''}</span>`;
+    return `<span class="tag wp-tg ${it.overdue || it.runUnapproved ? 'red' : COLOR[it.state] || 'gray'}" title="${esc(tip || '')}">${esc(it.stateName || '')}${due ? ` · hạn ${esc(due)}${it.overdue ? ' – quá hạn' : ''}` : ''}</span>`;
   }
   function headHtml() {
     return `<span class="wp-hd" data-wphd><span class="wp-wk"><button type="button" class="wp-wa" data-wpweek="-7" aria-label="Tuần trước" title="Tuần trước">‹</button><button type="button" class="wp-wn" data-wppick aria-haspopup="listbox" aria-expanded="${!!st.pick}">Tuần ${curWeekNo()} · ${range(st.week)} ▾</button><button type="button" class="wp-wa" data-wpweek="7" aria-label="Tuần sau" title="Tuần sau">›</button>${st.pick ? pickHtml() : ''}</span>${stateTag()}</span>`;
@@ -229,14 +227,16 @@
     const d = st.d; if (!d) return '';
     if (st.step === 3) {
       const lock = d.locks && d.locks.customerMenu;
-      return Store.perm('crm-order-week').edit !== false ? `<button class="btn primary" data-wpcopyall ${lock ? `disabled title="${esc(lock)}"` : ''}>${I('copy')} Lấy menu riêng tuần trước cho tất cả khách</button>` : '';
+      const pm = Store.perm('crm-order-week');
+      return pm.access !== false && pm.edit !== false ? `<button class="btn primary" data-wpcopyall ${lock ? `disabled title="${esc(lock)}"` : ''}>${I('copy')} Lấy menu riêng tuần trước cho tất cả khách</button>` : '';
     }
-    if (st.step === 4 && st.t !== 'tong' && st.t !== 'hist') return step4Buttons(d);
+    if (st.step === 4 && st.t === 'nl') return step4Buttons(d);
     return '';
   }
   // Lý do khóa đầy đủ của bước đang mở (D-228 r: bấm vào bước thì thấy câu đầy đủ – điện thoại không cần rê chuột).
   function lockNote() {
     const s = st.d && (st.d.listStep || []).find(x => x.no === st.step);
+    if (st.step === 4 && st.d && st.d.board && !st.d.board.published) return ''; // câu của bước 4 đã nói đủ (APP.wpSum.top)
     return s && s.state === 'lock' && s.lockReason ? `<div class="notice warn wp-lock" data-wplock>${I('lock')}<div>${esc(s.lockReason)}</div></div>` : '';
   }
   // D-228 t: kế hoạch bị trả lại → lý do trả lại hiện đủ ở bước 4 (mọi tab), không phải rê chuột / mở Lịch sử duyệt.
@@ -260,7 +260,7 @@
         if (acts && extra && !acts.querySelector('[data-wpcopyall], [data-wp4]')) { delete acts.dataset.rc; acts.insertAdjacentHTML('afterbegin', extra); }
       }
       const tmp = document.createElement('div');
-      tmp.innerHTML = stepBar() + lockNote() + backNote() + (st.step === 4 && st.t !== 'tong' && st.t !== 'hist' ? step4Tabs() : '');
+      tmp.innerHTML = stepBar() + lockNote() + backNote() + (st.step === 4 && st.d ? APP.wpSum.top(st.d) + (st.t === 'nl' ? step4Tabs() : '') : '');
       const nodes = [...tmp.children];
       if (hd) nodes.reverse().forEach(n => hd.after(n)); else nodes.reverse().forEach(n => el.prepend(n));
       bindBar(el, f);
@@ -291,6 +291,7 @@
     el.querySelectorAll('[data-wpcopyall]').forEach(b => b.onclick = () => copyAll(el, f));
     el.querySelectorAll('[data-wpt4] [data-wpt]').forEach(b => b.onclick = () => go(t4Link(b.dataset.wpt)));
     el.querySelectorAll('[data-wp4]').forEach(b => b.onclick = () => act4(el, f, b.dataset.wp4));
+    if (st.step === 4 && st.d && st.d.board) APP.wpSum.bind(el, st.d, sumCtx(el, f));
   }
   // Đóng ô chọn tuần khi bấm ra ngoài / Esc.
   document.addEventListener('click', e => { if (st.pick && APP.current === SID && !e.target.closest('.wp-wk')) { st.pick = false; const el = document.querySelector('#content'); if (el) redrawHead(el, APP.FN[SID]); } });
@@ -317,31 +318,30 @@
 
   // ------------------------------------------------------------ bước 4 – tổng hợp
   function step4(el, f) {
-    const d = st.d, it = d.item, can = d.canSeeMoney;
+    const d = st.d;
     let h = APP.header(f, step4Buttons(d), { noNote: true, noSub: true });
-    h += `<div class="card panel dl-card dl-wrap dl-in"><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${t4l(k, l)}</button>`).join('')}</div><div id="wp4"></div></div>`;
+    h += `<div class="card panel dl-card dl-wrap dl-in"><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${t4l(k, l)}</button>`).join('')}<span class="wb-ok small muted">${APP.wpSum.confirmed(d)}</span></div><div id="wp4"${st.t === 'hist' || st.t === 'yc' ? ' class="wp4-pad"' : ''}></div></div>`;
     el.innerHTML = h;
     const box = el.querySelector('#wp4');
     if (st.t === 'hist') box.innerHTML = histTable(d);
     else if (st.t === 'yc') box.innerHTML = specialTab();
-    else box.innerHTML = summary(d, it, can);
+    else box.innerHTML = APP.wpSum.body(d, st.t);
     // YCD-4: danh sách yêu cầu đặc biệt của tuần nạp một lần (dùng cho tab và dòng «gồm … yêu cầu đặc biệt»).
     const spKey = [st.week, d.specialCount, d.specialPending, d.specialApproved].join('|');
     if (d.specialCount && st.spKey !== spKey) { st.spKey = spKey; st.sp = null;
       Store.query('MealSpecialRequest/GetList', { WeekStart: st.week }).then(r => { st.sp = r.ok ? (r.list || []) : []; if (st.d === d && el.isConnected && st.step === 4) step4(el, f); }); }
     el.querySelectorAll('[data-wpt]').forEach(b => b.onclick = () => go(t4Link(b.dataset.wpt)));
-    const other = el.querySelector('#wpOther');
-    if (other) other.oninput = () => { st.other = Number(other.value) || 0; const p = el.querySelector('#wpAfter'); if (p) p.textContent = money((it.profit || 0) - st.other * (it.portions || 0)); };
     el.querySelectorAll('[data-wp4]').forEach(b => b.onclick = () => act4(el, f, b.dataset.wp4));
   }
 
-  // Bước 4 khi tab là màn cũ (Theo khách hàng / Theo menu = Giá vốn & biên, Nguyên liệu): thanh tab của bước 4 gắn cùng thanh bước.
+  const sumCtx = (el, f) => ({ go: k => go(t4Link(k)), step: n => go(`week=${st.week}&step=${n}`), redraw: () => { const y = window.scrollY; step4(el, f); mount(el, f); window.scrollTo(0, y); } });
+  // Bước 4 tab Nguyên liệu dùng màn cũ: thanh tab của bước 4 gắn cùng thanh bước.
   function step4Tabs() {
     return `<div class="card panel wp-t4" data-wpt4><div class="tabs dl-tabs" role="tablist">${T4.map(([k, l]) => `<button type="button" class="tab ${st.t === k ? 'active' : ''}" data-wpt="${k}">${t4l(k, l)}</button>`).join('')}</div>${st.t === 'nl' ? NL_NOTE : ''}</div>`;
   }
   // AC6 (KHT): giải thích vì sao tiền ở tab Nguyên liệu khác «Tiền nguyên liệu» của Tổng hợp.
   const NL_NOTE = '<div class="small muted wp-nl-note">Tab này là tiền nguyên liệu <b>còn phải mua</b>: nhu cầu từ ngày mai, đã trừ tồn kho dùng được, hàng đang về và tồn an toàn, tính theo đơn giá nhà cung cấp. «Tiền nguyên liệu» ở Tổng hợp là giá vốn món theo công thức × số suất cả tuần (gồm cả ngày đã qua). Hai số chênh nhau do tồn kho / hàng đang về, ngày đã qua, hao hụt trong định mức và đơn giá mua khác giá vốn món.</div>';
-  const t4Link = k => `week=${st.week}&step=4&t=${k}${k === 'kh' || k === 'menu' ? '&tab=margin' : k === 'nl' ? '&tab=NL' : ''}`;
+  const t4Link = k => `week=${st.week}&step=4&t=${k}${k === 'nl' ? '&tab=NL' : ''}`;
 
   function step4Buttons(d) {
     const b = [];
@@ -352,13 +352,6 @@
     return b.join('');
   }
 
-  // YCD-4 [w2]: phần chi phí thêm của yêu cầu đặc biệt TGĐ đã duyệt (đã nằm trong Tiền nguyên liệu).
-  function spAdd() {
-    const ok = (st.sp || []).filter(c => c.status === 'APPROVED');
-    if (!ok.length) return '';
-    const v = ok.reduce((s, c) => s + (Number(c.extraCost) || 0), 0);
-    return v ? 'gồm ' + (v > 0 ? '+' : '−') + UI.chartShort(Math.abs(Math.round(v))) + ' yêu cầu đặc biệt' : '';
-  }
   const SP_TAG = { PENDING: ['Chờ TGĐ duyệt', 'orange'], APPROVED: ['TGĐ đã duyệt', 'green'], REJECTED: ['TGĐ không duyệt', 'red'], EXPIRED: ['Hết hạn', 'gray'], WITHDRAWN: ['Đã rút', 'gray'] };
   // YCD-4 [w1]: bảng Yêu cầu đặc biệt – mỗi dòng một yêu cầu (định lượng / menu) của một khách.
   function specialTab() {
@@ -381,33 +374,6 @@
     return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Điểm giao</th><th>Yêu cầu</th>${can ? '<th class="num">Chi phí thêm</th><th class="num">FC trước → sau</th>' : ''}<th>Lý do</th><th>Kết quả</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
 
-  function summary(d, it, can) {
-    const pub = it.menuState === 'PUBLISHED' || it.menuState === 'EXPIRED';
-    let h = '';
-    if (d.locks && d.locks.submitPlan && !d.canDecide) h += `<div class="small muted mb">🔒 ${esc(d.locks.submitPlan)}</div>`;
-    h += UI.kpis([
-      UI.kpi('Suất cả tuần', U.num(it.portions || 0), `${it.confirmedPoints}/${it.points} điểm đã chốt`, 'users', 'green'),
-      can && pub ? UI.kpi('Doanh thu', kmoney(it.revenue), null, 'chart', 'blue') : null,
-      can && pub ? UI.kpi('Tiền nguyên liệu' + (it.fcPct != null ? ' · FC ' + pct(it.fcPct) : ''), kmoney(it.cost), spAdd(), 'package', 'orange') : null,
-      can && pub ? UI.kpi('Lãi sau nguyên liệu', kmoney(it.profit), null, 'chart', 'green') : null,
-    ], 'compact');
-    if (!pub) h += `<div class="notice warn mt">${I('alert')}<div>Thực đơn tuần chưa được Tổng giám đốc duyệt công bố – bước này chỉ hiện số suất, chưa tính tiền.</div></div>`;
-    if (can && pub) h += `<div class="wp-whatif mt small"><label>Chi phí khác mỗi suất (thử tính, không lưu) <input class="input sm" type="number" min="0" step="500" id="wpOther" value="${st.other || ''}" style="width:120px"></label> → lãi còn lại <b id="wpAfter">${money((it.profit || 0) - (st.other || 0) * (it.portions || 0))}</b></div>`;
-    // YCD-4 [w3]: dòng riêng cho định lượng khác chuẩn TGĐ đã duyệt («Cá kho 350 g · 120 suất»).
-    if ((d.listPortion || []).length) h += `<h4 class="mt">Định lượng khác chuẩn (TGĐ đã duyệt)</h4><ul class="wp-warn">${d.listPortion.map(p => `<li><span class="small muted">${esc(p.mealName || '')}</span> ${esc(p.dishName || '')} <b>${esc(p.sizeText || '')}</b> · ${U.num(p.portions)} suất <span class="small muted">(chuẩn ${esc(p.standardText || '')} · ${p.customers} khách)</span></li>`).join('')}</ul>`;
-    if ((d.listWarn || []).length) h += `<h4 class="mt">Cần chú ý</h4><ul class="wp-warn">${d.listWarn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`;
-    if (d.diffBase) {
-      const title = d.diffBase === 'SUBMITTED' ? 'Thay đổi từ lúc trình duyệt' : 'Thay đổi so với bản đã duyệt';
-      h += `<h4 class="mt">${title} (${(d.listDiff || []).length})</h4>` + diffTable(d.listDiff || []);
-    }
-    return h;
-  }
-
-  function diffTable(list) {
-    return list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Loại</th><th>Ở đâu</th><th>Trước</th><th>Sau</th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(x.kind)}</td><td>${esc(x.where || '')}</td><td class="muted">${esc(x.before || '')}</td><td><b>${esc(x.after || '')}</b></td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="small muted">Không có thay đổi.</div>';
-  }
-
   function histTable(d) {
     const list = d.listHistory || [];
     return list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Thời điểm</th><th>Loại</th><th>Việc</th><th>Người</th><th>Ghi chú</th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(dt(x.at))}</td><td>${esc(x.type || '')}</td><td>${esc(x.what || '')}</td><td>${esc(x.who || '')}</td><td class="small">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div>`
@@ -416,10 +382,10 @@
 
   function act4(el, f, a) {
     const d = st.d, done = msg => { UI.toast(esc(msg), 'ok'); st.d = null; st.list = null; loadDetail(true).then(() => APP.refresh()); };
-    const warn = (d.listWarn || []).length;
+    const warn = (d.listWarn || []).length || ((d.board && d.board.listAttention) || []).length;
     if (a === 'submit') {
       return UI.modal({ title: 'Trình duyệt kế hoạch tuần ' + range(st.week), size: 'md',
-        body: `${warn ? `<ul class="wp-warn">${d.listWarn.map(w => `<li>${esc(w)}</li>`).join('')}</ul><label class="check"><input type="checkbox" id="wpSeen"> Tôi đã xem các cảnh báo</label>` : '<p class="small">Không có cảnh báo.</p>'}
+        body: `${APP.wpSum.brief(d)}${warn ? `<ul class="wp-warn">${d.listWarn.map(w => `<li>${esc(w)}</li>`).join('')}</ul><label class="check"><input type="checkbox" id="wpSeen"> ${APP.wpSum.seen(d)}</label>` : '<p class="small">Không có cảnh báo.</p>'}
           <div class="field mt"><label>Ghi chú cho COO (không bắt buộc)</label><input class="input" id="wpNote" maxlength="300"></div><p class="small muted">Duyệt hai cấp: COO → Tổng giám đốc. Trong lúc chờ duyệt, Kinh doanh không sửa kế hoạch; khách vẫn trả lời số bình thường.</p>`,
         foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="wpOk" ${warn ? 'disabled' : ''}>Trình duyệt</button>`,
         onMount: (m, close) => {
@@ -431,8 +397,8 @@
     if (a === 'approve' || a === 'reject') {
       const appr = a === 'approve', changed = d.diffBase === 'SUBMITTED' && (d.listDiff || []).length;
       return UI.modal({ title: (appr ? 'Duyệt' : 'Trả lại') + ' kế hoạch tuần ' + range(st.week), size: appr && changed ? 'lg' : 'md',
-        body: `${appr && changed ? `<div class="notice warn">${I('alert')}<div>Số liệu đã đổi ${changed} chỗ từ lúc trình – xem trước khi duyệt.</div></div>${diffTable(d.listDiff)}<label class="check mt"><input type="checkbox" id="wpChg"> Tôi đã xem các thay đổi</label>` : ''}
-          ${appr && warn ? `<ul class="wp-warn mt">${d.listWarn.map(w => `<li>${esc(w)}</li>`).join('')}</ul><label class="check"><input type="checkbox" id="wpSeen"> Tôi đã xem các cảnh báo</label>` : ''}
+        body: `${appr ? APP.wpSum.brief(d) : ''}${appr && changed ? `<div class="notice warn">${I('alert')}<div>Số liệu đã đổi ${changed} chỗ từ lúc trình – xem trước khi duyệt.</div></div>${APP.wpSum.diffRows(d.listDiff)}${APP.wpSum.diffLine(d)}<label class="check mt"><input type="checkbox" id="wpChg"> Tôi đã xem các thay đổi</label>` : ''}
+          ${appr && warn ? `<ul class="wp-warn mt">${d.listWarn.map(w => `<li>${esc(w)}</li>`).join('')}</ul><label class="check"><input type="checkbox" id="wpSeen"> ${APP.wpSum.seen(d)}</label>` : ''}
           <div class="field mt"><label>${appr ? 'Ghi chú (không bắt buộc)' : 'Lý do trả lại (bắt buộc)'}</label><input class="input" id="wpNote" maxlength="300"></div>`,
         foot: `<button class="btn" data-close>Hủy</button><button class="btn ${appr ? 'orange' : 'red'}" id="wpOk">${appr ? 'Duyệt' : 'Trả lại'}</button>`,
         onMount: (m, close) => {
@@ -457,6 +423,7 @@
     if (!fn || !meta || Store.perm(code).access === false) {
       el.innerHTML = APP.header(f, '', { noNote: true, noSub: true });
       mount(el, f);
+      const acts = el.querySelector('.heading-actions'); if (acts) acts.classList.add('none'); // không có nút nào → không giữ chỗ
       el.insertAdjacentHTML('beforeend', `<div class="notice">${I('shield')}<div>Bạn chỉ xem được tình trạng bước này (chưa có quyền màn ${esc(meta ? meta.name : code)}).</div></div>`);
       return;
     }
@@ -499,7 +466,11 @@
       st.step = Number(params.step) || st.step || 1;
       el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div class="card panel muted small">Đang tải…</div>';
       mount(el, f);
-      return loadDetail().then(() => { if (APP.current === SID && st.week === w && el.isConnected) APP.SCREENS[SID](el, f, params); });
+      return loadDetail().then(() => {
+        // KHT-FIX-3 (D-232 k): tuần Nháp kiểu cũ → chuyển sang nhiều lựa chọn (giữ món, suất) trước khi vẽ bước nào; mỗi tuần chỉ thử một lần.
+        if (st.week !== w || !st.d || !st.d.needConvert || st.conv === w || !APP.menuWeekConvert) return null;
+        st.conv = w; return APP.menuWeekConvert(st.d.item.menuId).then(x => (x ? loadDetail(true) : null));
+      }).then(() => { if (APP.current === SID && st.week === w && el.isConnected) APP.SCREENS[SID](el, f, params); });
     }
     // Mỗi vai trò mở thẳng bước của mình (D-228 – Việc của tôi, Phê duyệt, thông báo cũng truyền ?step=).
     st.step = Number(params.step) || st.d.item.actionStep || st.d.item.step || 1;
@@ -507,8 +478,8 @@
     if (st.step === 1) { if (!params.tab || !['grid', 'chg', 'hist'].includes(params.tab)) ensureTab('grid'); return embed(el, f, 'menu-menu', {}); }
     if (st.step === 2) return embed(el, f, 'crm-order-week', { week: st.week, loc: params.loc, tab: params.tab || 'ALL' });
     // YCD-2 (D-230 u): bước 3 = lưới Khách hàng và món ăn (week-plan-kh.js) – thay bảng chỉ xem Menu thêm theo khách.
+    if (st.step === 3 && Store.perm('crm-order-week').access === false) return embed(el, f, 'crm-order-week', params, '');
     if (st.step === 3) return APP.wpStep3(el, f, { week: st.week, d: st.d, mount, reload: () => { st.d = null; APP.refresh(); } });
-    if (st.t === 'kh' || st.t === 'menu') { ensureTab('margin'); return embed(el, f, 'menu-menu', {}, 'margin'); }
     if (st.t === 'nl') return embed(el, f, 'crm-order-week', { week: st.week, tab: 'NL' }, 'NL');
     step4(el, f);
     mount(el, f);

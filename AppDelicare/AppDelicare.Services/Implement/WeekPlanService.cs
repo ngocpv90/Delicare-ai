@@ -788,6 +788,51 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        public async Task<IResult<WeekMenuCostModel>> GetMenuCost(WeekMenuCostRequest request)
+        {
+            var part = (request.Key ?? string.Empty).Split('|');
+            if (part.Length != 4 || !Guid.TryParse(part[0], out var menuId) || !int.TryParse(part[1], out int day) || day is < 0 or > 6 || !int.TryParse(part[3], out int option))
+            {
+                return Result<WeekMenuCostModel>.Fail(ConstantHelper.Message.ModelStateMessage);
+            }
+            var db = _unitOfWork.DbContext;
+            var ctx = await CtxAsync();
+            DateTime date = OrderService.MondayOf(request.WeekStart ?? _clock.Today).AddDays(day);
+            var menu = await db.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId && !m.IsDeleted);
+            var opt = menu == null ? null : MenuOptionRules.Of((await MenuOptionRules.ForDaysAsync(db, [menuId], [date], true))[date], menuId, part[2]).FirstOrDefault(o => o.OptionNo == option);
+            if (opt == null)
+            {
+                return Result<WeekMenuCostModel>.Fail("Lựa chọn này không còn món trong thực đơn, tải lại màn hình");
+            }
+            bool money = ctx.Money && WeekPlanRules.Published(menu);
+            var recipes = new List<(MenuOptionDishModel Dish, decimal Servings, List<ProductionRules.SnapshotLine> Lines)>();
+            foreach (var d in opt.ListDish)
+            {
+                var (recipe, _, lines) = await ProductionRules.SelectRecipeAsync(db, d.DishId, date, _rules.DishPortion.Enabled);
+                recipes.Add((d, recipe?.StandardOutputQty is > 0 ? recipe.StandardOutputQty.Value : _rules.RecipeStandardServings, recipe == null ? [] : lines));
+            }
+            var ingredientIds = recipes.SelectMany(r => r.Lines).Select(l => l.IngredientId).Distinct().ToList();
+            var unitIds = recipes.SelectMany(r => r.Lines).Select(l => l.UnitId).Distinct().ToList();
+            var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name);
+            var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+            var grams = (await DishPortionRules.LoadUnitsAsync(db)).Grams;
+            string Line(ProductionRules.SnapshotLine l, decimal servings, decimal perMeal)
+            {
+                decimal q = l.Quantity / servings * perMeal;
+                bool weight = grams.TryGetValue(l.UnitId, out decimal g) && g > 0;
+                return $"{ingredients.GetValueOrDefault(l.IngredientId)} {(weight ? q * g : q).ToString("#,0.##", Vi)} {(weight ? "g" : units.GetValueOrDefault(l.UnitId)?.Trim().ToLowerInvariant())}";
+            }
+            return Result<WeekMenuCostModel>.Success(new WeekMenuCostModel
+            {
+                Name = opt.OptionName ?? opt.SetName, UnitCost = money ? opt.Cost : null,
+                ListDish = [.. recipes.Select(r => new WeekBoardDishModel
+                {
+                    DishId = r.Dish.DishId, Name = r.Dish.DishName, Cost = money ? r.Dish.Cost : null, Missing = r.Dish.Cost == null,
+                    PortionText = r.Lines.Count == 0 ? null : string.Join(" · ", r.Lines.Select(l => Line(l, r.Servings, r.Dish.PerMeal))),
+                })],
+            }, ConstantHelper.Message.GetAllSuccessfully);
+        }
+
         private async Task<WeekPlanDetailModel> DetailCoreAsync(DateTime monday, bool full)
         {
             var ctx = await CtxAsync();
@@ -876,6 +921,7 @@ namespace AppDelicare.Services.Implement
             }
             model.ListHistory = await HistoryAsync(menu);
             model.ListStage = await StagesAsync(facts, it);
+            model.NeedConvert = ctx.MenuEdit && MenuService.CanConvertToLc(menu, _rules, _clock.Today);
             // YCD-2: yêu cầu riêng của tuần (không tính Đã bỏ / Đã thay / Hết hạn).
             var sp = await _unitOfWork.DbContext.MealSpecialRequest.AsNoTracking()
                 .Where(r => !r.IsDeleted && r.WeekStart == monday && (r.Status == MealSpecialRequestStatus.Pending || r.Status == MealSpecialRequestStatus.Approved || r.Status == MealSpecialRequestStatus.Rejected))

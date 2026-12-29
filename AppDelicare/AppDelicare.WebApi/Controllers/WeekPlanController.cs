@@ -65,6 +65,24 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        [HttpGet("GetMenuCost")]
+        public async Task<IActionResult> GetMenuCost([FromQuery] WeekMenuCostRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetMenuCost(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetMenuCost: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpPost("Submit")]
         [Permission("crm-order-week", PermissionAction.Edit)]
         public async Task<IActionResult> Submit([FromForm] WeekPlanSubmitRequest request)

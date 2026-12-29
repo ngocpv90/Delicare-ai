@@ -55,6 +55,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>KHT-5 (D-228): Kinh doanh nhập trên màn – khóa khi kế hoạch tuần chờ duyệt.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekManual(AppDelicare.Model.Request.Custom.OrderWeekSaveRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> CopyPreviousWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
+        /// <summary>KHT-FIX-3: chép số tuần gần nhất cho nhiều điểm giao, chỉ ghi ngày chưa có đơn.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekCopyResultModel>> CopyLatestWeek(AppDelicare.Model.Request.Custom.OrderWeekCopyRequest request);
         public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportWeekSlip(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipModel>> ImportWeekSlip(Guid customerId, Guid locationId, DateTime weekStart, System.IO.Stream file);
         /// <summary>UI-6.6 (D-85): tổng quan tuần mọi khách / điểm giao, xác nhận nhiều điểm, lấy số dự báo, tải nhiều phiếu.</summary>

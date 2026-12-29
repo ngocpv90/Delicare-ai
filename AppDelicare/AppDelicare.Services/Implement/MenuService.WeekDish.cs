@@ -512,6 +512,7 @@ namespace AppDelicare.Services.Implement
             model.BuildMode = ModeOf(menu);
             model.BuildModeName = ModeName(model.BuildMode);
             model.LcNewWeeks = WeekPlanRules.On(_rules);
+            model.NeedConvert = CanConvertToLc(menu);
             model.ListNoServe = [.. noServe.OrderBy(k => k, StringComparer.Ordinal)];
             model.LockedDays = model.IsPast ? 7 : LockedDaysOf(monday);
             if (menu == null)
