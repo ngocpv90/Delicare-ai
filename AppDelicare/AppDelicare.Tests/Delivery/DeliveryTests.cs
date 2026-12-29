@@ -141,7 +141,7 @@ namespace AppDelicare.Tests.Delivery
             (await c.PostFormAsync("/api/ProductionBatch/RecordSampleRetained", ("Id", s.BatchNoSample), ("ActualValue", "Tủ mẫu 3"))).Ok();
             (await c.PostFormAsync("/api/DeliveryRoute/RecordTemperature", ("Id", routeId), ("TemperatureC", 65m), ("DeviceCode", "NK-02"))).Ok();
             // BE2.1: chưa xếp hàng lên xe → vẫn chặn; xếp hàng (DeliveryLoading + DeliveryExecution LOADED) rồi mới xuất phát.
-            (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Fail("Chưa xếp hàng lên xe (DeliveryRoute/Load): " + do1 + ", " + do2);
+            (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Fail("Chưa xếp hàng lên xe: " + do1 + ", " + do2);
             var loaded = (await PostJson(c, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = s.Driver })).Ok();
             loaded.GetProperty("route").GetProperty("route").GetProperty("status").GetString().Should().Be("Loading");
             loaded.GetProperty("listLoading").EnumerateArray().Select(l => l.GetProperty("loadedQty").GetDecimal()).Should().BeEquivalentTo([40m, 60m]);

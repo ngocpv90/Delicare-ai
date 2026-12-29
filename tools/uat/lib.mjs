@@ -51,7 +51,8 @@ export async function admin() {
 export const ok = r => r && Number(r.responseCode) === 200;
 export const list = r => r?.listData || r?.data?.listData || r?.data?.listItem || (Array.isArray(r?.data) ? r.data : []);
 /** Ngày giờ Việt Nam. */
-export const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+// UAT_TODAY: ngày thử khi API chạy với đồng hồ giả (BusinessRules__TestClockNow).
+export const today = () => process.env.UAT_TODAY || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 export const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 export const monday = d => { const x = new Date(d + 'T00:00:00Z'); const w = (x.getUTCDay() + 6) % 7; return addDays(d, -w); };
 

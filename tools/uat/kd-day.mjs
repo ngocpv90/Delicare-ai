@@ -18,7 +18,7 @@ if (!APPLY) { console.log('Chỉ thử – thêm --yes để chạy thật (ghi 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
 const PORT = 5299, GWPORT = 5130;
 const API = `http://localhost:${PORT}/api`, GW = `http://localhost:${GWPORT}`;
-const KEY = { msg: crypto.randomBytes(24).toString('hex'), link: crypto.randomBytes(24).toString('hex'), sales: crypto.randomBytes(24).toString('hex') };
+const KEY = { msg: crypto.randomBytes(24).toString('hex'), link: crypto.randomBytes(24).toString('hex'), sales: crypto.randomBytes(24).toString('hex'), jwt: crypto.randomBytes(48).toString('hex') };
 const D = today();
 let D1 = addDays(D, 1), K = 1; // ngày ăn dùng cho kịch bản "ngày mai" – chọn ở mốc 1 (đơn còn sửa được)
 const EDITABLE = ['Draft', 'Submitted', 'Confirmed'];
@@ -26,7 +26,7 @@ const EDITABLE = ['Draft', 'Submitted', 'Confirmed'];
 // ---------------------------------------------------------------- tiến trình con
 let procs = [];
 function start(phaseEnv) {
-  const env = { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', Messaging__LinkSigningKey: KEY.link, Clients__MESSAGING__KeyHash: crypto.createHash('sha256').update(KEY.msg).digest('hex'), AGENT_KEY_SALES: KEY.sales, ...phaseEnv };
+  const env = { ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', Messaging__LinkSigningKey: KEY.link, Jwt__SigningKey: KEY.jwt, Clients__MESSAGING__KeyHash: crypto.createHash('sha256').update(KEY.msg).digest('hex'), AGENT_KEY_SALES: KEY.sales, ...phaseEnv };
   const run = (proj, port) => spawn('dotnet', ['run', '--no-build', '--no-launch-profile', '--project', path.join(ROOT, 'AppDelicare', proj), '--urls', `http://localhost:${port}`], { env, stdio: 'ignore', windowsHide: true });
   procs = [run('AppDelicare.WebApi', PORT), run('AppDelicare.ToolGateway', GWPORT)];
 }
@@ -45,9 +45,11 @@ async function up() {
 
 // ---------------------------------------------------------------- HTTP
 const parse = async r => { const t = await r.text(); try { return JSON.parse(t); } catch { return { responseCode: r.status, responseMessage: t.slice(0, 200) }; } };
-const toks = {};
+const toks = {}, uid = {};
+/** AI-28.1: trợ lý phải biết người hỏi – vé chat web của chính KD (AgentWebTicket), ký bằng khóa tạm của 2 tiến trình con. */
+const ticket = u => { const body = `${uid[u].replace(/-/g, '')}:${Math.floor(Date.now() / 1000) + 600}`; return `web:${body}:${crypto.createHmac('sha256', 'agent-web-ticket:' + KEY.jwt).update(body).digest('hex')}`; };
 async function as(u) {
-  if (!toks[u]) { const j = await parse(await fetch(API + '/Authentication/Login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userName: u, passWord: u === 'admin' ? ADMIN_PASS : PASS }) })); toks[u] = j.data?.token; if (!toks[u]) throw new Error('Đăng nhập thất bại ' + u); }
+  if (!toks[u]) { const j = await parse(await fetch(API + '/Authentication/Login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userName: u, passWord: u === 'admin' ? ADMIN_PASS : PASS }) })); toks[u] = j.data?.token; uid[u] = j.data?.userId; if (!toks[u]) throw new Error('Đăng nhập thất bại ' + u); }
   const H = { Authorization: 'Bearer ' + toks[u] };
   const qs = o => o ? '?' + new URLSearchParams(Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])) : '';
   return {
@@ -58,7 +60,7 @@ async function as(u) {
 }
 let evt = 0;
 const zalo = async (ext, text) => parse(await fetch(API + '/CustomerChannel/Handle', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-Key': KEY.msg }, body: JSON.stringify({ botCode: 'ZALO_KH', externalUserId: ext, eventId: `kd19-${Date.now()}-${evt++}`, text }) }));
-const agent = async (tool, body) => parse(await fetch(`${GW}/tools/${tool}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Agent-Code': 'SALES', 'X-Agent-Key': KEY.sales }, body: JSON.stringify(body) }));
+const agent = async (tool, body) => parse(await fetch(`${GW}/tools/${tool}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Agent-Code': 'SALES', 'X-Agent-Key': KEY.sales, 'X-On-Behalf-Of': ticket('uat.sal-sales') }, body: JSON.stringify(body) }));
 const ok = r => r && Number(r.responseCode) === 200;
 const msg = r => (r && (r.responseMessage || r.message || r.title)) || JSON.stringify(r).slice(0, 160);
 const reply = r => ((r.data?.replies) || []).join(' / ').replace(/\s+/g, ' ').slice(0, 200) || msg(r);

@@ -90,7 +90,14 @@ namespace AppDelicare.Tests.Inventory
                 .Where(t => t.GetProperty("source").GetString() == "WAREHOUSE" && t.GetProperty("kind").GetString()!.StartsWith("WH_")).Select(t => t.GetProperty("kind").GetString()).ToList();
             mine.Should().BeEquivalentTo(now, "Việc cần làm của Kho hôm nay = thẻ việc Kho của Việc của tôi");
 
-            (await PostJson(c, "/api/PrepOrder/Post", new { id = order.Id, outputQuantity = 44m })).Ok();
+            // KHT-FINAL (D-182 g): người kho không có quyền Sửa màn Sơ chế vẫn phải thấy việc nhập kho và làm được; Tổ sơ chế chỉ cân, không thấy thẻ nhập kho.
+            Guid khoUser = await UserAsync(f, "kho22", "home", "scm-inv-balance", "scm-today", "scm-gr"), prepUser = await UserAsync(f, "soche22", "home", "scm-inv-balance", "scm-prep");
+            using var kho = f.CreateAuthorizedClient(khoUser);
+            using var kit = f.CreateAuthorizedClient(prepUser);
+            (await KindsAsync(kho)).Should().Contain("WH_PREP_POST");
+            (await KindsAsync(kit)).Should().NotContain("WH_PREP_POST");
+
+            (await PostJson(kho, "/api/PrepOrder/Post", new { id = order.Id })).Ok();
             var done = Stage((await c.GetResultAsync("/api/WarehouseToday/GetToday")).Ok(), "PREP");
             done.GetProperty("done").GetInt32().Should().Be(1);
             done.GetProperty("total").GetInt32().Should().Be(1);
@@ -101,6 +108,30 @@ namespace AppDelicare.Tests.Inventory
             quick.Should().Contain(prepped);
             var qc = (await PostForm(c, "/api/StockCount/Create", [new("WarehouseId", wh.ToString()), new("CountType", "DAILY"), .. quick.Select(q => new KeyValuePair<string, string>("ListIngredientId", q.ToString()))])).Ok();
             qc.GetProperty("listLine").EnumerateArray().Select(l => l.GetProperty("ingredientId").GetGuid()).Distinct().Should().BeEquivalentTo(quick);
+        }
+
+        private static async Task<List<string?>> KindsAsync(HttpClient c)
+            => (await c.GetResultAsync("/api/MyTask/GetMine")).Ok().GetProperty("listTask").EnumerateArray().Select(t => t.GetProperty("kind").GetString()).ToList();
+
+        private static async Task<Guid> UserAsync(InMemoryApiFactory f, string name, params string[] screens)
+        {
+            Guid user = Guid.NewGuid(), group = Guid.NewGuid();
+            await f.SeedAsync(async db =>
+            {
+                db.User.Add(new User { Id = user, UserName = name, IsActive = true });
+                db.UserGroup.Add(new UserGroup { Id = group, Name = "G-" + name, Code = "G-" + name });
+                db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = user, UserGroupId = group });
+                foreach (string link in screens.Select(s => "#/" + s))
+                {
+                    var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == link);
+                    if (menu == null)
+                    {
+                        db.ObjectMenu.Add(menu = new ObjectMenu { Id = Guid.NewGuid(), Name = link, MetaLink = link, IsActive = true });
+                    }
+                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
+                }
+            });
+            return user;
         }
 
         private static System.Text.Json.JsonElement Stage(System.Text.Json.JsonElement today, string code)

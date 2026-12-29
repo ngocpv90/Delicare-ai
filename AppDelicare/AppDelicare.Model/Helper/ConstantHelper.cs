@@ -679,7 +679,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string GoodsReceiptOverReceive = "{0}: nhận {1} vượt số còn được nhận {2} (đặt {3}, cho phép vượt {4}%)";
             public static readonly string GoodsReceiptDuplicateLine = "Dòng PO {0} xuất hiện nhiều lần trong phiếu nhập";
             public static readonly string GoodsReceiptDateInvalid = "{0}: ngày sản xuất sau hạn dùng";
-            public static readonly string GoodsReceiptNotConcluded = "Phiếu nhập chưa kết luận QC (QcInspection/Conclude) – chưa ghi sổ được";
+            public static readonly string GoodsReceiptNotConcluded = "Phiếu nhập chưa kết luận QC – chưa ghi sổ được";
             public static readonly string QcInspectionCrudBlocked = "Phiếu kiểm tra hàng nhập chỉ tạo cùng phiếu nhập và ghi kết quả qua QcInspection/Conclude";
             public static readonly string QcResultInvalid = "{0}: kết quả QC phải là DAT / DAT_MOT_PHAN / KHONG_DAT";
             public static readonly string QcLineMissing = "Chưa có kết quả QC cho dòng: {0}";
@@ -1065,7 +1065,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string SampleMissing = "Chưa lưu mẫu thức ăn (SAMPLE_RETAINED)";
             public static readonly string SampleAlready = "Mẻ đã ghi lưu mẫu lúc {0}";
             public static readonly string SampleChecklistMissing = "Chưa có mục checklist SAMPLE_RETAINED – chạy DB/seed/FoodSafetyChecklist_seed.sql";
-            public static readonly string OutputMissing = "Chưa ghi sản lượng mẻ (ProductionBatch/RecordOutput)";
+            public static readonly string OutputMissing = "Chưa ghi sản lượng mẻ";
             public static readonly string OutputQuantityInvalid = "Số phần nấu được phải lớn hơn 0; số loại từ 0 tới số nấu được";
             public static readonly string BatchCannotRelease = "Mẻ {0} chưa đạt điều kiện ATTP: {1}";
             public static readonly string BatchCannotPack = "Mẻ {0} chưa được đóng gói: {1}";
@@ -1138,7 +1138,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PackagingStocktakeMatched = "Số khay đếm khớp sổ – không cần ghi";
             public static readonly string PackingLeftoverWarning = "Mẻ {0} còn {1} phần chưa chia cho đơn (dư) – ghi hao hụt nấu dư nếu không dùng";
             public static readonly string BatchPackViaPackingOrders = "Mẻ {0} đang đóng gói theo lệnh đóng gói ({1}) – hoàn tất bằng PackingOrder/RecordResult";
-            public static readonly string RouteNotLoaded = "Chưa xếp hàng lên xe (DeliveryRoute/Load): {0}";
+            public static readonly string RouteNotLoaded = "Chưa xếp hàng lên xe: {0}";
             public static readonly string RouteLoadNothing = "Chuyến {0} không có đơn giao nào chờ xếp hàng";
             public static readonly string LoadQuantityInvalid = "Số suất xếp lên xe của đơn giao {0} phải lớn hơn 0";
             public static readonly string LoadShortWarning = "Đơn giao {0} xếp {1} / {2} suất kế hoạch";
@@ -1442,9 +1442,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string ApprovalNoSteps = "Chưa cấu hình bước duyệt cho loại {0}";
             public static readonly string PurchaseRequestSubmitted = "Đã gửi duyệt đề nghị mua (yêu cầu {0}, {1} cấp)";
             public static readonly string PurchaseRequestNotPending = "Đề nghị mua không có yêu cầu duyệt đang chờ";
-            public static readonly string StockCountNoApprovalNeeded = "Phiếu kiểm kê không có dòng lệch > {0}% – không cần duyệt, ghi sổ trực tiếp (StockCount/Post)";
+            public static readonly string StockCountNoApprovalNeeded = "Phiếu kiểm kê không có dòng lệch > {0}% – không cần duyệt, ghi sổ trực tiếp";
             public static readonly string StockCountSubmitted = "Đã gửi duyệt phiếu kiểm kê (yêu cầu {0}, lệch lớn nhất {1}% > {2}%)";
-            public static readonly string StockCountNeedsApproval = "Chênh lệch kiểm kê {0}% vượt ngưỡng {1}% – gửi duyệt (StockCount/Submit) và chờ duyệt xong mới ghi sổ";
+            public static readonly string StockCountNeedsApproval = "Chênh lệch kiểm kê {0}% vượt ngưỡng {1}% – gửi duyệt và chờ duyệt xong mới ghi sổ";
             public static readonly string StockCountNotApproved = "Phiếu kiểm kê đang chờ duyệt – chưa ghi sổ được";
             public static readonly string StockCountNotPending = "Phiếu kiểm kê không có yêu cầu duyệt đang chờ";
             public static readonly string StockAdjustmentSubmitted = "Đã gửi duyệt điều chỉnh tồn (yêu cầu {0}) – chỉ ghi sổ khi được duyệt";
@@ -1563,7 +1563,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string LotExpiryNone = "Không có lô hết hạn cần xử lý";
             public static readonly string ProductionOrderCancelReasonRequired = "Hủy lệnh sản xuất phải ghi lý do (tối thiểu 3 ký tự)";
             public static readonly string ProductionOrderCancelStarted = "Lệnh {0} đã có mẻ bắt đầu nấu ({1}) – không hủy được (mẻ không đạt thì dùng Loại mẻ)";
-            public static readonly string ProductionOrderCancelIssued = "Lệnh {0} đã xuất kho ({1}) – hủy phiếu xuất (MaterialIssue/Cancel) trước khi hủy lệnh";
+            public static readonly string ProductionOrderCancelIssued = "Lệnh {0} đã xuất kho ({1}) – hủy phiếu xuất trước khi hủy lệnh";
             public static readonly string ProductionOrderCancelled = "Đã hủy lệnh {0}: {1} mẻ hủy, giải phóng giữ chỗ {2} nguyên liệu";
             public static readonly string ProductionOrderPlanReopened = "Kế hoạch {0} trở về Đã duyệt – ca {1} phát hành lại được";
             public static readonly string ProductionOrderNoIssue = "Lệnh {0} chưa có phiếu xuất nguyên liệu đã ghi sổ – tiêu hao thực tế = 0";
