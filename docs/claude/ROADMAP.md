@@ -4,12 +4,12 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
-## ★ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY THẬT (D-231, anh giao 2026-12-29) · `PARTIAL` (mã xong, chưa push, chưa triển khai – xem PROGRESS mục KHT-FINAL)
+## ★ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY THẬT (D-231, anh giao 2026-12-29) · `PARTIAL` (đã triển khai b2456963 ngày 29/12/2026; còn đọc log server – xem PROGRESS mục KHT-FINAL)
 
 - `DONE` **Rà và sửa (mục 1 → 6):** bật mặc định Kế hoạch tuần, Định lượng, Yêu cầu đặc biệt; job luôn chạy một bản; sửa địa chỉ `#/quan-tri/week-plan`; nhắc hao nấu, độ nở.
-- `PARTIAL` **Kiểm (mục 7 → 12):** bảng kết quả ở PROGRESS. SQL Server 2022 chạy bằng `.github/workflows/sqlserver-2022.yml` sau khi push.
-- `TODO` **Triển khai và kiểm sau deploy (mục 13, 14).** Quay lui: b98f11f9.
-- KHT-7 và NLC-6 còn `PARTIAL` chỉ vì chưa thử trên SQL Server 2022.
+- `DONE` **Kiểm (mục 7 → 12):** bảng kết quả ở PROGRESS, gồm SQL Server 2022 (run 52489849956).
+- `PARTIAL` **Triển khai và kiểm sau deploy (mục 13, 14):** đã triển khai, web / API / job đạt; chưa đọc được log 500 trên server. Quay lui: b98f11f9.
+- KHT-7 và NLC-6 còn `PARTIAL`: SQL Server 2022 mới chạy full-flow, chưa chạy trọn luồng nhiều tuần, nhiều lựa chọn.
 
 ## ★ KHT-FIX-1 – KẾ HOẠCH TUẦN: PHẦN ĐẦU TRANG GỌN, SỬA HẠN, LÀM NỐT PHẦN KHT CÒN THIẾU (D-228 p → u, anh giao 2026-12-27 08:44) · `DONE`
 
