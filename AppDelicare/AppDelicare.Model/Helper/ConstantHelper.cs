@@ -1967,6 +1967,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string SpecialRequestReleased = "Ngày {0} đã phát hành kế hoạch nấu, giữ theo số cũ";
             public static readonly string SpecialRequestAnswer = "Không duyệt thì phải có câu trả lời";
             public static readonly string SpecialRequestDone = "Yêu cầu này đã có kết quả ({0}), không làm lại được";
+            public static readonly string SpecialRequestMenuEmpty = "Menu đích chưa có món ngày này";
+            /// <summary>{0} = tên các món.</summary>
+            public static readonly string SpecialRequestNoCost = "{0} chưa có giá thành";
             public static readonly string SpecialRequestDishGone = "Món không còn trong bữa của khách, đang tính theo chuẩn";
             public static readonly string SpecialRequestNewer = "Đã có yêu cầu mới hơn cho món này";
             public static readonly string SpecialRequestExpired = "Quá hạn, tính theo định lượng chuẩn";

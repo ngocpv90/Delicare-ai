@@ -111,6 +111,8 @@ namespace AppDelicare.Services.Implement
             {
                 return board;
             }
+            // Đổi menu đã duyệt đã nằm sẵn trong tổng nguyên liệu – chỉ cộng vào dòng "gồm … yêu cầu đặc biệt" cho khớp tab Yêu cầu đặc biệt.
+            board.SpecialCost += _services.GetService(typeof(IMealSpecialRequestService)) is IMealSpecialRequestService swap ? await swap.ApprovedMenuExtraAsync(monday) : 0m;
 
             var noServe = MenuService.NoServeOf(menu);
             string KeyOf(Guid? menuId, int day, string meal, int no) => $"{menuId}|{day}|{meal}|{no}";

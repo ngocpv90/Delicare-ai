@@ -14,6 +14,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<MealSpecialRequestCardModel>> GetList(MealSpecialRequestSearchRequest request);
         /// <summary>KHT-FIX-3 (D-232 n): định lượng riêng đã duyệt của tuần theo từng điểm giao, ngày, bữa, món – cùng phép tính với thẻ duyệt.</summary>
         public Task<List<SpecialPortionPartModel>> ApprovedPortionsAsync(DateTime monday, bool pending = false);
+        /// <summary>KHT-FIX-3 (D-232 n): chi phí nguyên liệu thêm của các yêu cầu đổi menu đã duyệt trong tuần.</summary>
+        public Task<decimal> ApprovedMenuExtraAsync(DateTime monday);
         /// <summary>Tính thử, không ghi.</summary>
         public Task<IResult<MealSpecialRequestCardModel>> Preview(MealSpecialRequestCreateRequest request);
         public Task<IResult<MealSpecialRequestResultModel>> Submit(MealSpecialRequestCreateRequest request);

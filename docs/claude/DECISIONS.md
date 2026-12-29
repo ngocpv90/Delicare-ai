@@ -3524,6 +3524,9 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 | Kế hoạch bị trả lại | Chặng trả lại trên dải duyệt giữ dấu "!" | Đưa về chưa trình; chỉ hiện câu báo | Thấy ngay ai trả lại | `WeekPlanService` |
 | Tuần xa chưa tính số suất ở danh sách | Ghi "Mở tuần để xem số suất" | Tính hết (danh sách chậm); để trống | Không gây hiểu là 0 suất | `week-plan.js` |
 | Tuần đã qua | Khóa Thêm menu, Lấy menu riêng tuần trước; tuần chưa duyệt không có ✓ | Cho sửa; ẩn hẳn nút | Không sửa dữ liệu đã ăn | `WeekPlanService` phần Locks |
+| Chi phí thêm của yêu cầu đổi menu trên thẻ duyệt | Số suất thật sự chuyển × chênh lệch giá thành hai menu đúng ngày ăn. Đã duyệt thì lấy số trước và sau trong sổ đổi menu, nên thẻ bằng đúng phần nguyên liệu bước 4 tăng | Để +0 ₫ như cũ (Tổng giám đốc duyệt mà không thấy tiền); coi mọi suất đều từ menu chính (sai khi khách đang ăn menu phụ) | Đúng số với bước 4 | `MealSpecialRequestService.MenuCost.cs` |
+| Đổi menu mà món chưa có giá thành | Món thiếu giá chỉ có ở một menu thì ghi "Chưa tính được" kèm tên món; có ở cả hai menu thì phần đó triệt tiêu, vẫn tính tiền và để trống FC | Coi giá = 0 (số sai); ẩn mọi trường hợp (mất số tính được) | Không đưa số sai cho người duyệt | cùng tệp trên |
+| Tab Nguyên liệu của tuần xa hơn 31 ngày | Giữ giới hạn 31 ngày của Mua hàng, ghi rõ ngày tính đến | Tính cả năm (chậm, đổi Mua hàng); giữ câu "chưa có thực đơn hoặc số suất" (sai lý do) | Không đổi phép tính mua hàng | `material-gap.js` |
 
 ---
 

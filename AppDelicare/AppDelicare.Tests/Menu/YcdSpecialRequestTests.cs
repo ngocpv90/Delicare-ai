@@ -196,6 +196,112 @@ namespace AppDelicare.Tests.Menu
             }
         }
 
+        /// <summary>Menu chính 30.000 ₫, Menu phụ 1 = 38.000 ₫ (đúng ngày ăn), giá bán 50.000 ₫; điểm 1 có 100 suất. Đọc thẻ duyệt và nguyên liệu bước 4.</summary>
+        private static async Task<(Func<string, Task<JsonElement>> Card, Func<Task<(decimal Cost, decimal Special)>> Board, Guid Side)> SwapCostWorldAsync(Seed s, HttpClient c)
+        {
+            await s.F.SeedAsync(async db =>
+            {
+                Guid main = await db.MenuLine.Where(l => l.MenuId == s.Week && l.SequenceNo != 2 && l.DishId != s.Rice).Select(l => l.DishId).FirstAsync();
+                foreach (var (dish, cost) in new[] { (main, 30000m), (s.DishB, 38000m), (s.Rice, 0.0001m) })
+                {
+                    db.StandardCost.Add(new StandardCost { Id = Guid.NewGuid(), DishId = dish, TotalCost = cost, CostPerServing = cost, EffectiveFrom = Monday.AddDays(-30), Status = "Active" });
+                }
+                foreach (var l in await db.OrderLine.ToListAsync())
+                {
+                    l.UnitPrice = 50000m;
+                }
+                foreach (var m in await db.ContractMeal.ToListAsync())
+                {
+                    m.UnitPrice = 50000m;
+                }
+            });
+            async Task<JsonElement> CardAsync(string status) => (await c.GetResultAsync($"/api/MealSpecialRequest/GetList?WeekStart={Monday:yyyy-MM-dd}&Status={status}")).ListData.EnumerateArray().Single();
+            async Task<(decimal, decimal)> BoardAsync()
+            {
+                var b = (await c.GetResultAsync($"/api/WeekPlan/GetDetail?WeekStart={Monday:yyyy-MM-dd}")).Ok().GetProperty("board");
+                return (Math.Round(b.GetProperty("cost").GetDecimal()), Math.Round(b.GetProperty("specialCost").GetDecimal()));
+            }
+            var meta = (await PostJson(c, "/api/Order/PreviewChangeMenu", new { customerId = s.Customer, weekStart = Monday, mealType = "TRUA" })).Ok();
+            return (CardAsync, BoardAsync, meta.GetProperty("listSet").EnumerateArray().First().GetProperty("setId").GetGuid());
+        }
+
+        private static (decimal Extra, decimal Before, decimal After) Money(JsonElement card)
+            => (card.GetProperty("extraCost").GetDecimal(), card.GetProperty("fcBefore").GetDecimal(), card.GetProperty("fcAfter").GetDecimal());
+
+        [Fact]
+        public async Task Menu_change_card_shows_real_extra_cost_equal_to_step_4_increase()
+        {
+            // KHT-FIX-3 (D-232 n): 5 ngày × 100 suất × (38.000 − 30.000) = 4.000.000 ₫; FC 60 % → 76 %. Duyệt xong thẻ giữ nguyên số, bước 4 tăng đúng chừng đó.
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                var (card, board, side) = await SwapCostWorldAsync(s, c);
+                var (cost0, special0) = await board();
+                (await PostJson(c, "/api/Order/ApplyChangeMenu", Body(s, side, "Công nhân ca nặng"))).Ok();
+                var wait = await card("PENDING");
+                Money(wait).Should().Be((4_000_000m, 60m, 76m));
+                (await board()).Should().Be((cost0, special0), "chờ duyệt → bước 4 tính theo menu đang ăn");
+                var line = wait.GetProperty("listLine").EnumerateArray().Single();
+                line.GetProperty("targetMenuName").GetString().Should().Be("Menu phụ 1");
+                var days = line.GetProperty("listMenuDay").EnumerateArray().ToList();
+                days.Should().HaveCount(5).And.OnlyContain(d => d.GetProperty("fromDish").GetString() != d.GetProperty("toDish").GetString() && d.GetProperty("toDish").GetString()!.Length > 0);
+
+                var ids = wait.GetProperty("listRequestId").EnumerateArray().Select(x => x.GetGuid()).ToArray();
+                (await PostJson(c, "/api/MealSpecialRequest/Decide", new { listId = ids, approve = true })).Ok();
+                Money(await card("APPROVED")).Should().Be((4_000_000m, 60m, 76m), "đã duyệt: số trước là menu cũ, không phải menu đã đổi");
+                (await board()).Should().Be((cost0 + 4_000_000m, special0 + 4_000_000m));
+            }
+        }
+
+        [Fact]
+        public async Task Menu_change_card_counts_only_moved_portions_when_target_is_a_total()
+        {
+            // T2 đang 90 menu chính + 10 Menu phụ 1; xin TỔNG 30 suất Menu phụ 1 → chỉ 20 suất chuyển = 160.000 ₫; FC (90×30+10×38)/50 = 61,6 % → 64,8 %.
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                var (card, board, _) = await SwapCostWorldAsync(s, c);
+                await s.F.SeedAsync(async db =>
+                {
+                    var line = await (from l in db.OrderLine join o in db.Order on l.OrderId equals o.Id where o.DeliveryLocationId == s.Loc[0] && o.MealDate == Monday && l.MenuOptionNo == 1 select l).SingleAsync();
+                    line.Quantity = 90;
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = line.OrderId, ContractMealId = line.ContractMealId, MealType = line.MealType, Quantity = 10, MenuId = line.MenuId, MenuOptionNo = 2, ShiftId = line.ShiftId, UnitPrice = 50000m });
+                    db.MealSpecialRequest.Add(new MealSpecialRequest { Id = Guid.NewGuid(), CustomerId = s.Customer, DeliveryLocationId = s.Loc[0], WeekStart = Monday, MealDate = Monday, MealType = "TRUA", RequestType = "MENU",
+                        TargetOptionNo = 2, Portions = 30, Reason = "Thử", Status = "PENDING", CreatedDate = s.F.Clock.Now });
+                });
+                var (cost0, _) = await board();
+                var wait = await card("PENDING");
+                Money(wait).Should().Be((160_000m, 61.6m, 64.8m));
+                (await PostJson(c, "/api/MealSpecialRequest/Decide", new { listId = wait.GetProperty("listRequestId").EnumerateArray().Select(x => x.GetGuid()).ToArray(), approve = true })).Ok();
+                Money(await card("APPROVED")).Should().Be((160_000m, 61.6m, 64.8m));
+                (await board()).Should().Be((cost0 + 160_000m, 160_000m));
+            }
+        }
+
+        [Fact]
+        public async Task Menu_change_card_never_invents_a_number_when_target_dish_has_no_cost()
+        {
+            var s = await LcSeedAsync();
+            using (s.F)
+            {
+                using var c = await HundredAsync(s);
+                var (card, _, side) = await SwapCostWorldAsync(s, c);
+                await s.F.SeedAsync(async db =>
+                {
+                    (await db.StandardCost.SingleAsync(x => x.DishId == s.DishB)).CostPerServing = 0;
+                    (await db.StandardCost.SingleAsync(x => x.DishId == s.DishB)).TotalCost = 0;
+                    (await db.Dish.SingleAsync(d => d.Id == s.DishB)).StandardCost = 0;
+                });
+                (await PostJson(c, "/api/Order/ApplyChangeMenu", Body(s, side, "Công nhân ca nặng"))).Ok();
+                var wait = await card("PENDING");
+                wait.GetProperty("costMissing").GetBoolean().Should().BeTrue();
+                wait.GetProperty("extraCost").GetDecimal().Should().Be(0);
+                wait.GetProperty("fcAfter").ValueKind.Should().Be(JsonValueKind.Null);
+            }
+        }
+
         [Fact]
         public async Task Pending_request_is_a_ceo_task_and_labels_never_say_bare_approved()
         {

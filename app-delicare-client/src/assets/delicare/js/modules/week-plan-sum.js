@@ -213,7 +213,7 @@
   // Câu tóm tắt trong hộp Trình duyệt / Duyệt.
   function brief(d) {
     const b = d.board; if (!b) return '';
-    return `<p><b>${U.num(b.portions)}</b> suất${money(d) ? ` · doanh thu <b>${tr(b.revenue)}</b> triệu · nguyên liệu <b>${tr(b.cost)}</b> triệu · FC <b>${no(b.fcPct) ? '–' : P(b.fcPct)}</b> · lãi sau nguyên liệu <b>${tr(b.profit)}</b> triệu` : ''}.</p>${d.specialPendingGroups ? `<p>Còn ${U.num(d.specialPendingGroups)} yêu cầu đặc biệt chưa quyết, đang tính theo chuẩn.</p>` : ''}`;
+    return `<p><b>${U.num(b.portions)}</b> suất${money(d) ? ` · doanh thu <b>${tr(b.revenue)}</b> triệu · nguyên liệu <b>${tr(b.cost)}</b> triệu · FC <b>${no(b.fcPct) ? '–' : P(b.fcPct)}</b> · lãi sau nguyên liệu <b>${tr(b.profit)}</b> triệu` : ''}.</p>`;
   }
   APP.wpSum = { top, body: (d, t) => { if (!d.board) return ''; sync(d); return t === 'kh' ? custTab(d) : t === 'menu' ? menuTab(d) : sumTab(d); }, bind, brief, diffRows, diffLine, confirmed: d => d.board && Number(d.board.portions) ? `Khách đã chốt ${P(d.board.confirmedPct)} số suất` : '', seen: d => `Tôi đã xem mục Cần chú ý và các ngày vượt FC ${P(d.board ? lim(d.board) : 65)}` };
 })();

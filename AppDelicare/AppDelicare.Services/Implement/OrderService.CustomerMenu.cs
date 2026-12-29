@@ -186,8 +186,12 @@ namespace AppDelicare.Services.Implement
                         var target = waitMenu == null ? null : day.Options.FirstOrDefault(o => waitMenu.TargetMenuId is { } mid ? o.SetId == mid : o.OptionNo == waitMenu.TargetOptionNo);
                         if (w2 > 0 && parts.Count > 0 && (waitPortion || target is { Cost: > 0 }))
                         {
-                            decimal std = parts.Sum(x => x.Cost * x.Quantity), move = target is { Cost: > 0 } ? Math.Min(waitMenu!.Portions ?? w2, w2) : 0m;
-                            cell.PendingFcPct = Fc((std * (w2 - move) / w2 + move * (target?.Cost ?? 0m) + ExtraOf(true)) / w2, day.Price);
+                            // KHT-FIX-3: "một phần" = TỔNG suất ở menu đích, lấy thêm từ menu chính – cùng cách áp khi duyệt và cùng số với thẻ duyệt.
+                            decimal std = parts.Sum(x => x.Cost * x.Quantity), menuCost = target is not { Cost: > 0 } ? std
+                                : waitMenu!.Portions is not { } goal ? w2 * target.Cost
+                                : std + Math.Clamp(goal - cell.ListPart.Where(x => x.OptionNo == target.OptionNo).Sum(x => x.Quantity), 0m, cell.ListPart.Where(x => x.OptionNo == day.DefaultNo).Sum(x => x.Quantity))
+                                    * (target.Cost - CostOf(null));
+                            cell.PendingFcPct = Fc((menuCost + ExtraOf(true)) / w2, day.Price);
                         }
 
                         decimal CostOf(Guid? setId) => (setId == null ? day.Default : day.Options.FirstOrDefault(o => o.SetId == setId))?.Cost ?? 0m;

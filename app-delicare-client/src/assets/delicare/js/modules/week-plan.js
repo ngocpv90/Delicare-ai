@@ -389,15 +389,15 @@
       const tg = SP_TAG[c.status] || [c.statusLabel || c.status, 'gray'];
       const what = l.requestType === 'PORTION'
         ? `${esc(l.dishName || '')}: ${U.num(l.standardSize)} → <b>${U.num(l.requestedSize)}</b> ${esc(l.unitName || '')}`
-        : esc(l.dishName || l.requestTypeLabel || 'Đổi menu');
+        : APP.aprMenuText ? APP.aprMenuText(l, dm) : esc(l.requestTypeLabel || 'Đổi menu');
       rows.push(`<tr><td><b>${esc(c.customerName || '')}</b><div class="small muted">${esc((l.listLocation || []).map(x => x.name).join(', '))}</div></td>
-        <td><span class="small muted">${esc(l.mealName || '')}</span> ${what}<div class="small muted">${(l.listDate || []).map(dm).join(', ')}</div></td>
-        ${can ? `<td class="num">${money(l.extraCost)}</td><td class="num">${pct(c.fcBefore)} → ${pct(c.fcAfter)}</td>` : ''}
+        <td class="kh3-in"><div><span class="small muted">${esc(l.mealName || '')}</span> ${what}${l.requestType === 'PORTION' ? `<div class="small muted">${(l.listDate || []).map(dm).join(', ')}</div>` : ''}</div></td>
+        ${can ? `<td class="num">${l.costMissing ? `Chưa tính được<div class="small muted">${esc(l.costMissingText || '')}</div>` : money(l.extraCost)}</td><td class="num">${pct(c.fcBefore)} → ${pct(c.fcAfter)}</td>` : ''}
         <td>${esc(l.reason || '')}</td>
         <td>${UI.tag(tg[0], tg[1])}${l.decisionNote ? `<div class="small muted">${esc(l.decisionNote)}</div>` : ''}</td></tr>`);
     }));
     if (!rows.length) return '<div class="muted p">Không có yêu cầu đặc biệt.</div>';
-    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Điểm giao</th><th>Yêu cầu</th>${can ? '<th class="num">Chi phí thêm</th><th class="num">FC trước → sau</th>' : ''}<th>Lý do</th><th>Kết quả</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    return `<div class="table-wrap"><table class="table dc-table kh3-sp"><thead><tr><th>Điểm giao</th><th>Yêu cầu</th>${can ? '<th class="num">Chi phí thêm</th><th class="num">FC trước → sau</th>' : ''}<th>Lý do</th><th>Kết quả</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
 
   function histTable(d) {

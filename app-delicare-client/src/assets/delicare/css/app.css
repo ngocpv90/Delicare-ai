@@ -3467,7 +3467,9 @@ body:has(.tl-fl) .as-fab{display:none}
 @media (max-width:700px){.kh3-q{max-width:none;margin-left:0;width:100%}}
 /* YCD-3 (D-230 n): thẻ yêu cầu đặc biệt trong Phê duyệt */
 .apr-sp{border:1px solid #F5D6BC;background:#FFFBF6;border-radius:10px;padding:12px;margin-bottom:12px}
-.apr-sp-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.apr-sp-h{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.apr-sp-h .grow{flex:1}
+.kh3-in .kh3-up,.apr-sp-ln .kh3-up{display:inline}
+.kh3-sp td:not(.num){white-space:normal}.kh3-in{min-width:220px}
 .apr-sp-h h3{margin:0;font-size:16px}
 .apr-sp-cd{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:start;background:#fff;border:1px solid var(--line,#E8ECE5);border-radius:8px;padding:10px 12px;margin-bottom:8px}
 .apr-sp-cd.off{opacity:.9;align-items:center}
