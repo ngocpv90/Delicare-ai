@@ -230,7 +230,7 @@ Câu 7 và 8 chỉ đúng khi chưa phát sinh giao dịch, nên chạy ngay sau
 2. `docker compose up -d api`, rồi `docker compose exec api env | grep MasterImport` phải hiện `false`.
 3. Mở màn nhập: đợt 3, 4 báo đã tắt nạp lần đầu.
 4. Sao lưu DB mới một bản "đã nạp xong". Đổi tên DB trong lịch sao lưu hằng đêm sang DB mới.
-5. Bật job: `docker compose --profile job up -d job` (đang dùng `COMPOSE_PROFILES` có `job` thì `docker compose up -d` là đủ).
+5. Bật job: `docker compose up -d job` (từ D-231 job luôn chạy cùng `docker compose up -d`, không cần profile).
 6. Hôm sau xem **Quản trị hệ thống › Job tự động**: không có job lỗi.
 
 ## 8. Cách quay về

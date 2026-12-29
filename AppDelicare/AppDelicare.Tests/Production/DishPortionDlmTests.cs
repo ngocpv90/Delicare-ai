@@ -77,6 +77,7 @@ namespace AppDelicare.Tests.Production
             var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Today;
             f.Settings["BusinessRules:DishPortion:Enabled"] = enabled ? "true" : "false";
+            f.Settings["BusinessRules:WeekPlan:Enabled"] = "false"; // KHT-FINAL (D-231): bộ test Định lượng chạy riêng, Kế hoạch tuần tắt – đặt rõ, không dựa mặc định.
             f.Settings["BusinessRules:MrpIncludeSafetyStock"] = "false";
             string k = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
             var w = new World(f, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),

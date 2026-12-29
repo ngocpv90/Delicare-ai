@@ -56,10 +56,16 @@ namespace AppDelicare.Services.Implement
                         .Select(l => new IngredientDocumentFilter.LineQty(l.PurchaseOrderId, l.Quantity, l.UnitId)).ToListAsync())
                     : null;
                 dynamicParameters.Add(ConstantHelper.Page, byIngredient == null ? request.Page : 1);
-                dynamicParameters.Add(ConstantHelper.PageSize, byIngredient == null ? request.PageSize : IngredientDocumentFilter.AllRows);
+                dynamicParameters.Add(ConstantHelper.PageSize, byIngredient == null ? request.PageSize : IngredientDocumentFilter.BatchSize);
                 dynamicParameters.Add(ConstantHelper.SortField, request.SortField);
                 dynamicParameters.Add(ConstantHelper.SortOrder, request.SortOrder);
-                var list = (await _dapperRepository.QueryMultipleUsingStoreProcAsync<PurchaseOrderViewModel>("uspPurchaseOrder_GetAll", dynamicParameters)).ToList();
+                var list = byIngredient == null
+                    ? (await _dapperRepository.QueryMultipleUsingStoreProcAsync<PurchaseOrderViewModel>("uspPurchaseOrder_GetAll", dynamicParameters)).ToList()
+                    : await IngredientDocumentFilter.ReadAllAsync(async page =>
+                    {
+                        dynamicParameters.Add(ConstantHelper.Page, page);
+                        return (await _dapperRepository.QueryMultipleUsingStoreProcAsync<PurchaseOrderViewModel>("uspPurchaseOrder_GetAll", dynamicParameters)).ToList();
+                    });
                 if (byIngredient != null)
                 {
                     list = IngredientDocumentFilter.Apply(list, byIngredient, request.Page, request.PageSize);

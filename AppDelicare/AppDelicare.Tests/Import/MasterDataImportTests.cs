@@ -20,7 +20,12 @@ namespace AppDelicare.Tests.Import
     {
         private readonly InMemoryApiFactory _factory;
 
-        public MasterDataImportTests(InMemoryApiFactory factory) => _factory = factory;
+        public MasterDataImportTests(InMemoryApiFactory factory)
+        {
+            _factory = factory;
+            // KHT-FINAL (D-231): test viết theo luồng khi công tắc TẮT (quay lui khẩn cấp) – đặt rõ, không dựa mặc định (nay là bật).
+            _factory.Settings["BusinessRules:DishPortion:Enabled"] = "false";
+        }
 
         /// <summary>NAP-1.8 (D-222): API cũ chỉ còn nhận Nhân viên / máy chấm công → quy tắc từng danh mục kiểm thẳng ở service (trang Khách và màn mới còn dùng).</summary>
         private async Task<LegacyResult> ImportAsync(HttpClient c, string tableName, byte[] file)

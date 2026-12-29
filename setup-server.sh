@@ -20,7 +20,7 @@ set_env() {
 if [ ! -f .env ]; then
   cp .env.example .env
   chmod 600 .env
-  set_env COMPOSE_PROFILES "db,job"
+  set_env COMPOSE_PROFILES "db"
   set_env DB_SERVER "db"
   set_env DB_NAME "AppDelicare"
   set_env DB_USER "sa"

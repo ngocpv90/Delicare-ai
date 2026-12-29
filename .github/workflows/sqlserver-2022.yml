@@ -1,0 +1,55 @@
+# KHT-FINAL (D-61, T48.5): kiểm trên SQL Server 2022 THẬT, máy dev không có Docker.
+# DB trống → db-init 2 lần (lần 2 không được đổi gì) → mức tương thích 160 → API chạy trên DB đó → full-flow.http.
+# Chạy tay (Actions › sqlserver-2022 › Run workflow) hoặc tự chạy khi đẩy nhánh ci/*. KHÔNG deploy, KHÔNG dùng khóa / DB thật: mật khẩu sinh ngẫu nhiên mỗi lượt.
+name: sqlserver-2022
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ci/**"]
+permissions:
+  contents: read
+jobs:
+  full-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DB_NAME: AppDelicare_CI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Sinh mật khẩu dùng một lần
+        run: |
+          for n in SA_PASSWORD ADMIN_PASSWORD JWT_KEY; do v="Aa1!$(openssl rand -hex 24)"; echo "::add-mask::$v"; echo "$n=$v" >> "$GITHUB_ENV"; done
+      - name: SQL Server 2022
+        run: |
+          docker network create ci
+          docker run -d --name db --network ci -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" -e MSSQL_PID=Developer -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 40); do docker exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SELECT 1" >/dev/null 2>&1 && exit 0; sleep 3; done
+          docker logs db | tail -40; exit 1
+      - name: db-init lần 1 (DB trống) và lần 2 (chạy lại)
+        run: |
+          init() { docker run --rm --network ci -e DB_AUTO_SYNC=1 -e DB_AUTO_MIGRATE=1 -e DB_BACKUP_BEFORE_MIGRATE=0 -e DB_SERVER=db -e DB_NAME="$DB_NAME" -e DB_USER=sa -e SA_PASSWORD -e ADMIN_PASSWORD \
+            -v "$PWD/docs/reference:/repo/docs/reference:ro" -v "$PWD/DB:/repo/DB:ro" -v "$PWD/deploy/db:/repo/deploy/db:ro" -v "$PWD/deploy/docker/db-init.sh:/db-init.sh:ro" \
+            --entrypoint /bin/bash mcr.microsoft.com/mssql/server:2022-latest /repo/deploy/db/migrate.sh; }
+          init; echo "===== LẦN 2 ====="; init
+          docker exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -d "$DB_NAME" -W -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('ProductVersion') AS varchar(30)) AS SqlVersion, (SELECT compatibility_level FROM sys.databases WHERE name = DB_NAME()) AS Compat, (SELECT COUNT(*) FROM sys.tables) AS Tables, (SELECT COUNT(*) FROM sys.procedures) AS Procs"
+      - name: Build API
+        run: dotnet build AppDelicare/AppDelicare.WebApi/AppDelicare.WebApi.csproj -c Release -v q
+      - name: Chạy API trên SQL Server 2022 + full-flow
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          TZ: Asia/Ho_Chi_Minh
+        run: |
+          export ConnectionStrings__MainConnectionString="Server=localhost,1433;Database=$DB_NAME;User Id=sa;Password=$SA_PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=True"
+          export Jwt__SigningKey="$JWT_KEY" Auth__CaptchaEnabled=false BusinessRules__ApprovalAdminSelfApproveAllowed=true
+          (cd AppDelicare/AppDelicare.WebApi && nohup dotnet run -c Release --no-build --no-launch-profile --urls http://localhost:5125 > "$RUNNER_TEMP/api.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fs http://localhost:5125/health/live >/dev/null && break; sleep 2; done
+          DELICARE_ADMIN_PASSWORD="$ADMIN_PASSWORD" node tools/seed-demo/seed-demo.mjs --base http://localhost:5125
+      - name: Log API khi lỗi
+        if: failure()
+        run: tail -150 "$RUNNER_TEMP/api.log" || true

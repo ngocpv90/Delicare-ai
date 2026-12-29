@@ -11,8 +11,23 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static class IngredientDocumentFilter
     {
-        /// <summary>Số dòng tối đa đọc từ thủ tục khi có lọc nguyên liệu (chứng từ mua / kho – vài nghìn / năm).</summary>
-        public const int AllRows = 100000;
+        /// <summary>Số dòng đọc mỗi lượt – đúng mức trần <c>@PageSize</c> trong thủ tục (1.000).</summary>
+        public const int BatchSize = 1000;
+
+        /// <summary>
+        /// KHT-FINAL: đọc hết kết quả của thủ tục theo từng lượt 1.000 dòng. Trước đây xin 100.000 dòng một lượt nhưng thủ tục cắt ở 1.000
+        /// → quá 1.000 chứng từ thì lọc theo nguyên liệu bị thiếu chứng từ cũ.
+        /// </summary>
+        public static async Task<List<T>> ReadAllAsync<T>(Func<int, Task<List<T>>> readPage) where T : BaseViewModel
+        {
+            var all = new Dictionary<Guid, T>();
+            for (int page = 1; ; page++)
+            {
+                var rows = await readPage(page);
+                foreach (var row in rows) all.TryAdd(row.Id, row);
+                if (rows.Count < BatchSize) return [.. all.Values];
+            }
+        }
 
         public readonly record struct LineQty(Guid DocumentId, decimal Quantity, Guid UnitId);
 

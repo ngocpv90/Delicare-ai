@@ -19,6 +19,8 @@ namespace AppDelicare.Tests.Menu
         public async Task Copy_previous_week_customer_menus_previews_reasons_and_moves_portions()
         {
             var f = new InMemoryApiFactory();
+            // KHT-FINAL (D-231): test viết theo luồng khi công tắc TẮT (quay lui khẩn cấp) – đặt rõ, không dựa mặc định (nay là bật).
+            f.Settings["BusinessRules:WeekPlan:Enabled"] = "false";
             using (f)
             {
                 f.Clock.FixedNow = Monday.AddDays(-14).AddHours(10);

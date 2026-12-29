@@ -28,9 +28,6 @@ x-app-env: &app-env
   Clients__MESSAGING__KeyHash: ${MESSAGING_CLIENT_KEY_HASH:-}
   # AI-19: khóa ký mã liên kết Zalo khách (CustomerChannel, ≥ 32 ký tự) – trống = tắt liên kết bằng mã.
   Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}
-  # KHT-GO (D-228, D-230 – LEN_THAT_KHT.md): Kế hoạch tuần + định lượng 1 suất – bật CÙNG LÚC cho api và job; false = chạy như cũ (lùi = đặt lại false, khởi động lại api + job).
-  BusinessRules__WeekPlan__Enabled: ${WEEKPLAN_ENABLED:-false}
-  BusinessRules__DishPortion__Enabled: ${DISHPORTION_ENABLED:-false}
 
 # AI-24 (D-142 b): Trợ lý AI – mẫu chung 3 container Hermes (profile "hermes"; lệnh "up" thường không đụng tới) + biến agent cho api.
 x-hermes: &hermes

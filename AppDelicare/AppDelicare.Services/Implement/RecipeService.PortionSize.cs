@@ -22,6 +22,51 @@ namespace AppDelicare.Services.Implement
         public IResult<DishPortionConfigModel> GetPortionConfig() => Result<DishPortionConfigModel>.Success(
             new DishPortionConfigModel { Enabled = _rules.DishPortion.Enabled, MinPct = _rules.DishPortion.MinPct, MaxPct = _rules.DishPortion.MaxPct }, ConstantHelper.Message.GetAllSuccessfully);
 
+        /// <summary>KHT-FINAL: bộ lọc "Chưa khai hao nấu / nở" ở danh sách Món ăn – công thức đang áp dụng của món đang dùng. Cùng hàm với cảnh báo trên tab Công thức.</summary>
+        public async Task<IResults<DishCookGapModel>> GetCookGaps()
+        {
+            try
+            {
+                var db = _unitOfWork.DbContext;
+                List<DishCookGapModel> list = [];
+                if (_rules.DishPortion.Enabled)
+                {
+                    var units = await DishPortionRules.LoadUnitsAsync(db);
+                    var rows = await (from r in db.Recipe.AsNoTracking()
+                                      join d in db.Dish.AsNoTracking() on r.DishId equals d.Id
+                                      join l in db.RecipeLine.AsNoTracking() on r.Id equals l.RecipeId
+                                      join i in db.Ingredient.AsNoTracking() on l.IngredientId equals i.Id
+                                      where !r.IsDeleted && r.IsActive && !d.IsDeleted && d.Status != "Inactive" && !l.IsDeleted && l.Quantity > 0
+                                      select new { r.DishId, l.IngredientId, l.UnitId, l.UomId, l.ExpectedWasteRate, l.YieldPercent }).ToListAsync();
+                    var ings = await IngredientKindsAsync(db, [.. rows.Select(x => x.IngredientId).Distinct()]);
+                    list = [.. rows.Select(x => (x.DishId, Kind: ings.GetValueOrDefault(x.IngredientId), Row: x))
+                        .Select(x => (x.DishId, x.Kind.Name, Gap: DishPortionRules.CookGap(x.Kind.Name, x.Kind.Category, units.IsCount(x.Row.UnitId != Guid.Empty ? x.Row.UnitId : x.Row.UomId), x.Row.ExpectedWasteRate, x.Row.YieldPercent)))
+                        .Where(x => x.Gap != null).GroupBy(x => x.DishId).Select(g => new DishCookGapModel
+                        {
+                            DishId = g.Key,
+                            ListCook = [.. g.Where(x => x.Gap == DishPortionRules.GapCook).Select(x => x.Name ?? string.Empty).Distinct()],
+                            ListSwell = [.. g.Where(x => x.Gap == DishPortionRules.GapSwell).Select(x => x.Name ?? string.Empty).Distinct()],
+                        })];
+                }
+                return new Results<DishCookGapModel> { ResponseCode = 200, ResponseMessage = ConstantHelper.Message.GetAllSuccessfully, ListData = list, TotalRecords = list.Count };
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCookGaps: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>Tên + nhóm nguyên liệu; hàng đã sơ chế chưa phân nhóm → lấy nhóm của nguyên liệu gốc.</summary>
+        private static async Task<Dictionary<Guid, (string? Name, string? Category)>> IngredientKindsAsync(Data.Connection.DatabaseContext db, IReadOnlyCollection<Guid> ids)
+        {
+            var ings = await db.Ingredient.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => new { i.Id, i.Name, Cat = i.IngredientCategoryId ?? i.CategoryId, i.SourceIngredientId }).ToListAsync();
+            var sources = ings.Where(i => i.Cat == null && i.SourceIngredientId != null).Select(i => i.SourceIngredientId!.Value).ToList();
+            var srcCats = await db.Ingredient.AsNoTracking().Where(i => sources.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.IngredientCategoryId ?? i.CategoryId);
+            var cats = await db.IngredientCategory.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
+            return ings.ToDictionary(i => i.Id, i => (i.Name, (i.Cat ?? (i.SourceIngredientId is { } s ? srcCats.GetValueOrDefault(s) : null)) is { } c ? cats.GetValueOrDefault(c) : null));
+        }
+
         public async Task<IResult<DishPortionModel>> GetPortion(Guid dishId, decimal? size)
         {
             try
@@ -275,6 +320,7 @@ namespace AppDelicare.Services.Implement
                 line.WastePercent = edit.PrepWastePercent ?? line.WastePercent;
             }
 
+            var kinds = await IngredientKindsAsync(db, [.. lines.Select(l => l.IngredientId).Distinct()]);
             DateTime day = _clock.Today;
             var cost = await CostLinesAsync(current.Id, lines, servings, 1, day);
             var oldCost = oldLines.Count == 0 ? null : await CostLinesAsync(active!.Id, oldLines, oldServings, 1, day);
@@ -296,7 +342,8 @@ namespace AppDelicare.Services.Implement
                     PrepWastePercent = c.PrepWastePercent ?? 0m, PrepWasteSource = c.PrepWasteSource, Raw = Math.Round(c.GrossExact * k, 6), CurrentRaw = oc == null ? null : Math.Round(oc.GrossExact * ok, 6),
                     UnitPrice = c.UnitPrice, PriceUnitName = c.PriceUnitId is { } pu ? unitNames.GetValueOrDefault(pu) : null,
                     Amount = c.Amount == null ? null : Math.Round(c.Amount.Value / servings, 2), CurrentAmount = oc?.Amount == null ? null : Math.Round(oc.Amount.Value / oldServings, 2),
-                    Warning = sub ? null : c.Warning, SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct,
+                    Warning = sub ? null : c.Warning,
+                    CookGap = sub ? null : DishPortionRules.CookGap(c.IngredientName, kinds.GetValueOrDefault(l.IngredientId).Category, count, l.ExpectedWasteRate, l.YieldPercent), SubstituteGroup = l.SubstituteGroup, MaxSharePct = l.MaxSharePct,
                 });
             }
             model.RawWeight = model.ListLine.Where(l => l.UnitName == "g").Sum(l => l.Raw);

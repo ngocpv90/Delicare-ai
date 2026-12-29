@@ -568,6 +568,11 @@
         + (dirty || !draft ? b('save', 'Lưu nháp') : '') + (!canFinal || !canInstant ? b('submit', canInstant ? 'Gửi COO duyệt' : 'Gửi duyệt', canInstant ? '' : 'primary') : '') + (canInstant ? b('apply', 'Áp dụng ngay', 'primary') : '') + '</span></div>';
     };
     const pzMsg = () => pzErr ? `<div class="pz-er" role="alert">${esc(pzErr)}</div>` : '';
+    // KHT-FINAL: định lượng luôn là cân chín – thiếu hao hụt nấu / tỷ lệ nở thì lượng sống = lượng chín. Chỉ nhắc, không chặn, không tự điền.
+    const pzGap = () => {
+      const by = k => pt.listLine.filter(l => l.cookGap === k).map(l => esc(l.ingredientName || '')), a = by('COOK'), b = by('SWELL');
+      return a.length || b.length ? `<div class="notice warn mb">${I('alert')}<div><b>Lượng sống có thể chưa đúng</b>${a.length ? `Chưa khai hao hụt nấu: ${a.join(', ')}. ` : ''}${b.length ? `Chưa khai tỷ lệ nở: ${b.join(', ')}. ` : ''}Bếp cân thử rồi nhập ở cột Hao hụt hoặc nở khi nấu.</div></div>` : '';
+    };
     const pzFacts = () => {
       const DOW = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
       const it = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`, m = v => U.money(v), p = v => U.num(v, 1) + ' %';
@@ -589,7 +594,7 @@
         const old = (o, w, f) => (pt.changed && o !== null && o !== undefined && f(o) !== f(w) ? `<s>${esc(f(o))}</s>` : '');
         const lockPrep = l.prepWasteSource === 'MEASURED' || isPrepped(Store.get('Ingredient', id)), swell = x.swell !== undefined ? nv(x.swell) !== 0 : l.swell !== null;
         const cookV = swell ? x.swell ?? iv(l.swell || 0) : x.cook ?? iv(l.cookWastePercent);
-        return `<tr><td><b>${nm}</b>${isNew ? '<span class="rt-nb a">mới</span>' : ''}${l.fixed ? '<small>giữ nguyên khi đổi định lượng</small>' : ''}${l.warning ? `<small class="bad">${esc(l.warning)}</small>` : ''}${ed ? `<button type="button" class="pz-lk" data-psub="${esc(id)}">+ thay thế</button>` : ''}</td>
+        return `<tr><td><b>${nm}</b>${isNew ? '<span class="rt-nb a">mới</span>' : ''}${l.fixed ? '<small>giữ nguyên khi đổi định lượng</small>' : ''}${l.warning ? `<small class="bad">${esc(l.warning)}</small>` : ''}<span data-o="g|${esc(id)}">${l.cookGap ? `<small class="bad">${l.cookGap === 'SWELL' ? 'chưa khai tỷ lệ nở' : 'chưa khai hao hụt nấu'}</small>` : ''}</span>${ed ? `<button type="button" class="pz-lk" data-psub="${esc(id)}">+ thay thế</button>` : ''}</td>
           <td class="n" data-l="Chín"><span data-o="oq|${esc(id)}">${old(l.currentCooked, l.cooked, qu)}</span> ${ed ? inp('cooked', x.cooked !== undefined && !x.at ? x.cooked : x.cooked !== undefined ? (nv(x.cooked) === pzCooked(l, x) || isNaN(nv(x.cooked)) ? x.cooked : iv(pzCooked(l, x))) : iv(l.cooked), 'Lượng chín', x.cooked !== undefined) + ` <span class="u">${u}</span>` : esc(qu(l.cooked))}</td>
           <td class="n" data-l="Khi nấu">${ed ? inp(swell ? 'swell' : 'cook', cookV, swell ? 'Tỷ lệ nở' : 'Hao hụt nấu', x.cook !== undefined || x.swell !== undefined) + `<select class="pz-m" data-md="${esc(id)}" aria-label="Cách tính khi nấu ${nm}"><option value="cook" ${swell ? '' : 'selected'}>% hao</option><option value="swell" ${swell ? 'selected' : ''}>lần nở</option></select>` : swell ? 'nở ' + U.num(l.swell, 2) + ' lần' : l.cookWastePercent ? U.num(l.cookWastePercent, 1) + ' %' : '–'}</td>
           <td class="n" data-l="Hao hụt sơ chế">${ed && !lockPrep ? inp('prep', x.prep ?? iv(l.prepWastePercent), 'Hao hụt sơ chế', x.prep !== undefined) + ' <span class="u">%</span>' : U.num(l.prepWastePercent, 1) + ' %' + (l.prepWasteSource === 'MEASURED' ? '<small>theo số cân</small>' : '')}</td>
@@ -609,6 +614,7 @@
             : `<div class="pz-big">${pzWas(pt.declared ? pt.currentSize : null, pt.size, x => qf(x) + ' ' + pt.unitName)}</div>`}</div><dl data-o="facts">${pzFacts()}</dl></div>
         <div data-o="msg">${pzMsg()}</div>
         ${!pt.declared && ed && !(+r.PortionSize > 0) ? '<div class="pz-tip">Món chưa khai định lượng. Cân một suất đã nấu chín rồi nhập số cân; lần đầu chỉ ghi số, không đổi nguyên liệu.</div>' : ''}
+        <div data-o="gap">${pzGap()}</div>
         <div data-o="bar">${pzBar()}</div>
         <div class="table-wrap pz-w"><table class="pz-t"><thead><tr><th>Nguyên liệu 1 suất</th><th class="n">Chín</th><th class="n">Hao hụt hoặc nở khi nấu</th><th class="n">Hao hụt sơ chế</th><th class="n">Sống cần</th>${showCost ? '<th class="n">Đơn giá</th><th class="n">Chi phí</th>' : ''}${ed ? '<th></th>' : ''}</tr></thead><tbody>${pzRows()}</tbody></table></div>
         ${ed ? `<div class="pz-add"><input class="input" id="pzAdd" placeholder="+ Thêm nguyên liệu: gõ tên" autocomplete="off" aria-label="Thêm nguyên liệu"><span id="pzAq" class="hide"><input class="pz-i" id="pzAn" inputmode="decimal" autocomplete="off" aria-label="Lượng chín 1 suất"> <span class="u" id="pzAu"></span> <button type="button" class="btn sm primary" id="pzAb">Thêm</button></span>${Store.perm('scm-ingredient').add !== false && Store.perm('scm-ingredient').access !== false ? '<a href="javascript:void 0" class="small" id="pzAi">Tạo nguyên liệu mới</a>' : ''}</div>` : ''}`;

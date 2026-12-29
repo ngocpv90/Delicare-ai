@@ -1,11 +1,11 @@
 # Kế hoạch lên thật – Kế hoạch tuần, định lượng 1 suất, yêu cầu đặc biệt (KHT-ALL, D-224, D-227 → D-230)
 
-> Người đọc: anh (PO) và người vận hành server. Chỉ làm khi anh ra lệnh riêng. Em **không** gộp product / main, **không** push, **không** triển khai, **không** chạy script lên DB thật.
+> Người đọc: anh (PO) và người vận hành server. **Từ D-231 (29/12/2026): tính năng chính thức, bật mặc định, không cần tham số `.env`.**
 > Bằng chứng thử: `docs/claude/UAT_KE_HOACH_TUAN.md` (U1 → U31, bảng đối chiếu yêu cầu).
 
 ## 1. Lên gì
 
-| Phần | Nội dung | Công tắc |
+| Phần | Nội dung | Khóa quay lui khẩn cấp |
 |---|---|---|
 | Kế hoạch tuần (D-228, D-229) | Một màn 4 bước thay hai mục **Thực đơn tuần** và **Đăng ký suất tuần** trên menu. Duyệt hai cấp COO → Tổng giám đốc. Doanh thu và lãi chỉ hiện cho quyền `week-plan-money`. | `BusinessRules:WeekPlan:Enabled` |
 | Định lượng 1 suất (D-230 a → j) | Định lượng chín 1 suất trên tab Công thức. Mua, nấu, giá vốn và phiếu chia suất tính theo gam. | `BusinessRules:DishPortion:Enabled` |
@@ -29,10 +29,8 @@ Nhánh: `feat/KHT`, tính từ `product` 0472de11. Commit cuối của lượt t
 ## 3. Trước ngày lên
 
 1. Anh duyệt bảng U1 → U31 và bảng đối chiếu yêu cầu.
-2. **Bếp xác nhận định lượng** bằng tệp `docs/dlm/DLM0_BEP_XAC_NHAN_DINH_LUONG.xlsx`.
-   - Từng món ghi rõ cân **chín** hay cân **sống**, và số gam 1 suất.
-   - Em **không** sửa số liệu công thức thật. Bếp xác nhận xong thì nhập trên tab Công thức.
-   - Chưa xác nhận thì **chưa bật** `DishPortion`. `WeekPlan` vẫn bật được độc lập.
+2. **Định lượng luôn là cân chín sau khi nấu** (D-231 c), không chờ bếp xác nhận nữa.
+   - Món có thịt / cá chưa khai hao nấu, đồ khô chưa khai độ nở: mở Món ăn, tab **Chưa khai hao nấu, nở**, bếp khai dần. Chưa khai thì hệ thống chỉ nhắc, không chặn; số mua của món đó tính như không hao, không nở.
 3. Chọn giờ lên **sau mốc chốt tuần thứ Sáu 20:00** (thứ Bảy hoặc Chủ nhật), để không rơi vào lúc Kinh doanh đang sửa số tuần sau.
 4. Kiểm mỗi nhóm duyệt có người:
    - nhóm COO có người duyệt cấp 1;
@@ -47,15 +45,11 @@ Nhánh: `feat/KHT`, tính từ `product` 0472de11. Commit cuối của lượt t
    - migration `20261227_01` chạy 1 lần;
    - seed chỉ thêm phần chưa có;
    - `CHECK_menu_permission.sql` phải ra **0 dòng lệch**.
-4. Khởi động `api` và `job` với **cả hai công tắc tắt** (mặc định `WEEKPLAN_ENABLED=false`, `DISHPORTION_ENABLED=false` trong `.env`). Kiểm nhanh:
-   - `/health` = 200;
-   - đăng nhập một tài khoản Kinh doanh và một tài khoản Bếp: menu vẫn có Thực đơn tuần, Đăng ký suất tuần, không có Kế hoạch tuần;
-   - mở Thực đơn tuần và Đăng ký suất tuần của tuần đang chạy: số suất và tiền như trước khi lên.
-5. **Bật** trong `.env`: `WEEKPLAN_ENABLED=true` và, nếu bếp đã xác nhận, `DISHPORTION_ENABLED=true`.
-   - Khởi động lại **cả `api` và `job`**: hai công tắc đọc chung khối biến môi trường. Job hết hạn yêu cầu 20:00 và job nhắc duyệt chạy ở `job`.
+4. Khởi động `api`, `web`, `job`. Hai tính năng bật sẵn theo mặc định; `docker compose up -d` luôn chạy **đúng một** `job`, và `deploy-server.sh` báo lỗi nếu job không khỏe.
+   - Lần đầu `job` chạy trên server, nó chạy bù các việc đã qua giờ trong ngày (hết hạn lô, hợp đồng, nhắc việc…). Thông báo chỉ tới nhân viên. Tin Zalo tới khách chỉ đi khi `ZALO_ENABLED=true` (mặc định tắt).
    - Không đặt `BusinessRules:TestClockNow` ở server. Đồng hồ giả này chỉ dùng cho bản thử; mã đã bỏ qua nó khi môi trường là Production.
 
-## 5. Kiểm sau khi bật (15–30 phút, đúng vai)
+## 5. Kiểm sau khi triển khai (15–30 phút, đúng vai)
 
 | # | Vai | Kiểm | Mong đợi |
 |---|---|---|---|
@@ -69,7 +63,17 @@ Nhánh: `feat/KHT`, tính từ `product` 0472de11. Commit cuối của lượt t
 
 ## 6. Lùi (nếu có sự cố)
 
-1. Đặt `WEEKPLAN_ENABLED=false`, `DISHPORTION_ENABLED=false` rồi khởi động lại `api` và `job`. Không cần lùi DB.
+1. Lỗi do bản mới: chạy lại `deploy/ci/deploy-server.sh` với commit trước (xem `deploy/README.md`). Chỉ cần tắt tính năng thì tạo tệp `docker-compose.override.yml` cạnh `docker-compose.yml` trên server rồi chạy `docker compose up -d`. Không cần lùi DB.
+   ```yaml
+   x-off: &off
+     BusinessRules__WeekPlan__Enabled: "false"
+     BusinessRules__DishPortion__Enabled: "false"
+   services:
+     api: { environment: *off }
+     job: { environment: *off }
+     toolgateway: { environment: *off }
+   ```
+   Bật lại: xóa tệp này rồi `docker compose up -d`.
 2. Kết quả U30 (cùng DB, cùng giờ, 32 lệnh đọc của 6 vai):
    - nhánh đã tắt công tắc khớp product 0472de11 ở bếp, chia, giao, đối soát, bảng kê, giá vốn;
    - chỉ khác ở các chỗ sửa lỗi có chủ đích tại mục 1;
@@ -83,5 +87,5 @@ Nhánh: `feat/KHT`, tính từ `product` 0472de11. Commit cuối của lượt t
 
 Danh sách đầy đủ ở `UAT_KE_HOACH_TUAN.md` mục "Chưa làm / còn rủi ro". Các điểm chính:
 - Chưa kiểm trên SQL Server 2022 thật bằng Docker (máy dev chưa có Docker – D-61). Test `SqlServer2022CompatibilityTests` xanh.
-- `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server` không đạt do dữ liệu DB dev. Product 0472de11 cũng không đạt y hệt, không phải lỗi của nhánh.
-- Bếp chưa xác nhận định lượng chín / sống (mục 3.2).
+- `Menu4SqlServerTests.Document_lists_filter_by_ingredient_on_sql_server`: đã sửa ở KHT-FINAL. Nguyên nhân là lỗi thật: lọc theo nguyên liệu bỏ sót khi có hơn 1.000 chứng từ.
+- Món chưa khai hao nấu / độ nở thì lượng mua còn thấp (đồ thịt, cá) hoặc cao (đồ khô) hơn thực tế; bếp khai dần theo bộ lọc ở mục 3.2.

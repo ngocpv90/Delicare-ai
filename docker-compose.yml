@@ -116,10 +116,9 @@ services:
     ports:
       - "${WEB_PORT:-4444}:80"                    # nginx trong container: phục vụ Angular + chuyển /api, /Import → api:8080
 
-  # Job tự động (khóa đơn 20h, MRP, KPI…): CHỈ bật khi DB này là của riêng môi trường đang chạy.
-  #   docker compose --profile job up -d --build
+  # Job tự động (khóa đơn 20h, MRP, KPI, hết hạn yêu cầu đặc biệt…): LUÔN chạy, ĐÚNG 1 bản (container_name cố định, không scale) – KHT-FINAL.
+  # Hai môi trường KHÔNG dùng chung một DB. Tắt 1 việc: Jobs:<mã>:Enabled = false trong appsettings.json của WebApi.
   job:
-    profiles: ["job"]
     build:
       context: ./AppDelicare
       dockerfile: AppDelicare.Job/Dockerfile

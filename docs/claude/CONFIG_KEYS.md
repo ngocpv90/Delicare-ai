@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **485 khóa** trong 18 section.
+Tổng: **505 khóa** trong 18 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -104,6 +104,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
 |---|---|---|---|---|
 | `BusinessRules:TimeZone` | string | "Asia/Ho_Chi_Minh" | – | – |
+| `BusinessRules:TestClockNow` | string? | – | KHT-ALL (UAT): giờ giả cho bản thử, dạng "yyyy-MM-dd HH:mm" giờ Việt Nam; đồng hồ chạy tiếp từ mốc này. Trống = giờ thật. Bị bỏ qua khi môi trường là Production. | – |
 | `BusinessRules:Hr:CheckInEarlyMinutes` | int | 120 | Được vào ca sớm nhất bao nhiêu phút trước giờ bắt đầu ca. | – |
 | `BusinessRules:Hr:CheckInLateMinutes` | int | 0 | Sau giờ kết thúc ca bao nhiêu phút vẫn còn vào ca được (đi muộn rất nhiều); quá → không tìm thấy ca. | – |
 | `BusinessRules:Hr:LateGraceMinutes` | int | 5 | Đi muộn quá N phút mới ghi "Đi muộn". | – |
@@ -243,29 +244,30 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
 | `BusinessRules:Menu:StandardPriceSang` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Sáng (đ) – trần giá NL menu = giá × KpiIngredientToRevenueMaxPct. Trống = chưa đặt (chỉ hiện FC, không chặn) – anh đặt số. | D-207 |
 | `BusinessRules:Menu:StandardPriceTrua` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Trưa (đ). Trống = chưa đặt. | D-207 |
-| `BusinessRules:Menu:FcWarnPct` | decimal | 65 | TDM-2 (D-224 f): mục tiêu FC% dùng chung cho thực đơn (lưới tuần, menu lập sẵn, đổi món, menu riêng khách) – **chỉ cảnh báo**; đổi món vượt mức vẫn chuyển COO duyệt. Không thay `KpiIngredientToRevenueMaxPct` (KPI). | D-224 |
-| `BusinessRules:Menu:ApproverGroups` | string[] | ["COO"] | TDM-2 (D-224 i): mã nhóm duyệt chính thực đơn tuần (nhắc 09:00 thứ Sáu). Quyền Duyệt vẫn theo ma trận `UserRole`; cấu hình chỉ thu hẹp theo thời điểm. | D-224 |
-| `BusinessRules:Menu:BackupApproverGroups` | string[] | ["CEO"] | TDM-2 (D-224 i): mã nhóm duyệt thay – chỉ duyệt được từ `BackupApproveTime` của tuần trước tuần thực đơn. Rỗng = không giới hạn. | D-224 |
-| `BusinessRules:Menu:BackupApproveTime` | string | "Friday 15:00" | TDM-2 (D-224 i): mốc nhóm duyệt thay được duyệt (thứ + giờ, tuần trước tuần thực đơn). | D-224 |
-| `BusinessRules:Menu:ApproverRemindTime` | string | "Friday 09:00" | TDM-4 (D-224 i): giờ nhắc nhóm duyệt chính khi thực đơn tuần sau chưa duyệt. | D-224 |
-| `Jobs:MenuNoDishReminder:At` | string | "18:00" | TDM-4 (D-224 g): giờ nhắc bữa ngày mai có suất mà chưa có món → người lập thực đơn + COO; chạy lại cùng ngày không nhắc trùng. | D-224 |
-| `Jobs:MenuApproverReminder:At` | string | "09:00" | TDM-4 (D-224 i): giờ chạy nhắc COO duyệt thực đơn tuần sau – thứ lấy từ `Menu:ApproverRemindTime` (giờ ở đây phải trùng). | D-224 |
-| `Jobs:MenuBackupApprove:At` | string | "15:00" | TDM-4 (D-224 i): giờ báo CEO duyệt thay – thứ lấy từ `Menu:BackupApproveTime`. | D-224 |
-| `BusinessRules:Menu:KitchenNotifyGroups` | string[] | ["OPS-KIT-HEAD","OPS-KIT"] | TDM-2 (D-224 h): mã nhóm Bếp trưởng nhận tin khi thực đơn tuần được gửi duyệt (góp ý trong nửa ngày, không chặn). | D-224 |
 | `BusinessRules:Menu:StandardPriceToi` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Tối (đ). Trống = chưa đặt. | D-207 |
 | `BusinessRules:Menu:StandardPriceDem` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Đêm (đ). Trống = chưa đặt. | D-207 |
 | `BusinessRules:Menu:NoRepeatWeeks` | int | 1 | MENU-SET (D-207 c): Gợi ý cả tuần tránh menu đã dùng trong số tuần trước này. | D-207 |
 | `BusinessRules:Menu:MaxSetsPerMeal` | int | 3 | MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm). | D-207 |
-| `BusinessRules:WeekPlan:Enabled` | bool | false | KHT (D-228): bật Kế hoạch tuần + (NLC, D-229) tuần lập mới dùng **thực đơn nhiều lựa chọn**; quy tắc chép số tuần gần nhất áp cả khi tắt – thực đơn chung tuần + kế hoạch tuần duyệt **hai cấp** COO → Tổng giám đốc (engine, loại `MENU_WEEK` / `WEEK_PLAN`); thực đơn chưa công bố → chặn gửi khách / tải phiếu gửi khách / đổi, thêm menu khách / trình kế hoạch (máy chủ); kế hoạch chờ duyệt → khóa lệnh sửa của Kinh doanh (khách trả lời vẫn ghi); doanh thu / lãi chỉ trả cho quyền `week-plan-money`; tắt job duyệt thay 15:00 cũ; báo đỏ lúc chốt tuần. **false = chạy y như cũ.** | D-228 |
-| `BusinessRules:WeekPlan:MenuLevel1Screen` / `MenuLevel2Screen` / `PlanLevel1Screen` / `PlanLevel2Screen` | string | week-plan-menu-l1 / -l2 / week-plan-l1 / -l2 | KHT: mục quyền duyệt từng cấp (`#/wf-inbox?type=…` – gán trên ma trận quyền). | D-228 |
-| `BusinessRules:WeekPlan:CeoDelegateGroups` | string[] | [] | KHT (D-228 o): mã nhóm được **duyệt thay Tổng giám đốc** cấp cuối từ `CeoDelegateFrom`; trống = chỉ Tổng giám đốc duyệt. Lịch sử ghi "Duyệt thay Tổng giám đốc"; vẫn không một người duyệt cả hai cấp; không bao giờ tự công bố. | D-228 |
-| `BusinessRules:WeekPlan:CeoDelegateFrom` | string | "Friday 15:00" | KHT: "&lt;thứ&gt; HH:mm" của tuần trước tuần thực đơn – mốc nhóm duyệt thay được duyệt. | D-228 |
-| `BusinessRules:WeekPlan:MenuRemindTimes` | string[] | Wednesday / Thursday / Friday 09:00 | KHT (D-228 i): ngày nhắc bước 1 (job `MenuApproverReminder` 09:00) – nhắc **người đang giữ** (người lập / COO / Tổng giám đốc), link Kế hoạch tuần bước 1. | D-228 |
-| `BusinessRules:DishPortion:Enabled` | bool | false | DLM (D-230 h): đổi định lượng 1 suất ngay trên tab Công thức, khóa ô định lượng ở form món / Excel / API, tính yêu cầu định lượng riêng đã duyệt vào mua, nấu, giá vốn, phiếu chia suất. Tắt = y như trước. |
-| `BusinessRules:DishPortion:MinPct` / `MaxPct` | decimal | 50 / 200 | DLM: định lượng mới phải trong khoảng này so với định lượng đang dùng – chặn gõ nhầm (PROPOSED). |
-| `BusinessRules:DishPortion:RequestDishGroups` | string[] | Món chính, Món phụ, Món ăn sáng, Món ăn đêm | DLM (D-230 k): tên nhóm món khách được xin đổi định lượng. Rỗng = mọi nhóm. |
-| `BusinessRules:DishPortion:ExpireCheckMinutes` | int | 5 | DLM (D-230 p): số phút giữa hai lần quét yêu cầu riêng quá hạn 20:00 (AppDelicare.Job). |
+| `BusinessRules:Menu:FcWarnPct` | decimal | 65m | TDM-2 (D-224 f): ngưỡng cảnh báo FC % dùng chung cho thực đơn tuần / menu / đổi món – chỉ cảnh báo, tính trên giá hợp đồng bình quân. | D-224 |
+| `BusinessRules:Menu:BackupApproverGroups` | List<string> | ["CEO"] | TDM-2 (D-224 i): nhóm duyệt thay (mã nhóm) – chỉ được duyệt từ của thứ Sáu tuần trước. Chỉ THU HẸP (quyền duyệt vẫn theo ma trận quyền). | D-224 |
+| `BusinessRules:Menu:BackupApproveTime` | string | "Friday 15:00" | TDM-2 (D-224 i): "&lt;thứ&gt; HH:mm" tuần trước – từ mốc này nhóm duyệt thay được duyệt (mặc định Thứ 6 15:00). | D-224 |
+| `BusinessRules:Menu:ApproverRemindTime` | string | "Friday 09:00" | TDM-4 (D-224 i): "&lt;thứ&gt; HH:mm" tuần trước – nhắc nhóm duyệt chính (COO) khi thực đơn tuần sau còn chờ duyệt. | D-224 |
+| `BusinessRules:Menu:ApproverGroups` | List<string> | ["COO"] | TDM-4: nhóm duyệt chính (mã nhóm) – nhận nhắc duyệt. | – |
+| `BusinessRules:Menu:KitchenNotifyGroups` | List<string> | ["OPS-KIT-HEAD", "OPS-KIT"] | TDM-2 (D-224 h): nhóm Bếp trưởng (mã nhóm) – nhận tin góp ý khi thực đơn gửi duyệt (không chặn). | D-224 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
+| `BusinessRules:WeekPlan:Enabled` | bool | true | Bật mặc định. Tắt (chỉ khi quay lui khẩn cấp) = như trước D-228. | D-228 |
+| `BusinessRules:WeekPlan:MenuLevel1Screen` | string | "week-plan-menu-l1" | Mục quyền duyệt cấp 1 (COO) thực đơn tuần – #/wf-inbox?type=&lt;id&gt;. | – |
+| `BusinessRules:WeekPlan:MenuLevel2Screen` | string | "week-plan-menu-l2" | Mục quyền duyệt cấp 2 (Tổng giám đốc – công bố) thực đơn tuần. | – |
+| `BusinessRules:WeekPlan:PlanLevel1Screen` | string | "week-plan-l1" | Mục quyền duyệt cấp 1 (COO) kế hoạch tuần (bước 4). | – |
+| `BusinessRules:WeekPlan:PlanLevel2Screen` | string | "week-plan-l2" | Mục quyền duyệt cấp 2 (Tổng giám đốc) kế hoạch tuần. | – |
+| `BusinessRules:WeekPlan:CeoDelegateGroups` | List<string> | [] | D-228 (o): mã nhóm được duyệt thay cấp Tổng giám đốc. Trống (mặc định) = chỉ người có quyền cấp 2 duyệt. | D-228 |
+| `BusinessRules:WeekPlan:CeoDelegateFrom` | string | "Friday 15:00" | D-228 (o): "&lt;thứ&gt; HH:mm" tuần trước – từ mốc này nhóm duyệt thay được duyệt cấp Tổng giám đốc. | D-228 |
+| `BusinessRules:WeekPlan:MenuRemindTimes` | List<string> | ["Wednesday 09:00", "Thursday 09:00", "Friday 09:00"] | D-228 (i): nhắc bước 1 (thực đơn chưa công bố) – các mốc "&lt;thứ&gt; HH:mm" tuần trước, đúng người đang giữ. | D-228 |
+| `BusinessRules:DishPortion:Enabled` | bool | true | Bật mặc định (KHT-FINAL, thay D-230 h). Tắt (chỉ khi quay lui khẩn cấp) = nhập công thức, tính nguyên liệu, chia suất y như trước. | D-230 |
+| `BusinessRules:DishPortion:MinPct` | decimal | 50m | Định lượng mới nhỏ nhất / lớn nhất so với định lượng đang dùng (%), chặn gõ nhầm (300 → 3000). PROPOSED – BA/PO CONFIRM. | – |
+| `BusinessRules:DishPortion:MaxPct` | decimal | 200m | – | – |
+| `BusinessRules:DishPortion:RequestDishGroups` | string[] | [] | D-230 (k): nhóm món khách được xin đổi định lượng (món chính 1, 2, món phụ; sáng / đêm là món của bữa đó). Rỗng = mọi nhóm. | D-230 |
+| `BusinessRules:DishPortion:ExpireCheckMinutes` | int | 5 | Phút giữa hai lần quét yêu cầu quá hạn 20:00 (AppDelicare.Job). | – |
 | `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:Delivery:TrackMinSeconds` | int | 60 | DRV-TRACK-1 (PROPOSED – BA/PO CONFIRM): máy tài xế tự gửi vị trí – hai lần ghi liền nhau của một chuyến cách nhau tối thiểu bấy nhiêu giây (gửi dày hơn thì bỏ qua). | – |
 | `BusinessRules:Delivery:TrackMinMoveMeters` | decimal | 30m | DRV-TRACK-1: hai vị trí cách nhau dưới số mét này coi là xe đứng yên – không cộng vào quãng đường. | – |

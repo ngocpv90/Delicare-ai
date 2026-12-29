@@ -17,6 +17,8 @@ namespace AppDelicare.Tests.Import
         {
             Factory.Settings["DocumentStorage:RootPath"] = Root;
             Factory.Settings["MasterImport:InitialLoadEnabled"] = initial ? "true" : "false";
+            // KHT-FINAL (D-231): bộ tệp mẫu của test ghi định lượng món ở sheet 15 (luồng khi Định lượng 1 suất TẮT) – đặt rõ; test bật ghi đè qua settings.
+            Factory.Settings["BusinessRules:DishPortion:Enabled"] = "false";
             foreach (var (k, v) in settings) Factory.Settings[k] = v;
             Factory.Clock.FixedNow = new DateTime(2026, 12, 27, 9, 0, 0);
         }
