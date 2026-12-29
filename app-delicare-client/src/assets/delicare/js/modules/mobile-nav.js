@@ -21,7 +21,7 @@
   bar.id = 'dcTabbar'; bar.className = 'dc-tabbar'; bar.setAttribute('aria-label', 'Điều hướng nhanh');
   bar.innerHTML = `<a class="tb-i" data-tb="role" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
     <button type="button" class="tb-i" data-tb="ck" id="tbCheck">${I('pin')}<span>Chấm công</span></button>
-    <div class="tb-mid"><a class="tb-ck tb-logo" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ"><img src="/icons/icon-192.png" alt="" width="58" height="58"></a></div>
+    <div class="tb-mid"><a class="tb-ck tb-logo" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ"><img src="assets/img/logo/logo-180.png" alt="" width="58" height="58" data-fb="/icons/icon-192.png" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=''}else{this.parentNode.classList.add('tb-noimg');this.remove()}"><span class="tb-home" aria-hidden="true">${I('home')}</span></a></div>
     <button type="button" class="tb-i" data-tb="bell">${I('bell')}<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b></button>
     <button type="button" class="tb-i" data-tb="menu">${I('menu')}<span>Menu</span></button>`;
   wrap.appendChild(bar);

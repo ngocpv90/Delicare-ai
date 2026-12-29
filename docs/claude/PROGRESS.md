@@ -5926,6 +5926,24 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - **Đã sửa (FE):** nút "Đơn của tôi ›" về Trang chủ trống (`#/hr-my` chuyển hướng làm rơi `me=1`) → đi `home?tab=todo&me=1`; lịch tháng hiện số ngày (trước chỉ ô màu); 5 ô số chia 3 + 2 cân; nhãn "Đủ công" khi đi muộn / về sớm → "Đã ra ca".
 - **Chưa làm / còn rủi ro:** không gửi đơn xin nghỉ / đổi ca (sẽ báo tới người duyệt thật); server còn ~176 điểm chấm công `[DEMO]` trùng tọa độ 10.8231, 106.6297 bên cạnh 1 điểm thật `CC-001` – cần bên quản trị dọn; dữ liệu thử còn trên server (NV-00183, `thu.bep2`, 1 ca, 2 lần chấm – sổ chấm công chỉ ghi thêm nên không xóa được); chưa thử điện thoại thật.
 
+## UAT-M4 (29/12/2026) – Màn vỡ trên điện thoại + thanh dưới nổi bật hơn – PARTIAL
+
+Anh báo (ảnh iPhone màn Tài khoản): nhiều màn vỡ, thanh dưới nhạt, logo giữa mất hình.
+
+**Đã làm (chỉ FE: `css/app.css`, `js/modules/mobile-nav.js`, `js/core/ui.js`):**
+- Thẻ danh sách điện thoại (`table.dt-card`): ô nút có từ 2 nút trở lên, hoặc nút có chữ, xuống hàng riêng cuối thẻ (trước bị nhét vào cột 44 px nên đè lên nội dung – Tài khoản, Tác vụ tự động); ô nút đã gập thành ⋯ giữ nguyên chỗ. Ô trạng thái kèm mô tả dài xuống hàng riêng (Tác vụ tự động: tiêu đề từng bị ép còn 0 px, thẻ cao 1.400 px). Chữ dài trong thẻ xuống dòng theo từ, mã chứng từ không bị bẻ.
+- Đơn hàng theo ngày: bỏ chiều cao cứng của dòng, ẩn ô rỗng. Nút chuyển Ngày / Tuần / Tháng không còn bị bẻ chữ.
+- Thanh dưới: nền mờ bo góc có bóng; mỗi biểu tượng nằm trong ô nền nhạt, mục đang mở nền xanh đặc biểu tượng trắng; số thông báo nằm đúng góc chuông (trước rơi xuống mép dưới); logo giữa to hơn, có viền.
+- Logo giữa: đổi nguồn ảnh sang `assets/img/logo/logo-180.png`, hỏng thì thử `/icons/icon-192.png`, hỏng nữa thì hiện biểu tượng ngôi nhà (không còn ô "?").
+- "Skipped" → "Bỏ qua" trong từ điển trạng thái.
+
+**Kiểm (Chrome headless 390 × 844, tệp cục bộ đè lên bản server, chỉ xem):** bộ dò vỡ bố cục – Admin 187 lượt màn/tab: trước 31 có vấn đề → sau 3 / 181 (cả 3 là thanh dính cuối màn, xem ảnh không vỡ); thu.bep 52 lượt 0; thu.kho 49 lượt 1 (cùng thanh dính); thu.taixe 2 lượt 0. 0 lỗi JS / API. `node --check` 2 tệp JS đạt.
+
+**Chưa làm / còn rủi ro:**
+- Chưa thấy lại được ô "?" của logo trên máy tính (cả hai tệp ảnh đều tải được) – cần anh xem lại trên iPhone sau khi lên server; có thể phải xóa ứng dụng trên màn hình chính rồi thêm lại do bộ nhớ đệm.
+- Chưa chạy `npm run build`, `responsive-audit.mjs`, cỡ 820, các vai trò còn lại (thu.kinhdoanh trình duyệt không mở được, chưa chạy lại).
+- `net-palette.mjs --check` báo 1 chỗ ở `net.css` – có từ trước đợt này. CSS thanh dưới còn ghi mã màu cứng (chưa chuyển sang biến `--net-*`).
+
 ## UAT-M3 (23/12/2026) – Thử gửi / hủy / duyệt đơn nghỉ, đổi ca trên điện thoại; rà báo cáo và truy vấn nặng – PARTIAL
 - **Cách kiểm (server thật, anh cho phép "cứ test thử hết đi có gì tôi xóa sau"):** thêm nhân viên `[THỬ] Nhân viên bếp thử 2` (NV-00184) + tài khoản `thu.bep3` để đổi ca giữa hai nhân viên thử (không đụng ca người thật); phân ca thử 24–28/12 cho NV-00183 và 25–26/12 cho NV-00184. Chrome không giao diện cỡ 390, tệp giao diện cục bộ đè lên bản server.
 - **Đã chạy trọn luồng (0 lỗi JS / API):** gửi đơn nghỉ → hủy (DN-261223-0001); gửi → giám đốc vận hành duyệt trong hộp Phê duyệt, có chặn "Tích Tôi đã xem cảnh báo" (DN-261223-0002, ca 24/12 bị bỏ đúng); gửi → từ chối, bắt buộc lý do (DN-261223-0003); đổi ca DC-261223-0001: gửi → người nhận đồng ý → duyệt → ca 25/12 của hai nhân viên đổi cho nhau. Thông báo tới đủ người gửi, người nhận ca, người duyệt.
