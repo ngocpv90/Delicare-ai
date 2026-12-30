@@ -1,9 +1,9 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
 <!-- DHN-1-START -->
-## ▶ DHN-1 – ĐƠN HÀNG THEO NGÀY (D-233) – `ĐANG LÀM` (cập nhật 30/12/2026)
+## ▶ DHN-1 – ĐƠN HÀNG THEO NGÀY (D-233) – `PARTIAL` (cập nhật 30/12/2026)
 
-Nhánh `feat/DHN-1`, tách từ `b5839e9d`. Chưa đẩy, chưa gộp, chưa triển khai.
+Nhánh `feat/DHN-1`, tách từ `b5839e9d`. Commit mã cuối của DHN-1: `cb11e58e`. Đã gộp GYSD-1 (`55b8e2ec`), rồi gộp vào `main` cục bộ theo lệnh anh 30/12. Chưa gộp vào product, chưa triển khai.
 
 | Mục | Tình trạng | Bằng chứng |
 |---|---|---|
@@ -15,10 +15,11 @@ Nhánh `feat/DHN-1`, tách từ `b5839e9d`. Chưa đẩy, chưa gộp, chưa tri
 | Mốc giờ, vai, đường dẫn, dữ liệu xấu, bàn phím | Đạt | Chi tiết ở báo cáo cuối |
 | Ảnh so mockup | Đạt, 44/44 phần tử | `D:\Duan\Delicare\DHN-1-anh\ghep` (57 ảnh), `THEM`; bảng ở `DHN_1_DOI_CHIEU.md` phần 2 |
 | Lỗi tìm thấy khi so ảnh, đã sửa | Đạt | Xác nhận hai điểm liền nhau mất nút Hoàn tác của điểm sau; ô xanh lệch khi xoay màn; người chỉ xem còn thấy nút Thêm đơn |
-| Bộ đầy đủ trên một commit | Chưa chạy | Chạy một lần ở commit cuối |
+| Bản gộp `55b8e2ec`: build, `ng build`, cú pháp JS, dotnet test | Đạt | 1.763 đạt, 0 hỏng, 3 bỏ qua. Lượt đầu nhóm A có 10 test hết giờ 100 giây do máy nghẽn; chạy lại trọn nhóm đạt 1.063/1.063 |
+| Bản gộp `55b8e2ec`: U1 – U31, full-flow, trọn tuần, cân số, nlc-6-flow, so 4 bước | Chưa chạy | Các số Đạt ở trên đo trước khi gộp GYSD-1 |
 | SQL Server 2022 thật | Chưa chạy | Máy không có Docker |
 
-**Đang vướng:** không.
+**Việc kế tiếp:** chạy bộ kiểm luồng trên bản gộp; kiểm GYSD-1 bằng tài khoản bếp ở 1440 và 390.
 <!-- DHN-1-END -->
 
 ## ▶ GYSD-1 – GỢI Ý MÓN SÁNG, ĐÊM VÀ TÊN LỰA CHỌN KHI CHIA SUẤT – `PARTIAL` (30/12/2026)
