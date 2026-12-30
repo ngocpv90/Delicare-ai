@@ -29,6 +29,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt | — |
+| Phê duyệt › Bài viết trang khách | `wf-inbox?type=sal-portal-article` | — | — | Duyệt | — |
 | Ban điều hành › Bảng điều hành | `dash-exec` | X | — | X | — |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
@@ -77,6 +78,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
 | Danh mục & tài liệu › Danh mục | `sys-catalog` | X | X | X | — |
 | Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X | X | X |
+| Danh mục & tài liệu › Nội dung trang khách | `sal-portal-content` | — | — | S | X |
+| Danh mục & tài liệu › Bài viết trang khách (tab của Nội dung trang khách, không lên menu) | `sal-portal-article` | S | — | S | — |
 | Danh mục & tài liệu › Đơn vị tính | `scm-uom` | Q | — | Q | — |
 | Danh mục & tài liệu › Kho & vị trí | `scm-warehouse` | X | — | X | — |
 | Danh mục & tài liệu › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
@@ -490,6 +493,44 @@ Bảng điều khiển đối soát: kỳ 7 ngày / 30 ngày / Tháng này + Kh�
 - Đơn ngày mai, khách chưa chốt: xem trên màn đơn hàng / đăng ký suất (mục 2).
 - Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 📋 18:00 thẻ việc Kinh doanh trước giờ chốt; 🔴 20:05 điểm giao chưa có số lúc chốt; kết quả duyệt đơn / hợp đồng mình gửi.
 Tạo / sửa đơn chỉ làm trên web.
+
+## Bài viết trên trang khách (PORTAL-BV-1, 30/12/2026)
+
+Vào **Danh mục & tài liệu › Nội dung trang khách**, tab **Bài viết**. Bài được duyệt hiện ở delicare.vn, mục **Tin tức và công bố**.
+
+**Viết bài**
+1. Bấm **Viết bài mới**, nhập tiêu đề rồi soạn nội dung. Dán từ Word hoặc Google Docs được; ảnh trong Word không dán kèm, dùng nút **Ảnh**.
+2. Đầu mục lớn chọn **Tiêu đề lớn** ở ô kiểu chữ.
+3. Bên phải chọn **Chuyên mục**. Tóm tắt và ảnh đại diện không bắt buộc.
+4. Bài tự lưu nháp sau vài giây, giờ lưu hiện cạnh tiêu đề màn.
+
+![Màn viết bài](../frontend-handoff/assets/bai-viet-trang-khach/hdsd/viet-bai.png)
+
+**Thêm tệp và chọn quyền**
+1. Bấm **Thêm tệp**, chọn một hoặc nhiều tệp PDF, Word, Excel, ảnh (tối đa 20 MB mỗi tệp).
+2. Sửa tên hiển thị cho khách dễ đọc.
+3. Chọn quyền từng tệp: **Chỉ cho xem** (khách đọc trên trang, có chữ mờ, không tải được) hoặc **Cho xem và tải về**. Tệp Word, Excel phải để Cho xem và tải về.
+4. Nút **Lên** đổi thứ tự. Chỉ cho xem không chặn được chụp màn hình.
+
+**Gửi duyệt**
+1. Bấm **Xem trước** để xem như khách thấy, ở cỡ máy tính và điện thoại.
+2. Bấm **Gửi duyệt**. Trưởng phòng Kinh doanh hoặc COO duyệt, chỉ cần một người. Không tự duyệt bài của mình.
+3. Cần sửa khi đang chờ: mở bài, bấm **Rút lại**. Bài bị trả lại có ghi lý do ở đầu màn Viết bài.
+
+![Màn duyệt bài](../frontend-handoff/assets/bai-viet-trang-khach/hdsd/duyet-bai.png)
+
+**Sửa bài đang hiện**
+1. Ở danh sách bấm **Sửa**, sửa xong **Gửi duyệt** lại. Danh sách hiện hai nhãn: Đang hiện và Chờ duyệt.
+2. Khách vẫn thấy bản cũ tới khi bản sửa được duyệt. Người duyệt thấy phần thay đổi bên phải.
+3. Đổi quyền của tệp cũng phải duyệt lại. Muốn bỏ bản sửa: nút **⋯ › Bỏ bản sửa**.
+
+**Người duyệt:** nút **Ẩn** gỡ bài khỏi trang khách ngay, **Hiện** để đưa lại. Trưởng phòng Kinh doanh thêm, đổi tên, ngừng chuyên mục ở nút **Quản lý chuyên mục**.
+
+| Thông báo | Cách xử lý |
+|---|---|
+| Bài vừa được người khác sửa | Bấm **Chép nội dung đang gõ**, rồi **Mở bản mới** và dán phần cần giữ |
+| Tệp Word, Excel chưa xem được trên trang | Đổi quyền sang Cho xem và tải về, hoặc tải lên bản PDF |
+| Còn tệp tải lên bị lỗi | Bấm **Thử lại** hoặc **Bỏ** ở tệp đó |
 
 ## Bán lẻ – ảnh sản phẩm và doanh thu bán lẻ (RETAIL-1 §8, 28/11/2026)
 

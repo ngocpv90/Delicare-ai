@@ -1,6 +1,6 @@
 <div class="pt-root">
   @if (vm$ | async; as vm) {
-  @if (vm.d; as d) {
+  @if (!vm.paused || onNews() ? vm.d : null; as d) {
     @if (d.portalEnabled === false) {
       <div class="pt-preview-bar">Đang xem trước – trang khách lẻ chưa mở công khai.</div>
     }
@@ -10,6 +10,7 @@
         <span class="pt-topbar-right">
           <a class="pt-topbar-link" routerLink="/gioi-thieu" routerLinkActive="active">Giới thiệu</a>
           <a class="pt-topbar-link" routerLink="/chinh-sach" routerLinkActive="active">Chính sách</a>
+          <a class="pt-topbar-link" routerLink="/tin-tuc" routerLinkActive="active">Tin tức và công bố</a>
           <a [href]="'tel:' + d.company.phoneHref"><i class="material-icons">call</i>Gọi đặt hàng {{ d.company.phone }}</a>
           @if (staffLoggedIn) {
             <a class="pt-topbar-staff" [routerLink]="appLink"><i class="material-icons">dashboard</i>Vào hệ thống</a>
@@ -51,6 +52,7 @@
             </a>
             <a class="pt-register-btn" routerLink="/tai-khoan/dang-nhap" [queryParams]="{ tao: 1 }" aria-label="Đăng ký tài khoản khách">Đăng ký</a>
           }
+          @if (!vm.paused) {
           <a class="pt-cart-btn" routerLink="/gio-hang" aria-label="Giỏ hàng">
             <i class="material-icons">shopping_cart</i>
             <span class="pt-cart-label">Giỏ hàng</span>
@@ -58,6 +60,7 @@
               <span class="pt-badge">{{ cart.count() }}</span>
             }
           </a>
+          }
           <button type="button" class="pt-burger" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-label="Mở menu">
             <i class="material-icons">{{ menuOpen() ? 'close' : 'menu' }}</i>
           </button>
@@ -103,6 +106,7 @@
           @if (hasPolicy(d, 'an-toan-thuc-pham')) {
             <a routerLink="/chinh-sach/an-toan-thuc-pham">An toàn thực phẩm</a>
           }
+          <a routerLink="/tin-tuc">Tin tức và công bố</a>
           <a routerLink="/dang-nhap">Đăng nhập nội bộ</a>
         </div>
       </div>
@@ -111,7 +115,7 @@
       </div>
     </footer>
 
-    @if (cart.count() > 0 && !onCart()) {
+    @if (cart.count() > 0 && !onCart() && !vm.paused) {
       <a class="pt-cart-float" routerLink="/gio-hang">
         <i class="material-icons">shopping_cart</i>
         <span>{{ cart.count() }} món · Xem giỏ hàng</span>
@@ -128,6 +132,7 @@
         <h1>Tạm ngừng nhận đơn</h1>
         <p>{{ p.retailPausedMessage }}</p>
         <a class="pt-btn" [href]="'tel:' + p.company.phoneHref"><i class="material-icons">call</i>Gọi {{ p.company.phone }}</a>
+        <a class="pt-paused-news" routerLink="/tin-tuc">Xem Tin tức và công bố</a>
         <div class="pt-paused-foot">
           <span>{{ p.company.legalName }}</span>
           @if (staffLoggedIn) {

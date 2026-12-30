@@ -504,7 +504,9 @@
   }
   // ===== C. Nội dung trang khách (#/sal-portal-content) – PORTAL-CONTENT-1 (anh duyệt 2026-12-08) =====
   // Mỗi phần lưu 1 dòng PortalContent (ContentJson đúng khuôn trang khách); máy chủ kiểm + chuẩn hóa lại. Chưa soạn → trang khách dùng file mặc định.
-  const PC_TABS = [['company', 'Thông tin công ty'], ['home', 'Trang chủ'], ['about', 'Giới thiệu'], ['policy', 'Chính sách'], ['menu', 'Thực đơn tuần']];
+  // PORTAL-BV-1 (D-234): thêm tab Bài viết (modules/portal-article.js) – quyền riêng sal-portal-article; vai chỉ có quyền bài viết không thấy 5 tab còn lại.
+  const PC_TABS = [['company', 'Thông tin công ty'], ['home', 'Trang chủ'], ['about', 'Giới thiệu'], ['policy', 'Chính sách'], ['menu', 'Thực đơn tuần'], ['article', 'Bài viết']];
+  const PC_PATH = { company: 'lien-he', home: '', about: 'gioi-thieu', policy: 'chinh-sach', menu: 'thuc-don', article: 'tin-tuc' };
   /** Biểu tượng chọn trong danh sách (§4.5.10) – tên Material Icons, nhãn tiếng Việt. */
   const PC_ICONS = [['verified', 'Chứng nhận'], ['health_and_safety', 'An toàn'], ['eco', 'Lá xanh'], ['schedule', 'Đồng hồ'], ['restaurant_menu', 'Thực đơn'],
     ['restaurant', 'Dao dĩa'], ['local_shipping', 'Xe giao hàng'], ['favorite', 'Trái tim'], ['fact_check', 'Kiểm tra'], ['bolt', 'Nhanh'], ['groups', 'Nhóm người'],
@@ -518,22 +520,31 @@
   const pcWhen = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : ''; };
   const pcParse = s => { try { return JSON.parse(s || 'null'); } catch (e) { return null; } };
   /** Mở trang khách ở thẻ mới (xemtruoc=1: vẫn xem được khi trang khách đang tắt). */
-  const pcOpenPortal = path => window.open(location.pathname + '#/' + (path || '') + (path && path.includes('?') ? '&' : '?') + 'xemtruoc=1', '_blank', 'noopener');
+  // PORTAL-BV-1: máy chủ quản trị (admin.*) không có trang khách → mở ở tên miền chính.
+  const pcOpenPortal = path => window.open((/^admin\./i.test(location.hostname) ? location.protocol + '//' + location.host.replace(/^admin\./i, '') + '/' : location.pathname) + '#/' + (path || '') + (path && path.includes('?') ? '&' : '?') + 'xemtruoc=1', '_blank', 'noopener');
+  APP.openPortal = pcOpenPortal;
 
-  APP.register('sal-portal-content', (el, f) => {
+  APP.register('sal-portal-content', (el, f, p) => {
     f = f || FN['sal-portal-content'];
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Màn này chỉ chạy với dữ liệu thật.</h2></div>'; return; }
-    el.innerHTML = APP.header(f, `<button class="btn" id="pcView">${I('eye')} Xem trang khách</button>`, { noNote: true,
-      sub: 'Chữ hiển thị trên trang khách lẻ: thông tin liên hệ, trang chủ, giới thiệu, chính sách. Lưu xong trang khách đổi ngay; phần chưa soạn dùng nội dung mặc định.' })
-      + `<div class="card panel mb"><div class="row-flex" style="flex-wrap:wrap;gap:8px" id="pcTabs">${PC_TABS.map(([k, l]) => `<button class="chip ${pcState.tab === k ? 'active' : ''}" data-pt="${k}">${l}</button>`).join('')}</div></div>
-      <div id="pcBody"><div class="card panel small muted">Đang tải…</div></div>`;
-    el.querySelector('#pcView').onclick = () => pcOpenPortal(pcState.tab === 'about' ? 'gioi-thieu' : pcState.tab === 'policy' ? 'chinh-sach' : pcState.tab === 'menu' ? 'thuc-don' : pcState.tab === 'company' ? 'lien-he' : '');
-    el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {
-      pcState.tab = b.dataset.pt;
-      el.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('active', x === b));
-      pcDraw(el);
-    });
-    pcDraw(el);
+    const art = Store.perm('sal-portal-article'), only = Store.perm('sal-portal-content').articleOnly === true, pq = p || {};
+    if (art.access && (pq.bai || pq.duyet)) return pq.bai ? APP.portalArticle.edit(el, f, pq.bai) : APP.portalArticle.review(el, f, pq.duyet);
+    const tabs = PC_TABS.filter(([k]) => (k === 'article' ? art.access : !only));
+    if (pq.tab && tabs.some(([k]) => k === pq.tab)) pcState.tab = pq.tab;
+    if (!tabs.some(([k]) => k === pcState.tab)) pcState.tab = tabs[0][0];
+    el.innerHTML = APP.header(f, `<button class="btn" id="pcView">${I('eye')} Xem trang khách</button>`, { noNote: true, noSub: true })
+      + `<div class="card panel dl-card dl-in pa-host"><div class="tabs dl-tabs" role="tablist" id="pcTabs">${tabs.map(([k, l]) => `<button type="button" role="tab" class="tab" data-pt="${k}">${l}</button>`).join('')}</div><div id="pcArt"></div></div>
+      <div id="pcBody"></div>`;
+    el.querySelector('#pcView').onclick = () => pcOpenPortal(PC_PATH[pcState.tab]);
+    const show = () => {
+      const isArt = pcState.tab === 'article', body = el.querySelector('#pcBody'), list = el.querySelector('#pcArt');
+      el.querySelectorAll('[data-pt]').forEach(x => { const on = x.dataset.pt === pcState.tab; x.classList.toggle('active', on); x.setAttribute('aria-selected', on); });
+      pcSeq++; list.innerHTML = ''; body.innerHTML = isArt ? '' : '<div class="card panel small muted">Đang tải…</div>'; el.querySelectorAll('.pa-new').forEach(x => x.remove());
+      el.querySelector('.pa-host').classList.toggle('pa-bare', !isArt);
+      if (isArt) APP.portalArticle.list(list, el.querySelector('.heading-actions')); else pcDraw(el);
+    };
+    el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { pcState.tab = b.dataset.pt; history.replaceState(history.state, '', APP.href('sal-portal-content?tab=' + pcState.tab)); show(); });
+    show();
   });
 
   let pcSeq = 0;

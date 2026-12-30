@@ -43,6 +43,8 @@
     (function () { var m = /^\/l\/([^\/?#]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/quan-tri/l/' + m[1]); })();
     // ATT-QR-1 (D-158 b): QR chấm công <web>/cc/<mã trạm>.<chữ ký> → trang chấm công công khai.
     (function () { var m = /^\/cc\/([A-Za-z0-9_.-]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/cc/' + m[1]); })();
+    // PORTAL-BV-1: địa chỉ chia sẻ <web>/tin-tuc/<đường dẫn bài> → trang bài viết trong ứng dụng.
+    (function () { var m = /^\/tin-tuc(\/[a-z0-9-]+)?\/?$/.exec(location.pathname); if (m) location.replace('/#/tin-tuc' + (m[1] || '') + location.search); })();
     // KHT-FINAL: địa chỉ gõ không có dấu # (<web>/quan-tri/week-plan?week=…) → đúng màn trong ứng dụng, không rơi về Trang chủ.
     (function () { var m = /^\/quan-tri\/([A-Za-z0-9_-]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/quan-tri/' + m[1] + location.search); })();
     // PWA-1: đăng ký service worker (không lưu đệm – chỉ để cài app và nhận thông báo đẩy); giữ lời mời cài để Trang chủ hiện nút "Cài ứng dụng".

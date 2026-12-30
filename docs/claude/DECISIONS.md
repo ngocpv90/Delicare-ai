@@ -3475,6 +3475,38 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: MKT.
 
 Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 
+## D-234 – Bài viết trên trang khách: soạn, đính kèm tệp, duyệt rồi mới hiện (PORTAL-BV-1, anh duyệt – 2026-12-30)
+
+Yêu cầu và bảng quyết định đầy đủ (a) – (k): `docs/claude/PORTAL_BV_1.md` mục 2. Đối chiếu: `docs/claude/PORTAL_BV_1_DOI_CHIEU.md`. Anh duyệt 3 bảng mới: `PortalArticleCategory`, `PortalArticle`, `PortalArticleVersion`.
+
+**Quyết định tự chọn** (đã cân nhắc 3 cách, chọn cách ghi ở cột 2):
+
+| Vấn đề | Chọn | Lý do, cách không chọn |
+|---|---|---|
+| Trình soạn thảo | **Tiptap 2.27.3 (MIT)** | CKEditor 5 đang có trong `package.json` là GPL v2 trở lên hoặc phải mua; Quill không giữ bảng của Word |
+| Lọc nội dung | **HtmlSanitizer 9.2 (MIT)**, danh sách cho phép ở máy chủ | Tự viết bộ lọc dễ sót; chỉ lọc ở trình duyệt thì gọi thẳng API là qua |
+| Chuyển trang PDF thành ảnh | **PDFtoImage 5.2 (MIT, PDFium)** | Ghostscript, MuPDF là AGPL; vẽ ở trình duyệt thì lộ tệp gốc của tệp chỉ xem |
+| Hai người cùng sửa | Mỗi lần lưu kèm dấu của bản đang mở, lệch thì trả 409 và giữ chữ trên màn | Khóa bài dễ kẹt; ghi đè mất chữ |
+| Bản bị trả lại | Giữ nhãn Trả lại và lý do tới khi gửi lại | Về Nháp ngay thì người viết không thấy lý do |
+| Rút lại | Người có quyền Sửa bài rút được khi đang chờ duyệt | |
+| Bài đang ẩn có bản sửa được duyệt | Vẫn ẩn, người duyệt tự bấm Hiện | Tự hiện lại là trái ý người đã ẩn |
+| Quyền quản lý chuyên mục | Cờ Xóa của `sal-portal-article` (chỉ Trưởng phòng Kinh doanh) | Không thêm mục quyền mới |
+| Bỏ bản sửa của bài đang hiện | Xóa bản nháp, bài đang hiện giữ nguyên | |
+| Chuyên mục ngừng hoạt động | Mất ở bộ lọc trang khách và ô chọn; bài đã đăng vẫn hiện | |
+| Tệp Word, Excel | Chỉ đính kèm được với quyền Cho xem và tải về; để Chỉ cho xem thì báo lỗi, không gửi được | Không cài LibreOffice (PORTAL_BV_1 BV1-3) |
+| Xem tệp trên trang khách | Trang riêng có đường dẫn, không phải hộp nổi | Gửi được đường dẫn, nút Quay lại của điện thoại dùng được |
+| Tạm ngừng bán lẻ | `/tin-tuc` vẫn mở, ẩn nút Giỏ hàng | |
+| "Xem trang khách" từ admin.* | Mở tên miền chính | admin.* chuyển "/" về trang quản trị |
+| Bản sao lưu | Chữ chưa lưu được giữ trong trình duyệt, mở lại thì hỏi khôi phục | |
+| Dải trên cùng trang khách | Bỏ 3 biểu tượng nhỏ, để đủ chỗ cho liên kết thứ ba trên một dòng | Mockup không có biểu tượng |
+| Giới hạn (PROPOSED – BA/PO CONFIRM) | Tối đa 30 tệp một bài; PDF tối đa 50 trang (`DocumentStorage:MaxPdfPages`) | |
+
+**GAP mới, chưa sửa, chờ anh quyết:**
+
+- **GAP-RET-01 (PROPOSED – BA/PO CONFIRM):** đơn khách lẻ vẫn nhận trên web (RETAIL-ON-1, 19/12) nhưng màn xử lý đơn đang ẩn, nên chỉ tài khoản quản trị thấy đơn. Đề xuất: hiện lại màn Đơn khách lẻ cho Kinh doanh. Cách khác: tắt nhận đơn trên web.
+- **GAP-RET-02 (PROPOSED – BA/PO CONFIRM):** đăng ký tài khoản khách lẻ không xác thực số điện thoại, mà "Đơn của tôi" liệt kê cả đơn cũ cùng số. Người khác đăng ký bằng số của khách có thể thấy địa chỉ. Đề xuất: chỉ liệt kê đơn đặt sau khi có tài khoản, đơn cũ phải nhập đúng số đơn. Cách khác: gửi mã xác thực qua tin nhắn (tốn phí, cần nhà cung cấp).
+- **GAP-BOT-LOCK (PROPOSED – BA/PO CONFIRM), có sẵn từ trước:** bảng tin gửi đi (`OutboundMessage`) đã hơn 14.000 dòng. Lúc một bot đang lấy tin, SQL Server khóa cả bảng, nên bot khác và chức năng xếp tin phải chờ tới khi lấy xong (`BotChannelService.ClaimOutbound`). Không mất tin, không gửi trùng. Đã kiểm: tắt nâng khóa bảng trên bản sao thì test đạt. Đề xuất: thêm chỉ mục theo kênh, trạng thái, giờ xếp để không quét cả bảng. Cách khác: tắt nâng khóa cho bảng này; hoặc dọn tin cũ định kỳ.
+
 ## D-233 – Đơn hàng theo ngày: danh sách Ngày gõ số tại chỗ, bảng Tuần cùng kiểu, một thời điểm một nơi sửa số (anh chốt – 2026-12-29)
 
 **Thay** D-178 (b, c, c2, d, e) và phần cột Tiến độ, Cần chú ý, nút Đổi số ở D-178 (g); D-227 (k, l) phần tab, thẻ số và hộp Hiển thị; D-211 (n) phần "sửa ở cả hai màn". **Giữ** D-165, D-170 về giờ chốt và duyệt; D-178 (f); D-227 (c, m, o, p); D-228; D-230; D-232.

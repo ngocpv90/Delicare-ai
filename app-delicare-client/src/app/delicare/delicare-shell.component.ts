@@ -112,6 +112,7 @@ const SCRIPTS = [
   'modules/kho-work.js', // KHO-5.3 (D-188): Quản lý Kho › Việc kho hôm nay – một màn tab theo bước (nhúng kho-today / prep / kstore, Việc khác của kho-docs) – sau kho-docs.js, prep.js, kstore.js, lot-tag.js
   'modules/kho-stock.js', // KHO-4.6 (D-187): Tồn kho viết lại (4 tab khuôn danh sách mới) + trang chi tiết mặt hàng tồn scm-inv-detail – sau kho-docs.js (APP.khoLotSelect, APP.khoCountLots)
   'modules/retail.js', // RETAIL-1: nhóm Bán lẻ – Đơn khách lẻ, Sản phẩm bán lẻ (tách khỏi đơn doanh nghiệp) – sau acc.js
+  'modules/portal-article.js', // PORTAL-BV-1 (D-234): Nội dung trang khách › Bài viết – danh sách, viết bài, duyệt bài, chuyên mục (sau retail.js)
   'modules/dash-tabs.js', // UI-6.52 (D-139): Bảng điều hành 3 tab – sau dashboard / be3 / cost-margin
   'modules/rpt.js', // RPT-1 (D-140): tab Kết quả kinh doanh – sau dash-tabs.js
   'modules/ai.js', // AI-6 (D-133): Trợ lý AI (Trung tâm agent, Nhật ký agent, Lịch chạy) + Kho tri thức
@@ -139,6 +140,8 @@ const SCRIPT_ATTR = 'data-delicare';
   standalone: true,
   encapsulation: ViewEncapsulation.None,
   templateUrl: './delicare-shell.component.html',
+  // PORTAL-BV-1: kiểu chữ bài viết dùng chung với trang khách – Xem trước / Duyệt giống hệt trang khách.
+  styleUrls: ['../portal/article.css'],
 })
 export class DelicareShellComponent implements AfterViewInit, OnDestroy {
   public loading = true;

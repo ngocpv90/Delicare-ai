@@ -38,6 +38,9 @@ import { PortalData } from '../portal.model';
                   }
                 </ul>
               }
+              @if (p.slug === 'an-toan-thuc-pham') {
+                <p class="pt-policy-news"><a routerLink="/tin-tuc" [queryParams]="{ 'chuyen-muc': 'cong-bo-san-pham' }">Xem các công bố sản phẩm của DELI-CARE ›</a></p>
+              }
               <div class="pt-policy-contact">
                 <i class="material-icons">support_agent</i>
                 <span>Cần hỗ trợ thêm? Gọi <a [href]="'tel:' + d.company.phoneHref">{{ d.company.phone }}</a> @if (d.company.zalo) { hoặc <a [href]="d.company.zalo" target="_blank" rel="noopener">nhắn Zalo</a> }.</span>

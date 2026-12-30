@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **505 khóa** trong 18 section.
+Tổng: **507 khóa** trong 18 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -247,6 +247,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Menu:StandardPriceToi` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Tối (đ). Trống = chưa đặt. | D-207 |
 | `BusinessRules:Menu:StandardPriceDem` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Đêm (đ). Trống = chưa đặt. | D-207 |
 | `BusinessRules:Menu:NoRepeatWeeks` | int | 1 | MENU-SET (D-207 c): Gợi ý cả tuần tránh menu đã dùng trong số tuần trước này. | D-207 |
+| `BusinessRules:Menu:SideDishNames` | string[] | ["Giò lụa", "Chả mỡ", "Xúc xích", "Trứng luộc"] | GYSD-1 (GAP-NLC-01, PROPOSED – BA/PO CONFIRM): tên món kèm sáng / đêm – món có tên bắt đầu bằng các tên này không được gợi ý làm món chính. | – |
 | `BusinessRules:Menu:MaxSetsPerMeal` | int | 3 | MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm). | D-207 |
 | `BusinessRules:Menu:FcWarnPct` | decimal | 65m | TDM-2 (D-224 f): ngưỡng cảnh báo FC % dùng chung cho thực đơn tuần / menu / đổi món – chỉ cảnh báo, tính trên giá hợp đồng bình quân. | D-224 |
 | `BusinessRules:Menu:BackupApproverGroups` | List<string> | ["CEO"] | TDM-2 (D-224 i): nhóm duyệt thay (mã nhóm) – chỉ được duyệt từ của thứ Sáu tuần trước. Chỉ THU HẸP (quyền duyệt vẫn theo ma trận quyền). | D-224 |
@@ -462,6 +463,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `DocumentStorage:MaxFileSizeMb` | int | 20 | Dung lượng tối đa 1 tệp (MB) – spec 2.4: 20 MB. | – |
 | `DocumentStorage:AllowedExtensions` | List<string> | [".pdf", ".jpg", ".jpeg", ".png", ".xlsx", ".docx"] | Đuôi tệp được nhận (spec 2.4: pdf, jpg, png, xlsx, docx). Không bao giờ nhận tệp chạy được (.exe, .js, .html…) dù cấu hình. | – |
 | `DocumentStorage:Categories` | List<string> | ["signature", "photo", "evidence", "contract", "health", … | Loại tài liệu (spec 2.4: signature, photo, evidence, contract, other). | – |
+| `DocumentStorage:MaxPdfPages` | int | 50 | PORTAL-BV-1 (BV1-3.6): số trang tối đa của một tệp PDF đính kèm bài viết trang khách (máy chủ chuyển từng trang thành ảnh). PROPOSED – BA/PO CONFIRM. | – |
 
 ## Firebase
 

@@ -1,0 +1,79 @@
+/* PORTAL-BV-1: kiểu chữ bài viết – MỘT nguồn cho trang khách, ô soạn thảo, Xem trước và Duyệt bài (mockup 1, 2, 4). Khung cha .dc-art quyết định cỡ điện thoại (container). */
+.dc-art { container-type: inline-size; color: #263238; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 16px; line-height: 1.65; }
+.dc-art .dc-art-meta { margin: 0 0 8px; color: #56655d; font-size: 14px; }
+.dc-art .dc-art-title { margin: 0 0 18px; font-size: 32px; line-height: 1.25; font-weight: 700; color: #263238; letter-spacing: 0; overflow-wrap: anywhere; }
+/* Trang khách: tiêu đề rồi tới dòng ngày; màn duyệt: dòng ngày nằm trên tiêu đề. */
+.dc-art .dc-art-title:has(+ .dc-art-meta) { margin-bottom: 8px; }
+.dc-art .dc-art-title + .dc-art-meta { margin-bottom: 22px; }
+.dc-article { color: #263238; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.dc-article p { margin: 0 0 14px; font-size: 16px; line-height: 1.65; color: inherit; }
+.dc-article h2 { margin: 26px 0 8px; font-size: 21px; line-height: 1.35; font-weight: 700; color: #263238; }
+.dc-article h3 { margin: 20px 0 6px; font-size: 17px; line-height: 1.4; font-weight: 700; color: #263238; }
+.dc-article > :first-child { margin-top: 0; }
+.dc-article ul, .dc-article ol { margin: 0 0 14px; padding-left: 24px; }
+.dc-article ul { list-style: disc; }
+.dc-article ol { list-style: decimal; }
+.dc-article li { margin: 4px 0; list-style: inherit; }
+.dc-article li > p { margin: 0; }
+.dc-article strong { font-weight: 700; }
+.dc-article em { font-style: italic; }
+.dc-article a { color: #4f6f1e; text-decoration: underline; text-underline-offset: 2px; }
+.dc-article img { display: block; max-width: 100%; height: auto; margin: 0 auto 14px; border-radius: 10px; }
+.dc-article figure { margin: 0 0 16px; }
+.dc-article figure img { margin-bottom: 0; }
+.dc-article figcaption { margin-top: 6px; text-align: center; color: #56655d; font-size: 14px; }
+.dc-article blockquote { margin: 0 0 16px; padding: 14px 18px; background: #eff5e5; border: 0; border-radius: 10px; }
+.dc-article blockquote > :last-child { margin-bottom: 0; }
+.dc-article table { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+.dc-article th, .dc-article td { border: 1px solid #d3dac9; padding: 9px 12px; text-align: left; vertical-align: top; font-size: 16px; min-width: 90px; }
+.dc-article th { font-weight: 700; background: #f6f8f4; }
+.dc-article th > p, .dc-article td > p { margin: 0; }
+.dc-article .dc-scroll { overflow-x: auto; margin: 0 0 16px; -webkit-overflow-scrolling: touch; }
+.dc-article .dc-scroll > table { margin: 0; }
+.dc-article .al-center { text-align: center; }
+.dc-article .al-right { text-align: right; }
+
+.dc-files { margin: 30px 0 0; padding: 0; }
+.dc-files h2 { margin: 0 0 10px; font-size: 19px; line-height: 1.35; font-weight: 700; color: #263238; }
+.dc-files ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dc-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border: 1px solid #e0e5da; border-radius: 12px; background: #fff; }
+.dc-file-kind { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; background: #fdeee3; color: #9a430a; font-size: 12px; font-weight: 700; }
+.dc-file-kind.img { background: #eaf1f8; color: #2f5f8c; }
+.dc-file-kind.doc { background: #eff5e5; color: #3f5a1c; }
+.dc-file-main { flex: 1 1 200px; min-width: 0; }
+.dc-file-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.dc-file-sub { display: block; color: #56655d; font-size: 13px; }
+.dc-file-act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.dc-fbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #4f6f1e !important; font: 600 15px 'Be Vietnam Pro', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.dc-fbtn:hover { background: #eff5e5; }
+.dc-fbtn:focus-visible { outline: 2px solid #7fa43a; outline-offset: 2px; }
+.dc-only { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 7px; background: #eef1ea; color: #56655d; font-size: 13px; font-weight: 600; }
+
+@container (max-width: 640px) {
+  .dc-art .dc-art-title { font-size: 24px; line-height: 1.3; }
+  .dc-article h2 { font-size: 19px; }
+  .dc-file-act { width: 100%; padding-left: 44px; }
+}
+
+/* Trình xem tệp (mockup 8) – dùng chung trang khách và màn duyệt. */
+.dc-view { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: #e9ece6; color: #263238; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+.dc-view-over { position: fixed; inset: 0; z-index: 3000; height: 100dvh; min-height: 0; }
+.dc-view-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; background: #1f2a1a; color: #fff; }
+.dc-view-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #cfe3a8 !important; font: 600 15px 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer; }
+.dc-view-name { flex: 1 1 260px; min-width: 0; }
+.dc-view-name h1 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+.dc-view-name p { margin: 0; font-size: 13px; color: #c3cdbb; }
+.dc-view-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dc-view-ctl span { min-width: 46px; text-align: center; font-size: 14px; white-space: nowrap; }
+.dc-view-ctl button, .dc-view-ctl a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid #55624d; border-radius: 8px; background: transparent; color: #fff !important; font: 600 14px 'Be Vietnam Pro', system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.dc-view-ctl button:disabled { opacity: .4; cursor: default; }
+.dc-view button:focus-visible, .dc-view a:focus-visible { outline: 2px solid #cfe3a8; outline-offset: 2px; }
+.dc-view-page { flex: 1 1 auto; overflow: auto; padding: 28px 16px 40px; text-align: center; }
+.dc-view-page img { display: inline-block; max-width: none; height: auto; background: #fff; border: 1px solid #d3d9cd; -webkit-user-drag: none; user-select: none; }
+.dc-view-msg { padding: 60px 16px; color: #56655d; }
+@media (max-width: 640px) {
+  .dc-view-head { padding: 8px 12px; gap: 4px 10px; }
+  .dc-view-name { flex-basis: 100%; order: 2; }
+  .dc-view-ctl { order: 3; width: 100%; justify-content: space-between; gap: 6px; }
+  .dc-view-page { padding: 12px 8px 28px; }
+}

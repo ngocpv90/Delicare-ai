@@ -84,6 +84,43 @@ interface ApiResult<T> {
   data?: T;
 }
 
+/** PORTAL-BV-1 (D-234): bài viết công khai – chỉ có bản đã duyệt và đang hiện. */
+export interface ArticleFile {
+  id: string;
+  name: string;
+  kind?: string;
+  fileSize?: number;
+  /** 0 = không xem được trên trang (Word, Excel) – chỉ tải về. */
+  pageCount: number;
+  canDownload: boolean;
+}
+export interface ArticleRow {
+  slug: string;
+  title: string;
+  summary?: string;
+  categoryName?: string;
+  categorySlug?: string;
+  publishDate?: string;
+  coverUrl?: string;
+  fileCount?: number;
+}
+export interface Article extends ArticleRow {
+  bodyHtml?: string;
+  listFile: ArticleFile[];
+}
+export interface ArticleList {
+  listCategory: { name: string; slug: string }[];
+  listArticle: ArticleRow[];
+  totalRecords: number;
+}
+export type ArticleResult = { kind: 'ok'; data: Article } | { kind: 'missing' } | { kind: 'error' };
+
+export const fileKindLabel = (f: ArticleFile): string => f.kind || 'Tệp';
+export function fileSummary(f: ArticleFile): string {
+  const size = !f.fileSize ? '' : f.fileSize >= 1048576 ? `${(f.fileSize / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(f.fileSize / 1024))} KB`;
+  return [f.kind, f.kind === 'PDF' && f.pageCount > 1 ? `${f.pageCount} trang` : '', size].filter(Boolean).join(' · ');
+}
+
 const SUBMIT_TIMEOUT_MS = 15000;
 const READ_TIMEOUT_MS = 8000;
 
@@ -162,6 +199,28 @@ export class RetailApiService {
         return of<SubmitResult>(err.status === 404 || err.status === 0 ? { kind: 'unavailable' } : { kind: 'uncertain' });
       }),
     );
+  }
+
+  /** PORTAL-BV-1: danh sách bài; null = lỗi (trang báo lỗi, không hiện bài mẫu). */
+  public articles(category: string, page: number, pageSize: number): Observable<ArticleList | null> {
+    return this.read<ArticleList>(`RetailPortal/GetArticles?category=${encodeURIComponent(category)}&page=${page}&pageSize=${pageSize}`);
+  }
+
+  /** PORTAL-BV-1: một bài; phân biệt không có bài (404) với lỗi tải. */
+  public article(slug: string): Observable<ArticleResult> {
+    return this.http.get<ApiResult<Article>>(`${URL_API}RetailPortal/GetArticle?slug=${encodeURIComponent(slug)}`).pipe(
+      timeout(READ_TIMEOUT_MS),
+      map((r): ArticleResult => (r?.data ? { kind: 'ok', data: { ...r.data, listFile: r.data.listFile ?? [] } } : { kind: r?.responseCode === 404 ? 'missing' : 'error' })),
+      catchError((e: unknown) => of<ArticleResult>({ kind: e instanceof HttpErrorResponse && e.status === 404 ? 'missing' : 'error' })),
+    );
+  }
+
+  public articleFileUrl(id: string): string {
+    return `${URL_API}RetailPortal/ArticleFile?id=${encodeURIComponent(id)}`;
+  }
+
+  public articlePageUrl(id: string, page: number): string {
+    return `${URL_API}RetailPortal/ArticleFilePage?id=${encodeURIComponent(id)}&page=${page}`;
   }
 
   private read<T>(path: string): Observable<T | null> {

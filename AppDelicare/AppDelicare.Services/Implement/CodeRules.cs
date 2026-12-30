@@ -90,7 +90,7 @@ namespace AppDelicare.Services.Implement
             (typeof(DeliveryStop), "SequenceNo"), (typeof(DeliveryPlanStop), "SequenceNo"), (typeof(DeliveryPlanTrip), "LoopNo"), (typeof(DeliveryTemplateStop), "SequenceNo"), (typeof(MenuLine), "SequenceNo"), (typeof(RecipeLine), "SequenceNo"),
             (typeof(Menu), "VersionCode"), (typeof(Recipe), "VersionCode"),
             (typeof(Menu), "VersionNo"), (typeof(Recipe), "VersionNo"), (typeof(FoodSafetyChecklist), "VersionNo"), (typeof(Forecast), "VersionNo"),
-            (typeof(KpiMetricDefinition), "VersionNo"),
+            (typeof(KpiMetricDefinition), "VersionNo"), (typeof(PortalArticleVersion), "VersionNo"),
             // Bảng cũ / ngoài phạm vi (CLAUDE.md 3.1 – không xóa).
             (typeof(UnitsOfMeasure_Legacy_20261113), "Code"), (typeof(ActualCosts_Legacy_20261113), "CurrencyCode"),
             (typeof(Patient), "CouponCode"), (typeof(Patient), "PhoneNumber"), (typeof(TestDemo), "FieldNumber"),

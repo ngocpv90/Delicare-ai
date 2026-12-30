@@ -51,6 +51,9 @@ public static partial class Seeds
         ["RetailOrderLine"] = "sal-retail-order",
         ["RetailCustomer"] = "sal-retail-order",
         ["PortalContent"] = "sal-portal-content", // PORTAL-CONTENT-1 (anh duyệt 2026-12-08): nội dung trang khách lẻ
+        ["PortalArticle"] = "sal-portal-article", // PORTAL-BV-1 (D-234): bài viết trang khách – mã quyền riêng (tab của Nội dung trang khách)
+        ["PortalArticleVersion"] = "sal-portal-article",
+        ["PortalArticleCategory"] = "sal-portal-article",
         ["PackagingType"] = "log-packaging-type", // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát
         ["PrepOrder"] = "scm-prep", // SCB-1.4 (D-161 c): phiếu sơ chế – màn Sơ chế hôm nay
         ["PrepOrderLine"] = "scm-prep",
@@ -434,7 +437,7 @@ public static partial class Seeds
         "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold", // QA-1.5: 3 mục duyệt QA + tạm giữ khẩn cấp là quyền, không phải yêu cầu duyệt
         "#/prod-batch", "#/prod-waste", // SX-1.4 (D-191): Mẻ nấu gộp vào Bếp hôm nay, Hao hụt vào Sổ sản xuất – ẩn menu, giữ mã quyền (Bắt đầu / Xong mẻ = Sửa prod-batch, Ghi hao hụt = Thêm prod-waste)
         "#/cost-standard", "#/cost-actual", "#/group/05b",
-        "#/group/02c", "#/sal-retail-order", "#/sal-retail-product", "#/sal-portal-content", // GOLIVE-1.1 (D-194 gói 8): tạm tắt Bán lẻ (BusinessRules:Retail:Enabled = false) – giữ quyền; bật lại = bỏ 4 dòng này + Enabled = true
+        "#/group/02c", "#/sal-retail-order", "#/sal-retail-product", // PORTAL-BV-1 (D-234 l): #/sal-portal-content hiện lại (nhóm 12). GOLIVE-1.1 (D-194 gói 8): tạm tắt Bán lẻ (BusinessRules:Retail:Enabled = false) – giữ quyền; bật lại = bỏ 3 dòng này + Enabled = true
         "#/kpi-monthly", // UI-6.28 (D-109): gộp vào Chỉ số kinh doanh
         "#/scm-zone", "#/scm-location", "#/scm-lot", "#/scm-inv-txn", "#/scm-inv-policy", "#/scm-reservation", "#/scm-consumption-var", // UI-6.29 (D-110): Kho 12 → 5 mục
         "#/qc-cleaning-result", "#/log-return-inspection", // UI-6.32 (D-113)

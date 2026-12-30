@@ -1,7 +1,8 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { DOMAIN_ROUTER, URL_API } from '../helpers/constant-helper';
 import { User } from '../helpers/user';
+import type { ArticleEditor, ArticleEditorOptions } from './article-editor';
 
 /** Quyền của một màn hình theo đúng khóa engine mockup dùng (Store.perm). */
 export interface ScreenPermission {
@@ -40,6 +41,10 @@ export interface DelicareHost {
   download(path: string, body?: object, opts?: { print?: boolean }): Promise<{ ok: boolean; message?: string; fileName?: string; printed?: boolean }>;
   /** KB-VIEW-1: đọc tệp kèm token (ảnh trong tài liệu kho) – trả Blob, không lưu xuống máy; từ chối / lỗi → null. */
   blob(path: string): Promise<Blob | null>;
+  /** PORTAL-BV-1: tải tệp lên có tiến độ (0 – 100). Trả thân phản hồi của máy chủ. */
+  upload(path: string, body: FormData, onProgress: (percent: number) => void): Promise<any>;
+  /** PORTAL-BV-1: trình soạn bài viết (Tiptap) – chỉ tải mã khi gọi lần đầu. */
+  articleEditor(options: ArticleEditorOptions): Promise<ArticleEditor>;
   perm(screenId: string): ScreenPermission;
   /** UI-6.53.3: tải lại menu + quyền của người đang đăng nhập (User/GetCurrent) sau khi lưu Cấu hình menu – true nếu đã cập nhật. */
   reloadMenu(): Promise<boolean>;
@@ -101,6 +106,19 @@ export function createDelicareHost(http: HttpClient, user: User | null, logout: 
           return firstValueFrom(http.delete<any>(url(path)));
       }
     },
+    upload: (path, body, onProgress) =>
+      new Promise((resolve, reject) => {
+        http.post<any>(url(path), body, { reportProgress: true, observe: 'events' }).subscribe({
+          next: (e: any) => {
+            // JwtInterceptor trả chuỗi thay cho sự kiện khi hết phiên.
+            if (typeof e === 'string') resolve(e);
+            else if (e.type === HttpEventType.UploadProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100));
+            else if (e.type === HttpEventType.Response) resolve(e.body);
+          },
+          error: reject,
+        });
+      }),
+    articleEditor: (options) => import('./article-editor').then((m) => m.createArticleEditor(options)),
     blob: async (path) => {
       try {
         const res: any = await firstValueFrom(http.get(url(path), { responseType: 'blob' }));

@@ -4,6 +4,18 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ PORTAL-BV-1 – BÀI VIẾT TRANG KHÁCH: TIN TỨC VÀ CÔNG BỐ (D-234, anh giao 2026-12-30) · `PARTIAL` (còn: vẽ PDF trong container Linux, SQL Server 2022 thật)
+
+Yêu cầu đầy đủ: `docs/claude/PORTAL_BV_1.md`. Bảng đối chiếu: `docs/claude/PORTAL_BV_1_DOI_CHIEU.md`. Nhánh `feat/PORTAL-BV-1`; không push, không gộp, không triển khai khi anh chưa ra lệnh.
+
+- `DONE` **BV1-0** Rà mã, ảnh trước khi sửa, bảng phần tử.
+- `DONE` **BV1-1** Quyền và menu.
+- `DONE` **BV1-2** API quản trị và duyệt.
+- `PARTIAL` **BV1-3** Tệp và API trang khách. Chưa chạy trong container Linux.
+- `DONE` **BV1-4** Màn quản trị.
+- `DONE` **BV1-5** Trang khách.
+- `DONE` **BV1-6** Bài đầu tiên trên bản sao dữ liệu, HDSD.
+
 ## ★ DHN-1 – ĐƠN HÀNG THEO NGÀY: DANH SÁCH NGÀY GÕ SỐ TẠI CHỖ, BẢNG TUẦN CÙNG KIỂU (D-233, anh giao 2026-12-29 21:56) · `ĐANG LÀM`
 
 Yêu cầu đầy đủ: `docs/claude/DHN_1.md`. Bảng đối chiếu: `docs/claude/DHN_1_DOI_CHIEU.md`. Nhánh `feat/DHN-1` tách từ `feat/KHT-FIX-3` (`b5839e9d`); không push, không gộp, không triển khai khi anh chưa ra lệnh.

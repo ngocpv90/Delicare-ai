@@ -515,3 +515,14 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 - **Yêu cầu riêng theo tuần:** Kinh doanh gửi, Tổng giám đốc duyệt, hạn 20:00 hôm trước ngày giao, không duyệt phải ghi câu trả lời. Sửa = dòng mới thay dòng đang chờ. Chỉ yêu cầu **đã duyệt** mới tính vào nhu cầu mua, lệnh nấu, phiếu chia, chi phí.
 - **Số suất và số gam tách riêng:** không nơi nào nhân định lượng vào số suất. Giá bán không đổi; chi phí thêm tính vào đúng khách; FC > `FcTargetPct` (65 %) chỉ cảnh báo.
 - **Đã phát hành kế hoạch nấu:** không duyệt, không hoàn tác, không bỏ yêu cầu của ngày đó.
+
+## 21. Bài viết trên trang khách (PORTAL-BV-1, D-234 – anh duyệt 30/12/2026)
+
+- **Trạng thái bản:** Nháp → Chờ duyệt → Đang hiện, hoặc Trả lại (bắt buộc lý do). Bản bị thay là Bản cũ. Mỗi bài có tối đa một bản đang làm.
+- **Duyệt:** Trưởng phòng Kinh doanh hoặc COO, chỉ cần một người. Người gửi không tự duyệt bài của mình.
+- **Bài đang hiện mà sửa:** khách vẫn thấy bản cũ, cả chữ, tệp và quyền của tệp, tới khi bản sửa được duyệt.
+- **Quyền từng tệp:** Chỉ cho xem (mặc định) hoặc Cho xem và tải về. Tệp chỉ xem hiện bằng ảnh có chữ mờ "DELICARE · CHỈ XEM", máy chủ không trả tệp gốc. Không chặn được chụp màn hình.
+- **Đường dẫn:** cấp lúc đăng lần đầu theo tiêu đề, sau đó không đổi dù đổi tiêu đề.
+- **Bắt buộc khi gửi:** tiêu đề, chuyên mục, nội dung. Tóm tắt, ảnh đại diện, tệp không bắt buộc.
+- **Giới hạn (PROPOSED – BA/PO CONFIRM):** 30 tệp một bài, PDF tối đa 50 trang.
+- **Tạm ngừng bán lẻ** không ảnh hưởng mục Tin tức và công bố.

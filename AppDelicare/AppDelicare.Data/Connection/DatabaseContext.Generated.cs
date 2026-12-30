@@ -98,6 +98,9 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<Patient> Patient { get; set; }
         public virtual DbSet<PatientDetail> PatientDetail { get; set; }
         public virtual DbSet<Person> Person { get; set; }
+        public virtual DbSet<PortalArticle> PortalArticle { get; set; }
+        public virtual DbSet<PortalArticleCategory> PortalArticleCategory { get; set; }
+        public virtual DbSet<PortalArticleVersion> PortalArticleVersion { get; set; }
         public virtual DbSet<PortalContent> PortalContent { get; set; }
         public virtual DbSet<Position> Position { get; set; }
         public virtual DbSet<PrepOrder> PrepOrder { get; set; }
@@ -244,6 +247,9 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<Patient>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<PatientDetail>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<Person>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
+            modelBuilder.Entity<PortalArticle>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<PortalArticleCategory>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<PortalArticleVersion>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<PortalContent>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<Position>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<PrepOrder>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });

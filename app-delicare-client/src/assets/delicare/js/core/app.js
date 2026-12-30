@@ -180,8 +180,11 @@
     // MH-1.6 (D-217 c): mục Đơn mua hàng (#/scm-po) của vai không có quyền Mua hàng → mục "Mua hàng" (chế độ chỉ xem đơn mua – Store.perm poOnly).
     const hasBuy = menu.some(g => g.items.some(i => i.link === 'scm-purchase'));
     const poItem = i => (i.link === 'scm-po' && !hasBuy ? Object.assign({}, i, { link: 'scm-purchase', name: (FN['scm-purchase'] && FN['scm-purchase'].fn) || 'Mua hàng' }) : i);
+    // PORTAL-BV-1 (D-234 b): mục quyền Bài viết không đứng riêng – có Nội dung trang khách thì ẩn, chưa có thì mở màn đó (chỉ tab Bài viết).
+    const hasPortal = menu.some(g => g.items.some(i => i.link === 'sal-portal-content'));
+    const artItem = i => (i.link === 'sal-portal-article' ? Object.assign({}, i, { link: 'sal-portal-content', name: 'Nội dung trang khách' }) : i);
     // MH-1.9 (D-217 c): mục Đơn mua hàng không lên thanh bên khi đã có Mua hàng (DB giữ IsActive = 1 để quyền Xem đơn mua còn tính).
-    const out = menu.map(g => ({ name: g.name, icon: g.icon, items: g.items.filter(i => !(i.link === 'scm-po' && hasBuy)).map(poItem).filter(i => !skip(i.link)).filter(i => !used.has(i.link)).map(i => {
+    const out = menu.map(g => ({ name: g.name, icon: g.icon, items: g.items.filter(i => !(i.link === 'scm-po' && hasBuy) && !(i.link === 'sal-portal-article' && hasPortal)).map(poItem).map(artItem).filter(i => !skip(i.link)).filter(i => !used.has(i.link)).map(i => {
       used.add(i.link); const id = i.link.split('?')[0]; used.add(id);
       // Mục DB có mà FE chưa có màn: đăng ký màn giữ chỗ để bấm vào không rơi về trang tổng quan.
       if (!FN[id]) { FN[id] = { id, fn: i.name, name: i.name, grp: g.name, ph: '', types: [], table: null, rel: [], st: 'MAPPED', note: '' }; SCREENS[id] = (el, f) => { el.innerHTML = APP.header(f, '', { noNote: true }) + `<div class="card panel empty">${I('clipboard')}<h2 class="mt">Mục này chưa có màn hình trên giao diện</h2><p class="muted">Mục menu được cấu hình trong hệ thống nhưng giao diện chưa có màn hình tương ứng.</p></div>`; }; }
@@ -899,7 +902,9 @@
     if (guardSkip) { guardSkip = false; return; }
     const msg = typeof APP.leaveGuard === 'function' ? APP.leaveGuard() : null, cur = APP.current, next = location.hash;
     const nextId = (next.startsWith(APP.base()) ? next.slice(APP.base().length) : next.replace(/^#\/?/, '')).split('?')[0];
-    if (!msg || !guardHash || nextId === cur) { if (!msg) { APP.leaveGuard = null; APP.leaveDiscard = null; } guardHash = next; route(); return; }
+    // PORTAL-BV-1: màn có trang con theo tham số (leaveGuard.same) – đổi trang trong cùng màn cũng hỏi; leaveGuard.hash = địa chỉ của trang đang sửa.
+    if (msg && APP.leaveGuard.hash) guardHash = APP.leaveGuard.hash;
+    if (!msg || !guardHash || (nextId === cur && !APP.leaveGuard.same)) { if (!msg) { APP.leaveGuard = null; APP.leaveDiscard = null; } guardHash = next; route(); return; }
     guardSkip = true; location.hash = guardHash; // ở lại màn, hỏi
     UI.confirm(msg, () => { if (typeof APP.leaveDiscard === 'function') APP.leaveDiscard(); APP.leaveGuard = null; APP.leaveDiscard = null; guardHash = next; location.hash = next; }, { ok: 'Rời màn, bỏ thay đổi', danger: true });
   }

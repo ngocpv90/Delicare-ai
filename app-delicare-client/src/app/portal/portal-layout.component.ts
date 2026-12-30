@@ -28,6 +28,8 @@ export class PortalLayoutComponent implements OnInit {
   public readonly account = inject(CustomerAccountService);
   public readonly menuOpen = signal(false);
   public readonly onCart = signal(false);
+  /** PORTAL-BV-1: đang ở mục Tin tức và công bố – vẫn hiện khi Bán lẻ tạm ngừng. */
+  public readonly onNews = signal(false);
   public readonly year = new Date().getFullYear();
 
   /** Chân trang: chỉ hiện liên kết chính sách khi chính sách đó còn trên trang khách (ẩn / xóa trên màn quản trị thì không để liên kết hỏng). */
@@ -51,8 +53,9 @@ export class PortalLayoutComponent implements OnInit {
       this.cart.sync(d.products, d.catalogSource === 'api');
     }),
     // GOLIVE-1.1 (D-194 gói 8): Bán lẻ tạm ngừng (máy chủ) → trang "Tạm ngừng nhận đơn" thay toàn bộ cổng (xem trước #/?xemtruoc=1 vẫn mở).
+    // PORTAL-BV-1 (D-234): trừ mục Tin tức và công bố (onNews) – bài công bố luôn đọc được.
     map((d): { d: PortalData | null; off?: boolean; paused?: PortalData } =>
-      d.portalEnabled === false && !this.preview() ? { d: null, off: true } : d.retailPaused && !this.preview() ? { d: null, paused: d } : { d }),
+      d.portalEnabled === false && !this.preview() ? { d: null, off: true } : d.retailPaused && !this.preview() ? { d, paused: d } : { d }),
     catchError(() => of<{ d: PortalData | null; off?: boolean; paused?: PortalData }>({ d: null, off: false })),
   );
 
@@ -65,6 +68,7 @@ export class PortalLayoutComponent implements OnInit {
     // Mục phụ: máy tính nằm trên thanh xanh phía trên (header chính chỉ giữ việc mua hàng – anh báo menu đè nút Đăng nhập 2026-11-27); menu ☰ vẫn có.
     { link: '/gioi-thieu', label: 'Giới thiệu', exact: false, secondary: true },
     { link: '/chinh-sach', label: 'Chính sách', exact: false, secondary: true },
+    { link: '/tin-tuc', label: 'Tin tức và công bố', exact: false, secondary: true },
   ];
   public readonly appLink = '/' + DOMAIN_ROUTER;
 
@@ -78,6 +82,7 @@ export class PortalLayoutComponent implements OnInit {
     this.destroyRef.onDestroy(() => (document.title = this.previousTitle));
 
     this.onCart.set(this.router.url.startsWith('/gio-hang'));
+    this.onNews.set(/^\/tin-tuc(\/|\?|$)/.test(this.router.url));
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -86,6 +91,7 @@ export class PortalLayoutComponent implements OnInit {
       .subscribe((e) => {
         this.menuOpen.set(false);
         this.onCart.set(e.urlAfterRedirects.startsWith('/gio-hang'));
+        this.onNews.set(/^\/tin-tuc(\/|\?|$)/.test(e.urlAfterRedirects));
       });
   }
 

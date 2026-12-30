@@ -1153,7 +1153,7 @@
     if (host && host.dataset.fopen === '1') open(true); // bảng vẽ lại sau khi đổi lọc → giữ tấm trượt mở
   }
   function respScan() {
-    document.querySelectorAll('#content table:not([data-rc]), .modal-content table:not([data-rc]), .drawer table:not([data-rc])').forEach(respTable);
+    document.querySelectorAll('#content table:not([data-rc]), .modal-content table:not([data-rc]), .drawer table:not([data-rc])').forEach(t => { if (!t.closest('.dc-article')) respTable(t); /* PORTAL-BV-1: bảng trong bài viết là nội dung khách đọc, không đổi khuôn */ });
     document.querySelectorAll('td.actions:not([data-rc]), td.dt-act:not([data-rc])').forEach(respActs);
     document.querySelectorAll('.heading-actions').forEach(respHead);
     document.querySelectorAll('.toolbar:not([data-rc]), .c360-filter:not([data-rc])').forEach(respFilter);

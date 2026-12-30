@@ -49,6 +49,7 @@ namespace AppDelicare.Services.Implement.Approval
                 PlanBusinessType => ("Kế hoạch sản xuất", "Sản xuất", "prod-plan"),
                 DeliveryRules.LoadShortBusinessType => ("Xếp xe chưa đủ hàng", "Giao hàng", "log-route"), // LOG2-E19-1 (UAT-FULL-2); UF2-Y: id màn Giao hàng hôm nay = log-route
                 DeliveryPlanStatus.BusinessType => ("Kế hoạch giao vận", "Giao hàng", "log-plan"), // GV-2.3 (D-213 b)
+                PortalArticleCodes.BusinessType => ("Bài viết trang khách", "Kinh doanh", PortalArticleCodes.HostScreen), // PORTAL-BV-1 (D-234 c)
                 // HR-ACC-1.6 (D-82 f–h): vòng đời tài khoản – người duyệt FIN-IT.
                 PriceAdjustmentStatus.BusinessType => ("Phụ lục điều chỉnh giá", "Kinh doanh", "crm-contract"),
                 OrderReconciliationService.ReopenBusinessType => ("Mở lại đối soát", "Kế toán", "crm-reconciliation"), // ACC-3 (D-131 g)

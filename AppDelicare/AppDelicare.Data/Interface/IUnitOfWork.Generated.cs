@@ -95,6 +95,9 @@ namespace AppDelicare.Data.Interface
         public IPatientRepository PatientRepository { get; }
         public IPatientDetailRepository PatientDetailRepository { get; }
         public IPersonRepository PersonRepository { get; }
+        public IPortalArticleRepository PortalArticleRepository { get; }
+        public IPortalArticleCategoryRepository PortalArticleCategoryRepository { get; }
+        public IPortalArticleVersionRepository PortalArticleVersionRepository { get; }
         public IPortalContentRepository PortalContentRepository { get; }
         public IPositionRepository PositionRepository { get; }
         public IPrepOrderRepository PrepOrderRepository { get; }

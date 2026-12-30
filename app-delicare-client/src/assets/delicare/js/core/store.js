@@ -269,6 +269,7 @@
   const MENU6_TABS = { 'acc-period': ['acc-amis-recon', 'acc-amis-code' /* MENU-7 (D-212 h) */], 'adm-audit': ['adm-access-log', 'int-log', 'kpi-refresh'], 'int-outbound': ['int-inbound', 'int-channel', 'int-bot', 'int-identity'] };
   Object.entries(MENU6_TABS).forEach(([h, l]) => l.forEach(t => TAB_OF[t] = h));
   TAB_OF['scm-po'] = 'scm-purchase'; // MH-1.6 (D-217 c): bỏ mục Đơn mua hàng – quyền Xem đơn mua = Mua hàng chế độ chỉ xem đơn (khớp MenuTabs)
+  TAB_OF['sal-portal-article'] = 'sal-portal-content'; // PORTAL-BV-1 (D-234): quyền Bài viết = tab Bài viết của Nội dung trang khách (khớp MenuTabs)
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
@@ -552,6 +553,8 @@
         if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
         // MH-1.6 (D-217 c): không có quyền Mua hàng nhưng có Xem đơn mua (scm-po) → vào Mua hàng chế độ chỉ xem đơn mua (không lập / gửi / duyệt).
         if (screen === 'scm-purchase' && !hp.access && HOST.perm('scm-po').access) return { access: true, poOnly: true, add: false, edit: false, del: false, exp: HOST.perm('scm-po').exp === true, print: HOST.perm('scm-po').print === true, imp: false }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
+        // PORTAL-BV-1 (D-234 b): không có quyền Nội dung trang khách nhưng có Xem bài viết → vào màn, chỉ thấy tab Bài viết (5 phần kia giữ nguyên người được sửa).
+        if (screen === 'sal-portal-content' && !hp.access && HOST.perm('sal-portal-article').access) return Object.assign({}, HOST.perm('sal-portal-article'), { articleOnly: true });
         return hp;
       }
       const g = Store.one('UserGroup', 'Name', Store.user.group);

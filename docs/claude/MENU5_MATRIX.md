@@ -39,6 +39,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | — | — | Duyệt | — | Duyệt | Duyệt | — | Duyệt | — | — | — | Duyệt | — | Duyệt | — | — | — | Duyệt | — | — | Duyệt | — | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | — | — | — | — | Duyệt | — | Duyệt | Duyệt | — | — | — | — | — | Duyệt | — | — | Duyệt | — | Duyệt | — | Duyệt | — | — |
+| Phê duyệt › Bài viết trang khách | `wf-inbox?type=sal-portal-article` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — |
 | Ban điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X | — | X | — | — | — | X | X | — | — |
 | Ban điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X | X + Thêm (IX) | X | X | X + Thêm (IX) | X | — | — | — | — | — | X + Thêm (IX) | — | X + Thêm (IX) | — | X (IX) | — | — | — | X | X | — | — |
 | Ban điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X | — | X (IX) | — | — | — | X | X | — | — |
@@ -107,6 +108,8 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Nhân sự › Hộp phê duyệt | `wf-inbox` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | — | — |
 | Danh mục & tài liệu › Danh mục | `sys-catalog` | X | X | X | X | X | X | — | X | X | X | X | — | X | X | X | X | X | — | X | — | X | — | X | — | — | — |
 | Danh mục & tài liệu › Kho tri thức | `knowledge` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Danh mục & tài liệu › Nội dung trang khách | `sal-portal-content` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | S | X | — | — | — | — | — | — | — | — |
+| Danh mục & tài liệu › Bài viết trang khách (tab của Nội dung trang khách, không lên menu) | `sal-portal-article` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | S | — | S | — | — | — | — | — | — | — | — | — |
 | Danh mục & tài liệu › Công ty & đơn vị | `adm-orgunit` | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — | Q (IX) | — | — | — |
 | Danh mục & tài liệu › Chức vụ | `adm-position` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q | — | X | — | — | — |
 | Danh mục & tài liệu › Ca làm việc | `hr-shift` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | — | Q | — | X | — | — | — |
@@ -170,9 +173,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 153 mục · ô quyền  218
+  CEO           vào 154 mục · ô quyền  219
   CEO-PMO       vào 134 mục · ô quyền  158
-  COO           vào 161 mục · ô quyền  230
+  COO           vào 163 mục · ô quyền  233
   OPS-PLAN      vào  59 mục · ô quyền  106
   OPS-SCM       vào  43 mục · ô quyền   85
   OPS-WH        vào  49 mục · ô quyền  128
@@ -184,9 +187,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-DRV       vào  10 mục · ô quyền   12
   OPS-POS       vào  25 mục · ô quyền   41
   OPS-MNT       vào  17 mục · ô quyền   29
-  SAL-SALES     vào  92 mục · ô quyền  218
+  SAL-SALES     vào  92 mục · ô quyền  220
   SAL-CON       vào  32 mục · ô quyền   78
-  SAL-HEAD      vào  96 mục · ô quyền  247
+  SAL-HEAD      vào  98 mục · ô quyền  253
   SAL-CS        vào  25 mục · ô quyền   33
   FIN-ACC       vào  66 mục · ô quyền  179
   FIN-ACC-HEAD  vào  14 mục · ô quyền   23
@@ -196,5 +199,5 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   QA            vào  59 mục · ô quyền  119
   SEC-HEAD      vào   9 mục · ô quyền   10
   SEC           vào   9 mục · ô quyền    9
-  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; week-plan-menu-l1 = COO; week-plan-menu-l2 = CEO; week-plan-l1 = COO; week-plan-l2 = CEO; menu-menu = COO, CEO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; sys-import = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG; log-plan = COO
+  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; week-plan-menu-l1 = COO; week-plan-menu-l2 = CEO; week-plan-l1 = COO; week-plan-l2 = CEO; menu-menu = COO, CEO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; sys-import = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG; log-plan = COO; sal-portal-article = SAL-HEAD, COO
 ```

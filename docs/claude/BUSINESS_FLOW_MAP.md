@@ -62,6 +62,8 @@
 >
 > **Bản 1.55 (26/12/2026 – D-224, nhánh `feat/TDM`, chưa gộp):** **đổi bước 3.2 Thực đơn tuần** – lập **tuần bất kỳ** (năm / tháng, ô tuần ISO kể cả tuần 53; tuần đã qua chặn, tuần đang chạy khóa hôm nay + ngày đã qua); **hai kiểu lập, mỗi tuần một kiểu**: *Theo menu* (như D-207) hoặc *Chọn từng món* (lưới nhóm món × 7 ngày, + / − dòng cùng nhóm, mọi dòng thuộc lựa chọn 1 – mỗi suất ăn đủ món của bữa). **Ô trống không còn chặn gửi** (thay D-179 c, D-207 d) – chỉ **món chưa có công thức khóa** chặn; FC **65 %** chỉ cảnh báo (thay trần 55 % D-207 b); người gửi và COO phải tích **đã xem cảnh báo** (ghi Lịch sử). Bữa **Không phục vụ** khóa nhập suất ở mọi đường; bữa **chưa có món** vẫn nhận suất, cảnh báo đỏ ở Đăng ký suất tuần / Đơn ngày / Báo suất khách. Người lập không tự duyệt; Thứ Sáu tuần trước 09:00 nhắc COO, từ 15:00 **CEO duyệt thay**. Sau công bố: **Đổi món** đúng bữa + lựa chọn, mọi suất (kể cả suất tăng sau), báo số phiếu mua đã gom nguyên liệu món cũ; **Bổ sung món** (KD gửi, COO duyệt, sau 20:00 hôm trước báo "không kịp mua"); **Đổi cả menu** của một bữa (tuần Theo menu, một yêu cầu, cùng luật duyệt). Đăng ký suất tuần: **Lấy menu riêng tuần trước**. Đồ uống nhận theo **nhóm món "Đồ uống"**. Không đổi: giá bán, hợp đồng, công thức tính mua, đối soát, kế toán. **Ảnh hưởng chéo:** 4.x Đăng ký suất (khóa Không phục vụ, cảnh báo chưa có món), 3.3 / 3.4 / 5.x (món sau đổi qua một hàm chung), 6.x Báo suất khách (món sau đổi, xác nhận khi bữa chưa có món). ⏳ TDM-0 → 8 (UAT TDM-6 26/12/2026 trên DB dev).
 > **Bản 1.56 (26/12/2026 – D-227, nhánh `feat/MKT`, chưa gộp):** không đổi vai / cổng chặn của chuỗi đơn – **thêm cách làm** ở 2.2 (Đổi menu cả khách một lần: một bữa × một tuần × nhiều điểm, Xem trước = Áp dụng, Hoàn tác, giữ tổng suất / thành tiền / Đã xác nhận, một việc nhắc KD cho một khách) + **2.2c Đơn hàng cả tuần** (Đơn hàng theo ngày › Tuần – chỉ xem, món cùng hàm kế hoạch sản xuất). Quy tắc tăng / giảm suất một chỗ (BUSINESS_RULES §2.9). **Ảnh hưởng chéo:** nhu cầu mua (3.x / 4.1) và kế hoạch sản xuất (3.3) đọc menu từng dòng đơn – đổi menu trước giờ chốt tự đi theo, không bước mới; Bếp trưởng + Quản lý kho có thêm **Xem** `crm-order` (mục 10). Kiểm: `tools/uat/mkt-5-flow.mjs` 32/32.
+> **Bản 1.60 (30/12/2026 – D-234, PORTAL-BV-1, nhánh `feat/PORTAL-BV-1`, chưa gộp):** thêm luồng 8.3, 8.4 (viết bài và duyệt bài trang khách). Ảnh hưởng chéo: hộp Phê duyệt có thêm loại "Bài viết trang khách"; không đụng luồng đơn, kho, sản xuất. Sửa lại mô tả mục 8: trang khách lẻ đã bật từ 19/12.
+>
 > **Bản 1.59 (30/12/2026 – D-233, DHN-1, nhánh `feat/DHN-1`, chưa gộp):** không đổi vai, không đổi cổng duyệt, không đổi giờ chốt. Số suất sửa ở **một nơi theo thời điểm**: trước mốc chốt tuần ở Kế hoạch tuần, sau mốc và trước 20:00 hôm trước gõ thẳng ở Đơn hàng theo ngày, 20:00 – 23:59 qua khung Đổi số có duyệt. Bảng Tuần chỉ xem, tổng khớp Kế hoạch tuần. Xem §2.
 >
 > **Bản 1.58 (30/12/2026 – D-232, KHT-FIX-3, nhánh `feat/KHT-FIX-3`, chưa gộp):** không đổi vai, không đổi cổng duyệt. Bữa Sáng, Đêm chia suất theo lựa chọn ở bước 2; bước 4 lấy số từ đúng tập suất ở bước 2, suất ngoài đăng ký hiện riêng; tuần lập mới chỉ còn một kiểu lập; máy chủ chặn đơn tuần trùng. Xem §2.7.
@@ -206,12 +208,16 @@
 | 7.4 Chứng từ AMIS | NV kế toán (FIN-ACC) – màn Chứng từ kế toán: Cần xử lý gộp **theo nguyên nhân** (Kế toán tự xử lý / Chờ bộ phận khác – có nút Giao việc → WorkTask mục 13), Chờ lập theo **lượt tải** Excel, Đã lập | – | danh mục mã AMIS đủ; chứng từ lỗi không vào lượt tải | Tải Excel → nhập AMIS → **Đánh dấu cả lượt** đã lập | tháng |
 | 7.5 Chốt sổ tháng | **Kế toán trưởng (FIN-ACC-HEAD)** khóa / xin mở kỳ (D-202); NV kế toán, COO, CEO xem – màn Chốt sổ tháng 4 tab (Điều kiện · Đối chiếu AMIS · Mã AMIS · Khóa kỳ) | – | 6 điều kiện có người phụ trách; ⛔ 5 điều kiện bắt buộc; **⚠ Đối chiếu AMIS chưa khớp** (DIFF / MISSING_VOUCHER) → được khóa khi **ghi lý do** (AuditChange) | Kỳ Đã khóa | đầu tháng sau |
 
-## 8. Bán lẻ web – ⏸ TẠM TẮT giai đoạn này (D-194 – khách lẻ chưa triển khai; menu ẩn, giữ mã quyền, cổng tắt bằng cấu hình – ⏳ GOLIVE-1)
+## 8. Bán lẻ web và bài viết trang khách
+
+> Trang khách lẻ và đặt hàng qua web **đã bật lại từ 19/12/2026** (RETAIL-ON-1). Menu Bán lẻ ở trang quản trị **vẫn ẩn**, nên hiện chỉ quản trị thấy đơn khách lẻ (GAP-RET-01, chờ anh).
 
 | Bước | Làm | Cổng chặn | Mốc |
 |---|---|---|---|
 | 8.1 Khách đặt | Khách lẻ | khớp đơn cũ theo SĐT đã xác minh | – |
 | 8.2 Xác nhận → giao → hoàn thành | SAL-SALES / OPS-DRV | ⚠ giao trước ngày nhận; tiền mặt → **xác nhận đã thu + người thu** (N2) | ⏱ quá ngày nhận chưa xác nhận → **Hết hạn** (N1) |
+| 8.3 Viết bài trang khách (D-234) | SAL-SALES soạn, đính kèm tệp, chọn quyền từng tệp, gửi duyệt | ⛔ thiếu tiêu đề, chuyên mục, nội dung hoặc tệp lỗi | Chờ duyệt |
+| 8.4 Duyệt bài | **SAL-HEAD hoặc COO**, một người | ⛔ không tự duyệt; trả lại phải có lý do | Duyệt xong hiện ngay ở `/tin-tuc`; bản sửa chưa duyệt thì khách vẫn thấy bản cũ |
 
 ## 9. Nhân sự & tài khoản
 

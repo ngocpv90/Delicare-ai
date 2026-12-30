@@ -1,5 +1,47 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- PORTAL-BV-1-START -->
+## ▶ PORTAL-BV-1 – BÀI VIẾT TRANG KHÁCH: TIN TỨC VÀ CÔNG BỐ (D-234) – `PARTIAL` (30/12/2026)
+
+Nhánh `feat/PORTAL-BV-1`, tách từ `origin/product` `1610d2e5`. Chưa đẩy, chưa gộp, chưa triển khai. Còn hai mục chưa chạy được: vẽ PDF trong container Linux và SQL Server 2022 thật.
+
+| Mục | Kết quả | Bằng chứng |
+|---|---|---|
+| BV1-0 Rà mã, ảnh trước, bảng phần tử | Đạt | `PORTAL_BV_1_DOI_CHIEU.md`; ảnh ở `D:\Duan\Delicare\PORTAL-BV-1-anh\truoc` |
+| BV1-1 Quyền và menu | Đạt | Nhân viên Kinh doanh viết, Trưởng phòng Kinh doanh hoặc COO duyệt. Trên bản sao dữ liệu: CHECK menu và quyền = 0. Đơn khách lẻ, Sản phẩm bán lẻ vẫn ẩn |
+| BV1-2 Bài viết và duyệt | Đạt | `PortalArticleTests`; làm thật bằng `uat.sal-sales`, `uat.sal-head`, `uat.coo` |
+| BV1-3 Tệp và ảnh | Đạt trên Windows; Linux chưa chạy | Tệp chỉ xem: tải thẳng bị chặn 403. Bản publish có `runtimes/linux-x64/native/libpdfium.so` nhưng chưa chạy thử |
+| BV1-4 Màn quản trị | Đạt | Soạn, dán từ Word, tự lưu, tệp hỏng, hai người cùng sửa, trả lại, sửa bài đang hiện, ẩn và hiện, chuyên mục |
+| BV1-5 Trang khách | Đạt | 3 trang × 5 cỡ 1440, 1366, 820, 390, 320: không tràn ngang |
+| BV1-6 Bài đầu tiên | Đạt trên bản sao dữ liệu | Đủ chữ so với tệp Word; bỏ 3 dòng "(Đính kèm…)" vì đã có khung tệp. Bài và PDF không nằm trong git |
+
+**Lượt kiểm cuối**
+
+| Kiểm | Kết quả |
+|---|---|
+| `dotnet build`, `ng build`, cú pháp JS | Đạt |
+| `dotnet test` | 1.776 đạt, 1 hỏng (có sẵn, GAP-BOT-LOCK), 3 bỏ qua |
+| full-flow | 260/260 đạt |
+| responsive-audit, 3 vai × 28 lượt | 84 lượt, 0 lỗi |
+| net-audit, nhân viên và trưởng phòng Kinh doanh | 42 lượt, 0 lỗi |
+| 6 tab quản trị (trưởng phòng, COO), 10 trang khách cũ | Mở được, 0 lỗi JS |
+| Migration và seed trên bản sao, chạy hai lần | Lần 1 chạy 1, lần 2 chạy 0 |
+| SQL Server 2022 | Test tương thích cú pháp đạt; máy chủ 2022 thật chưa chạy |
+
+**Thư viện thêm:** Tiptap 2.27.3, HtmlSanitizer 9.2.1039, PDFtoImage 5.2.1. Cả ba giấy phép MIT.
+
+**Chưa làm, còn rủi ro**
+- Máy không có Docker nên chưa vẽ PDF trong container Linux và chưa chạy SQL Server 2022 thật. Cần chạy cả hai trước khi triển khai.
+- DB dev chưa chạy migration và seed; mọi lần kiểm dùng bản sao `AppDelicare_BV1`.
+- Khi triển khai phải đưa máy chủ, seed menu và giao diện lên cùng lúc. Giao diện cũ gặp seed mới sẽ hiện thừa dòng menu "Bài viết trang khách".
+- `BotChannelSqlServerTests.Two_concurrent_outbound_claims…` hỏng, có sẵn, không do task này: xem GAP-BOT-LOCK trong DECISIONS.
+- Chạy test với riêng `ConnectionStrings__TestDb` thì phần Dapper vẫn đọc DB dev, làm 3 test `SearchFilterSqlServerTests` lệch số và ghi nhật ký job (`AnalyticsRefreshLog`) vào DB dev. Phải đặt thêm `ConnectionStrings__MainConnectionString` trỏ cùng DB. Lượt cuối đã đặt cả hai và DB dev không bị ghi.
+
+**Chờ anh**
+- Địa chỉ nhà sản xuất chưa khớp: bản tự công bố đã ký ghi "South of Longdu Industrial Park", tệp Word và nhãn phụ ghi "No. 68 Jiangiao Road". Cần chốt trước khi đăng thật.
+- GAP-RET-01, GAP-RET-02, GAP-BOT-LOCK trong DECISIONS.
+<!-- PORTAL-BV-1-END -->
+
 <!-- DHN-1-START -->
 ## ▶ DHN-1 – ĐƠN HÀNG THEO NGÀY (D-233) – `PARTIAL` (cập nhật 30/12/2026)
 

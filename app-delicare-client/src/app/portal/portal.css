@@ -606,6 +606,9 @@ a.pt-contact-tile:hover { border-color: var(--pt-green); }
    Menu chính 5 mục mua hàng; Giới thiệu / Chính sách lên thanh xanh phía trên; màn ≤ 1100px dùng menu ☰ (đủ chỗ cho Đăng nhập / Đăng ký / Giỏ hàng). */
 .pt-nav .pt-nav-secondary { display: none; }
 .pt-topbar a.pt-topbar-link { font-weight: 500; color: #dfe9d0; }
+/* PORTAL-BV-1: thêm liên kết thứ ba – giữ dải trên cùng một dòng. */
+.pt-topbar .pt-topbar-right { flex: 0 0 auto; gap: 14px; white-space: nowrap; }
+.pt-topbar .material-icons { display: none; }
 .pt-topbar a.pt-topbar-link.active { color: #fff; text-decoration: underline; }
 .pt-header-actions { margin-left: 8px; }
 @media (max-width: 1440px) { .pt-nav a { padding: 8px 11px; } }
@@ -714,3 +717,39 @@ a.pt-contact-tile:hover { border-color: var(--pt-green); }
 .pt-root .pt-paused-card p { font-size: 15px; line-height: 1.6; color: #455A64; margin: 0 0 20px; }
 .pt-root .pt-paused-foot { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; font-size: 13px; color: #607D8B; }
 .pt-root .pt-paused-foot a { color: #6F9131; }
+
+/* ---------- PORTAL-BV-1: Tin tức và công bố (mockup 1 – 4) ---------- */
+.pt-news { width: 100%; max-width: 1000px; margin: 0 auto; padding: 26px 20px 56px; font-size: 16px; line-height: 1.65; }
+.pt-article { width: 100%; max-width: 860px; margin: 0 auto; padding: 26px 20px 56px; }
+.pt-news-crumb { margin-bottom: 14px; color: #56655d; font-size: 13px; }
+.pt-root .pt-news-crumb a { color: #4f6f1e; }
+.pt-crumb-back { display: none; }
+.pt-news h1 { font-size: 32px; margin-bottom: 18px; }
+.pt-news-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pt-root .pt-news-cats a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #c9d2bf; border-radius: 22px; background: #fff; color: #3f5a1c; font-size: 14px; font-weight: 600; }
+.pt-root .pt-news-cats a.on { background: #4f6f1e; border-color: #4f6f1e; color: #fff; }
+.pt-news-list article { display: flex; flex-direction: row-reverse; gap: 22px; align-items: flex-start; padding: 22px 0; border-bottom: 1px solid var(--pt-border); }
+.pt-news-txt { flex: 1 1 auto; min-width: 0; }
+.pt-root .pt-news-meta { margin: 0 0 4px; color: #56655d; font-size: 14px; }
+.pt-root .pt-news-list h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; }
+.pt-root .pt-news-list h2 a { color: #263238; }
+.pt-root .pt-news-list h2 a:hover { color: #3f5a1c; text-decoration: underline; }
+.pt-root .pt-news-sum { margin: 0; color: #46545b; overflow-wrap: anywhere; }
+.pt-news-cover { flex: 0 0 220px; }
+.pt-news-cover img { display: block; width: 220px; height: 132px; object-fit: cover; border-radius: 10px; background: var(--pt-bg); }
+.pt-news-empty { padding: 48px 0; text-align: center; color: #56655d; }
+.pt-news-empty h1 { font-size: 26px; }
+.pt-news-pages { display: flex; align-items: center; justify-content: center; gap: 16px; padding-top: 24px; font-size: 14px; }
+.pt-root .pt-news-pages a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #c9d2bf; border-radius: 10px; color: #3f5a1c; font-weight: 600; }
+.pt-root .pt-policy-news a { display: inline-flex; align-items: center; min-height: 44px; color: #4f6f1e; font-weight: 600; }
+.pt-root .pt-paused-news { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: #4f6f1e; font-weight: 600; }
+@media (max-width: 640px) {
+  .pt-news, .pt-article { padding: 14px 16px 40px; }
+  .pt-news h1 { font-size: 24px; margin-bottom: 14px; }
+  .pt-news-list article { flex-direction: column-reverse; gap: 12px; padding: 18px 0; }
+  .pt-news-cover { flex: none; width: 100%; }
+  .pt-news-cover img { width: 100%; height: auto; aspect-ratio: 220 / 132; }
+  .pt-crumb-full { display: none; }
+  .pt-crumb-back { display: block; margin-bottom: 6px; }
+  .pt-root .pt-crumb-back a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+}

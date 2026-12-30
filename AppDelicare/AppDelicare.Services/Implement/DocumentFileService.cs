@@ -42,6 +42,16 @@ namespace AppDelicare.Services.Implement
                 {
                     result = ConstantHelper.Message.RecordNotFoundMessage;
                 }
+                // PORTAL-BV-1 (BV1-3.1): tệp còn được một phiên bản bài viết dùng (kể cả bản cũ) → không xóa.
+                if (delete?.FileNameHas?.StartsWith(nameof(PortalArticle) + "/", StringComparison.Ordinal) == true)
+                {
+                    string fid = id.ToString();
+                    if (await _unitOfWork.DbContext.PortalArticleVersion.AsNoTracking().AnyAsync(v => !v.IsDeleted
+                        && (v.CoverFileId == id || (v.FilesJson != null && v.FilesJson.Contains(fid)) || (v.BodyHtml != null && v.BodyHtml.Contains(fid)))))
+                    {
+                        result = "Tệp đang dùng trong bài viết trang khách, không xóa được.";
+                    }
+                }
                 if (!string.IsNullOrEmpty(result))
                 {
                     _unitOfWork.CommitTransaction();

@@ -62,6 +62,8 @@ namespace AppDelicare.Model.Helper
             ["#/int-identity"] = ("#/int-outbound", "Kênh tin nhắn"),
             // MH-1.6 (D-217 c): bỏ mục Đơn mua hàng – đơn mua xem ở Mua hàng (chi tiết phiếu); giữ dòng quyền (vai chỉ có Xem đơn mua vào Mua hàng chế độ chỉ xem đơn).
             ["#/scm-po"] = ("#/scm-purchase", "Mua hàng"),
+            // PORTAL-BV-1 (D-234): Bài viết = tab của Nội dung trang khách – mã quyền riêng (vai chỉ có Bài viết vào màn chỉ thấy tab này).
+            ["#/sal-portal-article"] = ("#/sal-portal-content", "Nội dung trang khách"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

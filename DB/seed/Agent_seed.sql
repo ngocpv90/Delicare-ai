@@ -161,6 +161,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/qc-review'),
     (N'AGENT_VIVI', N'#/qc-supplier-issue'),
     (N'AGENT_VIVI', N'#/qc-temperature'),
+    (N'AGENT_VIVI', N'#/sal-portal-article'),
     (N'AGENT_VIVI', N'#/sal-portal-content'),
     (N'AGENT_VIVI', N'#/sal-retail-order'),
     (N'AGENT_VIVI', N'#/sal-retail-product'),
@@ -236,6 +237,7 @@ INSERT INTO @R VALUES
     (N'AGENT_SALES', N'#/menu-dish'),
     (N'AGENT_SALES', N'#/menu-menu'),
     (N'AGENT_SALES', N'#/menu-set'),
+    (N'AGENT_SALES', N'#/sal-portal-article'),
     (N'AGENT_SALES', N'#/sal-portal-content'),
     (N'AGENT_SALES', N'#/sal-retail-order'),
     (N'AGENT_SALES', N'#/sal-retail-product'),
@@ -463,10 +465,10 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/menu-menu'),
     (N'AGENT_QA', N'#/menu-recipe'),
     (N'AGENT_QA', N'#/menu-set'),
-    (N'AGENT_QA', N'#/prod-batch'),
-    (N'AGENT_QA', N'#/prod-book'),
-    (N'AGENT_QA', N'#/prod-output');
+    (N'AGENT_QA', N'#/prod-batch');
 INSERT INTO @R VALUES
+    (N'AGENT_QA', N'#/prod-book'),
+    (N'AGENT_QA', N'#/prod-output'),
     (N'AGENT_QA', N'#/prod-plan'),
     (N'AGENT_QA', N'#/qc-book'),
     (N'AGENT_QA', N'#/qc-checklist'),

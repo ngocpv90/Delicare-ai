@@ -20,5 +20,8 @@ namespace AppDelicare.Model.Option
 
         /// <summary>Loại tài liệu (spec 2.4: signature, photo, evidence, contract, other).</summary>
         public List<string> Categories { get; set; } = ["signature", "photo", "evidence", "contract", "health", "other"];
+
+        /// <summary>PORTAL-BV-1 (BV1-3.6): số trang tối đa của một tệp PDF đính kèm bài viết trang khách (máy chủ chuyển từng trang thành ảnh). PROPOSED – BA/PO CONFIRM.</summary>
+        public int MaxPdfPages { get; set; } = 50;
     }
 }

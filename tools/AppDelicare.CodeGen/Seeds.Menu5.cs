@@ -107,6 +107,7 @@ public static partial class Seeds
             "wf-inbox?type=dash-waste-std", // SCB-4.2 (D-161 j): chuẩn hao hụt – lãnh đạo duyệt
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
             "wf-inbox?type=kb-sop", // AI-12 (D-133): duyệt SOP / hướng dẫn / quyết định của kho tri thức
+            "wf-inbox?type=sal-portal-article", // PORTAL-BV-1 (D-234 c): bài viết trang khách – Trưởng phòng Kinh doanh hoặc COO, một cấp
         ]),
         // MENU-7 (D-212 b, c – anh duyệt 2026-12-22 11:32): 12 nhóm theo mảng việc – mã nhóm giữ (#/group/xx), đổi tên / chuyển mục; mục hiện trên thanh bên đứng trước,
         // mục ẩn / tab (giữ dòng + quyền) đứng sau. Trang chủ (#/group/00) không lên thanh bên (FE dbNav); Phê duyệt là một mục đơn đầu thanh bên (FE).
@@ -115,7 +116,7 @@ public static partial class Seeds
         new("#/group/02", "Khách hàng & NCC", ["Kinh doanh & Đơn hàng", "Kinh doanh"], 200, "sales",
             ["crm-customer", "crm-contract", "log-complaint", "scm-supplier", "scm-ingredient", "crm-price-policy", "crm-location", "crm-contact", "scm-supplier-material", "scm-ingredient-cat"]),
         // RETAIL-1 (D-135) – D-134: đưa vào nguồn hội tụ (trước đây chỉ ở DB/seed/ObjectMenu_retail_seed.sql) – quyền ở RetailRights.
-        new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product", "sal-portal-content"]), // PORTAL-CONTENT-1: Nội dung trang khách
+        new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product"]), // PORTAL-BV-1 (D-234 l): Nội dung trang khách chuyển sang Danh mục & tài liệu (#/group/12)
         // MENU-7 (D-212 b): "Kế hoạch kinh doanh" (thay Thực đơn & Món ăn + Mua hàng) – đúng trình tự làm: Món ăn → Danh sách menu → Thực đơn tuần → Đăng ký suất tuần →
         // Đơn hàng theo ngày → Mua hàng (MENU-SET-1 D-207 k: Danh sách menu; MH-1.9 D-217 c: Đơn mua hàng ẩn – giữ dòng + quyền).
         new("#/group/03", "Kế hoạch kinh doanh", ["Thực đơn & Món ăn"], 300, "menu",
@@ -149,7 +150,9 @@ public static partial class Seeds
         // AI-6 (D-133): mục quyền từng thư mục kho (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn) không lên sidebar – điều hướng trong màn. Kho tri thức không tính là màn nghiệp vụ (KnowledgeItem).
         new("#/group/12", "Danh mục & tài liệu", ["Danh mục hệ thống"], 950, "catalog",
         [
-            "sys-catalog", "knowledge", "adm-orgunit", "adm-company", "adm-position", "hr-shift", "scm-uom", "scm-uom-conversion", "scm-warehouse", "scm-zone", "scm-location",
+            "sys-catalog", "knowledge",
+            "sal-portal-content", "sal-portal-article", // PORTAL-BV-1 (D-234 l): Nội dung trang khách; Bài viết = tab (mục quyền riêng, không lên thanh bên – TabItems)
+            "adm-orgunit", "adm-company", "adm-position", "hr-shift", "scm-uom", "scm-uom-conversion", "scm-warehouse", "scm-zone", "scm-location",
             "prod-line", "prod-workstation", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition",
             "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
             "knowledge?folder=05", "knowledge?folder=15", "knowledge?folder=20-hd", "knowledge?folder=40-hd", "knowledge?folder=60-ct", "knowledge?folder=70-hs", "knowledge?folder=80-hdsd"]), // AI-22.1 (D-141, §7.9): vùng tài liệu doanh nghiệp
@@ -188,6 +191,10 @@ public static partial class Seeds
         // PORTAL-CONTENT-1 (2026-12-08 – PROPOSED – BA/PO CONFIRM): Trưởng KD soạn nội dung trang khách (thêm / sửa / ẩn chính sách); Ban GĐ + CSKH xem.
         ("SAL-HEAD", "sal-portal-content", "1111000"), ("SAL-CS", "sal-portal-content", "1000000"),
         ("CEO", "sal-portal-content", "1000000"), ("COO", "sal-portal-content", "1000000"),
+        // PORTAL-BV-1 (D-234, đặc tả BV1-1): Bài viết = mã quyền riêng. Xem / Thêm / Sửa (soạn, gửi duyệt); Xóa = quản lý chuyên mục (Trưởng phòng Kinh doanh);
+        // Duyệt + Ẩn / Hiện = mục #/wf-inbox?type=sal-portal-article (Approvers5: SAL-HEAD, COO).
+        ("SAL-SALES", "sal-portal-article", "1110000"), ("SAL-HEAD", "sal-portal-article", "1111000"),
+        ("COO", "sal-portal-article", "1000000"), ("CEO", "sal-portal-article", "1000000"),
     ];
 
     /// <summary>MENU-SET-1 (D-207 k – anh duyệt 2026-12-20): Danh sách menu – NV kinh doanh, TP kinh doanh lập / sửa; Bếp trưởng, COO, QA xem (cờ A Ad E D P X I).</summary>
@@ -319,6 +326,8 @@ public static partial class Seeds
         ["sal-retail-order"] = ("Đơn khách lẻ", "RETAIL"),
         ["sal-retail-product"] = ("Sản phẩm bán lẻ", "RETAIL"),
         ["sal-portal-content"] = ("Nội dung trang khách", "RETAIL"), // PORTAL-CONTENT-1 (2026-12-08)
+        ["sal-portal-article"] = ("Bài viết trang khách", "RETAIL"), // PORTAL-BV-1 (D-234): tab Bài viết của Nội dung trang khách – mục quyền riêng
+        ["wf-inbox?type=sal-portal-article"] = ("Bài viết trang khách", "RETAIL"), // PORTAL-BV-1 (D-234 c)
         // AI-6 (D-133): Trợ lý AI + Tri thức.
         ["ai-agents"] = ("Vận hành trợ lý", "AI"), // AI-21 (D-138 a)
         ["ai-agent-log"] = ("Nhật ký trợ lý", "AI"),
@@ -394,6 +403,7 @@ public static partial class Seeds
 
     /// <summary>"Toàn bộ màn nghiệp vụ": mục cấp 2 của nhóm Điều hành → Nhân sự, trừ Hộp phê duyệt cũ (#/wf-inbox – giới hạn riêng) và mục đã ẩn.</summary>
     private static string[] Business() => [.. Menu5Groups.Where(g => !NonBusinessGroups.Contains(g.Link)).SelectMany(g => g.Items)
+        .Where(i => i is not ("sal-portal-content" or "sal-portal-article")) // PORTAL-BV-1 (D-234 l): chuyển nhóm KHÔNG đổi quyền – chỉ theo RetailRights
         .Where(i => !KnowledgeItem(i)) // MENU-7 (D-212 c): Kho tri thức nay nằm trong nhóm Danh mục & tài liệu – quyền giữ theo KnowledgeFolderRights (không phải màn nghiệp vụ)
         .Where(i => i != "wf-inbox" && i != "sys-catalog" && !i.StartsWith("ai-", StringComparison.Ordinal) && i != "dash-pl" && i != "week-plan-money" /* KHT (D-228 l): chỉ 4 vai xem tiền */ && !Menu5HiddenLinks.Contains("#/" + i) && !CatalogFromAdmin.Contains(i) && i != "kpi-definition")];
 
@@ -849,6 +859,7 @@ public static partial class Seeds
         g("SAL-SALES", ViewR, ["prod-kitchen-today"]);
         Keep("SAL-SALES", viewOnly, "menu-dish", "menu-dish-cat", "log-packaging-norm");
         Keep("SAL-SALES", Right.None, "prod-line", "prod-workstation");
+        Keep("SAL-SALES", Right.None, "sal-portal-content"); // PORTAL-BV-1 (BV1-1): NV kinh doanh chỉ làm Bài viết, không thấy 5 tab nội dung (chính sách, công ty…)
         // TP kinh doanh = SAL-HEAD ∪ NV kinh doanh (nhóm đủ như hiện nay – D-202 d).
         foreach (var kv in m["SAL-SALES"].ToList())
         {
@@ -956,6 +967,7 @@ public static partial class Seeds
         ("kb-sop", ["CEO", "COO", "OPS-KIT-HEAD", "QA", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-ACC-HEAD", "FIN-HR-HEAD"]),
         ("log-load-short", ["COO", "OPS-SCM-HEAD", "OPS-LOG"]), // UI-6.49 (6) (D-127 e); ROLE-2 (D-202 h): + Quản lý giao vận
         ("log-plan", ["COO"]), // GV-2.3 (D-213 b): COO duyệt kế hoạch giao vận tuần
+        ("sal-portal-article", ["SAL-HEAD", "COO"]), // PORTAL-BV-1 (D-234 c): một người duyệt là xong; Ẩn / Hiện bài cũng theo mục này
     ];
 
     /// <summary>Mọi mục cấp 2 mà ma trận quản (link '#/…'), theo thứ tự menu – trừ mục quyền vào bot.</summary>
@@ -1397,7 +1409,7 @@ public static partial class Seeds
     public static readonly string[] KhoWorkTabs = ["scm-kstore", "scm-prep", "scm-wh-status"];
     /// <summary>QA-1.5 (D-190 – mockup qa-hau-kiem mục C): 4 mã ghi ATTP = tab của Ghi ATTP hôm nay; Kiểm tra hàng nhập = tab của Sổ ATTP – giữ dòng quyền (IsActive = 1, D79 quản), không lên thanh bên.</summary>
     public static readonly string[] QcRecordTabs = ["qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"];
-    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-po"] = "Mua hàng" /* MH-1.9 (D-217 c): Đơn mua hàng không lên menu – xem ở Mua hàng; giữ dòng + quyền, IsActive = 1 */, ["scm-supplier-material"] = "Nhà cung cấp", ["qc-inspection"] = "Sổ ATTP", ["log-packaging-ledger"] = "Sổ giao hàng" /* GH-2.3 (D-198 b) */ }
+    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["sal-portal-article"] = "Nội dung trang khách" /* PORTAL-BV-1 (D-234) */, ["scm-po"] = "Mua hàng" /* MH-1.9 (D-217 c): Đơn mua hàng không lên menu – xem ở Mua hàng; giữ dòng + quyền, IsActive = 1 */, ["scm-supplier-material"] = "Nhà cung cấp", ["qc-inspection"] = "Sổ ATTP", ["log-packaging-ledger"] = "Sổ giao hàng" /* GH-2.3 (D-198 b) */ }
         .Concat(QcRecordTabs.Select(k => new KeyValuePair<string, string>(k, "Ghi ATTP hôm nay")))
         .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho")))
         .Concat(KhoWorkTabs.Select(k => new KeyValuePair<string, string>(k, "Việc kho hôm nay")))
