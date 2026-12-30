@@ -15,6 +15,10 @@ Yêu cầu đầy đủ: `docs/claude/DHN_1.md`. Bảng đối chiếu: `docs/cl
 - `ĐANG KIỂM` **DHN1-4** Bảng Tuần. Mã xong, còn ảnh so mockup và lượt cuối.
 - `DONE` **DHN1-5** Excel và in.
 
+## ★ GYSD-1 – GỢI Ý MÓN SÁNG, ĐÊM VÀ TÊN LỰA CHỌN KHI CHIA SUẤT (anh giao 2026-12-30) · `PARTIAL` (chờ DHN-1 xong để chạy full-flow, U1 – U31, responsive-audit)
+
+Nhánh `feat/GYSD-1-goi-y-sang-dem`, tách từ `feat/KHT-FIX-3` (`b5839e9d`). Không push, không gộp, không triển khai khi anh chưa ra lệnh. Chi tiết ở PROGRESS.
+
 ## ★ KHT-FIX-3 – KẾ HOẠCH TUẦN: ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, SỬA SỐ LIỆU BƯỚC 4 (D-232, anh giao 2026-12-29 20:46) · `PARTIAL` (chỉ còn chạy trên SQL Server 2022 thật)
 
 Yêu cầu đầy đủ: `docs/claude/KHT_FIX_3.md`. Bảng đối chiếu từng phần tử: `docs/claude/KHT_FIX_3_DOI_CHIEU.md`. Nhánh `feat/KHT-FIX-3`; không push, không gộp, không triển khai khi anh chưa ra lệnh.

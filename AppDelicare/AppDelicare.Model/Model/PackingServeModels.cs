@@ -11,6 +11,8 @@ namespace AppDelicare.Model.Model
         public string? SizeText { get; set; }
         /// <summary>Số suất ăn – không nhân theo định lượng.</summary>
         public decimal Meals { get; set; }
+        /// <summary>GYSD-1: lựa chọn Sáng / Đêm của dòng; từ 2 lựa chọn thì kèm số suất ("Lựa chọn 1: 80 · Lựa chọn 2: 20").</summary>
+        public string? OptionText { get; set; }
         /// <summary>Tổng thành phẩm: "70 kg", "600 cái".</summary>
         public string? TotalText { get; set; }
         /// <summary>Điểm giao xin riêng (chia trước, để riêng thùng).</summary>
@@ -27,5 +29,7 @@ namespace AppDelicare.Model.Model
         public string? LocationName { get; set; }
         public decimal Meals { get; set; }
         public string? TotalText { get; set; }
+        /// <summary>GYSD-1: như dòng, riêng cho điểm giao này (tem dán thùng).</summary>
+        public string? OptionText { get; set; }
     }
 }

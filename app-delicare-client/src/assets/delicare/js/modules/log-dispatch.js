@@ -5,6 +5,7 @@
  *   bấm ô sẵn sàng → ghi hỏng / thiếu (số nguyên với món đếm được) + lý do; "Xong điểm giao". Điện thoại: bảng thành thẻ từng điểm (khuôn dt-card).
  * - Theo món: mẻ đạt · phần cần · đã chia · tiến độ · "Xong món này · n điểm" (hỏi lại một lần).
  * - Phiếu chia (DLM-7, D-230 x – chỉ khi máy chủ trả listServe = công tắc định lượng bật): món × định lượng 1 suất, dòng chia riêng đứng trước; In phiếu A4 kèm tem dán thùng cho điểm chia riêng.
+ * - GYSD-1: bữa Sáng, Đêm ghi tên lựa chọn (optionText do máy chủ trả) ở cột món, điểm giao, Theo món, Phiếu chia, phiếu in và tem; chỉ thêm chữ, không đổi số.
  * Bỏ (D-198 c): nút đổi 2 màn, dải 4 bước, 4 thẻ chỉ số, ô ngày + Hôm nay, "Tra cứu lệnh theo mẻ", dòng mô tả.
  * API: PackingOrder/GetBoard · RecordResultMany. Màn Giao hàng hôm nay ở log-today.js. */
 (function () {
@@ -31,6 +32,7 @@
 .lp-cell.w{background:#F1F2EF;color:var(--net-muted,#8a918a);font-weight:500}.lp-cell:disabled{cursor:default}
 .lp-gh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .lp-bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:#EEF1E9;vertical-align:middle;overflow:hidden}.lp-bar i{display:block;height:100%;background:#7DA33C}
+small.lp-opt,th small.lp-opt{display:block;font-family:inherit!important;font-weight:600!important;font-size:12px!important;color:var(--net-green-t,#4E6B1F)!important}
 small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
     document.head.appendChild(s);
   }
@@ -39,6 +41,7 @@ small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
     let c = h1.querySelector('#lpChips'); if (!c) { h1.insertAdjacentHTML('beforeend', '<span class="ks-chips" id="lpChips"></span>'); c = h1.querySelector('#lpChips'); }
     c.innerHTML = html;
   };
+  const optTag = x => x.optionText ? `<small class="lp-opt">${esc(x.optionText)}</small>` : '';
   const qty = (d, v) => U.num(v || 0, d && d.counted ? 0 : 2);
 
   // DLM-7 (D-230 x): phiếu A4 + tem cắt dán thùng cho từng điểm giao chia riêng. Cửa sổ mới, trình duyệt in (như phiếu lĩnh nguyên liệu của mẻ).
@@ -46,10 +49,10 @@ small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
     const w = window.open('', '_blank');
     if (!w) return UI.toast('Trình duyệt chặn cửa sổ in – cho phép cửa sổ bật lên', 'warn');
     const rows = b.listServe, d = U.date(day), who = x => x.special ? x.listPoint.map(p => `${esc(p.customerName || '')} · ${esc(p.locationName || '')} (${U.num(p.meals)} suất)`).join('<br>') : x.allPoints ? 'Tất cả' : 'Các điểm còn lại';
-    const tags = rows.filter(x => x.special).flatMap(x => x.listPoint.map(p => `<div class="tag"><b class="c">${esc(p.customerName || '')}</b><div>${esc(p.locationName || '')}</div><div class="m">${esc(x.dishName || '')}</div><div class="z">${esc(x.sizeText || '')} / suất</div><div>${U.num(p.meals)} suất${p.totalText ? ' · ' + esc(p.totalText) : ''}</div><small>${esc(shiftName)} ${esc(d)} · chia riêng</small></div>`));
+    const tags = rows.filter(x => x.special).flatMap(x => x.listPoint.map(p => `<div class="tag"><b class="c">${esc(p.customerName || '')}</b><div>${esc(p.locationName || '')}</div><div class="m">${esc(x.dishName || '')}</div>${p.optionText ? `<div>${esc(p.optionText)}</div>` : ''}<div class="z">${esc(x.sizeText || '')} / suất</div><div>${U.num(p.meals)} suất${p.totalText ? ' · ' + esc(p.totalText) : ''}</div><small>${esc(shiftName)} ${esc(d)} · chia riêng</small></div>`));
     w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu chia suất ${esc(shiftName)} ${esc(d)}</title><style>@page{size:A4;margin:12mm}body{font:14px "Be Vietnam Pro",system-ui,sans-serif;margin:0;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 8px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #888;padding:7px 9px;text-align:left;vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid}.n{text-align:right;white-space:nowrap}tr.sp td{border-top:3px solid #111;border-bottom:3px solid #111;font-weight:700}tr.sp td:first-child{border-left:3px solid #111}tr.sp td:last-child{border-right:3px solid #111}tr.sp .z{font-size:20px}.tags{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.tag{border:1px dashed #666;padding:10px 12px;break-inside:avoid;min-height:120px}.tag .c{font-size:16px}.tag .m{margin-top:6px;font-weight:700}.tag .z{font-size:24px;font-weight:800}.tag small{color:#444}</style></head><body>
       <h1>PHIẾU CHIA SUẤT – ${esc(shiftName.toUpperCase())} ${esc(d)}</h1><div>${tags.length ? 'Dòng có khung chia trước, để riêng thùng cho điểm giao.' : 'Cả ca chia theo chuẩn.'}</div>
-      <table><thead><tr><th>Món</th><th class="n">Mỗi suất</th><th class="n">Số suất</th><th class="n">Tổng</th><th>Giao cho</th></tr></thead><tbody>${rows.map(x => `<tr class="${x.special ? 'sp' : ''}"><td>${esc(x.dishName || '')}</td><td class="n z">${esc(x.sizeText || '–')}</td><td class="n">${U.num(x.meals)}</td><td class="n">${esc(x.totalText || '–')}</td><td>${who(x)}</td></tr>`).join('')}</tbody></table>
+      <table><thead><tr><th>Món</th><th class="n">Mỗi suất</th><th class="n">Số suất</th><th class="n">Tổng</th><th>Giao cho</th></tr></thead><tbody>${rows.map(x => `<tr class="${x.special ? 'sp' : ''}"><td>${esc(x.dishName || '')}${x.optionText ? `<br><small>${esc(x.optionText)}</small>` : ''}</td><td class="n z">${esc(x.sizeText || '–')}</td><td class="n">${U.num(x.meals)}</td><td class="n">${esc(x.totalText || '–')}</td><td>${who(x)}</td></tr>`).join('')}</tbody></table>
       ${tags.length ? `<h2>Tem dán thùng</h2><div class="tags">${tags.join('')}</div>` : ''}<script>window.onload=()=>window.print()<\/script></body></html>`);
     w.document.close();
   }
@@ -111,13 +114,13 @@ small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
       };
       // GV-1.7 (D-213 e): cột Điểm giao có nhãn đơn đổi số – bếp thấy ngay khi xếp hàng.
       const pointCols = () => [
-        { k: 'pt', label: 'Điểm giao', render: r => `<b>${esc(r.customerName || '')}</b><div class="small muted">${esc(r.locationName || '')}${r.orderNumber ? ' · ' + esc(r.orderNumber) : ''}</div>${r.orderChange ? `<div>${UI.tag(esc(r.orderChange), 'orange')}</div>` : ''}`, text: r => [r.customerName, r.locationName, r.orderNumber, r.routeNo].join(' '), sortv: r => groupKey(r) + (r.customerName || '') },
+        { k: 'pt', label: 'Điểm giao', render: r => `<b>${esc(r.customerName || '')}</b><div class="small muted">${esc(r.locationName || '')}${r.orderNumber ? ' · ' + esc(r.orderNumber) : ''}</div>${optTag(r)}${r.orderChange ? `<div>${UI.tag(esc(r.orderChange), 'orange')}</div>` : ''}`, text: r => [r.customerName, r.locationName, r.orderNumber, r.routeNo, r.optionText].join(' '), sortv: r => groupKey(r) + (r.customerName || '') },
         { k: 'ml', label: 'Suất ca', num: true, render: r => r.meals == null ? '<span class="muted">–</span>' : U.num(r.meals), text: r => String(r.meals ?? ''), sortv: r => +(r.meals || 0) },
-        ...dishes.map(d => ({ k: 'd' + d.dishId, nosort: true, label: `<span data-raw>${esc(d.dishName || '')}</span>${d.unitName && d.counted ? ` (${esc(d.unitName)})` : ''}<small class="lp-dh">${U.num(d.batchesPassed)}/${U.num(d.batchesTotal)} mẻ đạt</small>`, render: r => cellBtn(r, d), text: () => '' })),
+        ...dishes.map(d => ({ k: 'd' + d.dishId, nosort: true, label: `<span data-raw>${esc(d.dishName || '')}</span>${d.unitName && d.counted ? ` (${esc(d.unitName)})` : ''}${optTag(d)}<small class="lp-dh">${U.num(d.batchesPassed)}/${U.num(d.batchesTotal)} mẻ đạt</small>`, render: r => cellBtn(r, d), text: () => '' })),
         { k: 'st', label: 'Trạng thái', nosort: true, render: r => r.complete ? UI.tag('Đủ thực đơn', 'green') : canEdit && readyCells(r).length ? `<button type="button" class="btn xs primary" data-point="${esc(r.orderId)}">Xong điểm giao</button>` : UI.tag((r.listCell || []).some(c => c.status === 'WAITING') ? 'Chờ mẻ' : 'Đang chia', 'orange'), text: r => r.complete ? 'Đủ thực đơn' : 'Đang chia' },
       ];
       const dishCols = [
-        { k: 'n', label: 'Món của ' + esc(shiftName.toLowerCase()), render: d => `<b>${esc(d.dishName || '')}</b>${d.counted && d.unitName ? ` <span class="small muted">· đếm theo ${esc(d.unitName)}</span>` : ''}`, text: d => d.dishName || '' },
+        { k: 'n', label: 'Món của ' + esc(shiftName.toLowerCase()), render: d => `<b>${esc(d.dishName || '')}</b>${d.counted && d.unitName ? ` <span class="small muted">· đếm theo ${esc(d.unitName)}</span>` : ''}${optTag(d)}`, text: d => [d.dishName, d.optionText].join(' ') },
         { k: 'm', label: 'Mẻ đạt', render: d => `${U.num(d.batchesPassed)}/${U.num(d.batchesTotal)}` },
         { k: 'need', label: 'Phần cần', num: true, render: d => qty(d, d._need), sortv: d => d._need },
         { k: 'got', label: 'Đã chia', num: true, render: d => qty(d, d._got), sortv: d => d._got },
@@ -125,7 +128,7 @@ small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
         { k: 'st', label: 'Trạng thái', nosort: true, render: d => d.allPacked ? UI.tag('Đã chia', 'green') : !d.ready ? UI.tag('Chờ đủ mẻ', '') : canEdit && d._ready ? `<button type="button" class="btn xs primary" data-dish="${esc(d.dishId)}">Xong món này · ${U.num(d._ready)} điểm</button>` : UI.tag('Sẵn sàng chia', 'orange'), text: d => d.allPacked ? 'Đã chia' : d.ready ? 'Sẵn sàng chia' : 'Chờ đủ mẻ' },
       ];
       const serveCols = [
-        { k: 'n', label: 'Món', nosort: true, render: x => `<b${x.special ? ' data-sp' : ''}>${esc(x.dishName || '')}</b>`, text: x => x.dishName || '' },
+        { k: 'n', label: 'Món', nosort: true, render: x => `<b${x.special ? ' data-sp' : ''}>${esc(x.dishName || '')}</b>${optTag(x)}`, text: x => [x.dishName, x.optionText].join(' ') },
         { k: 'z', label: 'Mỗi suất', num: true, nosort: true, render: x => x.sizeText ? `<span class="${x.special ? 'hl big' : 'big2'}">${esc(x.sizeText)}</span>` : '<span class="small muted">chưa khai</span>' },
         { k: 'm', label: 'Số suất', num: true, nosort: true, render: x => U.num(x.meals) },
         { k: 't', label: 'Tổng', num: true, nosort: true, render: x => x.totalText ? `<b>${esc(x.totalText)}</b>` : '–' },

@@ -37,6 +37,8 @@ namespace AppDelicare.Model.Model
         public int BatchesTotal { get; set; }
         public bool Ready { get; set; }
         public bool AllPacked { get; set; }
+        /// <summary>GYSD-1: món thuộc lựa chọn nào của bữa Sáng / Đêm ("Lựa chọn 1, Lựa chọn 2"); null = bữa khác hoặc thực đơn không chia lựa chọn.</summary>
+        public string? OptionText { get; set; }
         /// <summary>GH-2.2 (D-198 d): món đếm được (đơn vị DecimalPrecision = 0) → số nguyên; UnitName = tên đơn vị.</summary>
         public bool Counted { get; set; }
         public string? UnitName { get; set; }
@@ -59,6 +61,8 @@ namespace AppDelicare.Model.Model
         public decimal? Meals { get; set; }
         /// <summary>GV-1.7 (D-213 e): nhãn "Đơn đổi a → b" còn mở của đơn giao trong ca.</summary>
         public string? OrderChange { get; set; }
+        /// <summary>GYSD-1: số suất từng lựa chọn Sáng / Đêm của điểm ("Lựa chọn 1: 80 · Lựa chọn 2: 20") – lấy nguyên từ dòng đơn.</summary>
+        public string? OptionText { get; set; }
         public int DishesDone { get; set; }
         public int DishesTotal { get; set; }
         public bool Complete { get; set; }
