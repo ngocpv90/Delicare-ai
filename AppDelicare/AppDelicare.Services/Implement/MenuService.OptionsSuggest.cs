@@ -8,7 +8,8 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// NLC-2 (D-229 e): gợi ý cho bảng nhiều lựa chọn – Gợi ý cả tuần (bốn bữa) / Gợi ý bữa đang mở; Chỉ điền ô trống hoặc Gợi ý lại toàn bộ (ngày đã khóa, bữa Không phục vụ
     /// và menu riêng của khách 6 – 9 không đụng). Trong một ngày các lựa chọn của một bữa không trùng món chính; đồ uống không lặp ngày liền trước; cơm, đồ uống không tính trùng;
-    /// trưa / tối món chính không lặp trong tuần (so cả cuối tuần trước); sáng / đêm được lặp giữa các ngày (chọn món ít dùng nhất trước).
+    /// trưa / tối món chính không lặp trong tuần (so cả cuối tuần trước); sáng / đêm được lặp giữa các ngày: tránh món của đúng bữa, đúng thứ tuần trước, rồi món ít dùng nhất trong tuần, rồi món lâu chưa dùng nhất
+    /// ở các tuần trước (GYSD-1, <see cref="ChoiceHistoryAsync"/>); món kèm không làm món chính (<see cref="SideDishIdsAsync"/>).
     /// </summary>
     public partial class MenuService
     {
@@ -51,6 +52,12 @@ namespace AppDelicare.Services.Implement
             var prevMains = prevMenu == null ? [] : (await db.MenuLine.AsNoTracking().Where(l => l.MenuId == prevMenu.Id && !l.IsDeleted && l.DayOfWeek >= 5).Select(l => l.DishId).ToListAsync()).ToHashSet();
             // Món kèm sáng / đêm: học từ thực đơn chung đã có – không đoán theo tên (NLC_DOI_CHIEU.md cách 1).
             var sidePool = await SidePoolAsync(pool);
+            // GYSD-1: sáng / đêm xoay món theo các tuần trước; giò lụa, chả mỡ… không làm món chính.
+            bool choice = meals.Any(IsChoiceMeal);
+            var history = choice ? await ChoiceHistoryAsync(menu.Id, monday) : ChoiceHistory.Empty;
+            var sideOnly = choice ? await SideDishIdsAsync(pool.Select(p => (p.Id, p.Name))) : [];
+            IOrderedEnumerable<PoolDish> Rotate(IEnumerable<PoolDish> cands, string meal, int day) => cands.OrderBy(p => history.LastWeek.Contains((meal, day, p.Id)))
+                .ThenBy(p => useCount.GetValueOrDefault(p.Id)).ThenBy(p => history.LastUsed.GetValueOrDefault(p.Id)).ThenBy(p => p.Name, StringComparer.Ordinal);
 
             int filled = 0, forced = 0;
             var added = new List<MenuLine>();
@@ -96,19 +103,20 @@ namespace AppDelicare.Services.Implement
                         if (!Has(meal, day, 1, DrinkSlot))
                         {
                             var yesterday = Day(meal, day - 1).Where(l => l.SequenceNo == 1 && SlotOf(l) == DrinkSlot).Select(l => l.DishId).ToHashSet();
-                            if (Pick(PoolOf([DrinkGroup]), _ => true, p => !yesterday.Contains(p.Id)) is { } drink)
+                            if (Rotate(PoolOf([DrinkGroup]).Where(p => !yesterday.Contains(p.Id)), meal, day).FirstOrDefault() is { } drink)
                             {
                                 Put(meal, day, 1, DrinkSlot, drink);
                             }
                         }
-                        var mainPool = PoolOf(slots[0].Categories);
+                        var mainPool = PoolOf(slots[0].Categories).Where(p => !sideOnly.Contains(p.Id)).ToList();
                         foreach (int opt in map[meal])
                         {
                             if (!Has(meal, day, opt, 1))
                             {
                                 var usedToday = Day(meal, day).Where(l => SlotOf(l) == 1).Select(l => l.DishId).ToHashSet();
-                                if (Pick(mainPool, p => useCount.GetValueOrDefault(p.Id) == 0, p => !usedToday.Contains(p.Id)) is { } m)
+                                if (Rotate(mainPool.Where(p => !usedToday.Contains(p.Id)), meal, day).FirstOrDefault() is { } m)
                                 {
+                                    forced += useCount.GetValueOrDefault(m.Id) > 0 ? 1 : 0;
                                     Put(meal, day, opt, 1, m);
                                 }
                             }
@@ -116,7 +124,7 @@ namespace AppDelicare.Services.Implement
                             if (!onlyEmpty && !Has(meal, day, opt, 2) && sidePool.Count > 0)
                             {
                                 var mainToday = Day(meal, day).Where(l => l.SequenceNo == opt).Select(l => l.DishId).ToHashSet();
-                                var side = sidePool.Where(p => !mainToday.Contains(p.Id)).OrderBy(p => useCount.GetValueOrDefault(p.Id)).ThenBy(p => p.Name, StringComparer.Ordinal).FirstOrDefault();
+                                var side = Rotate(sidePool.Where(p => !mainToday.Contains(p.Id)), meal, day).FirstOrDefault();
                                 if (side != null)
                                 {
                                     Put(meal, day, opt, 2, side);
@@ -166,33 +174,108 @@ namespace AppDelicare.Services.Implement
             return (filled, forced);
         }
 
+        /// <summary>Số tuần trước được đọc để xoay món sáng / đêm; món không có trong khoảng này coi như chưa dùng.</summary>
+        private const int ChoiceHistoryWeeks = 26;
+
+        /// <summary>GYSD-1: ngày dùng gần nhất của từng món ở bữa Sáng / Đêm các tuần trước, và món của tuần liền trước theo bữa × thứ (tránh lặp đúng ô khi ít món).</summary>
+        private sealed record ChoiceHistory(Dictionary<Guid, DateTime> LastUsed, HashSet<(string Meal, int Day, Guid DishId)> LastWeek)
+        {
+            public static readonly ChoiceHistory Empty = new([], []);
+        }
+
+        /// <summary>Mỗi tuần lấy đúng một thực đơn chung (cùng thứ tự chọn với <see cref="WeekMenuAsync"/>, tuần đã qua đọc cả Hết hiệu lực) – bản thay thế của cùng tuần không tính.</summary>
+        private async Task<ChoiceHistory> ChoiceHistoryAsync(Guid menuId, DateTime monday)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime since = monday.AddDays(-7 * ChoiceHistoryWeeks);
+            var pre = new WeekPre
+            {
+                Menus = await db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Id != menuId
+                    && (m.EffectiveFrom == null || m.EffectiveFrom < monday) && (m.EffectiveTo == null || m.EffectiveTo >= since)).ToListAsync(),
+            };
+            var weeks = Enumerable.Range(1, ChoiceHistoryWeeks).Select(i => monday.AddDays(-7 * i))
+                .Select(w => (Monday: w, MenuId: pre.WeekMenu(w, IsPastWeek(w))?.Id)).Where(w => w.MenuId != null).ToList();
+            var ids = weeks.Select(w => w.MenuId!.Value).Distinct().ToList();
+            var lines = (await db.MenuLine.AsNoTracking().Where(l => ids.Contains(l.MenuId) && !l.IsDeleted && l.DayOfWeek >= 1 && l.DayOfWeek <= 7 && (l.MealType == "SANG" || l.MealType == "DEM"))
+                .Select(l => new { l.MenuId, Meal = l.MealType!, Day = l.DayOfWeek!.Value, l.DishId }).Distinct().ToListAsync()).ToLookup(l => l.MenuId);
+            var last = new Dictionary<Guid, DateTime>();
+            var lastWeek = new HashSet<(string, int, Guid)>();
+            foreach (var (week, id) in weeks)
+            {
+                foreach (var l in lines[id!.Value])
+                {
+                    DateTime used = week.AddDays(l.Day - 1);
+                    if (used > last.GetValueOrDefault(l.DishId))
+                    {
+                        last[l.DishId] = used;
+                    }
+                    if (week == monday.AddDays(-7))
+                    {
+                        lastWeek.Add((l.Meal.ToUpperInvariant(), l.Day, l.DishId));
+                    }
+                }
+            }
+            return new ChoiceHistory(last, lastWeek);
+        }
+
+        /// <summary>
+        /// GYSD-1 (GAP-NLC-01): món kèm – không gợi ý làm món chính sáng / đêm. Hai dấu hiệu, không sửa danh mục: (1) tên bắt đầu bằng một tên trong
+        /// <c>BusinessRules:Menu:SideDishNames</c> ("Giò lụa rim" có, "Bánh mì giò lụa" không); (2) là món kèm ở ít nhất 2 menu soạn sẵn và không là món chính ở menu soạn sẵn nào.
+        /// Không học từ thực đơn tuần: nút gợi ý tự điền món kèm ở đó, lấy lại làm bằng chứng thì món chính bị loại dần.
+        /// PROPOSED – BA/PO CONFIRM.
+        /// </summary>
+        private async Task<HashSet<Guid>> SideDishIdsAsync(IEnumerable<(Guid Id, string? Name)> dishes)
+        {
+            var result = dishes.Where(d => IsSideDishName(d.Name, _rules.Menu.SideDishNames)).Select(d => d.Id).ToHashSet();
+            var roles = (await DishRolesAsync()).Where(r => r.FromSet).ToList();
+            var mains = roles.Where(r => !r.Side).Select(r => r.DishId).ToHashSet();
+            result.UnionWith(roles.Where(r => r.Side && !mains.Contains(r.DishId)).GroupBy(r => r.DishId).Where(g => g.Select(r => r.MenuId).Distinct().Count() >= 2).Select(g => g.Key));
+            return result;
+        }
+
+        /// <summary>Tên món bắt đầu bằng (trọn từ) một tên món kèm; không phân biệt hoa thường, dấu tổ hợp / dựng sẵn.</summary>
+        public static bool IsSideDishName(string? name, IEnumerable<string> sideNames)
+        {
+            static string Norm(string? s) => string.Join(' ', (s ?? string.Empty).Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            string n = Norm(name);
+            return sideNames.Select(Norm).Any(s => s.Length > 0 && n.StartsWith(s, StringComparison.Ordinal) && (n.Length == s.Length || !char.IsLetterOrDigit(n[s.Length])));
+        }
+
         /// <summary>Món kèm sáng / đêm học từ thực đơn chung đã có: dòng món kèm của tuần nhiều lựa chọn + món thứ hai (không phải đồ uống) của một phần ăn sáng / đêm cũ.</summary>
         private async Task<List<PoolDish>> SidePoolAsync(List<PoolDish> pool)
+        {
+            var side = (await DishRolesAsync()).Where(r => r.Side).Select(r => r.DishId).ToHashSet();
+            return [.. pool.Where(p => side.Contains(p.Id) && BreakfastSide.Any(c => string.Equals(c, p.CategoryName?.Trim(), StringComparison.OrdinalIgnoreCase)))];
+        }
+
+        private sealed record DishRole(Guid MenuId, Guid DishId, bool Side, bool FromSet);
+
+        /// <summary>Vai của món ở bữa sáng / đêm theo vị trí dòng: món chính hay món kèm (đồ uống bỏ qua).</summary>
+        private async Task<List<DishRole>> DishRolesAsync()
         {
             var db = _unitOfWork.DbContext;
             // (1) Dòng món kèm (dòng 2) của các tuần nhiều lựa chọn đã lập. (2) Menu soạn sẵn gắn bữa sáng / đêm: món thứ hai không phải đồ uống.
             // Không học từ tuần kiểu cũ: trước D-229 bữa sáng xếp 3 – 5 món ăn sáng chung một ô (thật ra là các lựa chọn) → lẫn món chính.
             const string lcMark = ModeMark + ModeLc;
-            var lcSides = await (from l in db.MenuLine.AsNoTracking()
+            var roles = await (from l in db.MenuLine.AsNoTracking()
                                  join m in db.Menu.AsNoTracking() on l.MenuId equals m.Id
                                  where !l.IsDeleted && !m.IsDeleted && m.MenuType == MenuScope.Common && m.Note != null && m.Note.Contains(lcMark) && l.Note == null
-                                       && ((l.MealType == "SANG" && l.SortOrder == 2) || (l.MealType == "DEM" && l.SortOrder == 302))
-                                 select l.DishId).Distinct().Take(500).ToListAsync();
+                                       && ((l.MealType == "SANG" && (l.SortOrder == 1 || l.SortOrder == 2)) || (l.MealType == "DEM" && (l.SortOrder == 301 || l.SortOrder == 302)))
+                                 select new { l.MenuId, l.DishId, l.SortOrder }).Distinct().ToListAsync();
             var setLines = await (from l in db.MenuLine.AsNoTracking()
                                   join m in db.Menu.AsNoTracking() on l.MenuId equals m.Id
                                   where !l.IsDeleted && !m.IsDeleted && m.MenuType == MenuSetRules.Type && m.MealTypes != null && (m.MealTypes.Contains("SANG") || m.MealTypes.Contains("DEM"))
-                                  select new { l.MenuId, l.SortOrder, l.DishId }).Take(5000).ToListAsync();
-            var byId = pool.ToDictionary(p => p.Id);
-            var side = lcSides.ToHashSet();
+                                  join d in db.Dish.AsNoTracking() on l.DishId equals d.Id
+                                  join c in db.DishCategory.AsNoTracking() on (d.DishCategoryId ?? d.CategoryId) equals (Guid?)c.Id
+                                  where !d.IsDeleted && c.Name != null
+                                  select new { l.MenuId, l.SortOrder, l.DishId, Category = c.Name! }).Take(5000).ToListAsync();
+            var result = roles.Select(r => new DishRole(r.MenuId, r.DishId, r.SortOrder is 2 or 302, false)).ToList();
             foreach (var g in setLines.GroupBy(r => r.MenuId))
             {
-                var food = g.Where(r => byId.TryGetValue(r.DishId, out var p) && !string.Equals(p.CategoryName?.Trim(), DrinkGroup, StringComparison.OrdinalIgnoreCase)).OrderBy(r => r.SortOrder).ToList();
-                foreach (var r in food.Skip(1))
-                {
-                    side.Add(r.DishId);
-                }
+                var food = g.Where(r => !string.Equals(r.Category.Trim(), DrinkGroup, StringComparison.OrdinalIgnoreCase)).OrderBy(r => r.SortOrder).ToList();
+                result.AddRange(food.Select((r, i) => new DishRole(r.MenuId, r.DishId, i > 0, true)));
             }
-            return [.. pool.Where(p => side.Contains(p.Id) && BreakfastSide.Any(c => string.Equals(c, p.CategoryName?.Trim(), StringComparison.OrdinalIgnoreCase)))];
+            return result;
         }
     }
 }

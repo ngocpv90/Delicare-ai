@@ -1,5 +1,23 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+## ▶ GYSD-1 – GỢI Ý MÓN SÁNG, ĐÊM VÀ TÊN LỰA CHỌN KHI CHIA SUẤT – `PARTIAL` (30/12/2026)
+
+Nhánh `feat/GYSD-1-goi-y-sang-dem`, tách từ `b5839e9d`. Không sửa file nào trong danh sách cấm (sales.js, order-week-table.js, OrderService*, ProductionRules, WeekPlan*).
+
+| Mục | Làm gì | File |
+|---|---|---|
+| 1. Gợi ý xoay món | Tránh món đúng bữa, đúng thứ tuần trước; rồi món ít dùng trong tuần; rồi món lâu chưa dùng nhất trong 26 tuần | `MenuService.OptionsSuggest.cs` |
+| 2. Món kèm | Không gợi ý làm món chính; hộp chọn món xếp xuống cuối. 3 cách ở GAP-NLC-01 | `MenuService.OptionsSuggest.cs`, `MenuService.Week.cs`, `BusinessRulesOptions.cs` |
+| 3. Tên lựa chọn | Bảng chia, Theo món, Phiếu chia, phiếu in, tem | `PackingOrderService.Board.cs`, `.Serve.cs`, hai model, `log-dispatch.js` |
+
+**Kiểm:** 141 test liên quan đạt (Gysd, Nlc, Tdm, MenuWeekSet, KhtWeekPlan, MealSpecialRequestDlm, DishPortionDlm, FlowGapDelivery, PackingCreateBlocked, cú pháp JS, SQL Server 2022). Có test so toàn bộ phản hồi bảng chia khi có và không có tên lựa chọn: mọi con số giống hệt. Màn chia suất đã xem bằng dữ liệu giả.
+
+**Chưa làm, còn rủi ro**
+- Chưa chạy full-flow, U1 – U31, responsive-audit, dotnet test toàn bộ, `ng build` (chờ anh báo DHN-1 xong).
+- Chưa kiểm trên DB dev: instance mặc định không chạy, SQLEXPRESS không có database AppDelicare. Danh sách tên món kèm lấy từ khảo sát 27/12, cần đối chiếu lại với danh mục thật.
+- Chưa kiểm ở khổ điện thoại 390 và bằng tài khoản bếp thật.
+- Tên trong cấu hình chỉ nối thêm vào danh sách mặc định; muốn bỏ một tên mặc định phải sửa mã.
+
 <!-- KHT-FIX-3-START -->
 ## ▶ KHT-FIX-3 – KẾ HOẠCH TUẦN ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, MỘT NGUỒN SỐ Ở BƯỚC 4 (D-232) – `PARTIAL` (cập nhật 30/12/2026)
 

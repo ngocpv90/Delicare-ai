@@ -548,6 +548,8 @@ namespace AppDelicare.Services.Implement
                     candidates.AddRange(await db.Dish.AsNoTracking().Where(d => !d.IsDeleted && (d.Status == null || d.Status == "Active") && (d.Code == null || !d.Code.StartsWith(PackagingNormService.DishPrefix)) && !candidates.Contains(d.Id)).Select(d => d.Id).Take(200).ToListAsync());
                 }
                 var info = await DishInfoAsync(candidates);
+                // GYSD-1: dòng món chính sáng / đêm – món kèm (giò lụa, chả mỡ…) xuống cuối, vẫn chọn tay được.
+                var sideLast = lcSlot && IsChoiceMeal(mealType) && request.Slot == 1 ? await SideDishIdsAsync(info.Values.Select(d => (d.Id, d.Name))) : [];
                 // Ngày dùng gần nhất của món trong 14 ngày trước ô (mọi thực đơn chung).
                 int noRepeat = Math.Max(1, _rules.MenuNoRepeatDays);
                 DateTime since = date.AddDays(-noRepeat);
@@ -599,7 +601,7 @@ namespace AppDelicare.Services.Implement
                     };
                 })
                 // KHT-ALL U4: gửi duyệt bắt buộc công thức khóa (D-224 h) → món có công thức lên trước món chưa dùng trong tuần (tránh chọn rồi bị chặn lúc gửi).
-                .OrderByDescending(x => x.Same).ThenByDescending(x => x.Model.HasRecipe).ThenBy(x => request.Limit > 0 ? x.Model.ListUsedIn.Count : 0)
+                .OrderByDescending(x => x.Same).ThenBy(x => sideLast.Contains(x.Model.DishId)).ThenByDescending(x => x.Model.HasRecipe).ThenBy(x => request.Limit > 0 ? x.Model.ListUsedIn.Count : 0)
                 // UI-6.27 (D-108): mở từ ngày vượt ngưỡng FC → món rẻ hơn (cùng nhóm) lên trước.
                 .ThenBy(x => request.CheaperFirst ? x.Model.Cost ?? decimal.MaxValue : 0m)
                 .ThenByDescending(x => x.Model.DaysSinceUsed == null).ThenByDescending(x => x.FcOk).ThenBy(x => x.Model.DishName)

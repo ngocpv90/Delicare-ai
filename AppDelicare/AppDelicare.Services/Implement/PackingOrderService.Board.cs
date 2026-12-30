@@ -266,7 +266,9 @@ namespace AppDelicare.Services.Implement
                 model.PortionsTotal = cells.Sum(c => c.Quantity);
                 model.PortionsPacked = cells.Where(c => c.Status is "PACKED" or "DAMAGED").Sum(c => c.Quantity);
                 model.DamagedTotal = cells.Sum(c => c.Damaged);
-                await AddServeAsync(db, model); // DLM-7 (D-230 x)
+                var (demands, demandOrders, _, _) = await ProductionRules.DishDemandsAsync(db, day, PackingReadiness.BoardOrderStatus, _rules);
+                var options = await AddOptionNamesAsync(db, model, demands); // GYSD-1
+                await AddServeAsync(db, model, demands, demandOrders, options); // DLM-7 (D-230 x)
                 return Result<PackingBoardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

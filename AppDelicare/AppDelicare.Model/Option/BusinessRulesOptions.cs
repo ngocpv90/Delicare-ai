@@ -761,6 +761,8 @@ namespace AppDelicare.Model.Option
         public decimal? StandardPriceDem { get; set; }
         /// <summary>MENU-SET (D-207 c): Gợi ý cả tuần tránh menu đã dùng trong số tuần trước này.</summary>
         public int NoRepeatWeeks { get; set; } = 1;
+        /// <summary>GYSD-1 (GAP-NLC-01, PROPOSED – BA/PO CONFIRM): tên món kèm sáng / đêm – món có tên bắt đầu bằng các tên này không được gợi ý làm món chính.</summary>
+        public string[] SideDishNames { get; set; } = ["Giò lụa", "Chả mỡ", "Xúc xích", "Trứng luộc"]; // tên khai trong cấu hình được nối thêm vào danh sách này
         /// <summary>MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm).</summary>
         public int MaxSetsPerMeal { get; set; } = 3;
         /// <summary>TDM-2 (D-224 f): ngưỡng cảnh báo FC % dùng chung cho thực đơn tuần / menu / đổi món – chỉ cảnh báo, tính trên giá hợp đồng bình quân.</summary>
