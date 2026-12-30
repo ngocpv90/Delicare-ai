@@ -3496,6 +3496,26 @@ Mockup lệch bảng trên thì theo bảng. ROADMAP: KHT.
 
 Mockup: `docs/frontend-handoff/assets/don-hang-theo-ngay-v4/index.html`. Mockup lệch bảng trên thì theo bảng.
 
+**Quyết định tự chọn khi làm DHN-1** (anh giao tự chọn; mỗi việc xét 3 cách, cột cuối là chỗ sửa nếu anh muốn đổi lại):
+
+| Vấn đề | Đã chọn | Hai cách không chọn | Vì sao | Chỗ sửa để đổi lại |
+|---|---|---|---|---|
+| Bước 2 cộng cả số gợi ý chưa thành đơn, màn Ngày và bảng Tuần thì không | Bảng Tuần chỉ cộng đơn thật, ghi riêng "Chưa gồm n suất gợi ý của điểm chưa có đơn" | Cộng gợi ý vào Tuần và Ngày (số không có đơn thật); chỉ ghi chữ, không ghi số (không cân được) | (l) định nghĩa tổng tuần là mọi đơn; có số để cân đúng với bước 2 | `suggestedPortions` trong `OrderService.WeekMeals.cs` |
+| "Chưa xong" gồm những gì | Chưa có số, chưa xác nhận, chờ duyệt, hết hạn duyệt, bot từ chối, chưa có món | Chỉ ba mục đầu (sót việc gấp); thêm cả tăng giảm nhiều (báo thừa) | Mọi việc phải có người xử lý | `odNeed` trong `sales.js` |
+| Hoàn tác một lần gõ đã tạo ra đơn mới | Hủy đúng đơn đó, điểm ghi "Đơn cũ đã hủy" và nhập lại được | Để đơn 0 suất (máy chủ không cho); xóa đơn (mất dấu vết) | Giữ lịch sử, không để đơn rỗng | `UndoDayMeal` trong `OrderService.DayMeal.cs` |
+| Điểm không có đơn, đã qua giờ chốt | Màn Ngày ghi "Không có đơn", bảng Tuần ghi "–" | Vẫn ghi đỏ "Chưa có số" (báo việc không còn làm được); ẩn dòng (khó tra) | Đỏ chỉ dành cho việc còn làm được | `odState` trong `sales.js` |
+| Lọc "Vượt FC" của màn cũ | Bỏ khỏi ô lọc, cảnh báo vẫn ở cột Tình trạng | Thêm vào ô lọc (trái danh sách ở f); bỏ hẳn cảnh báo | Theo đúng (f) | `OD_F` trong `sales.js` |
+| Suất của lựa chọn bếp không có món | Ghi "Chưa có món"; "Chưa tính n suất" chỉ đếm suất này | Ghi tên lựa chọn (che mất lỗi); đếm cả bữa (đếm thừa) | Khớp số món bếp nấu | `NoDish` trong `OrderService.WeekMeals.cs` |
+| Hoàn tác khi xác nhận đơn | Chờ 6 giây rồi mới gửi lệnh, trong lúc đó bấm Hoàn tác được | Giữ hộp hỏi lại (thêm một lần bấm mỗi đơn); lệnh kéo ngược trạng thái (đổi luồng đơn) | Đúng mockup, không thêm bước lùi trạng thái | `odConfirm` trong `sales.js` |
+| Tổng khi lọc "Khác thực đơn chính" ở màn Ngày | Hàng tổng và dòng khách chỉ cộng suất khác, ô từng điểm giữ số đủ | Cộng đủ (không ra số 40 ở mục 5 C); ô điểm cũng chỉ hiện phần khác (dễ sửa nhầm) | Đúng số tính tay, ô nhập không sai nghĩa | `odPart` trong `sales.js` |
+| Ngày đã qua nhưng chưa giao hết | Ghi "Đã qua" | Ghi "Đã giao" như mockup (sai sự thật); ghi "Quá hạn" | Không báo đã giao khi chưa giao | cờ `Delivered` trong `GetWeekMeals` |
+| Tuần chưa chốt | Mọi ô là chữ, ẩn Xác nhận và Đổi menu; giữ Duyệt, Thêm đơn phát sinh | Ẩn cả Duyệt (việc bị kẹt); cho xác nhận (sửa ở hai nơi) | Đúng (e) | `ctx.locked` trong `sales.js` |
+| Màn mở chậm hơn bản cũ | Đọc song song ở máy chủ, vẽ 20 khách đầu rồi vẽ tiếp | Bỏ dòng "Chưa có số" (mất việc); chia trang (trái mockup) | Đủ dữ liệu mà không chậm | `WeekMealDaysAsync`; `ot.first` trong `order-week-table.js` |
+| Thứ tự nhóm ở tab Theo món | Sáng, đêm, món chính, phụ, rau, canh, cơm, tráng miệng, đồ uống, nhóm khác | Theo chữ cái; theo số suất | Đúng thứ tự mockup | `GroupRank` trong `OrderService.WeekMeals.cs` |
+| Điểm chưa có đơn có hiện ⇄ và › không | Có, như mockup. ⇄ mở hộp Đổi menu, › báo "Điểm chưa có đơn" | Ẩn cả hai (thiếu phần tử mockup); khóa mờ | Không bỏ phần tử của mockup | `odRow` trong `sales.js` |
+
+**GAP (PROPOSED – BA/PO CONFIRM):** nút **Sửa số suất** ở trang chi tiết đơn vẫn sửa được khi tuần chưa chốt, khác (e). DHN-1 giữ nguyên theo DHN_1.md mục 8. Đề xuất: khóa nút trong thời gian này và dẫn sang Kế hoạch tuần, như màn Ngày.
+
 ## D-232 – Bữa Sáng, Đêm chia suất theo lựa chọn ở bước 2; bước 4 theo đúng mockup, một nguồn số (anh chốt – 2026-12-29)
 
 **Sửa** D-229 (a, g, h, o). **Bổ sung** D-227 (c), D-228 (f, i). Phần khác giữ nguyên.

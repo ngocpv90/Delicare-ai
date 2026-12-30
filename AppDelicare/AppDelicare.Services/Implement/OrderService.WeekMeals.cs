@@ -8,6 +8,7 @@ using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AppDelicare.Services.Implement
 {
@@ -42,30 +43,54 @@ namespace AppDelicare.Services.Implement
 
         private sealed record WmDish(int Day, Guid LineId, Guid DishId, decimal Quantity);
 
+        private sealed record WmDay(int Day, List<ProductionRules.DishDemand> Demands, List<Order> Orders, HashSet<Guid> Skipped, List<OrderLine> Lines, List<MenuLine> MenuLines);
+
+        private sealed record WmOrder(int Day, Guid? DeliveryLocationId, string? Status);
+
+        /// <summary>Đơn của tuần + suất từng dòng đơn, món bếp nấu sau khi áp đổi món đã duyệt – cùng hàm với kế hoạch sản xuất.</summary>
+        private async Task<(List<WmOrder> WithOrders, List<WmDay> PerDay)> WeekMealDaysAsync(DatabaseContext db, DateTime monday, List<DateTime> days, string[] statuses)
+        {
+            DateTime end = monday.AddDays(7);
+            var withOrders = (await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= monday && o.MealDate < end)
+                .Select(o => new { o.MealDate, o.DeliveryLocationId, o.Status }).ToListAsync()).Select(o => new WmOrder((o.MealDate.Date - monday).Days, o.DeliveryLocationId, o.Status)).ToList();
+            var perDay = new List<WmDay>();
+            foreach (int i in withOrders.Where(o => o.Status != OrderStatus.Cancelled).Select(o => o.Day).Distinct().Order())
+            {
+                var r = await ProductionRules.DishDemandsFullAsync(db, days[i], statuses, _rules);
+                perDay.Add(new WmDay(i, r.Demands, r.Orders, [.. r.Skipped.Select(l => l.Id)], r.Lines, r.MenuLines));
+            }
+            return (withOrders, perDay);
+        }
+
         public async Task<IResult<OrderWeekMealsModel>> GetWeekMeals(OrderWeekMealsRequest request)
         {
             var db = _unitOfWork.DbContext;
             DateTime monday = MondayOf(request.WeekStart == default ? _clock.Today : request.WeekStart), end = monday.AddDays(7);
             var days = Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList();
             var model = new OrderWeekMealsModel { WeekStart = monday, Now = _clock.Now };
-            var noServe = new List<HashSet<string>>();
+            var noServeOf = new Dictionary<DateTime, HashSet<string>>();
             string[] statuses = [.. WeekMealsConfirmed, .. WeekMealsUnconfirmed];
-            // Bảng bước 2 của Kế hoạch tuần + suất ngoài bảng đó: đúng hai hàm bước 4 đang dùng (D-232 n) – tổng tuần đối chiếu được với Kế hoạch tuần, điểm chưa có đơn lấy theo hợp đồng.
-            var ov = (await WeekOverviewCoreAsync(new OrderWeekOverviewRequest { WeekStart = monday, BranchId = request.BranchId }, null, true, true)).Data!;
-            var off = (await OffBoardAsync(monday, ov, null)).ListReason.SelectMany(r => r.ListOrder).Select(o => o.OrderId).ToHashSet();
-            // Suất từng dòng đơn + món bếp nấu sau khi áp đổi món đã duyệt – cùng hàm với kế hoạch sản xuất.
-            var perDay = new List<(int Day, List<ProductionRules.DishDemand> Demands, List<Order> Orders, HashSet<Guid> Skipped, List<OrderLine> Lines, List<MenuLine> MenuLines)>();
-            var withOrders = (await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= monday && o.MealDate < end)
-                .Select(o => new { o.MealDate, o.DeliveryLocationId, o.Status }).ToListAsync()).Select(o => (Day: (o.MealDate.Date - monday).Days, o.DeliveryLocationId, o.Status)).ToList();
-            for (int i = 0; i < 7; i++)
+            // Hai phần độc lập, chỉ đọc, chạy song song (cùng cách danh sách Kế hoạch tuần đang dùng: phần thứ hai ở scope riêng, kết nối riêng).
+            var scopes = _services.GetService<IServiceScopeFactory>();
+            using var scope = scopes?.CreateScope();
+            var daysTask = scope != null ? WeekMealDaysAsync(scope.ServiceProvider.GetRequiredService<IUnitOfWork>().DbContext, monday, days, statuses) : null;
+            OrderWeekOverviewModel ov;
+            HashSet<Guid> off;
+            try
             {
-                noServe.Add(await MenuSvc.NoServeMealsAsync(days[i]));
-                if (withOrders.Any(o => o.Day == i && o.Status != OrderStatus.Cancelled))
+                // Bảng bước 2 của Kế hoạch tuần + suất ngoài bảng đó: đúng hai hàm bước 4 đang dùng (D-232 n) – tổng tuần đối chiếu được với Kế hoạch tuần, điểm chưa có đơn lấy theo hợp đồng.
+                ov = (await WeekOverviewCoreAsync(new OrderWeekOverviewRequest { WeekStart = monday, BranchId = request.BranchId }, null, true, true, noServeOf)).Data!;
+                off = (await OffBoardAsync(monday, ov, null)).ListReason.SelectMany(r => r.ListOrder).Select(o => o.OrderId).ToHashSet();
+            }
+            finally
+            {
+                if (daysTask != null)
                 {
-                    var r = await ProductionRules.DishDemandsFullAsync(db, days[i], statuses, _rules);
-                    perDay.Add((i, r.Demands, r.Orders, [.. r.Skipped.Select(l => l.Id)], r.Lines, r.MenuLines));
+                    await Task.WhenAny(daysTask); // không hủy scope khi nhánh còn chạy
                 }
             }
+            var noServe = days.Select(d => noServeOf[d]).ToList();
+            var (withOrders, perDay) = await (daysTask ?? WeekMealDaysAsync(db, monday, days, statuses));
             var maps = await MenuOptionRules.ForDaysAsync(db, perDay.SelectMany(p => p.Lines).Where(l => l.MenuId != null).Select(l => l.MenuId!.Value), days, true);
             var orderIds = perDay.SelectMany(p => p.Orders).Select(o => o.Id).ToList();
             var openOrders = (await db.ApprovalRequest.AsNoTracking()

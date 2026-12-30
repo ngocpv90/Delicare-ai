@@ -175,9 +175,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// PERF-1: <paramref name="forList"/> = gọi từ danh sách tuần (GetWeeks) – bỏ số menu thêm / ô vượt FC từng điểm (danh sách không hiện);
         /// <paramref name="skipMeta"/> = GetWeeks tự gắn Lập / Cập nhật / Chốt theo phạm vi khách (lọc người phụ trách) – không tính 2 lần;
-        /// <paramref name="closedLogs"/> = nhật ký chốt tuần đã đọc một lần cho mọi tuần của danh sách.
+        /// <paramref name="closedLogs"/> = nhật ký chốt tuần đã đọc một lần cho mọi tuần của danh sách;
+        /// <paramref name="boardOnly"/> (DHN-1) = bảng Tuần của Đơn hàng theo ngày: chỉ cần điểm giao và số suất – bỏ trạng thái gửi khách, câu chặn gửi, mã thực đơn; nhận lại bữa không phục vụ đã đọc.
         /// </summary>
-        private async Task<IResult<OrderWeekOverviewModel>> WeekOverviewCoreAsync(OrderWeekOverviewRequest request, Dictionary<DateTime, (DateTime At, int? Auto)>? closedLogs, bool forList, bool skipMeta)
+        private async Task<IResult<OrderWeekOverviewModel>> WeekOverviewCoreAsync(OrderWeekOverviewRequest request, Dictionary<DateTime, (DateTime At, int? Auto)>? closedLogs, bool forList, bool skipMeta,
+            Dictionary<DateTime, HashSet<string>>? boardOnly = null)
         {
             try
             {
@@ -188,6 +190,7 @@ namespace AppDelicare.Services.Implement
                 var menuSvc = _services.GetRequiredService<IMenuService>();
                 var noServeDays = new Dictionary<DateTime, HashSet<string>>();
                 for (int d = 0; d < 7; d++) noServeDays[monday.AddDays(d)] = await menuSvc.NoServeMealsAsync(monday.AddDays(d));
+                foreach (var (k, v) in noServeDays) boardOnly?.TryAdd(k, v);
                 var customerIds = points.Select(p => p.CustomerId).Distinct().ToList();
                 var orders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && customerIds.Contains(o.CustomerId) && o.MealDate >= monday && o.MealDate < end && o.Status != OrderStatus.Cancelled)
@@ -238,6 +241,10 @@ namespace AppDelicare.Services.Implement
                 string[] mealOrder = ["SANG", "TRUA", "TOI", "DEM"];
                 model.ListMealType = mealOrder.Where(m => contractMealTypes.Contains(m) || mealLines.Any(l => l.MealType == m) || mealForecasts.Any(f => f.MealType == m)).ToList();
                 decimal regSum = 0m, fcSum = 0m;
+                // PERF (DHN-1): tra theo khóa thay vì quét cả danh sách cho từng ô – cùng kết quả.
+                var orderOf = orders.ToLookup(o => (o.DeliveryLocationId, o.MealDate.Date));
+                var forecastOf = forecasts.ToLookup(f => (f.CustomerId, f.DeliveryLocationId, f.Day));
+                var mealForecastOf = mealForecasts.ToLookup(f => (f.DeliveryLocationId, f.Day));
                 foreach (var group in points.GroupBy(p => p.CustomerId))
                 {
                     var first = group.First();
@@ -249,8 +256,8 @@ namespace AppDelicare.Services.Implement
                         for (int i = 0; i < 7; i++)
                         {
                             DateTime day = monday.AddDays(i);
-                            var order = orders.Where(o => o.DeliveryLocationId == p.LocationId && o.MealDate.Date == day).OrderBy(o => o.CreatedDate).FirstOrDefault();
-                            decimal? fc = forecasts.Where(f => f.CustomerId == p.CustomerId && f.DeliveryLocationId == p.LocationId && f.Day == day).Select(f => (decimal?)f.Qty).FirstOrDefault();
+                            var order = orderOf[(p.LocationId, day)].OrderBy(o => o.CreatedDate).FirstOrDefault();
+                            decimal? fc = forecastOf[(p.CustomerId, p.LocationId, day)].Select(f => (decimal?)f.Qty).FirstOrDefault();
                             // KHT-FIX-3 (quyết định tự chọn, D-232 n): ngày đã qua mà không có đơn thì số gợi ý không còn là suất sẽ phục vụ.
                             bool suggestGone = order == null && day < _clock.Today;
                             if (suggestGone)
@@ -265,8 +272,8 @@ namespace AppDelicare.Services.Implement
                                 Quantity = order?.TotalQuantity, Amount = order?.TotalAmount, OrderId = order?.Id, OrderNumber = order?.No,
                             };
                             var oMeals = order != null && mealsByOrder.TryGetValue(order.Id, out var om) ? om : [];
-                            var fMeals = suggestGone ? [] : mealForecasts.Where(x => x.DeliveryLocationId == p.LocationId && x.Day == day && !(order == null && noServeDays[day].Contains(x.MealType.Trim().ToUpperInvariant()))).ToList();
-                            if (order == null && fc != null && mealForecasts.Any(x => x.DeliveryLocationId == p.LocationId && x.Day == day))
+                            var fMeals = suggestGone ? [] : mealForecastOf[(p.LocationId, day)].Where(x => !(order == null && noServeDays[day].Contains(x.MealType.Trim().ToUpperInvariant()))).ToList();
+                            if (order == null && fc != null && mealForecastOf[(p.LocationId, day)].Any())
                             {
                                 fc = fMeals.Count == 0 ? null : fMeals.Sum(x => x.Qty); // bữa Không phục vụ không tính số gợi ý
                             }
@@ -336,6 +343,10 @@ namespace AppDelicare.Services.Implement
                 model.NextCutoff = Enumerable.Range(0, 8).Select(i => CutoffOf(now.Date.AddDays(i))).First(c => c > now);
                 model.WeekLockAt = WeekLockOf(monday);
                 model.WeekLocked = model.WeekLockAt is { } wl && now >= wl;
+                if (boardOnly != null)
+                {
+                    return Result<OrderWeekOverviewModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+                }
                 model.SendBlock = await WeekPlanRules.CustomerMenuBlockAsync(db, _rules, monday, "gửi khách");
                 var menus = await db.Menu.AsNoTracking()
                     .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status == MenuStatus.Published

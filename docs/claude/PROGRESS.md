@@ -1,5 +1,25 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- DHN-1-START -->
+## ▶ DHN-1 – ĐƠN HÀNG THEO NGÀY (D-233) – `ĐANG LÀM` (cập nhật 30/12/2026)
+
+Nhánh `feat/DHN-1`, tách từ `b5839e9d`. Chưa đẩy, chưa gộp, chưa triển khai.
+
+| Mục | Tình trạng | Bằng chứng |
+|---|---|---|
+| DHN1-0 → DHN1-5, mã | Xong | `fb80b11e`, `2567c6a1`, `e0ca2b09` và commit tối ưu, sửa ô số |
+| Số tính tay mục 5 A, B, C | Đạt | `OrderDayMealTests`, `MktWeekMealsTests` |
+| Cân số | Đạt | 54 tuần, 13.425 phép so, 0 lệch; Excel Ngày, Excel Tuần bằng màn |
+| 4 bước Kế hoạch tuần trước và sau | Đạt | 7.980.846 giá trị, 0 khác |
+| Gõ số đi tới mua, nấu, chia suất, giao, đối soát | Đạt | `week-full.mjs` 117/117 |
+| Mốc giờ, vai, đường dẫn, dữ liệu xấu, bàn phím | Đạt | Chi tiết ở báo cáo cuối |
+| Ảnh so mockup | Đang làm | `D:\Duan\Delicare\DHN-1-anh\ghep` |
+| Bộ đầy đủ trên một commit | Chưa chạy | Chạy một lần ở commit cuối |
+| SQL Server 2022 thật | Chưa chạy | Máy không có Docker |
+
+**Đang vướng:** không.
+<!-- DHN-1-END -->
+
 <!-- KHT-FIX-3-START -->
 ## ▶ KHT-FIX-3 – KẾ HOẠCH TUẦN ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, MỘT NGUỒN SỐ Ở BƯỚC 4 (D-232) – `PARTIAL` (cập nhật 30/12/2026)
 

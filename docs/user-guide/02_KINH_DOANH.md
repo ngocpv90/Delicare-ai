@@ -247,43 +247,44 @@ Dùng khi khách muốn đổi menu **một bữa cho nhiều điểm giao, nhi�
 - Tổng mọi lựa chọn / menu của bữa → ghi vào **menu chính** (vd 400 menu chính + 160 menu phụ → 560 menu chính). Không lấy đơn đã hủy, đơn phát sinh.
 - Ô lấy từ tuần cũ hơn hiện chữ nhỏ **"lấy từ dd/MM"** dưới ô. Chỉ điền ô trống – số đã nhập / đã gửi khách không đổi.
 
-### 4.4c Đơn hàng cả tuần (MKT, D-227)
-**Đăng ký suất tuần › Đơn hàng cả tuần** hoặc **Đơn hàng theo ngày › Tuần**. Nút **Ngày / Tuần** đứng ngay sau tên màn, cùng một chỗ ở hai chế độ; nút đang chọn nền xanh chữ trắng. Nhãn *Tự chốt 20:00 · còn …* (chế độ Ngày) đứng sau hai nút này. Chỉ xem, không có tiền.
-- 4 thẻ: **Tổng suất tuần** (kèm tuần trước) · **Khách · điểm giao** · **Bữa có suất nhưng chưa có món** · **Suất chưa xác nhận**. Dưới tên ngày: *Đã chốt* / *Còn sửa được*.
-- 3 tab: **Bữa và món** (mỗi ô: tổng suất + từng menu và món; vạch xanh = mặc định, vạch cam = menu khách chọn) · **Theo món** (số suất từng món mỗi ngày – trùng kế hoạch sản xuất) · **Theo khách hàng** (từng điểm giao, nhãn *Chưa xác nhận*; số dòng tên khách thẳng cột với dòng điểm giao).
-- **Chọn tuần (MKT-FIX-1, D-227 o):** ‹ › lùi / tới một tuần; **bấm tên tuần** mở hộp chọn: Năm ‹ › · Tháng hoặc Cả năm · nút **Tuần này** · ô tuần (cả tuần 53). Xem lại được **tuần đã qua** (nhãn *Đã qua, xem lại*), lùi được năm trước. Chọn xong hộp đóng, bảng tải đúng tuần, địa chỉ đổi theo (tải lại trang vẫn đúng tuần). Esc hoặc bấm ra ngoài để đóng. Màn Lập tuần, Lập thực đơn vẫn khóa tuần đã qua.
-- Lọc: ô tìm (không dấu), bữa, khách (ô gọn – tên dài rút gọn, rê chuột xem đủ); **Hiển thị**: chỉ menu khác mặc định · gồm suất chưa xác nhận · hiện đủ món (máy nhớ lựa chọn). Mở Hiển thị thì hộp chọn tuần đóng và ngược lại.
-- Bấm một ô → danh sách khách / điểm / menu của ô + **Mở chi tiết ngày**; bấm tên ngày → Đơn hàng theo ngày của ngày đó (nút Quay lại của trình duyệt về đúng tab). Gửi liên kết cho người khác: địa chỉ giữ tuần + tab.
-- **Xuất Excel** (3 trang, cần quyền Xuất) · **In bảng tuần** (A3 ngang).
+### 4.4c Đơn hàng cả tuần (D-233)
+Mở từ **Kế hoạch tuần › Đơn hàng cả tuần** hoặc **Đơn hàng theo ngày › Tuần**. Bảng này **chỉ xem**, không có tiền.
+- **Thanh tuần:** bấm tuần để xem, ‹ › để lùi hoặc tới; bấm tên tuần bên trái để chọn tuần bất kỳ. Bên phải là tổng suất của tuần, tăng giảm so với tuần trước và biểu đồ 7 ngày. Dòng **Gồm n ngoài đăng ký** là đơn phát sinh, đơn trùng, điểm hoặc khách đã ngừng; trừ phần này ra thì bằng số ở Kế hoạch tuần.
+- **Chưa gồm n suất gợi ý của điểm chưa có đơn:** bảng Tuần chỉ cộng đơn thật. Số gợi ý đang hiện ở Kế hoạch tuần chưa thành đơn thì ghi riêng ở dòng này.
+- **Tab Theo khách hàng** (mở sẵn): tổng cả tuần theo từng bữa và món chính ở đầu bảng, dưới là từng khách. Bấm tên khách, hoặc **Mở tất cả**, để xem từng điểm giao.
+- **Tab Theo món:** số suất từng món mỗi ngày, xếp theo nhóm món. Bữa có suất mà chưa có món thì không tính, màn ghi rõ số suất và ngày.
+- **Lọc:** một nút gồm Bữa và Tình trạng. Ô tìm nhận tên khách, điểm giao, gõ không dấu được. Đang lọc thì hàng đầu ghi **Tổng đang lọc**.
+- **Bấm số của điểm giao** mở đúng ngày, đúng điểm giao ở chế độ Ngày. **Bấm tên ngày** mở ngày đó. **Bấm số ở hàng tổng** xem danh sách khách và điểm giao.
+- **Xuất Excel** (cần quyền Xuất) có 2 trang: Theo khách hàng, Theo món. Nút **⋯ › In bảng tuần** in A3 ngang, mở đủ mọi khách.
 
-### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96 → DNG-1, D-170 → DNG-2, D-178)
-Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Số cả tuần vẫn gợi ý / gửi khách ở **Đăng ký suất tuần** (4.5b) – hai màn ghi **cùng một đơn**, số luôn khớp. Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn.
+### 4.5 Đơn hàng theo ngày – `crm-order` (D-233)
+Màn để xem một ngày ăn, sửa số khi khách gọi và xử lý việc phát sinh. Mở từ menu là **ngày mai**. Liên kết từ Việc của tôi, thông báo, phiếu mua mở đúng ngày của việc đó.
 
-**Đầu màn (DNG-2, MKT-FIX-1):** tên màn + **?** (giải thích quy tắc đổi số theo giờ) + nút **Ngày / Tuần** + nhãn giờ chốt (đứng sau nút, điện thoại xuống dòng): *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (xám, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Bên phải: nút chính **+ Thêm đơn phát sinh** · *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính); quá 3 nút thì vào **⋯**.
+**Sửa số ở đâu, lúc nào**
 
-**Xem cả tuần (DKT-3):** dưới tên mỗi điểm giao có link **Xem cả tuần** → Đăng ký suất tuần của tuần chứa ngày đang xem, mở đúng điểm giao. Ngược lại, bấm ô đã khóa ở Đăng ký suất tuần mở màn này **lọc 1 điểm giao** (nút **✕ 1 điểm giao** trên thanh công cụ để bỏ lọc).
-
-**Khung bảng**
-- **Mở màn luôn là ngày hôm nay**, tab Tất cả (không nhớ ngày lần trước). Thẻ việc / liên kết mở thẳng đúng ngày + tab (vd *Cần xử lý* ngày mai).
-- **Tab = việc**, có số đếm (cam khi còn việc): **Cần xử lý** · **Chờ duyệt** (sửa sau giờ chốt chờ Trưởng KD / COO) · **Đơn phát sinh** · **Đã hủy** · **Tất cả**.
-- **Thanh công cụ một hàng:** ô **tìm khách, điểm giao, số đơn** (gõ không dấu được) → **‹ 📅 ngày ›** (bấm nhãn ngày mở lịch chọn ngày bất kỳ; ‹ › lùi / tiến 1 ngày; nhãn ghi *hôm nay / ngày mai*) → **Khách hàng** (chọn nhiều) → **Tiến độ** (Chưa có đơn · Chưa xác nhận · Đã xác nhận · Đã chốt · Đang nấu · Đã giao · Đã đối soát) → bên phải **tổng suất ngày** (rê chuột: điểm có đơn x/y · thành tiền chưa VAT · so tuần trước ± %; màn hẹp dưới 1180 px ẩn tổng).
-- **Tích chọn đơn** (hoặc ô đầu bảng = chọn cả bảng) → thanh thao tác **Xác nhận n đơn chưa xác nhận** (một lần cho cả nhóm; đơn nào không xác nhận được hiện danh sách lý do) · **Xuất Excel dòng đã chọn** · **Bỏ chọn**.
-- Nhóm theo **khách** (bấm dòng khách để gập / mở; có tổng từng buổi); dòng con là **điểm giao**, gồm cả điểm **chưa có đơn**: hiện **số gợi ý tuần gần nhất** (chữ xám nghiêng) + trạng thái từ màn tuần – *Chưa gửi khách* / *Chờ khách – tự xác nhận 20:00 Thứ 6* / *Chưa có số*.
-- Dưới tên điểm giao: dòng **▸ Menu: Trưa: tên menu số suất · …** – bấm **▸** mở bảng theo menu (mặc định / menu thêm, số suất, FC theo giá khách); trước giờ chốt có nút **+ Thêm / đổi menu** (mở chi tiết điểm giao ở Đăng ký suất tuần). Nhãn **Có menu thêm**, **Vượt FC theo giá khách** ở cột Cần chú ý (chỉ thông tin); nút lọc **Menu**. (MENU-SET-3, D-207 g)
-- Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng – rê chuột xem chia theo menu) · **Tổng** · **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (đơn chưa xác nhận để "—", đơn hủy gạch ngang) · **Cần chú ý** · nút cuối dòng.
-- Dưới tên điểm ghi nguồn: *Từ đăng ký suất tuần · DH-…* hoặc *Đơn phát sinh · DH-… · lý do*. Một điểm có đơn tuần + đơn phát sinh → mỗi đơn một dòng. Cuối bảng: **Tổng ngày** (đang lọc / tìm: *Tổng n dòng đang lọc*).
-- **Cần chú ý** (hệ thống tự tính, cùng cách tính với thẻ việc ở Việc của tôi): *Chưa có số* (sau 18:00 thêm "đã nhắc"); *Chưa xác nhận* + nút **Xác nhận**; *Lệch số / Sửa sau chốt – chờ duyệt* + nút **Duyệt** (người có quyền duyệt KD; mở trang đơn, tab Duyệt); *Lệch ±N% so tuần trước*; *Hết hạn duyệt*; *Bot đã từ chối* (đỏ – khách nhắn bot sau giờ chốt, KD gọi lại khách); *Đơn phát sinh* (nhãn xanh, không tính vào cần xử lý). Sau giờ chốt điểm chưa có số ghi *Không có đơn (đã chốt)*.
-- **Bấm một dòng có đơn** → trang chi tiết đơn (dưới): **Danh sách** về đúng ngày + tab; **‹ n / N ›** (hoặc phím ← →) sang đơn trước / sau trong danh sách đang lọc.
-
-**Đổi số / Nhập số ngay tại dòng (D-170 a)** – cùng ngăn với ô "Khách vừa gọi" ở Việc của tôi; hệ thống tự chọn đường theo giờ:
-| Lúc bấm | Ngăn hiện | Bấm |
+| Lúc | Làm ở đâu | Cách làm |
 |---|---|---|
-| Trước 20:00 hôm trước ngày ăn | Số từng buổi / lựa chọn (ô số + − / +), dòng *Tổng cũ → mới* + % lệch (cam khi > 30 %) | **Lưu** – ghi ngay, kế hoạch sản xuất và mua hàng tự tính lại (lệch nhiều chỉ cảnh báo) |
-| 20:00 – 23:59 hôm trước | Như trên + **Lý do*** (Khách báo muộn · KD quên nhập · Sự cố phía khách · Khác – Khác phải ghi chi tiết) | **Gửi duyệt** – Trưởng phòng KD / COO duyệt trước 23:59; quá hạn → giao theo số đã chốt. Dòng hiện *Sửa sau chốt – chờ duyệt* |
-| Từ 00:00 ngày ăn | Ô số bị khóa, báo *Đã quá thời gian thay đổi* | **Không thể lưu** – khách cần thêm suất → **Thêm đơn phát sinh** |
+| Tuần chưa chốt (trước 20:00 Thứ Sáu tuần trước) | **Kế hoạch tuần** | Màn này chỉ xem. Bấm **Sửa ở Kế hoạch tuần** để mở đúng tuần |
+| Tuần đã chốt, trước 20:00 hôm trước ngày ăn | **Màn này** | Bấm vào ô, gõ số mới, **Enter** hoặc rời ô là lưu. Gõ nhầm thì bấm **Hoàn tác** |
+| 20:00 đến 23:59 hôm trước | **Màn này** | Bấm số để mở khung **Đổi số**, chọn lý do, **Gửi duyệt**. Trưởng phòng Kinh doanh hoặc COO duyệt trước 23:59, quá hạn thì giao theo số đã chốt. Người gửi không tự duyệt |
+| Từ 00:00 ngày ăn | Chỉ xem | Khách cần thêm suất thì bấm **+ Thêm đơn phát sinh** |
 
-- Điểm **chưa có đơn**: nút **Nhập số** – trước giờ chốt nhập **tổng suất ngày** (điền sẵn số gợi ý) → **Lưu** tạo đơn như ở Đăng ký suất tuần (hệ thống chia theo buổi / lựa chọn, đơn chờ khách xác nhận); sau giờ chốt ngăn chuyển sang **Thêm đơn phát sinh** (chọn sẵn khách + điểm giao, tự gửi duyệt).
-- Đơn đang nấu / đã giao / đã hủy không có nút Đổi số. Điện thoại: mỗi dòng thành một thẻ, nút cao ≥ 44 px.
+- **Đồng hồ** ở góc phải thanh ngày cho biết còn bao lâu tới giờ chốt; còn dưới 30 phút thì đổi màu cam và đếm từng giây. Tới giờ, màn tự chuyển cách sửa, không cần tải lại.
+- **Bữa chia nhiều lựa chọn:** gõ tổng của bữa, hệ thống chia như ở Kế hoạch tuần. Số từng lựa chọn hiện ngay dưới ô.
+- **Hai người sửa cùng một ô:** người lưu sau thấy "Số vừa được người khác đổi thành n" và số của người đó chưa được lưu. Xem lại rồi sửa tiếp.
+- **Điểm chưa có đơn** (ô viền cam): gõ số vào ô là tạo đơn. Bữa khác của điểm lấy theo số gợi ý, màn báo rõ số suất.
+- **Điểm có hai đơn cùng ngày:** đơn đầu gõ tại ô, đơn sau bấm số để mở khung Đổi số.
+
+**Đọc bảng**
+- **Thanh ngày:** bấm ngày trong tuần, ‹ › đổi tuần, bấm tên ngày bên trái để chọn ngày bất kỳ, phím ← → đổi ngày. Dấu chấm là hôm nay.
+- **Tổng cả ngày** ở đầu bảng, tách theo món chính. Mỗi khách một dòng tổng; bấm để gập hoặc mở, hoặc dùng **Thu gọn tất cả**, **Mở tất cả**.
+- **Màu:** chữ cam là khác thực đơn chính; tím là đơn phát sinh; đỏ là chưa có số hoặc chưa có món; xanh dương là chờ duyệt.
+- **Tình trạng:** một nút lọc, chỉ hiện mục đang có số. **Chưa xong** gồm chưa có số, chưa xác nhận, chờ duyệt, hết hạn duyệt, bot đã từ chối, chưa có món.
+- **Cạnh tên điểm giao:** biểu tượng ⇄ mở hộp Đổi menu (trước 20:00 hôm trước), biểu tượng lịch mở cả tuần của điểm đó. Bấm tên hoặc dấu › mở trang chi tiết đơn, có **‹ n / N ›** để sang đơn kế trong danh sách đang lọc.
+
+**Xác nhận đơn:** bấm **Xác nhận** ở từng dòng, hoặc lọc **Chưa xác nhận** rồi bấm **Xác nhận cả n đơn**. Trong 6 giây còn bấm **Hoàn tác** được, sau đó lệnh mới được gửi.
+
+**Nút ⋯:** Xuất Excel (theo bộ lọc đang xem, có tên món chính từng bữa), Nguyên liệu của ngày, Mở Kế hoạch tuần, Chốt đơn theo ngày (người có quyền duyệt).
 
 **Thêm đơn phát sinh** (quyền Thêm): chọn **Khách hàng*** → **Ngày ăn*** → **Điểm giao*** → **Lý do*** (Sự kiện / tiệc · Khách đặt thêm · Đơn bù do phản ánh · Khác) + ghi chú → nhập số suất theo **buổi × lựa chọn** (món trong set, đơn giá theo hợp đồng) → nút **Tạo đơn · N suất · tiền**.
 - Điểm đã có đơn tuần cùng ngày → báo *"Điểm này đã có đơn … từ đăng ký tuần – đơn này là đơn thêm"* (không chặn).

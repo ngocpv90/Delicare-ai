@@ -175,7 +175,8 @@
     document.body.append(e); odTb = { e, t: setTimeout(() => e.remove(), opt.ms || (undo ? 9000 : opt.bad ? 7000 : 3600)) };
     return e;
   }
-  const odPill = (box, st) => { const p = box.querySelector('.pl'), b = box.querySelector('.ds .on'); if (!p) return; p.hidden = !b; if (!b) return; const x = b.offsetLeft, w = b.offsetWidth, o = st.px; p.style.width = w + 'px'; p.style.transition = 'none'; p.style.transform = `translateX(${o == null ? x : o}px)`; void p.offsetWidth; p.style.transition = ''; p.style.transform = `translateX(${x}px)`; st.px = x; };
+  const odPill = (box, st) => { cancelAnimationFrame(st.pf); st.pf = requestAnimationFrame(() => odPillNow(box, st)); }; // đo ở khung hình kế – không ép tính bố cục hai lần khi vẽ bảng
+  const odPillNow = (box, st) => { const p = box.querySelector('.pl'), b = box.querySelector('.ds .on'); if (!p) return; p.hidden = !b; if (!b) return; const x = b.offsetLeft, w = b.offsetWidth, o = st.px; p.style.width = w + 'px'; p.style.transition = 'none'; p.style.transform = `translateX(${o == null ? x : o}px)`; void p.offsetWidth; p.style.transition = ''; p.style.transform = `translateX(${x}px)`; st.px = x; };
   // Nút Ngày / Tuần cạnh tên màn; đầu trang chỉ hiện 1 nút + ⋯ (data-max).
   const odHead = (el, week, go) => {
     const h1 = el.querySelector('.page-heading h1'), ha = el.querySelector('.heading-actions'); if (ha) ha.dataset.max = '1';
@@ -228,7 +229,9 @@
     return Store.query('Order/GetDay', req).then(x => {
       if (my !== od.seq || APP.current !== 'crm-order' || !el.isConnected || !el.querySelector('#odV')) return;
       if (!x.ok || !x.data) { if (od.data) return odToast(x.message || 'Không tải được số mới', null, { bad: 1 }); el.querySelector('#odV').innerHTML = `<section class="ls">${odBar()}<div id="odErr">${failBox(x.message)}</div></section>`; odBindBar(el.querySelector('#odV')); return; }
-      const d = x.data; od.off = new Date(d.now) - Date.now(); od.data = d; od.day = U.day(d.mealDate); od.key = od.day + '|' + (Store.ctx.branch || ''); od.def = false; od.mark = odMark();
+      const d = x.data, sg = JSON.stringify({ ...d, now: 0 }); od.off = new Date(d.now) - Date.now();
+      if (od.data && od.sig === sg && el.querySelector('.odn .gd')) { od.mark = odMark(); if (od.gap && !od.gapNew) odGap(od.data); return; } // số không đổi so với bản đang hiện → không vẽ lại
+      od.sig = sg; od.data = d; od.day = U.day(d.mealDate); od.key = od.day + '|' + (Store.ctx.branch || ''); od.def = false; od.mark = odMark();
       (d.listWeekDay || []).forEach(w => { od.week[U.day(w.date)] = w; });
       odDraw();
     });
@@ -316,7 +319,7 @@
     const pt = esc(r.locationName || ''), miss = none && odSt(r) === 'none' && !v;
     let n;
     if (ctx.edit && r.editable && x.contractMealId && ctx.win === 'FREE') n = `<input class="qi${miss ? ' mi' : ''}" inputmode="numeric" autocomplete="off" value="${v || ''}" placeholder="${none ? '' : 0}" data-odq="${esc(odKey(r))}|${m}" aria-label="${nm}, ${pt}, ${esc(c.customerName || '')}${none ? ', chưa có số' : ''}">`;
-    else if (ctx.edit && ctx.locked && ctx.win !== 'CLOSED' && r.status !== 'Cancelled' && odSt(r) !== 'appr' && r.progress < 4 && (r.orderId ? v > 0 || r.source !== 'EXTRA' : ctx.add)) n = `<button type="button" class="qi qb${miss || (none && !v) ? ' mi' : ''}" data-odch="${esc(odKey(r))}" title="Bấm để đổi số" aria-label="${none ? 'Nhập số' : 'Đổi số'} ${nm}, ${pt}${v ? ', đang ' + U.num(v) + ' suất' : ''}">${v ? U.num(v) : ''}</button>`;
+    else if (ctx.edit && ctx.locked && ctx.win !== 'CLOSED' && r.status !== 'Cancelled' && odSt(r) !== 'appr' && r.progress < 4 && (r.orderId ? v > 0 || r.source !== 'EXTRA' : ctx.add)) n = `<button type="button" class="qi qb${miss || (none && !v) ? ' mi' : ''}" data-odch="${esc(odKey(r))}" title="${none ? 'Chưa có số, bấm để nhập' : 'Bấm để đổi số'}" aria-label="${none ? 'Nhập số' : 'Đổi số'} ${nm}, ${pt}${v ? ', đang ' + U.num(v) + ' suất' : ''}">${v ? U.num(v) : ''}</button>`;
     else { if (!v && !miss) return '<span class="no">–</span>'; n = `<span class="pv${odSt(r) === 'wait' ? ' uw' : ''}"${odSt(r) === 'wait' ? ' title="Chưa xác nhận"' : ''}>${v ? U.num(v) : '–'}</span>`; }
     const ops = (x.listOption || []).filter(o => none || Number(o.quantity)), many = ops.length > 1;
     return n + `<div class="ml">${ops.map(o => odMn(o, many ? o.quantity : null)).join('')}${none && x.suggestion ? `<span class="lw">Gợi ý ${U.num(x.suggestion)}</span>` : none && x.lastWeek ? `<span class="lw">Tuần trước ${U.num(x.lastWeek)}</span>` : ''}</div>`;
@@ -346,9 +349,9 @@
   }
   function odRow(c, r, sub, ctx) {
     const nm = esc(r.locationName || r.locationCode || ''), cn = esc(c.customerName || ''), t = odTot(r), dv = odHas(r, 'DEVIATION'), pct = dv && r.lastWeek ? Math.round((t - r.lastWeek) / r.lastWeek * 100) : 0;
-    const menu = ctx.edit && ctx.locked && ctx.win === 'FREE' && r.orderId && r.status !== 'Cancelled' && r.source !== 'EXTRA' && r.progress < 3 && APP.owMenuDialog;
     const real = r.deliveryLocationId && !/^0{8}-/.test(r.deliveryLocationId);
-    return `<div class="rw${sub ? ' sub' : ''}${r.status === 'Cancelled' ? ' cx' : ''}" data-odr="${esc(odKey(r))}" data-loc="${esc(String(r.deliveryLocationId || '').toLowerCase())}"><div class="nb"><button type="button" class="nm" data-odo="${esc(odKey(r))}" title="${cn}, ${nm}${r.orderNumber ? '. Đơn ' + esc(r.orderNumber) : ''}${r.extraReason ? ', ' + esc(r.extraReason) : ''}. ${r.orderId ? 'Mở chi tiết đơn' : 'Chưa có đơn'}" aria-label="Xem ${nm}, ${cn}"><b>${sub ? nm : cn}</b>${sub ? '' : `<span>${nm}</span>`}${r.source === 'EXTRA' ? '<span class="xt">Đơn phát sinh</span>' : ''}</button><span class="ics">${menu ? `<button type="button" class="ii" data-odmk="${esc(odKey(r))}" title="Đổi menu" aria-label="Đổi menu ${nm}">${OI.mn}</button>` : ''}${real ? `<button type="button" class="ii" data-odwk="${esc(r.deliveryLocationId)}" title="Xem cả tuần" aria-label="Xem cả tuần ${nm}">${OI.cal}</button>` : ''}</span></div>${odMeals().map(m => { const h = odCell(c, r, m, ctx); return `<div class="c${h.includes('class="no"') ? ' z' : ''}" data-l="${OD_MEAL[m] || esc(m)}">${h}</div>`; }).join('')}<div class="c t" data-l="Tổng"><span class="pv">${t ? U.num(t) : '–'}</span>${pct ? `<span class="dv">${pct > 0 ? 'Tăng' : 'Giảm'} ${Math.abs(pct)} % so tuần trước</span>` : ''}</div><div class="s">${odState(r, ctx)}</div>${r.orderId ? `<button type="button" class="gx" data-odo="${esc(odKey(r))}" title="Chi tiết đơn" aria-label="Mở chi tiết đơn ${nm}">${OI.go}</button>` : '<span></span>'}</div>`;
+    const menu = ctx.edit && ctx.locked && ctx.win === 'FREE' && (r.orderId ? r.status !== 'Cancelled' && r.source !== 'EXTRA' && r.progress < 3 : odSt(r) === 'none') && real && APP.owMenuDialog;
+    return `<div class="rw${sub ? ' sub' : ''}${r.status === 'Cancelled' ? ' cx' : ''}" data-odr="${esc(odKey(r))}" data-loc="${esc(String(r.deliveryLocationId || '').toLowerCase())}"><div class="nb"><button type="button" class="nm" data-odo="${esc(odKey(r))}" title="${cn}, ${nm}${r.orderNumber ? '. Đơn ' + esc(r.orderNumber) : ''}${r.extraReason ? ', ' + esc(r.extraReason) : ''}. ${r.orderId ? 'Mở chi tiết đơn' : 'Chưa có đơn'}" aria-label="Xem ${nm}, ${cn}"><b>${sub ? nm : cn}</b>${sub ? '' : `<span>${nm}</span>`}${r.source === 'EXTRA' ? '<span class="xt">Đơn phát sinh</span>' : ''}</button><span class="ics">${menu ? `<button type="button" class="ii" data-odmk="${esc(odKey(r))}" title="Đổi menu" aria-label="Đổi menu ${nm}">${OI.mn}</button>` : ''}${real ? `<button type="button" class="ii" data-odwk="${esc(r.deliveryLocationId)}" title="Xem cả tuần" aria-label="Xem cả tuần ${nm}">${OI.cal}</button>` : ''}</span></div>${odMeals().map(m => { const h = odCell(c, r, m, ctx); return `<div class="c${h.includes('class="no"') ? ' z' : ''}" data-l="${OD_MEAL[m] || esc(m)}">${h}</div>`; }).join('')}<div class="c t" data-l="Tổng"><span class="pv">${t ? U.num(t) : '–'}</span>${pct ? `<span class="dv">${pct > 0 ? 'Tăng' : 'Giảm'} ${Math.abs(pct)} % so tuần trước</span>` : ''}</div><div class="s">${odState(r, ctx)}</div><button type="button" class="gx" data-odo="${esc(odKey(r))}" title="${r.orderId ? 'Chi tiết đơn' : 'Chưa có đơn'}" aria-label="${r.orderId ? 'Mở chi tiết đơn' : 'Chưa có đơn,'} ${nm}">${OI.go}</button></div>`;
   }
   // Lọc Khác thực đơn chính: mọi số tổng chỉ còn suất khác thực đơn (D-227 l, D-233 h).
   const odPart = (r, m) => od.tab !== 'other' ? odQty(r, m) : ((odMealOf(r, m) || {}).listOption || []).filter(o => o.otherMenu).reduce((a, o) => a + Number(o.quantity || 0), 0);
@@ -358,20 +361,28 @@
       return [...g.values()].sort((a, b) => !!a.x.otherMenu - !!b.x.otherMenu || a.x.optionNo - b.x.optionNo || b.q - a.q).map(y => odMn(y.x, y.q)).join(''); };
     return `<div class="rw ${o.c}"><div class="nm0"${o.tip ? ` title="${esc(o.tip)}"` : ''}>${title}</div>${odMeals().map((m, i) => `<div class="c${all[i] ? '' : ' z'}" data-l="${OD_MEAL[m] || esc(m)}"><span class="pv">${all[i] ? U.num(all[i]) : '–'}</span>${o.m ? `<div class="ml">${split(m)}</div>` : ''}</div>`).join('')}<div class="c t" data-l="Tổng"><span class="pv">${T ? U.num(T) : '–'}</span></div><div class="s">${o.s || ''}</div><span></span></div>`;
   }
+  function odGap(d, first) {
+    const el = od.el, day = od.day, MG = APP.materialGap; if (!MG) return; od.gapNew = true;
+    MG.load(day, day, !first).then(x => { od.gapNew = false; if (od.gapOf !== d || od.day !== day || APP.current !== 'crm-order' || !el.isConnected) return; od.gap = x; if (od.tab === 'nl') odDraw(); else odBand(); });
+  }
+  // Số thiếu ở ⋯ và dải báo thiếu nguyên liệu (không đụng bảng đơn).
+  function odBand() {
+    const el = od.el, MG = APP.materialGap, h1 = el.querySelector('#odNl'), gb = el.querySelector('#odGap'); if (!MG) return;
+    if (h1) h1.innerHTML = 'Nguyên liệu của ngày' + (od.gap ? MG.tabLabel(od.gap) : '');
+    if (gb && od.data) { gb.innerHTML = od.tab !== 'nl' && od.gap && (od.gap.error || od.gap.shortCount || od.gap.pendingCount || od.gap.lateShortCount) ? MG.band(od.gap, od.gap.shortCount ? `Phải gửi NCC trước ${od.gap.cutoffTime || '20:00'} ngày hôm trước.` : '') : ''; MG.bind(gb, od.gap, odDraw, () => odSetTab('nl')); }
+  }
   function odDraw() {
     const el = od.el, f = od.f, box = el && el.querySelector('#odV'); if (!box) return;
     const d = od.data, MG = APP.materialGap, perm = Store.perm('crm-order');
     // Giữ ô đang gõ, con trỏ, vị trí cuộn khi vẽ lại.
-    const ae = document.activeElement, fk = box.contains(ae) && ae.dataset ? { q: ae.dataset.odq, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd, id: ae.id, g: ae.dataset.odg, ds: !!ae.dataset.odd } : null, sy = window.scrollY;
+    const ae = document.activeElement, fk = box.contains(ae) && ae.dataset ? { q: ae.dataset.odq, dirty: ae.value !== ae.defaultValue, caret: ae.dataset.caret, sel: ae.dataset.sel, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd, id: ae.id, g: ae.dataset.odg, ds: !!ae.dataset.odd } : null, sy = window.scrollY;
     od.drawing = true;
     try {
-      const h1 = el.querySelector('#odNl'); if (h1 && MG) h1.innerHTML = 'Nguyên liệu của ngày' + (od.gap ? MG.tabLabel(od.gap) : '');
       if (MG && d) {
         if (od.gapOf !== d) {
-          const first = !od.gapOf; od.gapOf = d; const day = od.day;
-          MG.load(day, day, !first).then(x => { if (od.gapOf !== d || od.day !== day || APP.current !== 'crm-order' || !el.isConnected) return; od.gap = x; odDraw(); });
+          const first = !od.gapOf; od.gapOf = d; odGap(d, first);
         }
-        const gb = el.querySelector('#odGap'); if (gb) { gb.innerHTML = od.tab !== 'nl' && od.gap && (od.gap.error || od.gap.shortCount || od.gap.pendingCount || od.gap.lateShortCount) ? MG.band(od.gap, od.gap.shortCount ? `Phải gửi NCC trước ${od.gap.cutoffTime || '20:00'} ngày hôm trước.` : '') : ''; MG.bind(gb, od.gap, odDraw, () => odSetTab('nl')); }
+        odBand();
       } else { const gb = el.querySelector('#odGap'); if (gb && !d) gb.innerHTML = ''; }
       if (!d) { box.innerHTML = `<section class="ls">${odBar()}<div class="em" role="status">Đang tải…</div></section>`; odBindBar(box); if (od.kd) { od.kd = 0; const b = box.querySelector('.ds .on'); if (b) b.focus({ preventScroll: true }); } return; }
       if (od.tab === 'nl' && MG) { box.innerHTML = `<section class="ls">${odBar()}<div class="tlb"><b>Nguyên liệu của ngày</b><span class="gr"></span><button type="button" class="btn" id="odBack">Danh sách đơn</button></div><div class="nlb">${MG.table(od.gap)}</div></section>`; odBindBar(box); MG.bind(box.querySelector('.nlb'), od.gap, odDraw); box.querySelector('#odBack').onclick = () => odSetTab('all'); return; }
@@ -392,10 +403,10 @@
       </div></section>`;
       void multi; odBindBar(box); odBind(el, f, box, d, ctx, cfm);
       if (od.kd) { od.kd = 0; const b = box.querySelector('.ds .on'); if (b) b.focus({ preventScroll: true }); }
-      else if (fk) { const n = fk.ds ? box.querySelector('.ds .on') : fk.q ? box.querySelector(`[data-odq="${CSS.escape(fk.q)}"]`) : fk.g ? box.querySelector(`[data-odg="${CSS.escape(fk.g)}"]`) : fk.id ? box.querySelector('#' + CSS.escape(fk.id)) : null; if (n) { n.focus({ preventScroll: true }); if (fk.v !== undefined && n.tagName === 'INPUT' && n.type !== 'date') { if (n.value !== fk.v && fk.q) n.value = fk.v; try { n.setSelectionRange(fk.a, fk.b); } catch (_) { } } } }
+      else if (fk) { const n = fk.ds ? box.querySelector('.ds .on') : fk.q ? box.querySelector(`[data-odq="${CSS.escape(fk.q)}"]`) : fk.g ? box.querySelector(`[data-odg="${CSS.escape(fk.g)}"]`) : fk.id ? box.querySelector('#' + CSS.escape(fk.id)) : null; if (n) { n.focus({ preventScroll: true }); if (fk.q && n.tagName === 'INPUT') { if (fk.sel) n.dataset.sel = fk.sel; if (fk.caret) n.dataset.caret = fk.caret; if (fk.dirty) n.value = fk.v; } /* ô chưa gõ: giữ số mới từ máy chủ, không trả lại số cũ */ if (fk.q && !fk.dirty && !fk.caret) n.select(); else if (fk.v !== undefined && n.tagName === 'INPUT' && n.type !== 'date') { try { n.setSelectionRange(fk.a, fk.b); } catch (_) { } } } }
     } finally { od.drawing = false; }
-    if (Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy);
-    if (od.at) { const n = box.querySelector(`[data-loc="${CSS.escape(od.at)}"]`); if (!n) { const own = (d.listCustomer || []).find(c => c.listRow.some(r => String(r.deliveryLocationId).toLowerCase() === od.at)); if (own && od.closed.delete(own.customerId)) return odDraw(); } od.at = ''; if (n) { n.classList.add('fl'); n.scrollIntoView({ block: 'center' }); const b = n.querySelector('.nm'); if (b) b.focus({ preventScroll: true }); } }
+    if (sy && Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy);
+    if (od.at) { const n = box.querySelector(`[data-loc="${CSS.escape(od.at)}"]`); if (!n) { const own = (d.listCustomer || []).find(c => c.listRow.some(r => String(r.deliveryLocationId).toLowerCase() === od.at)); if (own && od.closed.delete(own.customerId)) return odDraw(); } od.at = ''; if (n) { n.classList.add('fl'); n.scrollIntoView({ block: 'center', behavior: 'instant' }); const b = n.querySelector('.nm'); if (b) b.focus({ preventScroll: true }); } }
   }
   function odBind(el, f, box, d, ctx, cfm) {
     const g = s => box.querySelector(s), all = (s, fn) => box.querySelectorAll(s).forEach(b => b.onclick = e => { e.stopPropagation(); fn(b); });
@@ -425,12 +436,17 @@
     all('[data-odok]', b => { const { r } = odFind(b.dataset.odok); if (r) odConfirm([r]); });
     box.querySelectorAll('[data-odq]').forEach(x => {
       x.onfocus = () => { if (!od.drawing) x.select(); };
-      x.onclick = () => { if (!x.dataset.sel) { x.dataset.sel = '1'; x.select(); } }; // bấm chuột lần đầu: nhả chuột làm mất vùng chọn → chọn lại cả số, gõ là thay, không chèn thêm
+      x.onclick = () => { if (!x.dataset.sel) { x.dataset.sel = '1'; x.select(); } else x.dataset.caret = '1'; }; // bấm chuột lần đầu: nhả chuột làm mất vùng chọn → chọn lại cả số, gõ là thay, không chèn thêm
+      // Ô chưa sửa và người dùng chưa tự đặt con trỏ (bấm lần hai, phím mũi tên): chữ đầu tiên luôn thay cả số, kể cả khi bảng vừa vẽ lại.
+      const whole = () => !x.dataset.caret && x.value === x.defaultValue && !(x.selectionStart === 0 && x.selectionEnd === x.value.length);
+      x.addEventListener('beforeinput', e => { if (e.inputType !== 'insertText' || !e.data || !whole()) return; e.preventDefault(); x.dataset.caret = '1'; x.value = e.data; x.setSelectionRange(x.value.length, x.value.length); });
+      x.oninput = () => { x.dataset.caret = '1'; };
       x.onkeydown = e => {
+        if (/^(Arrow(Left|Right)|Home|End)$/.test(e.key)) x.dataset.caret = '1';
         if (e.key === 'Enter') { e.preventDefault(); const m = x.dataset.odq.split('|')[1], a = [...box.querySelectorAll('[data-odq]')].filter(y => y.dataset.odq.endsWith('|' + m)), k = (a[a.indexOf(x) + 1] || {}).dataset; const nk = k && k.odq; odCommit(x); const z = nk && el.querySelector(`[data-odq="${CSS.escape(nk)}"]`); if (z) { z.focus(); z.select(); } else { const s = el.querySelector(`[data-odq="${CSS.escape(x.dataset.odq)}"]`); if (s) s.blur(); } }
-        if (e.key === 'Escape') { x.value = x.defaultValue; x.select(); }
+        if (e.key === 'Escape') { x.value = x.defaultValue; delete x.dataset.caret; delete x.dataset.sel; x.select(); }
       };
-      x.onblur = () => { delete x.dataset.sel; if (!od.drawing && x.isConnected) odCommit(x); };
+      x.onblur = () => { delete x.dataset.sel; delete x.dataset.caret; if (!od.drawing && x.isConnected) odCommit(x); };
     });
   }
   const odChange = (c, r) => APP.orderChange(r.orderId

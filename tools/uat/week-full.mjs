@@ -102,8 +102,18 @@ if (PHASE === 'plan') {
 }
 
 // ---- Mua hàng
+const THIT_NL = Object.keys(HAND.day).find(k => /thịt/i.test(NAME[k]));
 const SAL = await as('uat.sal-head'), SCM = await as('uat.ops-scm-head'), QA = await as('uat.qa');
 if (PHASE === 'buy') {
+  // DHN-1 (D-233 d): gõ số ở Đơn hàng theo ngày – 100 → 80 → 100; mọi bước sau (mua, nấu, chia, giao, đối soát) chạy trên số do lệnh này ghi.
+  const cell = async () => { const g = (await KD.get('/Order/GetDay', { MealDate: D })).data, r = g.listCustomer.flatMap(c => c.listRow).find(x => String(x.deliveryLocationId).toLowerCase() === A.toLowerCase()); return { g, m: r.listMeal.find(x => x.mealType === 'TRUA') }; };
+  const meat = async () => { const g = (await SCM.get('/PurchasePlan/GetBoard', { From: W, Days: 5 })).data, c = (g.listRow || []).find(x => x.ingredientId === THIT_NL)?.listCell.find(c => String(c.date || c.day).slice(0, 10) === D); return c ? c.required : 0; };
+  let c0 = await cell(); const type = (c, from, to) => c.json('/Order/SaveDayMeal', { deliveryLocationId: A, mealDate: D, contractMealId: c0.m.contractMealId, quantity: to, oldQuantity: from }), dayTotal = c0.g.totalQuantity;
+  deny('Bếp', 'Bếp gõ số ở Đơn hàng theo ngày', await KIT.json('/Order/SaveDayMeal', { deliveryLocationId: A, mealDate: D, contractMealId: c0.m.contractMealId, quantity: 80, oldQuantity: 100 }));
+  const t1 = await type(KD, 100, 80); must('KD', 'Gõ số Thứ 4 điểm A: 100 → 80', t1); c0 = await cell();
+  eq('KD', 'Màn Ngày sau khi gõ 80', dayTotal - 20, c0.g.totalQuantity); eq('KD', 'Tổng tuần sau khi gõ 80', 930, await total(A) + await total(X2) + await total(X3));
+  eq('Mua hàng', 'Thịt cần mua Thứ 4 giảm 20 suất × 0,2 kg', r2(HAND.day[THIT_NL] - 4), await meat());
+  const t2 = await type(KD, 80, 100); must('KD', 'Gõ lại 80 → 100', t2); eq('KD', 'Màn Ngày về số cũ', dayTotal, (await cell()).g.totalQuantity);
   const b = (await SCM.get('/PurchasePlan/GetBoard', { From: W, Days: 5 })).data;
   const reqOf = (ing, day) => { const c = (b.listRow || []).find(x => x.ingredientId === ing)?.listCell.find(c => String(c.date || c.day).slice(0, 10) === day); return c ? c.required : 0; };
   for (const [ing, v] of Object.entries(HAND.day)) eq('Mua hàng', `Cần mua ${NAME[ing]} Thứ 4 (kg)`, v, reqOf(ing, D));
