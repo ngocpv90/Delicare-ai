@@ -13,7 +13,8 @@ Nhánh `feat/DHN-1`, tách từ `b5839e9d`. Chưa đẩy, chưa gộp, chưa tri
 | 4 bước Kế hoạch tuần trước và sau | Đạt | 7.980.846 giá trị, 0 khác |
 | Gõ số đi tới mua, nấu, chia suất, giao, đối soát | Đạt | `week-full.mjs` 117/117 |
 | Mốc giờ, vai, đường dẫn, dữ liệu xấu, bàn phím | Đạt | Chi tiết ở báo cáo cuối |
-| Ảnh so mockup | Đang làm | `D:\Duan\Delicare\DHN-1-anh\ghep` |
+| Ảnh so mockup | Đạt, 44/44 phần tử | `D:\Duan\Delicare\DHN-1-anh\ghep` (57 ảnh), `THEM`; bảng ở `DHN_1_DOI_CHIEU.md` phần 2 |
+| Lỗi tìm thấy khi so ảnh, đã sửa | Đạt | Xác nhận hai điểm liền nhau mất nút Hoàn tác của điểm sau; ô xanh lệch khi xoay màn; người chỉ xem còn thấy nút Thêm đơn |
 | Bộ đầy đủ trên một commit | Chưa chạy | Chạy một lần ở commit cuối |
 | SQL Server 2022 thật | Chưa chạy | Máy không có Docker |
 

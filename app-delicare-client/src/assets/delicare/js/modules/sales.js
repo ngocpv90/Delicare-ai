@@ -168,15 +168,17 @@
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' };
   let odTb = null;
   function odToast(text, undo, opt = {}) {
-    if (odTb) { clearTimeout(odTb.t); odTb.e.remove(); }
+    // Đang chờ xác nhận đơn: thông báo có Hoàn tác của đơn đó giữ nguyên, thông báo mới xếp lên trên (không che mất nút Hoàn tác).
+    const wt = od.wait && od.wait.e && od.wait.e.isConnected ? od.wait.e : null;
+    if (odTb && odTb.e !== wt) { clearTimeout(odTb.t); odTb.e.remove(); }
     const e = document.createElement('div'); e.className = 'odn-tb' + (opt.bad ? ' bad' : ''); e.setAttribute('role', opt.bad ? 'alert' : 'status');
     const s = document.createElement('span'); s.textContent = text; e.append(s);
     if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Hoàn tác'; b.onclick = () => { e.remove(); undo(); }; e.append(b); }
-    document.body.append(e); odTb = { e, t: setTimeout(() => e.remove(), opt.ms || (undo ? 9000 : opt.bad ? 7000 : 3600)) };
+    if (wt) e.style.bottom = (innerHeight - wt.getBoundingClientRect().top + 8) + 'px'; document.body.append(e); odTb = { e, t: setTimeout(() => e.remove(), opt.ms || (undo ? 9000 : opt.bad ? 7000 : 3600)) };
     return e;
   }
   const odPill = (box, st) => { cancelAnimationFrame(st.pf); st.pf = requestAnimationFrame(() => odPillNow(box, st)); }; // đo ở khung hình kế – không ép tính bố cục hai lần khi vẽ bảng
-  const odPillNow = (box, st) => { const p = box.querySelector('.pl'), b = box.querySelector('.ds .on'); if (!p) return; p.hidden = !b; if (!b) return; const x = b.offsetLeft, w = b.offsetWidth, o = st.px; p.style.width = w + 'px'; p.style.transition = 'none'; p.style.transform = `translateX(${o == null ? x : o}px)`; void p.offsetWidth; p.style.transition = ''; p.style.transform = `translateX(${x}px)`; st.px = x; };
+  const odPillNow = (box, st) => { const p = box.querySelector('.pl'), b = box.querySelector('.ds .on'); if (!p) return; p.hidden = !b; if (!b) return; const x = b.offsetLeft, w = b.offsetWidth, o = st.px; p.style.width = w + 'px'; p.style.transition = 'none'; p.style.transform = `translateX(${o == null ? x : o}px)`; void p.offsetWidth; p.style.transition = ''; p.style.transform = `translateX(${x}px)`; st.px = x; const d = p.closest('.ds'); if (d && st.ds !== d) { if (st.ds) odRo.unobserve(st.ds); st.ds = d; d._w = d.offsetWidth; odRo.observe(d); } };
   // Nút Ngày / Tuần cạnh tên màn; đầu trang chỉ hiện 1 nút + ⋯ (data-max).
   const odHead = (el, week, go) => {
     const h1 = el.querySelector('.page-heading h1'), ha = el.querySelector('.heading-actions'); if (ha) ha.dataset.max = '1';
@@ -184,7 +186,8 @@
     h1.insertAdjacentHTML('afterend', `<span class="odn-md" role="group" aria-label="Chế độ xem"><button type="button" class="${week ? '' : 'on'}" aria-pressed="${!week}">Ngày</button><button type="button" class="${week ? 'on' : ''}" aria-pressed="${!!week}">Tuần</button></span>`);
     h1.parentElement.classList.add('odn-h'); const b = h1.parentElement.querySelectorAll('.odn-md button'); b[week ? 0 : 1].onclick = go;
   };
-  addEventListener('resize', () => { document.querySelectorAll('.odn').forEach(x => odPill(x, { px: null })); });
+  // Thanh ngày / tuần đổi bề ngang (xoay máy, thu gọn menu): đặt lại ô xanh ngay, không trượt.
+  const odRo = new ResizeObserver(es => es.forEach(({ target: d }) => { const p = d.isConnected && d.querySelector('.pl'), b = p && d.querySelector('.on'); if (!b || d._w === d.offsetWidth) return; d._w = d.offsetWidth; p.style.transition = 'none'; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; }));
   APP.orderDayKit = { I: OI, toast: odToast, pill: odPill, head: odHead, DAY: TDAY, FULL: WDAY };
 
   // ----- tình trạng, lọc -----
@@ -253,10 +256,10 @@
     if (od.key !== od.day + '|' + (Store.ctx.branch || '')) od.data = null;
     od.el = el; od.f = f; od.pop = ''; od.px = null;
     const canLock = perm.edit !== false && Store.canApprove && Store.canApprove('crm-order');
-    el.innerHTML = APP.header(f, `<button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>+ Thêm đơn phát sinh</button><button class="btn" id="odXls">Xuất Excel</button>${APP.materialGap ? '<button class="btn" id="odNl">Nguyên liệu của ngày</button>' : ''}<button class="btn" id="odWeek">Mở Kế hoạch tuần</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + '<div id="odGap"></div><div class="odn" id="odV"></div>';
+    el.innerHTML = APP.header(f, `${perm.add === false ? '' : '<button class="btn primary" id="odNew">+ Thêm đơn phát sinh</button>'}<button class="btn" id="odXls">Xuất Excel</button>${APP.materialGap ? '<button class="btn" id="odNl">Nguyên liệu của ngày</button>' : ''}<button class="btn" id="odWeek">Mở Kế hoạch tuần</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + '<div id="odGap"></div><div class="odn" id="odV"></div>';
     odHead(el, false, () => { location.hash = APP.href('crm-order?mode=week&week=' + mondayOf(od.day)); });
     const g = s => el.querySelector(s);
-    g('#odNew').onclick = () => odExtra(el, f);
+    if (g('#odNew')) g('#odNew').onclick = () => odExtra(el, f);
     g('#odWeek').onclick = () => APP.go('crm-order-week?week=' + mondayOf(od.day));
     g('#odXls').onclick = () => odExport();
     if (g('#odNl')) g('#odNl').onclick = () => odSetTab('nl');

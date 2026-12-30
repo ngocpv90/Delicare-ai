@@ -92,3 +92,68 @@ Chụp 30/12/2026, bản sao dữ liệu tuần 53, mã `305ed161` (trước khi
 | 77 | "Số phần món = số suất × …" | Giữ ở rê chuột tên cột Món ăn |
 | 78 | Điện thoại: chọn một ngày | Giữ, thêm cột Cả tuần |
 
+
+## Phần 2. Từng phần tử của mockup v4, so với màn thật
+
+Chụp 30/12/2026. Ảnh cạnh nhau (trái mockup, phải màn thật) ở `D:\Duan\Delicare\DHN-1-anh\ghep`, số trong cột Ảnh là số đầu tên tệp. Ảnh 01 đến 45 đủ 5 cỡ 1440, 1366, 820, 390, 320; ảnh 46 đến 57 ở 1440 và 390. Số liệu mockup là minh họa nên chỉ so bố cục, chữ, màu, vị trí.
+
+### 2a. Chế độ Ngày
+
+| # | Phần tử mockup | Ảnh | Kết quả |
+|---|---|---|---|
+| 1 | Tên màn, nút Ngày / Tuần cạnh tên | 01–05 | Đạt. Màn thật có thêm nút ? (khung chung) nên ở 390 px nút Ngày / Tuần xuống dòng dưới |
+| 2 | Nút Thêm đơn phát sinh, nút ⋯; điện thoại nút kéo hết ngang | 01–05 | Đạt |
+| 3 | Nút ⋯: Xuất Excel, Nguyên liệu của ngày, Mở Kế hoạch tuần | 48, 49 | Đạt |
+| 4 | Nút ⋯: Chốt đơn theo ngày | THEM/chot | Đạt. Chỉ hiện với người có quyền chốt |
+| 5 | Tên ngày, ngày tháng bên trái; bấm để chọn ngày | 01–05 | Đạt |
+| 6 | 7 ngày, ‹ ›, ô xanh trượt, chấm hôm nay | 01–05, 26–30 | Đạt (đã sửa: ô xanh lệch khi thu nhỏ, xoay màn) |
+| 7 | Đồng hồ trước giờ chốt: vòng xanh, "Còn … Chốt 20:00 hôm nay" | 01–05 | Đạt |
+| 8 | Dưới 30 phút: cam, đếm từng giây | 06–10 | Đạt |
+| 9 | Sau 20:00: "Đã chốt, sửa phải duyệt", "Còn … để gửi duyệt" | 11–15, 31–35 | Đạt |
+| 10 | Ô tìm, ô Tình trạng, Thu gọn tất cả, chú thích chữ cam, số điểm giao | 01–15 | Đạt |
+| 11 | Hộp Tình trạng kèm số đếm, chỉ hiện mục có số | 46, 47 | Đạt |
+| 12 | Lọc Chưa xác nhận hiện nút Xác nhận cả n đơn | 26–30 | Đạt |
+| 13 | Hàng Tổng cả ngày ở đầu, tách theo món | 01–15, 26–35 | Đạt |
+| 14 | Dòng khách: mũi tên gập, số điểm giao, tổng từng bữa | 26–35 | Đạt |
+| 15 | Ô số từng bữa, tên món chính dưới số, đủ lựa chọn ở bữa Sáng | 26–35 | Đạt |
+| 16 | Ô viền cam nét đứt khi chưa có số | 01–10 | Đạt |
+| 17 | Nút Đổi menu, Xem cả tuần dưới tên điểm; sau 20:00 ẩn Đổi menu | 26–35 | Đạt |
+| 18 | Cột Tình trạng: Đã xác nhận, Chưa xác nhận kèm nút Xác nhận | 26–30 | Đạt |
+| 19 | Cột Tình trạng: Chưa có số | 01–10 | Đạt. Sau giờ chốt ghi "Không có đơn" thay "Chưa có số", xem bảng quyết định tự chọn |
+| 20 | Cột Tình trạng: Chờ duyệt cũ → mới kèm nút Duyệt | THEM/duyet | Đạt |
+| 21 | Mũi tên › mở chi tiết đơn | 01–15 | Đạt |
+| 22 | Thông báo dưới màn kèm Hoàn tác | 50, 51 | Đạt (đã sửa: xác nhận hai điểm liền nhau làm mất nút Hoàn tác của điểm sau) |
+| 23 | Khách một điểm giao gộp một dòng, tên điểm chữ xám | 01–05 | Đạt |
+| 24 | Điện thoại: mỗi điểm một thẻ, bữa thành dòng, số bên phải | 04, 05, 09, 10, 14, 15, 29, 30, 34, 35 | Đạt |
+
+### 2b. Chế độ Tuần
+
+| # | Phần tử mockup | Ảnh | Kết quả |
+|---|---|---|---|
+| 25 | Nút Xuất Excel, ⋯ | 16–25 | Đạt |
+| 26 | Tên tuần, khoảng ngày; các tuần, ‹ ›, ô xanh | 16–25, 36–45 | Đạt |
+| 27 | Biểu đồ 7 ngày, tổng suất, "Gồm n ngoài đăng ký", so tuần trước | 36–45 | Đạt. 320 px không có biểu đồ, như mockup |
+| 28 | Hai tab Theo khách hàng, Theo món | 16–25 | Đạt |
+| 29 | Ô tìm, nút Lọc, Mở tất cả | 16–20 | Đạt |
+| 30 | Hộp Lọc: Bữa và Tình trạng kèm số điểm | 52, 53 | Đạt |
+| 31 | Đầu cột: ngày và nhãn Đã khóa số, Chốt 20:00 tối nay, Đang mở; cột hôm nay tô nền | 16–25, 36–45 | Đạt. Ngày đã qua mà chưa giao hết ghi "Đã qua", xem quyết định tự chọn |
+| 32 | Tổng cả tuần: từng bữa, đủ lựa chọn, hàng Cộng | 36–40 | Đạt |
+| 33 | Chữ tím "gồm n phát sinh" | 36–40 | Đạt |
+| 34 | Dòng khách gập: tổng từng ngày, số nghiêng xám, "Chưa có số" đỏ | 36–40, 56, 57 | Đạt |
+| 35 | Mở khách: điểm giao, tổng tuần, số ngày chưa xác nhận, từng bữa kèm món | 56, 57 | Đạt |
+| 36 | Theo món: nhóm món, số món, số từng ngày, Cả tuần | 21–25, 41–45 | Đạt |
+| 37 | Chú thích dưới bảng | 56, 57 | Đạt |
+| 38 | Bấm số ở hàng tổng | 54, 55 | Đạt. Mockup không vẽ hộp; mở đúng hộp đang có, theo D-233 (m) |
+| 39 | Điện thoại: chọn một ngày, cột ngày đó và Cả tuần | 19, 20, 24, 25, 39, 40, 44, 45 | Đạt |
+
+### 2c. Bắt buộc có, mockup chưa vẽ (mục 3 DHN_1.md)
+
+| # | Phần tử | Ảnh | Kết quả |
+|---|---|---|---|
+| 40 | Tuần chưa chốt: số là chữ, "Sửa ở Kế hoạch tuần" kèm nút | THEM/chuachot | Đạt |
+| 41 | Dải báo thiếu nguyên liệu đúng chỗ, chỉ hiện khi thiếu | 01–15 | Đạt |
+| 42 | Cảnh báo Vượt FC, Đã nhắc 18:00, "Quá giờ chốt, còn n đơn chưa chốt" | 06–15, 26–35 | Đạt |
+| 43 | Chỉ có quyền xem: không ô nhập, không nút thao tác | THEM/chixem | Đạt |
+| 44 | In A3 ngang, đủ khách kể cả đang gập | THEM/in-a3 | Đạt |
+
+**39 phần tử của mockup và 5 phần tử bắt buộc: 44 Đạt, 0 Không đạt.**
