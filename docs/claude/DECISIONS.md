@@ -3512,6 +3512,7 @@ Mockup: `docs/frontend-handoff/assets/don-hang-theo-ngay-v4/index.html`. Mockup 
 | Tuần chưa chốt | Mọi ô là chữ, ẩn Xác nhận và Đổi menu; giữ Duyệt, Thêm đơn phát sinh | Ẩn cả Duyệt (việc bị kẹt); cho xác nhận (sửa ở hai nơi) | Đúng (e) | `ctx.locked` trong `sales.js` |
 | Màn mở chậm hơn bản cũ | Đọc song song ở máy chủ, vẽ 20 khách đầu rồi vẽ tiếp | Bỏ dòng "Chưa có số" (mất việc); chia trang (trái mockup) | Đủ dữ liệu mà không chậm | `WeekMealDaysAsync`; `ot.first` trong `order-week-table.js` |
 | Thứ tự nhóm ở tab Theo món | Sáng, đêm, món chính, phụ, rau, canh, cơm, tráng miệng, đồ uống, nhóm khác | Theo chữ cái; theo số suất | Đúng thứ tự mockup | `GroupRank` trong `OrderService.WeekMeals.cs` |
+| Chữ xám nhạt của mockup (dấu "–", ngày đã qua) dưới chuẩn tương phản 4,5:1 | Đậm hơn một chút (`#646E77`), giữ bố cục và cỡ chữ | Giữ đúng màu mockup (`net-audit` không đạt); xin miễn trừ riêng màn này | D-219 đã chốt chuẩn 4,5:1 cho mọi màn | Khối DHN-1 trong `app.css` |
 | Điểm chưa có đơn có hiện ⇄ và › không | Có, như mockup. ⇄ mở hộp Đổi menu, › báo "Điểm chưa có đơn" | Ẩn cả hai (thiếu phần tử mockup); khóa mờ | Không bỏ phần tử của mockup | `odRow` trong `sales.js` |
 
 **GAP (PROPOSED – BA/PO CONFIRM):** nút **Sửa số suất** ở trang chi tiết đơn vẫn sửa được khi tuần chưa chốt, khác (e). DHN-1 giữ nguyên theo DHN_1.md mục 8. Đề xuất: khóa nút trong thời gian này và dẫn sang Kế hoạch tuần, như màn Ngày.
