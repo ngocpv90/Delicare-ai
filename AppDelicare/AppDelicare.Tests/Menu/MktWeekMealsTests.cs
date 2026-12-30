@@ -55,22 +55,19 @@ namespace AppDelicare.Tests.Menu
                     .SelectMany(x => x.GetProperty("listPoint").EnumerateArray()).Sum(p => p.GetProperty("totalWeek").GetDecimal());
                 Num(m, "totalPortions").Should().Be(2000m).And.Be(ovTotal);
                 m.GetProperty("listMeal").EnumerateArray().SelectMany(x => x.GetProperty("listDay").EnumerateArray()).Sum(d => Num(d, "total")).Should().Be(2000m);
-                m.GetProperty("customerCount").GetInt32().Should().Be(1);
-                m.GetProperty("pointCount").GetInt32().Should().Be(4);
-                // Thẻ Tổng suất: tuần trước (cùng phạm vi) · dưới tên ngày: chưa qua giờ chốt = Còn sửa được.
+                Num(m, "weekTotal").Should().Be(2000m);
+                m.GetProperty("listDay").EnumerateArray().Select(x => Num(x, "quantity")).Should().Equal(400, 400, 400, 400, 400, 0, 0);
                 Num(m, "previousWeekTotal").Should().Be(0m);
-                m.GetProperty("listDayLocked").EnumerateArray().Select(x => x.GetBoolean()).Should().Equal(false, false, false, false, false, false, false);
-                s.F.Clock.FixedNow = Monday.AddHours(10);
-                (await c.GetResultAsync(Q(s))).Ok().GetProperty("listDayLocked").EnumerateArray().Select(x => x.GetBoolean()).Should().Equal(true, false, false, false, false, false, false);
-                s.F.Clock.FixedNow = Monday.AddDays(-7).AddHours(10);
+                m.GetProperty("now").GetDateTime().Should().Be(Monday.AddDays(-7).AddHours(10));
+                m.GetProperty("listDay")[0].GetProperty("cutoffAt").GetDateTime().Should().Be(Monday.AddHours(-4));
 
                 // Bữa và món: thứ 2 = menu A 300 (mặc định) + menu B 100; thứ 4 = A 370 + C 30.
                 var trua = m.GetProperty("listMeal").EnumerateArray().Single(x => x.GetProperty("mealType").GetString() == "TRUA");
                 var mon = trua.GetProperty("listDay")[0].GetProperty("listMenu").EnumerateArray().ToList();
-                mon.Single(x => x.GetProperty("isDefault").GetBoolean()).GetProperty("quantity").GetDecimal().Should().Be(300m);
-                mon.Single(x => x.GetProperty("setId").ValueKind != JsonValueKind.Null && x.GetProperty("setId").GetGuid() == s.SetB).GetProperty("quantity").GetDecimal().Should().Be(100m);
+                mon.Single(x => !x.GetProperty("otherMenu").GetBoolean()).GetProperty("quantity").GetDecimal().Should().Be(300m);
+                mon.Single(x => x.GetProperty("mainName").GetString()!.StartsWith("Bò sốt vang")).GetProperty("quantity").GetDecimal().Should().Be(100m);
                 trua.GetProperty("listDay")[2].GetProperty("listMenu").EnumerateArray()
-                    .Single(x => x.GetProperty("setId").ValueKind != JsonValueKind.Null && x.GetProperty("setId").GetGuid() == s.SetC).GetProperty("quantity").GetDecimal().Should().Be(30m);
+                    .Single(x => x.GetProperty("mainName").GetString()!.StartsWith("Thịt luộc")).GetProperty("quantity").GetDecimal().Should().Be(30m);
 
                 // Theo món = món của menu từng ô × suất (cùng hàm tính với kế hoạch sản xuất).
                 Dish(m, s.DishA, 0).Should().Be(300m);
@@ -99,30 +96,35 @@ namespace AppDelicare.Tests.Menu
                 Dish(m2, s.DishD, 0).Should().Be(300m);
                 Num(m2, "totalPortions").Should().Be(2000m);
                 m2.GetProperty("listMeal")[0].GetProperty("listDay")[0].GetProperty("listMenu").EnumerateArray()
-                    .Single(x => x.GetProperty("isDefault").GetBoolean()).GetProperty("listDish").EnumerateArray().Select(x => x.GetString()).Should().Contain(n => n!.StartsWith("Cá kho"));
+                    .Single(x => !x.GetProperty("otherMenu").GetBoolean()).GetProperty("listDish").EnumerateArray().Select(x => x.GetString()).Should().Contain(n => n!.StartsWith("Cá kho"));
             }
         }
 
         [Fact]
-        public async Task Filters_only_extra_unconfirmed_meal_and_search_are_correct()
+        public async Task Filters_other_menu_unconfirmed_no_number_meal_and_search_are_correct()
         {
             var s = await SeedAsync();
             using (s.F)
             {
                 using var c = await FillAsync(s);
-                // Chỉ menu khác mặc định: B 100 (thứ 2) + C 30 (thứ 4).
-                Num((await c.GetResultAsync(Q(s, "&onlyExtra=true"))).Ok(), "totalPortions").Should().Be(130m);
-                // Chỉ suất đã xác nhận: điểm 4 = 500.
-                var conf = (await c.GetResultAsync(Q(s, "&withUnconfirmed=false"))).Ok();
-                Num(conf, "totalPortions").Should().Be(500m);
-                // Chỉ số chưa xác nhận tính trên phạm vi (không đổi theo lọc trạng thái): 3 điểm × 500.
-                Num(conf, "unconfirmedPortions").Should().Be(1500m);
-                conf.GetProperty("unconfirmedPoints").GetInt32().Should().Be(3);
+                // Khác thực đơn chính: chỉ còn suất khác – B 100 (thứ 2) + C 30 (thứ 4); đầu màn vẫn là cả tuần.
+                var other = (await c.GetResultAsync(Q(s, "&filter=OTHER"))).Ok();
+                Num(other, "totalPortions").Should().Be(130m);
+                Num(other, "weekTotal").Should().Be(2000m);
+                // Chưa xác nhận: 3 điểm × 500 (điểm 4 đã xác nhận).
+                Num((await c.GetResultAsync(Q(s, "&filter=WAIT"))).Ok(), "totalPortions").Should().Be(1500m);
+                Points(other, "WAIT").Should().Be(3);
+                Points(other, "OTHER").Should().Be(2);
+                // Chưa có số: điểm 5 cả tuần, 4 điểm còn lại thứ 7, Chủ nhật.
+                Points(other, "NONE").Should().Be(5);
+                var none = (await c.GetResultAsync(Q(s, "&filter=NONE"))).Ok();
+                Num(none, "totalPortions").Should().Be(0m);
+                none.GetProperty("listCustomer").EnumerateArray().Single().GetProperty("listPoint").GetArrayLength().Should().Be(5);
                 // Lọc bữa: Tối không có suất.
                 Num((await c.GetResultAsync(Q(s, "&mealType=TOI"))).Ok(), "totalPortions").Should().Be(0m);
                 // Tìm theo tên điểm (không dấu).
                 Num((await c.GetResultAsync(Q(s, "&search=xuong 1"))).Ok(), "totalPortions").Should().Be(500m);
-                // Đơn đã hủy không tính.
+                // Đơn đã hủy không tính, không nhắc lại "Chưa có số".
                 await s.F.SeedAsync(async db =>
                 {
                     foreach (var o in await db.Order.Where(o => o.DeliveryLocationId == s.Loc[1] && o.MealDate == Monday).ToListAsync())
@@ -130,12 +132,15 @@ namespace AppDelicare.Tests.Menu
                         o.Status = "Cancelled";
                     }
                 });
-                Num((await c.GetResultAsync(Q(s, $"&customerId={s.Customer}"))).Ok(), "totalPortions").Should().Be(1900m);
+                var left = (await c.GetResultAsync(Q(s, $"&customerId={s.Customer}"))).Ok();
+                Num(left, "totalPortions").Should().Be(1900m);
+                left.GetProperty("listCustomer")[0].GetProperty("listPoint").EnumerateArray().Single(p => p.GetProperty("deliveryLocationId").GetGuid() == s.Loc[1])
+                    .GetProperty("listMeal")[0].GetProperty("listCell")[0].ValueKind.Should().Be(JsonValueKind.Null);
             }
         }
 
         [Fact]
-        public async Task Meal_with_portions_but_no_dish_is_flagged_and_counted_in_kpi()
+        public async Task Meal_with_portions_but_no_dish_is_flagged_and_left_out_of_the_dish_tab()
         {
             var s = await SeedAsync();
             using (s.F)
@@ -153,9 +158,9 @@ namespace AppDelicare.Tests.Menu
                 var fri = m.GetProperty("listMeal").EnumerateArray().Single(x => x.GetProperty("mealType").GetString() == "TRUA").GetProperty("listDay")[4];
                 fri.GetProperty("noDish").GetBoolean().Should().BeTrue();
                 fri.GetProperty("noDishQuantity").GetDecimal().Should().Be(400m);
-                m.GetProperty("noDishMeals").GetInt32().Should().Be(1);
                 Num(m, "noDishPortions").Should().Be(400m);
-                m.GetProperty("noDishText").GetString().Should().NotBeNullOrEmpty();
+                m.GetProperty("listNoDish").EnumerateArray().Select(x => x.GetString()).Should().Equal("Trưa T6");
+                Num(m, "totalPortions").Should().Be(2000m, "suất chưa có món vẫn nằm trong tổng");
             }
         }
 
@@ -172,7 +177,11 @@ namespace AppDelicare.Tests.Menu
                 x.Content.Headers.ContentType!.MediaType.Should().Contain("spreadsheetml");
                 using (var book = new ClosedXML.Excel.XLWorkbook(await x.Content.ReadAsStreamAsync()))
                 {
-                    book.Worksheets.Select(w => w.Name).Should().Equal("Bữa và món", "Theo món", "Theo khách hàng");
+                    book.Worksheets.Select(w => w.Name).Should().Equal("Theo khách hàng", "Theo món");
+                    var ws = book.Worksheet(1);
+                    ws.Cell(4, 1).GetString().Should().Be("Tổng cả tuần");
+                    ws.Cell(4, 3).GetValue<decimal>().Should().Be(100m, "số ghi kiểu số");
+                    ws.Cell(5, 3).GetString().Should().StartWith("Gà nấu nấm", "dưới số là tên món chính");
                     book.Worksheet(1).PageSetup.PaperSize.Should().Be(ClosedXML.Excel.XLPaperSize.A3Paper);
                     book.Worksheet(1).PageSetup.PageOrientation.Should().Be(ClosedXML.Excel.XLPageOrientation.Landscape);
                 }
@@ -184,6 +193,42 @@ namespace AppDelicare.Tests.Menu
                 (await exp.GetAsync($"/api/Order/ExportWeekMeals?weekStart={Monday:yyyy-MM-dd}")).StatusCode.Should().Be(HttpStatusCode.OK);
                 using var other = s.F.CreateAuthorizedClient(await UserAsync(s.F, "#/prod-plan", export: true));
                 (await other.GetAsync(Q(s))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            }
+        }
+
+        private static int Points(JsonElement m, string code) => m.GetProperty("listFilter").EnumerateArray().Single(x => x.GetProperty("code").GetString() == code).GetProperty("pointCount").GetInt32();
+
+        /// <summary>DHN-1 mục 5 B: 2 điểm × 100 Trưa × T2 – T7 + phát sinh 30 thứ 3 → Tuần 1.230 (gồm 30 ngoài đăng ký), bước 2 = bước 4 = 1.200, màn Ngày thứ 3 = 230.</summary>
+        [Fact]
+        public async Task Sample_B_week_minus_off_equals_step_2_and_step_4_and_each_day_equals_the_day_screen()
+        {
+            var s = await SeedAsync(points: 2);
+            using (s.F)
+            {
+                using var c = s.F.CreateAuthorizedClient();
+                foreach (var loc in s.Loc)
+                {
+                    (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = loc, weekStart = Monday,
+                        listCell = Enumerable.Range(0, 6).Select(i => new { mealDate = Monday.AddDays(i), contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 100m }).ToArray() })).Ok();
+                }
+                (await PostJson(c, "/api/Order/CreateExtra", new { customerId = s.Customer, deliveryLocationId = s.LocA, mealDate = Monday.AddDays(1), reason = "EVENT",
+                    listLine = new object[] { new { contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 30 } } })).Ok();
+                var m = (await c.GetResultAsync(Q(s))).Ok();
+                Num(m, "weekTotal").Should().Be(1230m);
+                Num(m, "offPortions").Should().Be(30m);
+                Num(m, "suggestedPortions").Should().Be(0m);
+                Num(m.GetProperty("listMeal")[0].GetProperty("listDay")[1], "extraOrder").Should().Be(30m);
+                Points(m, "EXTRA").Should().Be(1);
+                var step2 = (await c.GetResultAsync($"/api/Order/GetWeekOverview?weekStart={Monday:yyyy-MM-dd}")).Ok();
+                Num(step2, "shownTotal").Should().Be(1200m);
+                for (int i = 0; i < 7; i++)
+                {
+                    var day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Monday.AddDays(i):yyyy-MM-dd}")).Ok();
+                    decimal total = day.GetProperty("listCustomer").EnumerateArray().SelectMany(x => x.GetProperty("listRow").EnumerateArray())
+                        .Where(r => r.GetProperty("status").GetString() != "Cancelled").Sum(r => Num(r, "total"));
+                    total.Should().Be(i == 1 ? 230m : i == 6 ? 0m : 200m).And.Be(Num(m.GetProperty("listDay")[i], "quantity"));
+                    day.GetProperty("listWeekDay").EnumerateArray().Select(x => Num(x, "quantity")).Should().Equal(200, 230, 200, 200, 200, 200, 0);
+                }
             }
         }
 

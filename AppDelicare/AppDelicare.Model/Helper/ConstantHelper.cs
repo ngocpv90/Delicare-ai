@@ -490,6 +490,20 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderSplitOver = "{0}: các lựa chọn cộng lại {1} suất, tổng bữa là {2} suất. Sửa lại số lựa chọn hoặc tăng tổng suất.";
             public static readonly string OrderSplitTotalChanged = "{0}: tổng suất đang là {1}, không phải {2}. Tải lại trang rồi chia lại.";
             public static readonly string OrderSplitNoDish = "{0}: {1} chưa có món nên chưa chia suất được.";
+            // DHN-1 (D-233 d, e): gõ số ngay trong bảng Đơn hàng theo ngày.
+            public static readonly string OrderDayWeekOpen = "Tuần {0} chưa chốt (chốt lúc {1}). Sửa số ở Kế hoạch tuần, bước 2.";
+            public static readonly string OrderDayAfterCutoff = "Đã quá giờ chốt {0}. Muốn đổi số phải ghi lý do và gửi duyệt.";
+            public static readonly string OrderDayConflict = "Số vừa được người khác đổi thành {0}. Chưa lưu số của bạn, xem lại rồi sửa tiếp.";
+            public static readonly string OrderDayQuantityInvalid = "Số suất phải là số nguyên từ 0 trở lên";
+            public static readonly string OrderDayZero = "Đơn phải còn ít nhất một bữa có suất. Muốn bỏ cả ngày: mở chi tiết đơn rồi bấm Hủy đơn.";
+            public static readonly string OrderDayUnchanged = "Số không đổi";
+            public static readonly string OrderDaySaved = "Đã lưu số suất";
+            public static readonly string OrderDayApproval = "Đã gửi duyệt, chưa ghi số mới";
+            public static readonly string OrderDayUndone = "Đã hoàn tác";
+            public static readonly string OrderDayUndoReason = "Hoàn tác nhập số suất";
+            public static readonly string OrderDayUndoExpired = "Hết thời gian hoàn tác. Gõ lại số vào ô.";
+            public static readonly string OrderDayUndoCutoff = "Đã quá giờ chốt {0}, không hoàn tác được. Muốn đổi số: bấm vào số để gửi duyệt.";
+            public static readonly string OrderDayUndoConflict = "Số vừa được người khác đổi thành {0}, không hoàn tác được.";
             public static readonly string OrderWeekConflict = "{0}: số suất vừa được người khác sửa ({1} → {2}). Màn hình đã tải số mới, xem lại rồi sửa tiếp.";
             public static readonly string OrderSlipTotalChanged = "{0}: tổng {1} → {2} suất";
             public static readonly string OrderSlipWrongWeek = "Phiếu của tuần {0}, không phải tuần đang mở ({1})";

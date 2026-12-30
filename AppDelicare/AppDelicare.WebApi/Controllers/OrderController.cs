@@ -497,6 +497,44 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>DHN-1 (D-233 d): lưu số một bữa ngay trong bảng ngày (trước 20:00 hôm trước, tuần đã chốt, đơn tuần không chờ duyệt). JSON vì có số từng lựa chọn đang thấy. Quyền Sửa.</summary>
+        [HttpPost("SaveDayMeal")]
+        public async Task<IActionResult> SaveDayMeal([FromBody] AppDelicare.Model.Model.OrderDayMealSaveRequest request)
+        {
+            try
+            {
+                if (null == request || !ModelState.IsValid || request.DeliveryLocationId == Guid.Empty || request.ContractMealId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SaveDayMeal(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveDayMeal: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DHN-1: Hoàn tác lần lưu tại ô (trả đúng số từng lựa chọn; quá 20:00 hôm trước thì từ chối). Quyền Sửa.</summary>
+        [HttpPost("UndoDayMeal")]
+        public async Task<IActionResult> UndoDayMeal([FromBody] AppDelicare.Model.Model.OrderDayMealUndoRequest request)
+        {
+            try
+            {
+                if (null == request || request.UndoId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.UndoDayMeal(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoDayMeal: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.15: thêm đơn phát sinh (lý do EVENT / ADDON / COMPENSATION / OTHER; điểm đã có đơn tuần chỉ cảnh báo; trước giờ chốt tự xác nhận, sau giờ chốt gửi duyệt). JSON. Quyền Thêm.</summary>
         [HttpPost("CreateExtra")]
         public async Task<IActionResult> CreateExtra([FromBody] AppDelicare.Model.Model.OrderExtraRequest request)

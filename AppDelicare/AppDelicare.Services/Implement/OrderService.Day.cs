@@ -7,6 +7,7 @@ using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using AppDelicare.Services.Implement.CustomerChannel;
 using Serilog;
 
@@ -58,6 +59,7 @@ namespace AppDelicare.Services.Implement
                     MealDate = day, WeekStart = MondayOf(day), CutoffAt = CutoffOf(day),
                     ReminderSent = now >= day.AddDays(-1).AddHours(18),
                     ChangeWindow = ChangeWindowOf(day), ClosedAt = OrderChangeWindow.ClosedAt(day),
+                    Now = now, WeekLockAt = WeekLockOf(day), WeekLocked = !DayWeekOpen(day),
                 };
                 var (points, contracts) = await WeekPointsAsync(day, request.BranchId);
                 // WeekPointsAsync lấy hợp đồng giao với [day, day + 7) – chỉ giữ khách có hợp đồng phủ đúng ngày.
@@ -69,9 +71,11 @@ namespace AppDelicare.Services.Implement
                     .ToListAsync();
                 var orderIds = orders.Select(o => o.Id).ToList();
                 var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0)
-                    .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity, l.MenuId, l.UnitPrice }).ToListAsync();
+                    .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity, l.MenuId, l.UnitPrice, l.ContractMealId }).ToListAsync();
                 // MENU-SET-3 (D-207 g): tên menu theo lựa chọn của ngày (Menu trong ngày, ▸ số theo menu, báo FC theo giá khách).
-                var dayOptions = await MenuOptionRules.ForMenusAsync(db, lines.Where(l => l.MenuId != null).Select(l => l.MenuId!.Value), day);
+                // DHN-1: áp cả đổi món đã duyệt sau công bố → tên món trên màn đúng món bếp nấu (như bước 3, bước 4, bảng Tuần).
+                var commonMenu = await WeekPlanRules.CommonMenuAsync(db, model.WeekStart, IsPastOrderWeek(model.WeekStart));
+                var dayOptions = (await MenuOptionRules.ForDaysAsync(db, lines.Select(l => l.MenuId).Append(WeekPlanRules.Published(commonMenu) ? commonMenu!.Id : null).Where(m => m != null).Select(m => m!.Value), [day], true))[day];
                 // TDM-6 (AC 11, TDM-QĐ20): chỉ tuần kiểu Chọn từng món hiện món chính ở cột Menu; tuần Theo menu / tuần cũ chưa ghi kiểu giữ chữ như trước.
                 var lineMenuIds = lines.Where(l => l.MenuId != null).Select(l => l.MenuId!.Value).Distinct().ToList();
                 var dishModeMenus = (await db.Menu.AsNoTracking().Where(m => lineMenuIds.Contains(m.Id)).ToListAsync())
@@ -97,16 +101,48 @@ namespace AppDelicare.Services.Implement
                 DateTime prevDay = day.AddDays(-7);
                 var prevOrders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && o.MealDate == prevDay && o.Status != OrderStatus.Cancelled && o.DeliveryLocationId != null && customerIds.Contains(o.CustomerId))
-                    .Select(o => new { o.DeliveryLocationId, Qty = o.TotalQuantity ?? 0m, o.ExtraReasonCode }).ToListAsync();
+                    .Select(o => new { o.Id, o.DeliveryLocationId, Qty = o.TotalQuantity ?? 0m, o.ExtraReasonCode }).ToListAsync();
                 var lastWeek = prevOrders.Where(o => o.ExtraReasonCode == null).GroupBy(o => o.DeliveryLocationId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+                // DHN-1 (D-233 c): số cùng thứ tuần trước theo từng bữa, số gợi ý theo bữa, số chờ duyệt theo bữa, bữa Không phục vụ, tổng 7 ngày của thanh ngày.
+                var prevWeekIds = prevOrders.Where(o => o.ExtraReasonCode == null).ToDictionary(o => o.Id, o => o.DeliveryLocationId!.Value);
+                var prevKeys = prevWeekIds.Keys.ToList();
+                var lastWeekMeal = (await db.OrderLine.AsNoTracking().Where(l => prevKeys.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0)
+                        .GroupBy(l => new { l.OrderId, l.MealType }).Select(g => new { g.Key.OrderId, g.Key.MealType, Qty = g.Sum(x => x.Quantity) }).ToListAsync())
+                    .GroupBy(l => (prevWeekIds[l.OrderId], ProductionRules.OptionKey.Meal(l.MealType))).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+                var suggestMeal = day < _clock.Today ? [] : (await db.Forecast.AsNoTracking()
+                        .Where(f => !f.IsDeleted && f.Status == ForecastPublished && customerIds.Contains(f.CustomerId) && f.ForecastDate.Date == day && f.MealType != null && f.DeliveryLocationId != null)
+                        .GroupBy(f => new { f.DeliveryLocationId, f.MealType }).Select(g => new { g.Key.DeliveryLocationId, g.Key.MealType, Qty = g.Sum(x => x.ForecastQuantity) }).ToListAsync())
+                    .GroupBy(f => (f.DeliveryLocationId!.Value, ProductionRules.OptionKey.Meal(f.MealType))).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+                var pendingMeals = await PendingMealChangesAsync(db, orderIds);
+                await FillWeekDaysAsync(model, commonMenu, request.BranchId);
+                var noServe = await _services.GetRequiredService<IMenuService>().NoServeMealsAsync(day);
                 // DNG-1.1 (D-169 g): trạng thái gửi khách của tuần chứa ngày (nhật ký tuần) cho điểm chưa có đơn.
                 DateTime dayMonday = MondayOf(day);
                 var weekSent = await OrderWeekLog.StateAsync(db, points.Select(p => p.LocationId).Distinct().ToList(), dayMonday, [OrderWeekLog.Sent], dayMonday);
                 var activeContractIds = await db.Contract.AsNoTracking()
                     .Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && customerIds.Contains(c.CustomerId) && c.EffectiveFrom <= day && (c.EffectiveTo == null || c.EffectiveTo >= day))
-                    .Select(c => c.Id).ToListAsync();
-                var contractMeals = await db.ContractMeal.AsNoTracking()
-                    .Where(m => activeContractIds.Contains(m.ContractId) && !m.IsDeleted && m.MealType != null).Select(m => m.MealType!).Distinct().ToListAsync();
+                    .Select(c => new { c.Id, c.CustomerId }).ToListAsync();
+                var contractIds = activeContractIds.Select(c => c.Id).ToList();
+                var customerMeals = (await db.ContractMeal.AsNoTracking()
+                        .Where(m => contractIds.Contains(m.ContractId) && !m.IsDeleted && m.MealType != null).Select(m => new { m.Id, m.ContractId, m.MealType, m.Status }).ToListAsync())
+                    .Join(activeContractIds, m => m.ContractId, c => c.Id, (m, c) => (c.CustomerId, m.Id, Meal: ProductionRules.OptionKey.Meal(m.MealType), Active: m.Status == null || m.Status == ActiveStatus)).ToList();
+                var contractMeals = customerMeals.Select(m => m.Meal).Distinct().ToList();
+                var mealsOfCustomer = customerMeals.Where(m => m.Active).ToLookup(m => m.CustomerId);
+                bool dayOpen = model.ChangeWindow == OrderChangeWindow.Free && model.WeekLocked;
+
+                // Ô trống theo hợp đồng: suất hợp đồng, số tuần trước, gợi ý, món chính của thực đơn tuần.
+                List<OrderDayMealModel> EmptyMeals(Guid customerId, Guid locationId, IEnumerable<string> have, bool noOrder) => [.. mealsOfCustomer[customerId]
+                    .Where(m => !have.Contains(m.Meal) && !noServe.Contains(m.Meal)).GroupBy(m => m.Meal).OrderBy(g => MealRank(g.Key)).Select(g =>
+                    {
+                        var main = MenuOptionRules.Of(dayOptions, commonMenu?.Id, g.Key).OrderBy(o => o.OptionNo).FirstOrDefault();
+                        return new OrderDayMealModel
+                        {
+                            MealType = g.Key, ContractMealId = g.Select(m => m.Id).Distinct().Count() == 1 ? g.First().Id : null,
+                            LastWeek = lastWeekMeal.TryGetValue((locationId, g.Key), out decimal lwm) ? lwm : null,
+                            Suggestion = noOrder && suggestMeal.TryGetValue((locationId, g.Key), out decimal sg) && sg > 0 ? sg : null,
+                            ListOption = main == null || main.ListDish.Count == 0 ? [] : [new OrderDayOptionModel { OptionNo = main.OptionNo, IsDefault = true, MainName = MainTextOf(main), DishText = main.DishText, OptionName = main.OptionName }],
+                        };
+                    })];
                 string[] order = ["SANG", "TRUA", "TOI", "DEM"];
                 model.ListMealType = order.Where(m => contractMeals.Contains(m) || lines.Any(l => l.MealType == m)).ToList();
                 foreach (var m in model.ListMealType)
@@ -115,14 +151,17 @@ namespace AppDelicare.Services.Implement
                 }
                 bool locked = now >= model.CutoffAt;
                 // Khách có đơn nhưng điểm giao ngoài danh sách (vd. hợp đồng đã hết) – vẫn hiện đơn.
-                var extraPoints = orders.Where(o => o.DeliveryLocationId != null && !points.Any(p => p.LocationId == o.DeliveryLocationId)).Select(o => (o.CustomerId, Location: o.DeliveryLocationId!.Value)).Distinct().ToList();
+                // DHN-1: đơn không có điểm giao cũng hiện, để tổng ngày bằng cột ngày của bảng Tuần.
+                var knownPoints = points.Select(p => p.LocationId).ToHashSet();
+                var extraPoints = orders.Where(o => !knownPoints.Contains(o.DeliveryLocationId ?? Guid.Empty)).Select(o => (o.CustomerId, Location: o.DeliveryLocationId ?? Guid.Empty)).Distinct().ToList();
                 if (extraPoints.Count > 0)
                 {
                     var locIds = extraPoints.Select(x => x.Location).ToList();
                     var cusIds = extraPoints.Select(x => x.CustomerId).Distinct().ToList();
-                    var locs = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).Select(l => new { l.Id, l.CustomerId, l.Code, l.Name }).ToListAsync();
+                    var locs = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).Select(l => new { l.Id, l.CustomerId, l.Code, l.Name }).ToDictionaryAsync(l => l.Id);
                     var cus = await db.Customer.AsNoTracking().Where(c => cusIds.Contains(c.Id)).Select(c => new { c.Id, c.Code, Name = c.DisplayName ?? c.Name }).ToDictionaryAsync(c => c.Id);
-                    points.AddRange(locs.Where(l => cus.ContainsKey(l.CustomerId)).Select(l => new WeekPoint(l.CustomerId, cus[l.CustomerId].Code, cus[l.CustomerId].Name, l.Id, l.Code, l.Name)));
+                    points.AddRange(extraPoints.Select(x => new WeekPoint(x.CustomerId, cus.GetValueOrDefault(x.CustomerId)?.Code, cus.GetValueOrDefault(x.CustomerId)?.Name ?? "Khách đã xóa", x.Location,
+                        locs.GetValueOrDefault(x.Location)?.Code, locs.GetValueOrDefault(x.Location)?.Name ?? "Không có điểm giao")));
                 }
                 foreach (var group in points.GroupBy(p => p.CustomerId))
                 {
@@ -135,14 +174,16 @@ namespace AppDelicare.Services.Implement
                     foreach (var p in group)
                     {
                         decimal? fc = forecasts.Where(f => f.CustomerId == p.CustomerId && f.DeliveryLocationId == p.LocationId).Select(f => (decimal?)f.Qty).FirstOrDefault();
-                        var pointOrders = orders.Where(o => o.DeliveryLocationId == p.LocationId).OrderBy(o => o.ExtraReasonCode == null ? 0 : 1).ThenBy(o => o.CreatedDate).ToList();
+                        var pointOrders = orders.Where(o => (o.DeliveryLocationId ?? Guid.Empty) == p.LocationId && (o.CustomerId == p.CustomerId || knownPoints.Contains(p.LocationId))).OrderBy(o => o.ExtraReasonCode == null ? 0 : 1).ThenBy(o => o.CreatedDate).ToList();
                         customer.PointCount++;
                         model.PointCount++;
                         if (pointOrders.Any(o => o.Status != OrderStatus.Cancelled))
                         {
                             model.PointsWithOrder++;
                         }
-                        if (pointOrders.Count == 0)
+                        // DHN-1: đơn tuần đã hủy (kể cả hủy do Hoàn tác) → vẫn còn dòng trống để nhập lại; không nhắc "Chưa có số" vì đơn đã được xử lý.
+                        bool onlyCancelled = pointOrders.Count > 0 && pointOrders.All(o => o.Status == OrderStatus.Cancelled) && dayOpen && knownPoints.Contains(p.LocationId);
+                        if (pointOrders.Count == 0 || onlyCancelled)
                         {
                             var row = new OrderDayRowModel
                             {
@@ -151,7 +192,13 @@ namespace AppDelicare.Services.Implement
                             };
                             (row.WeekState, row.WeekStateText) = weekSent.ContainsKey(p.LocationId) ? ("WAIT", "Chờ khách – tự xác nhận 20:00 Thứ 6")
                                 : row.Suggestion != null ? ("UNSENT", "Chưa gửi khách") : ("NEW", "Chưa có số");
-                            if (!locked)
+                            row.ListEmptyMeal = EmptyMeals(p.CustomerId, p.LocationId, [], true);
+                            row.Editable = dayOpen && row.ListEmptyMeal.Count > 0;
+                            if (onlyCancelled)
+                            {
+                                row.ListAttention.Add(new OrderDayAttentionModel { Code = "NO_NUMBER", Label = "Đơn cũ đã hủy", Tone = "info" });
+                            }
+                            else if (!locked)
                             {
                                 row.ListAttention.Add(new OrderDayAttentionModel { Code = "NO_NUMBER", Label = model.ReminderSent ? "Chưa có số – 18:00 đã nhắc" : "Chưa có số", Action = "INPUT" });
                             }
@@ -171,9 +218,10 @@ namespace AppDelicare.Services.Implement
                                 OrderId = o.Id, OrderNumber = o.No, Source = extra == null ? "WEEK" : "EXTRA", ExtraReason = extra == null ? null : ExtraReasonLabel(extra),
                                 Status = o.Status, StatusName = OrderStatus.Label(o.Status), Progress = ProgressOf(o.Status),
                                 Total = o.Qty, Amount = o.Amount, Forecast = extra == null && firstWeekOrder ? fc : null,
-                                LastWeek = extra == null && firstWeekOrder && lastWeek.TryGetValue(p.LocationId, out var lw) ? lw : null,
+                                LastWeek = extra == null && firstWeekOrder && o.Status != OrderStatus.Cancelled && lastWeek.TryGetValue(p.LocationId, out var lw) ? lw : null,
                             };
-                            if (extra == null)
+                            bool weekOrder = extra == null && firstWeekOrder && o.Status != OrderStatus.Cancelled;
+                            if (weekOrder)
                             {
                                 firstWeekOrder = false;
                             }
@@ -189,6 +237,8 @@ namespace AppDelicare.Services.Implement
                                 var meal = new OrderDayMealModel
                                 {
                                     MealType = mg.Key, Quantity = mg.Sum(x => x.Quantity),
+                                    ContractMealId = mg.Select(x => x.ContractMealId).Distinct().Count() == 1 && mealsOfCustomer[o.CustomerId].Count(m => m.Meal == ProductionRules.OptionKey.Meal(mg.Key)) <= 1 ? mg.First().ContractMealId : null,
+                                    LastWeek = weekOrder && lastWeekMeal.TryGetValue((p.LocationId, ProductionRules.OptionKey.Meal(mg.Key)), out decimal lwm) ? lwm : null,
                                     ListOption = [.. mg.GroupBy(x => x.MenuOptionNo ?? defNo).OrderBy(x => x.Key).Select(x =>
                                     {
                                         var info = opts.FirstOrDefault(y => y.OptionNo == x.Key);
@@ -198,6 +248,7 @@ namespace AppDelicare.Services.Implement
                                         {
                                             OptionNo = x.Key, Quantity = x.Sum(y => y.Quantity), SetName = info?.SetName ?? info?.DishText, SetCode = info?.SetCode,
                                             IsDefault = x.Key == defNo, FcPct = fcPct, FcOver = fcPct > _rules.KpiIngredientToRevenueMaxPct,
+                                            OtherMenu = x.Key != defNo && MenuOptionNeedsApproval(mg.Key, x.Key, info), MainName = info == null ? null : MainTextOf(info), OptionName = info?.OptionName ?? info?.SetName,
                                             DishText = info?.DishText, NoDish = (info == null || info.ListDish.Count == 0) && x.Sum(y => y.Quantity) > 0,
                                             MainText = info == null || info.ListDish.Count == 0 ? null : string.Join(" · ", (info.ListDish.Any(d => d.IsMain) ? info.ListDish.Where(d => d.IsMain) : info.ListDish.Take(1)).Select(d => d.DishName)),
                                         };
@@ -205,6 +256,12 @@ namespace AppDelicare.Services.Implement
                                 };
                                 row.ListMeal.Add(meal);
                             }
+                            if (weekOrder)
+                            {
+                                row.ListEmptyMeal = EmptyMeals(o.CustomerId, p.LocationId, row.ListMeal.Select(m => ProductionRules.OptionKey.Meal(m.MealType)), false);
+                                row.Editable = dayOpen && o.Status is OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed && pending.All(a => a.BusinessId != o.Id) && knownPoints.Contains(p.LocationId);
+                            }
+                            row.ListPending = [.. (pendingMeals.GetValueOrDefault(o.Id) ?? []).Select(x => new OrderDayPendingModel { MealType = x.MealType, OldQuantity = x.Old, NewQuantity = x.New })];
                             row.HasExtra = row.ListMeal.Any(m => m.ListOption.Any(x => !x.IsDefault));
                             // TDM-4 (D-224): cột Menu = món chính từng bữa (bấm ▸ Menu xem đủ món); bữa có suất mà chưa có món → "chưa có món" + cảnh báo đỏ.
                             row.MenuText = string.Join(" · ", row.ListMeal.Where(m => m.ListOption.Any(x => x.MainText != null || x.NoDish || x.SetCode != null))

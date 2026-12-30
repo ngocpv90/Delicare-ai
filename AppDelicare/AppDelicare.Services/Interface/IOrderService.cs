@@ -93,6 +93,9 @@ namespace AppDelicare.Services.Interface
         /// <summary>KD-1.3 (D-165 d): phiếu báo suất ngày mai theo khách + ghi đã báo.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderNoticeModel>> GetNotice(AppDelicare.Model.Model.OrderNoticeRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderNoticeSentModel>> MarkNoticeSent(AppDelicare.Model.Model.OrderNoticeSentRequest request);
+        /// <summary>DHN-1 (D-233 d): lưu số một bữa ngay trong bảng Đơn hàng theo ngày / Hoàn tác lần lưu đó.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderDayMealSaveModel>> SaveDayMeal(AppDelicare.Model.Model.OrderDayMealSaveRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderDayMealSaveModel>> UndoDayMeal(AppDelicare.Model.Model.OrderDayMealUndoRequest request);
         /// <summary>MKT-4 (D-227 k): Đơn hàng theo ngày – chế độ Tuần (một lần gọi cả tuần).</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekMealsModel>> GetWeekMeals(AppDelicare.Model.Model.OrderWeekMealsRequest request);
         public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportWeekMeals(AppDelicare.Model.Model.OrderWeekMealsRequest request);
