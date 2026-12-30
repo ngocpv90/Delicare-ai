@@ -64,6 +64,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Tên lựa chọn ("Menu chính", "Menu phụ 1", "Lựa chọn 3", "Menu riêng 6") – chỉ tuần nhiều lựa chọn.</summary>
         public string? OptionName { get; set; }
         public decimal Cost { get; set; }
+        /// <summary>KHT-FIX-3 (D-232 l): số món của lựa chọn chưa có giá – có thì không tính FC.</summary>
+        public int MissingCost { get; set; }
         /// <summary>"Tên menu: món · món" (in / đối soát / bù suất hiện tên menu); chưa gắn menu = DishText.</summary>
         public string? Label => SetName == null ? DishText : SetName + ": " + DishText;
     }
@@ -75,6 +77,14 @@ namespace AppDelicare.Model.Model
         public string? DishName { get; set; }
         /// <summary>TDM-4 (D-224): món chính (nhóm có chữ "chính" / món ăn sáng / món ăn đêm) – cột Menu của đơn ngày hiện món chính.</summary>
         public bool IsMain { get; set; }
+        /// <summary>Số phần của món trong 1 suất (thường 1). Không trả ra API đơn hàng.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public decimal PerMeal { get; set; } = 1m;
+        /// <summary>Giá thành trong 1 suất tại ngày ăn; null = chưa có giá. Không trả ra API đơn hàng.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public decimal? Cost { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool IsDrink { get; set; }
     }
 
     /// <summary>T13: chi tiết đơn + dòng + thao tác được phép + yêu cầu duyệt lệch suất đang chờ.</summary>

@@ -45,11 +45,17 @@ namespace AppDelicare.Services.Implement
                 .Where(r => !r.IsDeleted && r.WeekStart == monday && r.MealType == meal
                     && (r.Status == MealSpecialRequestStatus.Pending || r.Status == MealSpecialRequestStatus.Approved || r.Status == MealSpecialRequestStatus.Rejected))
                 .ToListAsync();
+            // KHT-FIX-3 (D-232 n): FC của ô cộng nguyên liệu thêm của định lượng ĐÃ DUYỆT – cùng nguồn, cùng phép tính với bước 4; yêu cầu còn chờ tính riêng ("nếu duyệt").
+            var specials = _services.GetService(typeof(IMealSpecialRequestService)) as IMealSpecialRequestService;
+            var approvedPortions = specials == null || !reqs.Any(r => r.Status == MealSpecialRequestStatus.Approved) ? [] : (await specials.ApprovedPortionsAsync(monday)).Where(x => x.MealType == meal).ToList();
+            var pendingPortions = specials == null || !reqs.Any(r => r.Status == MealSpecialRequestStatus.Pending) ? [] : (await specials.ApprovedPortionsAsync(monday, true)).Where(x => x.MealType == meal).ToList();
             var units = await DishPortionRules.LoadUnitsAsync(db);
             var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => (u.Name ?? u.Code ?? string.Empty).ToLowerInvariant());
             var sizeCache = new Dictionary<DateTime, Dictionary<Guid, decimal>>();
             var dishInfo = new Dictionary<Guid, (Guid? Unit, decimal? Std)>();
             var menuNames = new Dictionary<Guid, string?>();
+            // D-232 (n): cùng tập suất với bước 2 – ngày chưa có đơn lấy số gợi ý.
+            var suggestions = ov.ListPart.Where(x => x.Suggested && x.MealType == meal).GroupBy(x => (x.DeliveryLocationId, x.Day)).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
             int fcOver = 0;
             var mkCache = new MkCache { GridOnly = true };
             await PrefetchMenuChangeAsync(mkCache, [.. ov.ListCustomer.Where(c => c.ListPoint.Any(p => p.ListMealRow.Any(r => string.Equals(r.MealType, meal, StringComparison.OrdinalIgnoreCase)))).Select(c => c.CustomerId)], monday, meal);
@@ -125,7 +131,13 @@ namespace AppDelicare.Services.Implement
                         var order = state.Orders.GetValueOrDefault((p.DeliveryLocationId, day.Date));
                         var cur = CurrentOf(day, order);
                         decimal total = cur.Values.Sum();
-                        var cell = new OrderCustomerMenuCellModel { Date = day.Date, Quantity = total, Reason = day.Reason };
+                        decimal suggested = order != null ? 0m : suggestions.GetValueOrDefault((p.DeliveryLocationId, i));
+                        // Ô mới có số gợi ý (chưa có đơn): vẫn hiện món và FC của menu chính – bước 4 đang tính tiền đúng số suất này.
+                        if (suggested > 0 && cur.Count == 0 && day.Default != null)
+                        {
+                            cur[Def] = 0m;
+                        }
+                        var cell = new OrderCustomerMenuCellModel { Date = day.Date, Quantity = total, Suggested = suggested, Reason = day.Reason };
                         var sizes = sizeCache.GetValueOrDefault(day.Date) ?? [];
                         var dayReqs = pr.Where(r => r.MealDate.Date == day.Date).ToList();
                         foreach (var (key, qty) in cur.OrderByDescending(kv => kv.Key == Def).ThenByDescending(kv => kv.Value))
@@ -166,19 +178,44 @@ namespace AppDelicare.Services.Implement
                                 : waitMenu.TargetMenuId is { } mid ? await MenuNameAsync(mid, menuNames) ?? "menu khác" : "menu khác";
                             cell.PendingMenu = waitMenu.Portions is > 0 ? $"{name} · {ProductionRules.NumVi(waitMenu.Portions.Value)} suất" : name;
                         }
-                        // FC của ô = bình quân theo số suất các menu đang ăn (menu chính khi chưa có số).
-                        var parts = cell.ListPart.Where(x => x.FcPct != null).ToList();
+                        // FC của ô = nguyên liệu các menu đang ăn (theo số suất) + định lượng đã duyệt, chia doanh thu (menu chính khi chưa có số).
+                        var parts = cell.ListPart.Where(x => x.FcPct != null).Select(x => (x.Quantity, Cost: CostOf(x.SetId))).ToList();
                         decimal w2 = parts.Sum(x => x.Quantity);
-                        cell.FcPct = parts.Count == 0 ? null : w2 > 0 ? Math.Round(parts.Sum(x => x.FcPct!.Value * x.Quantity) / w2, 1) : parts[0].FcPct;
-                        if (cell.FcPct > _rules.Menu.FcWarnPct && total > 0)
+                        cell.FcPct = parts.Count == 0 ? null : w2 > 0 ? Fc((parts.Sum(x => x.Cost * x.Quantity) + ExtraOf(false)) / w2, day.Price) : cell.ListPart.First(x => x.FcPct != null).FcPct;
+                        bool waitPortion = pendingPortions.Any(x => x.DeliveryLocationId == p.DeliveryLocationId && x.MealDate == day.Date);
+                        var target = waitMenu == null ? null : day.Options.FirstOrDefault(o => waitMenu.TargetMenuId is { } mid ? o.SetId == mid : o.OptionNo == waitMenu.TargetOptionNo);
+                        if (w2 > 0 && parts.Count > 0 && (waitPortion || target is { Cost: > 0 }))
+                        {
+                            // KHT-FIX-3: "một phần" = TỔNG suất ở menu đích, lấy thêm từ menu chính – cùng cách áp khi duyệt và cùng số với thẻ duyệt.
+                            decimal std = parts.Sum(x => x.Cost * x.Quantity), menuCost = target is not { Cost: > 0 } ? std
+                                : waitMenu!.Portions is not { } goal ? w2 * target.Cost
+                                : std + Math.Clamp(goal - cell.ListPart.Where(x => x.OptionNo == target.OptionNo).Sum(x => x.Quantity), 0m, cell.ListPart.Where(x => x.OptionNo == day.DefaultNo).Sum(x => x.Quantity))
+                                    * (target.Cost - CostOf(null));
+                            cell.PendingFcPct = Fc((menuCost + ExtraOf(true)) / w2, day.Price);
+                        }
+
+                        decimal CostOf(Guid? setId) => (setId == null ? day.Default : day.Options.FirstOrDefault(o => o.SetId == setId))?.Cost ?? 0m;
+
+                        // Nguyên liệu thêm của ô; tính cả yêu cầu chờ thì yêu cầu chờ thay cho định lượng đã duyệt của cùng món.
+                        decimal ExtraOf(bool withPending)
+                        {
+                            var ok = approvedPortions.Where(x => x.DeliveryLocationId == p.DeliveryLocationId && x.MealDate == day.Date).ToList();
+                            if (withPending)
+                            {
+                                var wait = pendingPortions.Where(x => x.DeliveryLocationId == p.DeliveryLocationId && x.MealDate == day.Date).ToList();
+                                ok = [.. ok.Where(x => wait.All(y => y.DishId != x.DishId)), .. wait];
+                            }
+                            return ok.Sum(x => x.ExtraPerMeal * Math.Min(x.Portions ?? total, total));
+                        }
+                        if (cell.FcPct > _rules.Menu.FcWarnPct && total + suggested > 0)
                         {
                             fcOver++;
                         }
                         pm.ListCell.Add(cell);
-                        pm.Total += total;
-                        cm.ListTotal[i] += total;
+                        pm.Total += total + suggested;
+                        cm.ListTotal[i] += total + suggested;
                     }
-                    pm.TypicalQuantity = pm.ListCell.Select(x => x.Quantity).DefaultIfEmpty(0m).Max();
+                    pm.TypicalQuantity = pm.ListCell.Select(x => x.Quantity + x.Suggested).DefaultIfEmpty(0m).Max();
                     cm.Total += pm.Total;
                     cm.ListPoint.Add(pm);
                     if (pr.Count > 0)

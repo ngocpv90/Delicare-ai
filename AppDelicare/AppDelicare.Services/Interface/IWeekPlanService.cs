@@ -13,6 +13,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<WeekPlanListModel>> GetList(WeekPlanListRequest request);
         public Task<IResult<byte[]>> ExportList(WeekPlanListRequest request, Guid? ownerId);
         public Task<IResult<WeekPlanDetailModel>> GetDetail(WeekPlanWeekRequest request);
+        /// <summary>D-232 (m): định lượng và giá thành từng món của một lựa chọn trong một ngày. Không có quyền tiền / thực đơn chưa công bố → không trả giá.</summary>
+        public Task<IResult<WeekMenuCostModel>> GetMenuCost(WeekMenuCostRequest request);
         public Task<IResult<bool>> Submit(WeekPlanSubmitRequest request);
         public Task<IResult<bool>> Recall(WeekPlanRecallRequest request);
         public Task<IResult<bool>> Decide(WeekPlanDecideRequest request);

@@ -252,7 +252,9 @@ const CHECK = touch => `(()=>{
     const cols = getComputedStyle(k).display.includes('grid') ? getComputedStyle(k).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
     // D-219 k (NET-FIX-1): 9 ô ở màn nhóm B · K · C → 3 cột, từ 1600 px 5 cột
     const nine = n === 9 && document.documentElement.classList.contains('net') && /^[BKC]$/.test((document.getElementById('content') || {dataset: {}}).dataset.net || '');
-    const want = n === 1 ? 0 : nine ? (W >= 1600 ? 5 : 3) : Math.min(n, 4);
+    // D-232 m (KHT-FIX-3): bước 4 Kế hoạch tuần – 5 thẻ một hàng theo mockup dinh-luong-mon
+    const five = n === 5 && k.classList.contains('wb-k5');
+    const want = n === 1 ? 0 : five ? 5 : nine ? (W >= 1600 ? 5 : 3) : Math.min(n, 4);
     if (n === 1 && vis(k)) { if (!k.closest('[data-kpi-single]')) out.kpi.push('1 thẻ vẫn hiện'); }
     else if (cols && cols !== want) out.kpi.push(n + ' thẻ → ' + cols + ' cột (cần ' + want + ')');
   }

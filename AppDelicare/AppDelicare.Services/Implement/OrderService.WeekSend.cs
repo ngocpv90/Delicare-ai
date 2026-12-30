@@ -103,7 +103,7 @@ namespace AppDelicare.Services.Implement
                             result.ListError.Add($"{d.No} ({Day(d.MealDate)}): {s.ResponseMessage}");
                         }
                     }
-                    var line = await WeekLineAsync(db, p.LocationId, monday);
+                    var (line, split) = await WeekLineAsync(db, p.LocationId, monday);
                     if (line.Count(q => q != null) == 0)
                     {
                         result.ListError.Add(string.Format(ConstantHelper.Message.OrderWeekSendEmpty, p.LocationName));
@@ -113,6 +113,10 @@ namespace AppDelicare.Services.Implement
                     result.Points++;
                     result.ListPoint.Add(p.LocationName ?? p.LocationCode ?? string.Empty);
                     text.Append("📍 ").Append(p.LocationName).Append(": ").AppendLine(WeekText(monday, line));
+                    foreach (string t in split)
+                    {
+                        text.Append("   ").AppendLine(t);
+                    }
                     // YCD-5 (D-230 r): báo khách định lượng riêng TGĐ đã duyệt (yêu cầu chờ duyệt không báo – chưa chắc có).
                     if (_rules.DishPortion.Enabled && await SpecialPortionTextAsync(db, p.LocationId, monday) is { } own)
                     {
@@ -150,20 +154,33 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>Tổng suất theo ngày của điểm giao trong tuần (đơn chưa hủy; null = không có đơn).</summary>
-        private static async Task<decimal?[]> WeekLineAsync(DatabaseContext db, Guid locationId, DateTime monday)
+        /// <summary>
+        /// Tổng suất theo ngày của điểm giao trong tuần (null = không có đơn) – đúng số đang hiện ở bước 2: đơn tuần sớm nhất mỗi ngày, không gộp đơn phát sinh.
+        /// D-232 (i): bữa Sáng, Đêm khách không ăn trọn Lựa chọn 1 → thêm dòng "Sáng T2, T4: Lựa chọn 1 170, Lựa chọn 2 80".
+        /// </summary>
+        private static async Task<(decimal?[] Line, List<string> Split)> WeekLineAsync(DatabaseContext db, Guid locationId, DateTime monday)
         {
             DateTime end = monday.AddDays(7);
             var rows = await db.Order.AsNoTracking()
-                .Where(o => !o.IsDeleted && o.DeliveryLocationId == locationId && o.MealDate >= monday && o.MealDate < end && o.Status != OrderStatus.Cancelled)
-                .Select(o => new { o.MealDate, Q = o.TotalQuantity ?? 0m }).ToListAsync();
+                .Where(o => !o.IsDeleted && o.DeliveryLocationId == locationId && o.MealDate >= monday && o.MealDate < end && o.Status != OrderStatus.Cancelled && o.ExtraReasonCode == null)
+                .OrderBy(o => o.CreatedDate).Select(o => new { o.Id, o.MealDate, Q = o.TotalQuantity ?? 0m }).ToListAsync();
+            rows = rows.GroupBy(r => r.MealDate.Date).Select(g => g.First()).ToList();
             var line = new decimal?[7];
             foreach (var r in rows)
             {
                 int i = (int)(r.MealDate.Date - monday).TotalDays;
                 line[i] = (line[i] ?? 0m) + r.Q;
             }
-            return line;
+            var ids = rows.Select(r => r.Id).ToList();
+            var parts = (await db.OrderLine.AsNoTracking().Where(l => ids.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0 && (l.MealType == "SANG" || l.MealType == "DEM"))
+                    .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity }).ToListAsync())
+                .GroupBy(l => (l.OrderId, l.MealType)).Select(g => (Day: (int)(rows.First(r => r.Id == g.Key.OrderId).MealDate.Date - monday).TotalDays, Meal: g.Key.MealType!,
+                    Options: g.GroupBy(l => MenuOptionRules.OptionOf(l.MenuOptionNo)).OrderBy(x => x.Key).Select(x => (No: x.Key, Qty: x.Sum(l => l.Quantity))).ToList()))
+                .Where(x => x.Options.Any(o => o.No != 1))
+                .Select(x => (x.Day, x.Meal, Text: string.Join(", ", x.Options.Select(o => $"{MenuService.OptionName(x.Meal, o.No)} {ProductionRules.NumVi(o.Qty)}")))).ToList();
+            var split = parts.GroupBy(x => (x.Meal, x.Text)).OrderBy(g => MenuService.MealRank(g.Key.Meal)).ThenBy(g => g.Min(x => x.Day))
+                .Select(g => $"{MenuService.MealName(g.Key.Meal)} {string.Join(", ", g.Select(x => x.Day).Order().Select(d => DayCodes[d]))}: {g.Key.Text}").ToList();
+            return (line, split);
         }
 
         private static readonly string[] DayCodes = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -355,7 +372,7 @@ namespace AppDelicare.Services.Implement
             {
                 return null;
             }
-            var g = rows.GroupBy(r => r.ShiftId).OrderByDescending(x => x.Any(r => r.IsDefault)).First().OrderByDescending(r => r.IsDefault).ToList();
+            var g = rows.GroupBy(r => r.ShiftId).OrderByDescending(x => x.Any(r => r.IsDefault)).First().OrderByDescending(r => r.IsDefault).ThenByDescending(r => r.ListCell[index].Quantity).ToList();
             DateTime day = week.WeekStart.AddDays(index);
             var extras = g.Where(r => !r.IsDefault).ToList();
             var def = g.FirstOrDefault(r => r.IsDefault);

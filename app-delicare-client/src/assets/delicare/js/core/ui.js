@@ -905,7 +905,9 @@
   const bandPlugin = { id: 'dcBand', beforeDatasetsDraw(c, a, o) { const b = o && o.band; if (!b) return; const y = c.scales.y, x = c.chartArea; if (!y) return; const t = y.getPixelForValue(b.max), bt = y.getPixelForValue(b.min); c.ctx.save(); c.ctx.fillStyle = 'rgba(94,155,58,.10)'; c.ctx.fillRect(x.left, Math.min(t, bt), x.right - x.left, Math.abs(bt - t)); c.ctx.strokeStyle = 'rgba(94,155,58,.45)'; c.ctx.setLineDash([4, 4]); [t, bt].forEach(p => { c.ctx.beginPath(); c.ctx.moveTo(x.left, p); c.ctx.lineTo(x.right, p); c.ctx.stroke(); }); if (b.label) { c.ctx.setLineDash([]); c.ctx.fillStyle = 'rgba(70,110,45,.9)'; c.ctx.font = '11px ' + (c.options.font && c.options.font.family || 'sans-serif'); c.ctx.fillText(b.label, x.left + 6, Math.min(t, bt) + 13); } c.ctx.restore(); } };
   // DSX-1.3 (D-176 d): chữ trên đầu cột / cuối thanh (topText), chấm dưới cột (marks), chữ giữa 2 thanh ngang (gaps) – dùng chung, chỉ vẽ khi spec có.
   const markPlugin = { id: 'dcMarks', afterDatasetsDraw(c, a, o) {
-    const sp = o && o.key && CH.cfg.get(o.key); if (!sp || (!sp.topText && !sp.marks && !sp.gaps)) return;
+    const sp = o && o.key && CH.cfg.get(o.key); if (!sp || (!sp.topText && !sp.marks && !sp.gaps && !sp.barText)) return;
+    // KHT-FIX-3: số trên đầu MỌI cột của mọi chuỗi (cột cạnh nhau) – barText(giá trị, khung hẹp).
+    if (sp.barText) { const nr = c.width < 420, f = (c.options.font && c.options.font.family) || 'sans-serif'; c.ctx.save(); c.ctx.font = `${nr ? 9.5 : 11}px ` + f; c.ctx.fillStyle = '#55606C'; c.ctx.textAlign = 'center'; c.ctx.textBaseline = 'bottom'; c.data.datasets.forEach((ds, k) => { if (!c.isDatasetVisible(k)) return; c.getDatasetMeta(k).data.forEach((el, i) => { const t = sp.barText(ds.data[i], nr); if (t) c.ctx.fillText(t, el.x, el.y - 3); }); }); c.ctx.restore(); if (!sp.topText && !sp.marks && !sp.gaps) return; }
     const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(sp.stacked ? c.data.datasets.length - 1 : 0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
     ctx.save(); ctx.font = '600 10.5px ' + fam;
     (meta.data || []).forEach((el, i) => {
@@ -951,11 +953,13 @@
     const catAxis = { grid: { display: false }, border: { display: false }, ticks: { color: muted, font: { family, size: 11 }, autoSkip: true, maxRotation: 0, autoSkipPadding: 8, callback: function (v) { const l = this.getLabelForValue(v); return horiz && String(l).length > 22 ? String(l).slice(0, 21) + '…' : l; } } };
     if (sp.band) { const all = sp.series.flatMap(s => s.values).filter(v => v !== null && v !== undefined).concat([sp.band.min, sp.band.max]); delete valAxis.min; delete valAxis.max; valAxis.suggestedMin = sp.min !== undefined ? sp.min : Math.floor(Math.min(...all)); valAxis.suggestedMax = sp.max !== undefined ? sp.max : Math.ceil(Math.max(...all)); valAxis.grace = '8%'; valAxis.beginAtZero = false; }
     const scales = spark ? { x: { display: false }, y: { display: false, beginAtZero: false } } : horiz ? { x: valAxis, y: catAxis } : { x: catAxis, y: valAxis };
+    // KHT-FIX-3: bare – bỏ trục số, vùng vẽ rộng hết khung (nhãn HTML 7 cột bên dưới thẳng với cột).
+    if (sp.bare && !spark) { valAxis.display = false; valAxis.grace = '12%'; catAxis.ticks.autoSkip = false; }
     // HHN-1 (D-203 c): cột chồng (tiền hao hụt theo khâu) – sp.stacked; chữ tổng trên đỉnh cột qua sp.topText.
     if (sp.stacked && !spark) { scales.x.stacked = true; scales.y.stacked = true; }
     // RPT-2 (D-148 e): series { axis: 'right' } → trục phải riêng (không kẻ lưới), cùng cách rút gọn số.
     if (!spark && !horiz && sp.series.some(s => s.axis === 'right')) scales.y2 = Object.assign({}, valAxis, { position: 'right', min: undefined, max: undefined, grid: { display: false }, ticks: Object.assign({}, valAxis.ticks) });
-    return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band }, dcMarks: { key: fig.dataset.dcc } },
+    return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : sp.bare ? { top: 14, left: 0, right: 0 } : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band }, dcMarks: { key: fig.dataset.dcc } },
       // DSX-1.3: onPick(i) – bấm cột / thanh (cả vùng của nhãn đó) → màn tự lọc; con trỏ tay khi rê
       onClick: sp.onPick ? (e, els, ch) => { const p = ch.getElementsAtEventForMode(e, 'index', { intersect: false, axis: horiz ? 'y' : 'x' }, false); if (p.length) sp.onPick(p[0].index); } : undefined,
       onHover: sp.onPick ? (e, els, ch) => { ch.canvas.style.cursor = ch.getElementsAtEventForMode(e, 'index', { intersect: false, axis: horiz ? 'y' : 'x' }, false).length ? 'pointer' : 'default'; } : undefined }, plugins: [bandPlugin, markPlugin] };
@@ -1103,7 +1107,7 @@
     if (h.dataset.rc === sig) return;
     const all = out.concat(inMenu), vis = all.filter(shown);
     const prim = vis.filter(b => b.matches('.primary, .orange, .btn-primary')), sec = vis.filter(b => !prim.includes(b));
-    const keep = sec.slice(0, Math.max(0, HEAD_MAX - prim.length)), over = sec.slice(keep.length);
+    const keep = sec.slice(0, Math.max(0, (Number(h.dataset.max) || HEAD_MAX) - prim.length)), over = sec.slice(keep.length);
     if (sec.length < 2 && !over.length) {
       // không cần ⋯: trả nút về hàng, bỏ ⋯ nếu có
       if (menu) { inMenu.forEach(b => h.insertBefore(b, menu)); menu.remove(); }

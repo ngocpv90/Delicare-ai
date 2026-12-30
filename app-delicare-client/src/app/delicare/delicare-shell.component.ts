@@ -20,6 +20,7 @@ const SCRIPTS = [
   'core/app.js',
   'modules/dashboard.js',
   'modules/sales.js',
+  'modules/orderweek-split.js', // KHT-FIX-3 (D-232 a – f): bước 2 – bữa Sáng, Đêm chia suất theo lựa chọn (APP.owSplit, trước orderweek.js)
   'modules/orderweek.js',
   'modules/order-week-table.js', // MKT-4 (D-227 k): Đơn hàng theo ngày – chế độ Tuần (APP.orderWeekTable)
   'modules/material-gap.js', // MH-1.2 (D-217 b): tab Nguyên liệu ở Đăng ký suất tuần + Đơn hàng theo ngày (APP.materialGap)
@@ -31,6 +32,7 @@ const SCRIPTS = [
   'modules/menu-set.js', // MENU-SET-1 (D-207 a): Danh sách menu – sau menu.js
   'modules/menu-week.js', // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu (APP.menuWeekSet – menu.js gọi ở chế độ dữ liệu thật)
   'modules/week-plan.js', // KHT-3 (D-228): Kế hoạch tuần – ghép Thực đơn tuần + Đăng ký suất tuần (sau menu-week.js, orderweek.js; giữ link màn cũ trong khung)
+  'modules/week-plan-sum.js', // KHT-FIX-3 (D-232 m, n): bước 4 Kế hoạch tuần – thẻ, biểu đồ, bảng cả tuần, Theo khách hàng, Theo menu (APP.wpSum)
   'modules/week-plan-kh.js', // YCD-2 (D-230 u): bước 3 Kế hoạch tuần – Khách hàng và món ăn (sau orderweek.js: dùng chung hộp Đổi menu)
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua

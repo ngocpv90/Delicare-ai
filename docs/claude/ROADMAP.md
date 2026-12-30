@@ -4,6 +4,32 @@
 
 Mỗi task có: mục tiêu, phụ thuộc, việc cần làm, **tiêu chí nghiệm thu (AC)**. Chỉ đánh `DONE` khi mọi AC đạt, build xanh và test xanh. Task lớn được phép tách thành Txx.1, Txx.2… ngay trong file này.
 
+## ★ DHN-1 – ĐƠN HÀNG THEO NGÀY: DANH SÁCH NGÀY GÕ SỐ TẠI CHỖ, BẢNG TUẦN CÙNG KIỂU (D-233, anh giao 2026-12-29 21:56) · `ĐANG LÀM`
+
+Yêu cầu đầy đủ: `docs/claude/DHN_1.md`. Bảng đối chiếu: `docs/claude/DHN_1_DOI_CHIEU.md`. Nhánh `feat/DHN-1` tách từ `feat/KHT-FIX-3` (`b5839e9d`); không push, không gộp, không triển khai khi anh chưa ra lệnh.
+
+- `DONE` **DHN1-0** Chụp màn cũ, liệt kê mọi nút, liên kết, nhãn, cảnh báo.
+- `DONE` **DHN1-1** Dữ liệu màn Ngày (`Order/GetDay`).
+- `DONE` **DHN1-2** Lưu số ngay trong bảng (`Order/SaveDayMeal`).
+- `ĐANG KIỂM` **DHN1-3** Màn Ngày. Mã xong, còn ảnh so mockup và lượt cuối.
+- `ĐANG KIỂM` **DHN1-4** Bảng Tuần. Mã xong, còn ảnh so mockup và lượt cuối.
+- `DONE` **DHN1-5** Excel và in.
+
+## ★ GYSD-1 – GỢI Ý MÓN SÁNG, ĐÊM VÀ TÊN LỰA CHỌN KHI CHIA SUẤT (anh giao 2026-12-30) · `PARTIAL` (chờ DHN-1 xong để chạy full-flow, U1 – U31, responsive-audit)
+
+Nhánh `feat/GYSD-1-goi-y-sang-dem`, tách từ `feat/KHT-FIX-3` (`b5839e9d`). Không push, không gộp, không triển khai khi anh chưa ra lệnh. Chi tiết ở PROGRESS.
+
+## ★ KHT-FIX-3 – KẾ HOẠCH TUẦN: ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, SỬA SỐ LIỆU BƯỚC 4 (D-232, anh giao 2026-12-29 20:46) · `PARTIAL` (chỉ còn chạy trên SQL Server 2022 thật)
+
+Yêu cầu đầy đủ: `docs/claude/KHT_FIX_3.md`. Bảng đối chiếu từng phần tử: `docs/claude/KHT_FIX_3_DOI_CHIEU.md`. Nhánh `feat/KHT-FIX-3`; không push, không gộp, không triển khai khi anh chưa ra lệnh.
+
+- `DONE` **FIX3-0** Rà lại cả 4 bước theo màn thật và mockup.
+- `DONE` **FIX3-1** Bước 1: Sáng 3, Đêm 2; một kiểu lập; giá thành từng lựa chọn; tính lại tiền khi bỏ lựa chọn.
+- `DONE` **FIX3-2** Bước 2: khung chia suất Sáng, Đêm; lưu một giao dịch.
+- `DONE` **FIX3-3** Phiếu Excel và tin Zalo theo từng lựa chọn.
+- `DONE` **FIX3-4** Bước 4 theo mockup, một nguồn số, dòng Ngoài đăng ký.
+- `DONE` **FIX3-5** Rà và chặn đơn tuần trùng.
+
 ## ★ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY THẬT (D-231, anh giao 2026-12-29) · `PARTIAL` (đã triển khai b2456963 ngày 29/12/2026; còn đọc log server – xem PROGRESS mục KHT-FINAL)
 
 - `DONE` **Rà và sửa (mục 1 → 6):** bật mặc định Kế hoạch tuần, Định lượng, Yêu cầu đặc biệt; job luôn chạy một bản; sửa địa chỉ `#/quan-tri/week-plan`; nhắc hao nấu, độ nở.

@@ -49,6 +49,7 @@ namespace AppDelicare.Services.Interface
         public Task<int> CleanupSetOptionsAsync(Guid menuId, DateTime mealDate);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekMarginModel>> GetWeekMargin(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SuggestWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> CopyPreviousWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ClearWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> AddOption(AppDelicare.Model.Request.Custom.MenuOptionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> RemoveOption(AppDelicare.Model.Request.Custom.MenuOptionRequest request);

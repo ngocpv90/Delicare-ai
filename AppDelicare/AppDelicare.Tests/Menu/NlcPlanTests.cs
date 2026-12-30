@@ -20,9 +20,13 @@ namespace AppDelicare.Tests.Menu
         internal sealed record Seed(InMemoryApiFactory F, Dictionary<string, Guid> D);
 
         /// <summary>Nhóm món thật (tên như DB dev) + món có công thức khóa và giá thành chuẩn.</summary>
-        internal static async Task<Seed> SeedAsync()
+        internal static async Task<Seed> SeedAsync(bool weekPlan = false)
         {
             var f = new InMemoryApiFactory();
+            if (weekPlan)
+            {
+                f.Settings["BusinessRules:WeekPlan:Enabled"] = "true";
+            }
             f.Clock.FixedNow = Week.AddDays(-7).AddHours(9);
             string k = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
             var d = new Dictionary<string, Guid>();
@@ -78,6 +82,42 @@ namespace AppDelicare.Tests.Menu
             => s.F.QueryAsync(db => db.MenuLine.AsNoTracking().Where(l => l.MenuId == menuId && !l.IsDeleted && l.MealType == meal && l.DayOfWeek == day).ToListAsync());
 
         [Fact]
+        public async Task Copy_previous_week_replaces_dishes_keeps_customer_menu_and_no_serve_and_reports_when_empty()
+        {
+            var s = await SeedAsync();
+            using var c = s.F.CreateAuthorizedClient();
+            Guid prev = await CreateLcAsync(c);
+            await Cell(c, prev, "SANG", 1, 9, 1, s.D["sua"]);
+            await Cell(c, prev, "SANG", 1, 1, 1, s.D["banh1"]);
+            await Cell(c, prev, "SANG", 3, 1, 1, s.D["banh3"]);
+            await Cell(c, prev, "TRUA", 1, 1, 2, s.D["chinhA"]);
+            await Cell(c, prev, "TRUA", 1, 5, 2, s.D["canhA"]);
+            await Cell(c, prev, "TRUA", 2, 1, 2, s.D["chinhB"]);
+            await Cell(c, prev, "TRUA", 1, 1, 4, s.D["chinhC"]);
+            DateTime next = Week.AddDays(7);
+            Guid id = (await c.PostFormAsync("/api/Menu/CreateWeek", ("weekStart", next.ToString("yyyy-MM-dd")), ("Mode", "LC"))).Ok().GetProperty("menuId").GetGuid();
+            await Cell(c, id, "TRUA", 1, 1, 5, s.D["chinhB"]);
+            await s.F.SeedAsync(db => { db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = id, DishId = s.D["chinhC"], MealType = "TRUA", DayOfWeek = 2, SequenceNo = 6, SortOrder = 201, PortionQty = 1 }); return Task.CompletedTask; });
+            (await c.PostFormAsync("/api/Menu/SetNoServe", ("Id", id), ("MealType", "TRUA"), ("Day", 4), ("NoServe", true))).Ok();
+
+            var w = (await c.PostFormAsync("/api/Menu/CopyPreviousWeek", ("Id", id))).Ok();
+            CellOf(w, "SANG", 1, 1, 1).GetProperty("dishId").GetGuid().Should().Be(s.D["banh1"]);
+            CellOf(w, "SANG", 3, 1, 1).GetProperty("dishId").GetGuid().Should().Be(s.D["banh3"]);
+            CellOf(w, "TRUA", 2, 1, 2).GetProperty("dishId").GetGuid().Should().Be(s.D["chinhB"]);
+            CellOf(w, "TRUA", 2, 5, 2).GetProperty("inherited").GetBoolean().Should().BeTrue("menu phụ vẫn theo canh của menu chính");
+            CellOf(w, "TRUA", 1, 1, 5).GetProperty("dishId").ValueKind.Should().Be(JsonValueKind.Null, "món đang có được thay bằng tuần trước");
+            (await LinesAsync(s, id, "SANG", 1)).Where(l => l.SequenceNo == 3).Select(l => l.DishId).Should().BeEquivalentTo([s.D["banh3"], s.D["sua"]], "đồ uống cả ngày áp cho mọi lựa chọn");
+            (await LinesAsync(s, id, "TRUA", 4)).Should().BeEmpty("bữa Không phục vụ của tuần này giữ nguyên");
+            (await LinesAsync(s, id, "TRUA", 2)).Should().Contain(l => l.SequenceNo == 6 && l.DishId == s.D["chinhC"], "menu riêng của khách giữ nguyên");
+            int n = (await LinesAsync(s, id, "TRUA", 2)).Count;
+            (await c.PostFormAsync("/api/Menu/CopyPreviousWeek", ("Id", id))).Ok();
+            (await LinesAsync(s, id, "TRUA", 2)).Should().HaveCount(n, "chép lại không nhân đôi món");
+            (await LinesAsync(s, prev, "TRUA", 2)).Should().HaveCount(4, "tuần nguồn không đổi");
+
+            (await c.PostFormAsync("/api/Menu/CopyPreviousWeek", ("Id", prev))).Fail("chưa có thực đơn để chép");
+        }
+
+        [Fact]
         public async Task Lc_week_has_options_per_meal_sub_menus_follow_main_and_drink_applies_to_every_option()
         {
             var s = await SeedAsync();
@@ -86,10 +126,10 @@ namespace AppDelicare.Tests.Menu
             var w = (await c.GetResultAsync($"/api/Menu/GetWeek?WeekStart={Week:yyyy-MM-dd}")).Ok();
             w.GetProperty("buildMode").GetString().Should().Be("LC");
             w.GetProperty("buildModeName").GetString().Should().Be("Nhiều lựa chọn");
-            Meal(w, "SANG").GetProperty("listOption").EnumerateArray().Select(o => o.GetProperty("name").GetString()).Should().Equal("Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3", "Lựa chọn 4", "Lựa chọn 5");
+            Meal(w, "SANG").GetProperty("listOption").EnumerateArray().Select(o => o.GetProperty("name").GetString()).Should().Equal(["Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3"], "D-232 (a): bữa Sáng mở sẵn 3 lựa chọn");
             Meal(w, "TRUA").GetProperty("listOption").EnumerateArray().Select(o => o.GetProperty("name").GetString()).Should().Equal("Menu chính", "Menu phụ 1", "Menu phụ 2");
             Meal(w, "TOI").GetProperty("listOption").GetArrayLength().Should().Be(2);
-            Meal(w, "DEM").GetProperty("listOption").GetArrayLength().Should().Be(3);
+            Meal(w, "DEM").GetProperty("listOption").GetArrayLength().Should().Be(2, "D-232 (a): bữa Đêm mở sẵn 2 lựa chọn");
             Option(w, "TRUA", 1).GetProperty("listRow").EnumerateArray().Select(r => r.GetProperty("categoryName").GetString())
                 .Should().Equal("Món chính 1", "Món chính 2", "Món phụ", "Món rau", "Món canh", "Cơm", "Tráng miệng");
             Option(w, "TRUA", 2).GetProperty("listRow").EnumerateArray().Select(r => r.GetProperty("rowNo").GetInt32()).Should().Equal(1, 3, 4, 5);
@@ -143,12 +183,12 @@ namespace AppDelicare.Tests.Menu
             var all = await s.F.QueryAsync(db => db.MenuLine.AsNoTracking().Where(l => l.MenuId == menuId && !l.IsDeleted).ToListAsync());
             for (int day = 1; day <= 7; day++)
             {
-                // D-229 e: 5 lựa chọn sáng mỗi ngày, món chính không trùng nhau trong ngày; đồ uống không lặp ngày liền trước.
+                // D-229 e, D-232 a: 3 lựa chọn sáng mỗi ngày, món chính không trùng nhau trong ngày; đồ uống không lặp ngày liền trước.
                 var sangMains = all.Where(l => l.MealType == "SANG" && l.DayOfWeek == day && l.SortOrder == 1).ToList();
-                sangMains.Select(l => l.SequenceNo).Should().BeEquivalentTo(new int?[] { 1, 2, 3, 4, 5 });
+                sangMains.Select(l => l.SequenceNo).Should().BeEquivalentTo(new int?[] { 1, 2, 3 });
                 sangMains.Select(l => l.DishId).Should().OnlyHaveUniqueItems();
                 var drink = all.Where(l => l.MealType == "SANG" && l.DayOfWeek == day && l.SortOrder == 9 && l.Note == null).Should().ContainSingle().Subject;
-                all.Where(l => l.MealType == "SANG" && l.DayOfWeek == day && l.SortOrder == 9 && l.Note == "[Đồ uống cả ngày]").Should().HaveCount(4, "đồ uống chép cho 4 lựa chọn còn lại");
+                all.Where(l => l.MealType == "SANG" && l.DayOfWeek == day && l.SortOrder == 9 && l.Note == "[Đồ uống cả ngày]").Should().HaveCount(2, "đồ uống chép cho 2 lựa chọn còn lại");
                 if (day > 1)
                 {
                     drink.DishId.Should().NotBe(all.Single(l => l.MealType == "SANG" && l.DayOfWeek == day - 1 && l.SortOrder == 9 && l.Note == null).DishId);

@@ -145,6 +145,8 @@ namespace AppDelicare.Model.Model
         public DateTime WeekStart { get; set; }
         public List<OrderWeekSlipCellModel> ListCell { get; set; } = [];
         public List<string> ListError { get; set; } = [];
+        /// <summary>D-232 (i): bữa có tổng khác số đang lưu – "T2 11/01 Sáng: tổng 300 → 350 suất".</summary>
+        public List<string> ListChange { get; set; } = [];
     }
 
     public class OrderWeekSlipCellModel

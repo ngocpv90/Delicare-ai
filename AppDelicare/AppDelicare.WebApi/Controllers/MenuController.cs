@@ -404,6 +404,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KHT-FIX-3: Chép tuần trước – thay món các ngày chưa khóa bằng món tuần liền trước (đủ lựa chọn, đồ uống). Form. Quyền Sửa.</summary>
+        [HttpPost("CopyPreviousWeek")]
+        public async Task<IActionResult> CopyPreviousWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CopyPreviousWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopyPreviousWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>MENU-SET-2: Xóa trắng tuần – bỏ menu ở cả 28 ô (thực đơn Nháp). Form. Quyền Sửa.</summary>
         [HttpPost("ClearWeek")]
         public async Task<IActionResult> ClearWeek([FromForm] MenuActionRequest request)

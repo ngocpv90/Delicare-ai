@@ -448,7 +448,7 @@ namespace AppDelicare.Services.Implement
                 {
                     continue;
                 }
-                var map = await MenuOptionRules.ForMenusAsync(db, menuIds, day);
+                var map = (await MenuOptionRules.ForDaysAsync(db, menuIds, [day], true))[day];
                 foreach (var (point, cell) in dayCells)
                 {
                     foreach (var l in byOrder.GetValueOrDefault(cell.OrderId!.Value) ?? [])

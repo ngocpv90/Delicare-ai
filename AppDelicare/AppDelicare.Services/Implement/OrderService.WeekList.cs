@@ -130,6 +130,8 @@ namespace AppDelicare.Services.Implement
             model.PointCount = pts.Count;
             model.TotalWeek = model.ListCustomer.Sum(c => c.ListTotal.Sum());
             model.WeekAmount = pts.Sum(p => p.Amount);
+            model.ListPart = model.ListPart.Where(p => customers.Contains(p.CustomerId)).ToList();
+            model.ShownTotal = model.ListPart.Sum(p => p.Quantity);
             model.ExtraTotal = pts.Sum(p => p.ExtraTotal);
             model.ConfirmedPoints = pts.Count(p => p.ConfirmState == "CONFIRMED");
             model.EditPoints = pts.Count(p => p.ConfirmState == "EDIT");
@@ -139,7 +141,7 @@ namespace AppDelicare.Services.Implement
             model.SentPoints = pts.Count(p => p.SentAt != null || p.ConfirmState == "CONFIRMED");
         }
 
-        public async Task<IResult<OrderWeekListModel>> GetWeeks(OrderWeekListRequest request)
+        public async Task<IResult<OrderWeekListModel>> GetWeeks(OrderWeekListRequest request, Func<DateTime, bool>? boardFor = null)
         {
             try
             {
@@ -280,8 +282,13 @@ namespace AppDelicare.Services.Implement
                         PendingChangeCount = ov.ListCustomer.SelectMany(c => c.ListPoint).SelectMany(p => p.ListCell).Count(c => c.PendingQuantity != null),
                         CreatedAt = ov.CreatedAt, CreatedByName = ov.CreatedByName, CreatedBySystem = ov.CreatedBySystem,
                         UpdatedAt = ov.UpdatedAt, UpdatedByName = ov.UpdatedByName, EditorCount = ov.EditorCount,
-                        WeekLockAt = ov.WeekLockAt, ClosedAt = ov.ClosedAt, AutoConfirmed = ov.AutoConfirmed,
+                        WeekLockAt = ov.WeekLockAt, ClosedAt = ov.ClosedAt, AutoConfirmed = ov.AutoConfirmed, ShownTotal = ov.ShownTotal,
                     };
+                    if (boardFor != null)
+                    {
+                        item.Overview = ov;
+                        item.Board = boardFor(m) ? await GetWeekBoardAsync(m, ov, false) : null;
+                    }
                     item.ListPoint = ov.ListCustomer.SelectMany(cu => cu.ListPoint.Select(p => new OrderWeekListPointModel { CustomerId = cu.CustomerId, CustomerName = cu.CustomerName, CustomerCode = cu.CustomerCode, LocationName = p.LocationName, Total = p.TotalWeek })).ToList();
                     item.ChangePct = item.PrevTotal is > 0 ? Math.Round((item.TotalWeek - item.PrevTotal.Value) / item.PrevTotal.Value * 100m, 1) : null;
                     if (q.Length > 0 && !DateHit(m))

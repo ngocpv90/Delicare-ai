@@ -97,7 +97,12 @@ namespace AppDelicare.Model.Model
         public List<OrderCustomerMenuPartModel> ListPart { get; set; } = [];
         /// <summary>Yêu cầu đổi menu đang chờ duyệt của ô (tên menu đích + số suất).</summary>
         public string? PendingMenu { get; set; }
+        /// <summary>Số gợi ý đang hiện ở bước 2 khi ngày chưa có đơn (chưa lưu, chưa đổi menu được) – cộng vào tổng để ba bước cùng một số.</summary>
+        public decimal Suggested { get; set; }
+        /// <summary>FC đang tính của ô – gồm định lượng đã duyệt, cùng phép tính với bước 4 (D-232 n).</summary>
         public decimal? FcPct { get; set; }
+        /// <summary>FC nếu yêu cầu đang chờ của ô được duyệt; null = không có yêu cầu chờ.</summary>
+        public decimal? PendingFcPct { get; set; }
     }
 
     public class OrderCustomerMenuPartModel

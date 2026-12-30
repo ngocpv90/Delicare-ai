@@ -77,6 +77,8 @@ namespace AppDelicare.Services.Implement
             public Dictionary<DateTime, HashSet<Guid>> OptionMenus { get; } = [];
             public Dictionary<Guid, List<ContractMeal>> ContractMeals { get; } = [];
             public Dictionary<DateTime, MenuResolveModel?> CommonMenu { get; } = [];
+            /// <summary>Thực đơn chung (cả bản Hết hiệu lực) của tuần – chỉ dùng cho ngày đã qua ở bước 3.</summary>
+            public List<(Guid Id, DateTime From, DateTime To)>? PastMenus { get; set; }
             /// <summary>Đọc trước cho cả danh sách khách (<see cref="PrefetchMenuChangeAsync"/>) – null = chưa đọc trước, đọc riêng từng khách.</summary>
             public Dictionary<Guid, string?>? Customers { get; set; }
             public Dictionary<Guid, List<(Guid Id, string? Code, string? Name)>> Points { get; } = [];
@@ -145,13 +147,30 @@ namespace AppDelicare.Services.Implement
             var miss = menuIds.Where(id => !loaded.Contains(id)).Distinct().ToList();
             if (miss.Count > 0)
             {
-                foreach (var kv in await MenuOptionRules.ForMenusAsync(db, miss, date))
+                // KHT-FIX-3: bước 3 của Kế hoạch tuần (GridOnly) hiện món đã được duyệt đổi sau công bố – món thật sẽ nấu, cùng món và giá thành với bước 4.
+                foreach (var kv in (await MenuOptionRules.ForDaysAsync(db, miss, [date], cache.GridOnly))[date.Date])
                 {
                     map[kv.Key] = kv.Value;
                 }
                 loaded.UnionWith(miss);
             }
             return map;
+        }
+
+        private async Task<List<(Guid Id, DateTime From, DateTime To)>> PastMenusAsync(AppDelicare.Data.Connection.DatabaseContext db, DateTime monday)
+        {
+            DateTime sunday = monday.AddDays(6);
+            var week = await WeekPlanRules.CommonMenuAsync(db, monday, IsPastOrderWeek(monday));
+            if (!WeekPlanRules.Published(week))
+            {
+                return []; // thực đơn tuần chưa công bố: bước 4 chưa hiện tiền → bước 3 cũng không hiện FC
+            }
+            var days = await db.Menu.AsNoTracking().Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.EffectiveFrom >= monday && m.EffectiveFrom <= sunday && m.EffectiveTo != null && m.EffectiveTo < sunday
+                    && (m.Status == MenuStatus.Published || m.Status == MenuStatus.Expired))
+                .OrderByDescending(m => m.CreatedDate).Select(m => new { m.Id, From = m.EffectiveFrom!.Value, To = m.EffectiveTo!.Value }).ToListAsync();
+            var list = days.Select(m => (m.Id, m.From, m.To)).ToList();
+            list.Insert(0, (week!.Id, monday, sunday));
+            return list;
         }
 
         private async Task<(MkState? State, string? Error)> LoadMenuChangeStateAsync(Guid customerId, DateTime anyDay, string? mealType, MkCache? cache = null)
@@ -289,6 +308,19 @@ namespace AppDelicare.Services.Implement
                 var menuIds = lineMenus.Where(x => weekOrders.Any(o => o.Id == x.OrderId && o.MealDate.Date == date)).Select(x => x.MenuId).Append(menu?.MenuId ?? Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToList();
                 var map = await OptionsOfAsync(db, menuIds, date, cache);
                 var opts = MenuOptionRules.Of(map, menu?.MenuId, meal);
+                if (grid && opts.Count == 0 && date < _clock.Today)
+                {
+                    // KHT-FIX-3: ngày đã qua, thực đơn đã hết hiệu lực – lấy đúng thứ tự của bước 4 (thực đơn trên đơn → thực đơn tuần → thực đơn đúng ngày) để hai bước cùng món, cùng FC.
+                    cache!.PastMenus ??= await PastMenusAsync(db, monday);
+                    foreach (var id in cache.PastMenus.Count == 0 ? [] : menuIds.Concat(cache.PastMenus.Where(m => m.From <= date && m.To >= date).Select(m => m.Id)).Distinct().ToList())
+                    {
+                        opts = MenuOptionRules.Of(await OptionsOfAsync(db, [id], date, cache), id, meal);
+                        if (opts.Count > 0)
+                        {
+                            break;
+                        }
+                    }
+                }
                 // NLC-4 (D-229 h): lựa chọn của tuần nhiều lựa chọn có khóa theo số lựa chọn (không phải menu soạn sẵn) – tên lựa chọn.
                 day.Options = opts.Select(o => new MkOption(o.OptionNo, o.IsWeekOption ? WeekOptionKey(o.OptionNo) : o.SetId, o.SetName, o.DishText, o.Cost, o.ListDish)).ToList();
                 state.Lc |= opts.Any(o => o.IsWeekOption);

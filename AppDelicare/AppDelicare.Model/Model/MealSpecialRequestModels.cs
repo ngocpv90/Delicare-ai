@@ -22,12 +22,31 @@ namespace AppDelicare.Model.Model
         /// <summary>Chi phí nguyên liệu trên giá bán (%) của các bữa có yêu cầu: trước và sau. Trống = chưa có giá.</summary>
         public decimal? FcBefore { get; set; }
         public decimal? FcAfter { get; set; }
+        /// <summary>Có yêu cầu chưa tính được chi phí (món chưa có giá thành) – giao diện không hiện số.</summary>
+        public bool CostMissing { get; set; }
         /// <summary>Vượt ngưỡng cảnh báo (chỉ cảnh báo, không chặn).</summary>
         public bool FcOver { get; set; }
         /// <summary>Ngày đã có phiếu mua (cảnh báo, không chặn).</summary>
         public List<DateTime> ListPurchasedDate { get; set; } = [];
         public List<MealSpecialRequestLineModel> ListLine { get; set; } = [];
         public List<Guid> ListRequestId { get; set; } = [];
+    }
+
+    /// <summary>KHT-FIX-3 (D-232 n): một yêu cầu định lượng đã duyệt, tách tới điểm giao × ngày × bữa × món.</summary>
+    public class SpecialPortionPartModel
+    {
+        public Guid CustomerId { get; set; }
+        public Guid? DeliveryLocationId { get; set; }
+        public DateTime MealDate { get; set; }
+        public string MealType { get; set; } = "";
+        public Guid DishId { get; set; }
+        public string? DishName { get; set; }
+        /// <summary>Số suất áp (trống = cả bữa).</summary>
+        public decimal? Portions { get; set; }
+        /// <summary>Chi phí nguyên liệu thêm của MỘT suất (âm = giảm).</summary>
+        public decimal ExtraPerMeal { get; set; }
+        public string? StandardText { get; set; }
+        public string? SizeText { get; set; }
     }
 
     /// <summary>Các yêu cầu giống nhau (loại, bữa, món, số gam, lý do) của nhiều điểm giao, nhiều ngày.</summary>
@@ -50,11 +69,24 @@ namespace AppDelicare.Model.Model
         public DateTime? DecidedAt { get; set; }
         public decimal Meals { get; set; }
         public decimal ExtraCost { get; set; }
+        /// <summary>Chưa tính được chi phí thêm (món chưa có giá thành).</summary>
+        public bool CostMissing { get; set; }
+        public string? CostMissingText { get; set; }
+        /// <summary>Yêu cầu đổi menu: tên menu đích và món chính trước → sau của từng ngày.</summary>
+        public string? TargetMenuName { get; set; }
+        public List<MealSpecialRequestMenuDayModel> ListMenuDay { get; set; } = [];
         /// <summary>Món không còn trong bữa, bữa không còn suất… – yêu cầu không áp được, tính theo chuẩn.</summary>
         public string? Warning { get; set; }
         public List<DateTime> ListDate { get; set; } = [];
         public List<MealSpecialRequestLocationModel> ListLocation { get; set; } = [];
         public List<Guid> ListRequestId { get; set; } = [];
+    }
+
+    public class MealSpecialRequestMenuDayModel
+    {
+        public DateTime Date { get; set; }
+        public string? FromDish { get; set; }
+        public string? ToDish { get; set; }
     }
 
     public class MealSpecialRequestLocationModel

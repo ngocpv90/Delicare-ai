@@ -342,10 +342,10 @@
   //  Đề nghị mua (scm-pr) → Mua hàng; Đơn mua (scm-po) → Mua hàng (?id= → trang đơn); 4 mục duyệt mua cũ → Phê duyệt › Phiếu mua.
   APP.purchaseRedirect = id => {
     const hp = hashParams(), typ = hp.type || '';
-    const need = week => can('crm-order-week') ? 'crm-order-week?' + (week ? 'week=' + week + '&' : '') + 'tab=nl' : can('crm-order') ? 'crm-order?tab=nl' : SCREEN;
+    const need = week => can('crm-order-week') ? 'crm-order-week?' + (week ? 'week=' + week + '&' : '') + 'tab=nl' : can('crm-order') ? 'crm-order?date=' + Store.ctx.date + '&tab=nl' : SCREEN;
     if (id === 'scm-requirement') return need(hp.week || '');
     if (id === SCREEN && hp.tab === 'plan') return need(hp.from || '');
-    if (id === 'crm-order-week' && String(hp.tab || '').toLowerCase() === 'nl' && !can(id)) return can('crm-order') ? 'crm-order?tab=nl' : can(SCREEN) ? SCREEN : null;
+    if (id === 'crm-order-week' && String(hp.tab || '').toLowerCase() === 'nl' && !can(id)) return can('crm-order') ? 'crm-order?date=' + Store.ctx.date + '&tab=nl' : can(SCREEN) ? SCREEN : null;
     if (id === 'crm-order' && hp.tab === 'nl' && !can(id)) return can('crm-order-week') ? 'crm-order-week?tab=nl' : can(SCREEN) ? SCREEN : null;
     if (id === 'scm-pr') return SCREEN;
     if (id === 'scm-po') return hp.id ? 'scm-po-detail?id=' + encodeURIComponent(hp.id) : SCREEN;

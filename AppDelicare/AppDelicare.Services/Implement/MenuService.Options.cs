@@ -50,10 +50,10 @@ namespace AppDelicare.Services.Implement
         /// <summary>D-229 c: menu phụ mở sẵn dòng món chính 1, món phụ, rau, canh.</summary>
         private static readonly int[] SubOpenSlots = [1, 3, 4, 5];
 
-        /// <summary>Số lựa chọn khi lập tuần mới (mockup D-229): sáng 5, trưa 3 (chính + 2 phụ), tối 2, đêm 3.</summary>
+        /// <summary>Số lựa chọn khi lập tuần mới (D-232 a): sáng 3, trưa 3 (chính + 2 phụ), tối 2, đêm 2; thêm tới tối đa 5 (sáng, đêm).</summary>
         private static readonly IReadOnlyDictionary<string, int> LcDefaultOptions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            ["SANG"] = 5, ["TRUA"] = 3, ["TOI"] = 2, ["DEM"] = 3,
+            ["SANG"] = 3, ["TRUA"] = 3, ["TOI"] = 2, ["DEM"] = 2,
         };
 
         public static bool IsLc(Menu? menu) => IsLcNote(menu?.Note);
@@ -454,15 +454,23 @@ namespace AppDelicare.Services.Implement
                             var target = mains.FirstOrDefault(m => m.OrderId == l.OrderId && m.ShiftId == l.ShiftId && m.ContractMealId == l.ContractMealId);
                             if (target != null)
                             {
-                                target.Quantity += l.Quantity;
+                                OrderMoney.SetQuantity(target, target.Quantity + l.Quantity);
                                 _unitOfWork.OrderLineRepository.Update(target);
                                 l.IsDeleted = true;
                             }
                             else
                             {
                                 l.MenuOptionNo = 1;
+                                mains.Add(l);
                             }
                             _unitOfWork.OrderLineRepository.Update(l);
+                        }
+                        // KHT-FIX-3 (FIX3-1.4): tính lại tổng đơn sau khi gộp dòng – dòng đang theo dõi (đã sửa ở trên) + các dòng khác của đơn.
+                        var allLines = await db.OrderLine.Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted).ToListAsync();
+                        foreach (var o in await db.Order.Where(o => orderIds.Contains(o.Id)).ToListAsync())
+                        {
+                            OrderMoney.Retotal(o, allLines.Where(l => l.OrderId == o.Id));
+                            _unitOfWork.OrderRepository.Update(o);
                         }
                         var lines = await db.MenuLine.Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.MealType == meal && l.SequenceNo == no && l.DayOfWeek > locked).ToListAsync();
                         foreach (var l in lines)
@@ -519,7 +527,7 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         private (int Empty, int Duplicate) LcBuildMeals(MenuWeekModel model, Menu? menu, List<MenuLine> lines, IReadOnlyDictionary<Guid, DishInfo> dishes,
             IReadOnlyList<(Guid Id, string? Name)> categories, IReadOnlyDictionary<string, decimal> prices, DateTime monday, HashSet<string> noServe, List<MenuLine> prevLines,
-            ref decimal fcSum, ref int fcN)
+            ref decimal fcSum, ref int fcN, Dictionary<DateTime, Dictionary<(Guid MenuId, string MealType), List<MenuOptionModel>>>? costs = null)
         {
             string? CatName(Guid? id) => id is { } g ? categories.Where(c => c.Id == g).Select(c => c.Name).FirstOrDefault() : null;
             var map = OptionsOf(menu, lines);
@@ -634,7 +642,12 @@ namespace AppDelicare.Services.Implement
                             continue;
                         }
                         decimal cost = dayLines.Sum(l => (dishes.GetValueOrDefault(l.DishId)?.Cost ?? 0m) * (l.PortionQty ?? 1m));
-                        int missing = dayLines.Count(l => dishes.GetValueOrDefault(l.DishId)?.Cost == null);
+                        int missing = dayLines.Count(l => dishes.GetValueOrDefault(l.DishId)?.Cost is not > 0);
+                        // KHT-FIX-3 (D-232 l): giá thành đúng ngày ăn, đã áp đổi món – cùng con số với bước 4.
+                        if (menu != null && costs != null && costs.TryGetValue(monday.AddDays(day - 1), out var dayCosts) && MenuOptionRules.Of(dayCosts, menu.Id, meal).FirstOrDefault(o => o.OptionNo == opt) is { } co)
+                        {
+                            (cost, missing) = (co.Cost, co.MissingCost);
+                        }
                         option.ListMissingCost.Add(missing);
                         option.ListCost.Add(Math.Round(cost, 0));
                         decimal? fc = missing == 0 && mm.Price is > 0 && cost > 0 ? Math.Round(cost / mm.Price.Value * 100m, 1) : null;

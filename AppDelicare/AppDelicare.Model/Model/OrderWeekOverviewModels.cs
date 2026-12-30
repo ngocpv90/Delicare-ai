@@ -68,6 +68,13 @@ namespace AppDelicare.Model.Model
         /// <summary>DKT-3.1b: thành tiền tuần (Σ số hiện × đơn giá bữa) + suất phát sinh.</summary>
         public decimal WeekAmount { get; set; }
         public decimal ExtraTotal { get; set; }
+        /// <summary>KHT-FIX-3 (D-232 n): tổng suất đang hiện (số đơn; ô chưa có đơn lấy số gợi ý) = tổng của mọi bảng ở bước 2 và bước 4.</summary>
+        public decimal ShownTotal { get; set; }
+        /// <summary>Từng phần suất đang hiện – nguồn số bước 4 (chỉ dùng trong máy chủ).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public List<OrderWeekPartModel> ListPart { get; set; } = [];
+        /// <summary>D-232 (b, c): lựa chọn Sáng, Đêm của tuần với món từng ngày – khung chia suất và bảng Bếp nấu. Rỗng = tuần không phải kiểu nhiều lựa chọn.</summary>
+        public List<OrderWeekMealOptionModel> ListMealOption { get; set; } = [];
     }
 
     public class OrderWeekOverviewCustomerModel
@@ -121,6 +128,32 @@ namespace AppDelicare.Model.Model
         public List<OrderWeekMealCellModel> ListCell { get; set; } = [];
     }
 
+    /// <summary>KHT-FIX-3: kết quả chép số tuần gần nhất – điểm giao đã ghi, số ngày, số suất, điểm không có ngày trống / không có tuần cũ.</summary>
+    public class OrderWeekCopyResultModel
+    {
+        public int Points { get; set; }
+        public int Days { get; set; }
+        public decimal Portions { get; set; }
+        public int Skipped { get; set; }
+        public List<string> ListError { get; set; } = [];
+    }
+
+    public class OrderWeekOptionQtyModel
+    {
+        public int OptionNo { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
+    /// <summary>D-232 (b, c): một lựa chọn của bữa Sáng / Đêm trong tuần. OptionNo = 0: đồ uống cả ngày.</summary>
+    public class OrderWeekMealOptionModel
+    {
+        public string MealType { get; set; } = "";
+        public int OptionNo { get; set; }
+        public string? Name { get; set; }
+        /// <summary>7 ô: tên món (món chính · món kèm); null = lựa chọn chưa có món ngày đó.</summary>
+        public List<string?> ListDish { get; set; } = [];
+    }
+
     public class OrderWeekMealCellModel
     {
         public DateTime Date { get; set; }
@@ -130,6 +163,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Khóa trên màn tuần: quá giờ chốt ngày, ngoài hợp đồng, đơn đã chốt / sản xuất, đang chờ duyệt sửa – sửa ở Đơn hàng theo ngày.</summary>
         public bool Locked { get; set; }
         public string? LockReason { get; set; }
+        /// <summary>D-232 (b): số suất từng lựa chọn của ô (chỉ lựa chọn > 0).</summary>
+        public List<OrderWeekOptionQtyModel> ListOption { get; set; } = [];
         /// <summary>MKT-3 (D-227): menu khác mặc định của bữa trong ô (tên + số suất) – hiện chữ cam dưới số suất.</summary>
         public List<OrderWeekCellSetModel> ListSet { get; set; } = [];
     }

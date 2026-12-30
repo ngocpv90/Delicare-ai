@@ -70,6 +70,14 @@ namespace AppDelicare.Model.Model
         public decimal? ChangePct { get; set; }
         public decimal? DeliveredTotal { get; set; }
         public decimal WeekAmount { get; set; }
+        /// <summary>KHT-FIX-3 (D-232 n): tổng suất đang hiện ở bước 2 (số đơn + số gợi ý của ô chưa có đơn).</summary>
+        public decimal ShownTotal { get; set; }
+        /// <summary>Số liệu bước 4 rút gọn cho danh sách Kế hoạch tuần – chỉ dùng trong máy chủ, không trả ra API này (D-228 l).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public WeekBoardModel? Board { get; set; }
+        /// <summary>Bảng bước 2 đã đọc (dùng lại trong cùng yêu cầu, không trả ra).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public OrderWeekOverviewModel? Overview { get; set; }
         public decimal ExtraTotal { get; set; }
         /// <summary>Số ô có yêu cầu sửa sau chốt đang chờ duyệt.</summary>
         public int PendingChangeCount { get; set; }

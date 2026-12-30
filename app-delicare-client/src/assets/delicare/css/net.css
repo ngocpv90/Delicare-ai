@@ -199,7 +199,6 @@ html.net body.dc-body .ip-copy.done{color:var(--net-green-t)}
 html.net body.dc-body .dc-sub{color:var(--net-muted)}
 html.net body.dc-body .dc-warn{color:var(--net-orange-t)}
 html.net body.dc-body .ow-grid tr.ow-extra .ow-first{color:var(--net-green-t)}
-html.net body.dc-body .od-mxb{color:var(--net-green-t)}
 html.net body.dc-body .ow-grid .ow-lock .ow-qty{color:var(--net-muted)}
 /* APR-UI-2 (D-145, thay bố cục APR-UI-1 / D-81) – màn Phê duyệt (modules/approval.js) – mockup docs/frontend-handoff/assets/apr-ui-2/ */
 html.net body.dc-body .apr-tabs button.on{color:var(--net-green-t)}
@@ -228,9 +227,6 @@ html.net body.dc-body .tl-ref{color:var(--net-blue-t)}
 html.net body.dc-body .tl-ch s{color:var(--net-muted)}
 html.net body.dc-body .tl-more{color:var(--net-blue-t)}
 html.net body.dc-body .tl-ri a{color:var(--net-blue-t)}
-html.net body.dc-body .od-row.od-x td{color:var(--net-muted)}
-html.net body.dc-body .od-warn{color:var(--net-orange-t)}
-html.net body.dc-body .od-cancel{color:var(--net-red-t)}
 html.net body.dc-body .grp-line{color:var(--net-muted)}
 html.net body.dc-body .grp-line.warn{color:var(--net-orange-t)}
 html.net body.dc-body .grp-it.off .nm{color:var(--net-muted)}
@@ -277,11 +273,6 @@ html.net body.dc-body .ow3-v.off{color:var(--net-muted)}
 html.net body.dc-body .ow3-old{color:var(--net-muted)}
 html.net body.dc-body .ow3-st .m{color:var(--net-muted)}
 html.net body.dc-body .ow4-pt:hover{color:var(--net-green-t)}
-html.net body.dc-body .od-sug{color:var(--net-muted)}
-html.net body.dc-body .od-sugtxt{color:var(--net-muted)}
-html.net body.dc-body .od-dev{color:var(--net-orange-t)}
-html.net body.dc-body .od2-day svg{color:var(--net-green-t)}
-html.net body.dc-body .ow3-tag.od-x2{color:var(--net-muted)}
 html.net body.dc-body .dl-tok b{color:var(--net-green-t)}
 html.net body.dc-body .lk{color:var(--net-green-t)}
 html.net body.dc-body .dl-pl label.dis{color:var(--net-muted)}
@@ -618,7 +609,6 @@ html.net body.dc-body .lt-scan>.btn.sm[data-scan-go]{align-self:stretch;min-heig
 /* NET-1.7 – tràn ngang có sẵn ở 320 px (đo 320 → 1920): chữ không được xuống dòng trong thẻ điện thoại */
 @media(max-width:479.98px){
   /* Đơn hàng theo ngày: dòng điểm giao + «Xem cả tuần» */
-  html.net body.dc-body .od-table .od-pt>div{white-space:normal}
   /* Nhu cầu nguyên liệu: nhãn số «… theo khách chưa xác nhận» dài */
   html.net body.dc-body .mg-table td .badge{white-space:normal;max-width:100%;min-width:0;height:auto}
 }
@@ -672,7 +662,6 @@ html.net body.dc-body .mw-ok{color:var(--net-green-t)}
 html.net body.dc-body .mw-tag{color:var(--net-green-t)}
 html.net body.dc-body .tl-chips .chip.on{color:var(--net-green-t)}
 html.net body.dc-body .k-approve{color:var(--net-green-t)}
-html.net body.dc-body .od-days .chip.active{color:var(--net-green-t)}
 html.net body.dc-body .grp-it.on{color:var(--net-green-t)}
 html.net body.dc-body .seg-b.on{color:var(--net-green-t)}
 html.net body.dc-body .bb-tl-bar{color:var(--net-ink-strong)}
@@ -760,7 +749,6 @@ html.net body.dc-body .ow3-stat b{color:var(--net-ink)}
 html.net body.dc-body .ow3-chip{color:var(--net-ink)}
 html.net body.dc-body .ow3-chip.on{background:var(--net-ink);border-color:var(--net-ink)}
 html.net body.dc-body .ow3-v.ok{color:var(--net-green-t)}
-html.net body.dc-body .od-ok{color:var(--net-green-t)}
 html.net body.dc-body .dp-stats b{color:var(--net-ink)}
 html.net body.dc-body .dc-side-collapse:hover{color:var(--net-ink)}
 html.net body.dc-body .rt-nb.a{color:var(--net-green-t)}

@@ -367,14 +367,31 @@ namespace AppDelicare.Services.Implement
         /// mỗi dòng: MealType theo ContractMeal, ca mặc định, MenuId theo phân công, UnitPrice theo tra giá, LineAmount (+ Amount cũ);
         /// bỏ dòng số lượng 0; tổng TotalQuantity / TotalAmount.
         /// </summary>
-        public Task<IResult<OrderDetailModel>> Create(OrderCreateRequest request) => CreateCoreAsync(request, false);
+        public Task<IResult<OrderDetailModel>> Create(OrderCreateRequest request) => CreateCoreAsync(request, null);
 
-        /// <summary>extra = đơn phát sinh (UI-6.15): cho phép thêm đơn vào điểm giao đã có đơn cùng ngày.</summary>
-        private async Task<IResult<OrderDetailModel>> CreateCoreAsync(OrderCreateRequest request, bool extra)
+        /// <summary>
+        /// KHT-FIX-3 (D-232, FIX3-5): khóa một điểm giao × một ngày ăn tới hết giao dịch – tạo đơn tuần, sửa số, chia suất cùng ô chạy lần lượt
+        /// (bấm đúp / hai người cùng lúc không sinh hai đơn tuần, không đè số của nhau). Gọi trong transaction, trước khi đọc đơn.
+        /// </summary>
+        private Task LockPointDayAsync(Guid? locationId, DateTime day) => DbLocks.AcquireAsync(_unitOfWork.DbContext, $"OrderDay:{locationId:N}:{day:yyyyMMdd}");
+
+        private async Task LockOrderDayAsync(Guid orderId)
         {
+            var key = await _unitOfWork.DbContext.Order.AsNoTracking().Where(o => o.Id == orderId).Select(o => new { o.DeliveryLocationId, o.MealDate }).FirstOrDefaultAsync();
+            if (key != null)
+            {
+                await LockPointDayAsync(key.DeliveryLocationId, key.MealDate);
+            }
+        }
+
+        /// <summary>extraReason = mã lý do đơn phát sinh (UI-6.15): cho phép thêm đơn vào điểm giao đã có đơn cùng ngày; dấu phát sinh ghi cùng lúc với đơn. null = đơn tuần.</summary>
+        private async Task<IResult<OrderDetailModel>> CreateCoreAsync(OrderCreateRequest request, string? extraReason)
+        {
+            bool extra = extraReason != null;
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
+                await LockPointDayAsync(request.DeliveryLocationId, request.MealDate);
                 var warnings = new List<string>();
                 var (order, lines, error) = await BuildOrderAsync(request, warnings, extra);
                 if (error != null)
@@ -385,6 +402,7 @@ namespace AppDelicare.Services.Implement
                 string number = await _documentNumberService.NextAsync(DocumentKind.Order, _clock.Today);
                 order!.OrderNumber = number;
                 order.OrderNo = number;
+                order.ExtraReasonCode = extraReason; // GAP-COL-1 P2: lý do đơn phát sinh ở cột – ghi ngay khi tạo, không có lúc nào bị tính là đơn tuần
                 _unitOfWork.OrderRepository.Add(order);
                 foreach (var line in lines!)
                 {
@@ -453,7 +471,7 @@ namespace AppDelicare.Services.Implement
             }
             var duplicate = await _unitOfWork.OrderRepository.GetAll().AsNoTracking()
                 .FirstOrDefaultAsync(o => !o.IsDeleted && o.CustomerId == request.CustomerId && o.DeliveryLocationId == request.DeliveryLocationId
-                    && o.MealDate == day && o.Status != OrderStatus.Cancelled);
+                    && o.MealDate == day && o.Status != OrderStatus.Cancelled && (extra || o.ExtraReasonCode == null));
             if (duplicate != null && extra)
             {
                 warnings.Add(string.Format(ConstantHelper.Message.OrderExtraSamePoint, duplicate.OrderNumber ?? duplicate.OrderNo, (duplicate.TotalQuantity ?? 0m).ToString("#,0", CultureInfo.InvariantCulture).Replace(",", ".")));
@@ -557,6 +575,10 @@ namespace AppDelicare.Services.Implement
                 return requested is >= 1 and <= 9 ? (requested, null)
                     : (null, string.Format(ConstantHelper.Message.OrderOptionNoMenu, mealType, day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
             }
+            if (options.Count == 0 && requested == 1)
+            {
+                return (null, null); // KHT-FIX-3: ngày thực đơn chưa có món cho bữa – vẫn nhận suất ở lựa chọn mặc định như khi không ghi số lựa chọn
+            }
             if (!options.Any(o => o.OptionNo == requested))
             {
                 return (null, string.Format(ConstantHelper.Message.OrderOptionNotInMenu, requested, mealType, day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -569,7 +591,8 @@ namespace AppDelicare.Services.Implement
         /// Ghi số suất mới cho các dòng (đã kiểm tra): tính lại LineAmount / Amount và tổng đơn; số lượng 0 = xóa mềm dòng.
         /// Chạy trong transaction của người gọi (UpdateLines hoặc duyệt ORDER_DEVIATION). Trả lỗi hoặc null.
         /// </summary>
-        public async Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<OrderLineQuantityRequest> changes)
+        /// <param name="added">KHT-FIX-3 (D-232): dòng mới (đã kiểm ở <see cref="BuildNewLineAsync"/>) – ghi cùng lúc với dòng đổi số.</param>
+        public async Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<OrderLineQuantityRequest> changes, IReadOnlyCollection<OrderLine>? added = null)
         {
             var order = _unitOfWork.OrderRepository.GetSingle(o => o.Id == orderId && !o.IsDeleted);
             if (order == null)
@@ -619,18 +642,19 @@ namespace AppDelicare.Services.Implement
                     removed.Add(line);
                     continue;
                 }
-                line.Quantity = change.Quantity;
-                line.LineAmount = Math.Round(change.Quantity * (line.UnitPrice ?? 0m), 2);
-                line.Amount = line.LineAmount;
+                OrderMoney.SetQuantity(line, change.Quantity);
                 _unitOfWork.OrderLineRepository.Update(line);
             }
-            var remaining = lines.Except(removed).ToList();
+            var remaining = lines.Except(removed).Concat(added ?? []).ToList();
             if (remaining.Count == 0)
             {
                 return ConstantHelper.Message.OrderNeedsLine;
             }
-            order.TotalQuantity = remaining.Sum(l => l.Quantity);
-            order.TotalAmount = remaining.Sum(l => l.LineAmount);
+            foreach (var line in added ?? [])
+            {
+                _unitOfWork.OrderLineRepository.Add(line);
+            }
+            OrderMoney.Retotal(order, remaining);
             _unitOfWork.OrderRepository.Update(order);
             await _unitOfWork.OrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
             if (removed.Count > 0)
@@ -668,6 +692,7 @@ namespace AppDelicare.Services.Implement
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
+                await LockOrderDayAsync(request.Id);
                 var order = _unitOfWork.OrderRepository.GetSingle(o => o.Id == request.Id && !o.IsDeleted);
                 string? error = order == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : order.Status is not (OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed)
@@ -1290,7 +1315,7 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, needCeo);
             }
-            if (existing.Any(l => l.ContractMealId == meal.Id && l.ShiftId == shiftId && l.MenuOptionNo == optionNo))
+            if (existing.Any(l => l.ContractMealId == meal.Id && l.ShiftId == shiftId && MenuOptionRules.OptionOf(l.MenuOptionNo) == MenuOptionRules.OptionOf(optionNo)))
             {
                 return (null, ConstantHelper.Message.OrderLineDuplicate);
             }

@@ -56,7 +56,7 @@
     h += `<div class="table-wrap kh3-wrap"><table class="table dc-table kh3-t"><thead><tr><th class="l">Khách hàng, điểm giao</th>${dates.map(x => `<th>${dname(x)} ${dm(x)}</th>`).join('')}<th class="num">Suất</th></tr></thead><tbody>`;
     if (!custs.length) h += `<tr><td colspan="${dates.length + 2}" class="empty">${d.listCustomer.length ? 'Không có điểm giao nào khớp.' : 'Tuần này chưa có khách nào ăn bữa ' + esc((d.mealName || '').toLowerCase()) + '.'}</td></tr>`;
     custs.forEach(({ c, pts }) => {
-      const tot = dates.map((_, i) => pts.reduce((a, p) => a + Number(p.listCell[i] ? p.listCell[i].quantity : 0), 0));
+      const tot = dates.map((_, i) => pts.reduce((a, p) => a + (p.listCell[i] ? Number(p.listCell[i].quantity) + Number(p.listCell[i].suggested || 0) : 0), 0));
       h += `<tr class="kh3-cu"><td class="l"><div class="kh3-cn"><b>${esc(c.customerName || '')}</b>${canEdit ? `<button type="button" class="btn sm icon" data-khcm="${c.customerId}" title="Đổi menu cả khách" aria-label="Đổi menu cả khách ${esc(c.customerName || '')}">${IC.mn}</button>${d.portionOn && !d.immediate ? `<button type="button" class="btn sm icon" data-khcd="${c.customerId}" title="Tăng định lượng cả khách" aria-label="Tăng định lượng cả khách ${esc(c.customerName || '')}">${IC.dl}</button>` : ''}` : ''}${ctx.d && ctx.d.item && ctx.d.item.menuId && ctx.d.item.menuState === 'PUBLISHED' ? `<button type="button" class="btn sm icon" data-khpr="${c.customerId}" title="In thực đơn gửi khách (đúng định lượng của khách)" aria-label="In thực đơn gửi khách ${esc(c.customerName || '')}">${IC.pr}</button>` : ''}</div></td>${tot.map(t => `<td class="num muted">${t ? U.num(t) : ''}</td>`).join('')}<td class="num"><b>${U.num(tot.reduce((a, b) => a + b, 0))}</b></td></tr>`;
       pts.forEach(p => {
         const tag = p.requestState ? UI.tag(p.requestStateName || '', REQ_COLOR[p.requestState] || 'gray') : '';
@@ -74,7 +74,7 @@
     const full = parts.length === 1 && main && !main.isDefault ? main.setId : '';
     const off = !canEdit || !!dd.reason || !Number(x.quantity);
     const opts = (dd.listOption || []).map(o => `<option value="${o.isDefault ? '' : o.setId}" ${(o.isDefault ? '' : o.setId) === (full || '') ? 'selected' : ''}>${esc(o.isDefault ? 'Mặc định' : o.name || '')}</option>`).join('');
-    let h = `<select class="select sm kh3-s${full ? ' c' : ''}" data-khs="${p.deliveryLocationId}|${day(x.date)}|${c.customerId}" aria-label="Menu ${esc(p.locationName || '')} ${dname(x.date)} ${dm(x.date)}" ${off ? 'disabled' : ''} ${dd.reason ? `title="${esc(dd.reason)}"` : ''}>${opts}</select>`;
+    let h = !opts ? '' : `<select class="select sm kh3-s${full ? ' c' : ''}" data-khs="${p.deliveryLocationId}|${day(x.date)}|${c.customerId}" aria-label="Menu ${esc(p.locationName || '')} ${dname(x.date)} ${dm(x.date)}" ${off ? 'disabled' : ''} ${dd.reason ? `title="${esc(dd.reason)}"` : ''}>${opts}</select>`;
     const shown = main || null;
     (shown ? shown.listDish : []).forEach(m => {
       const can = canEdit && d.portionOn && !d.immediate && !dd.reason && Number(x.quantity) > 0;
@@ -82,8 +82,9 @@
     });
     parts.slice(1).forEach(o => { h += `<small class="kh3-up">${U.num(o.quantity)} suất ăn ${esc(o.name || '')}</small>`; });
     if (x.pendingMenu) h += `<small class="kh3-wt">Chờ TGĐ duyệt: ${esc(x.pendingMenu)}</small>`;
-    if (x.fcPct !== null && x.fcPct !== undefined && Number(x.quantity) > 0) h += ` ${UI.tag('FC ' + pct(x.fcPct), x.fcPct > d.fcWarnPct ? 'red' : 'green')}`;
-    if (dd.reason && !Number(x.quantity)) h += `<small class="muted">${esc(dd.reason)}</small>`;
+    if (x.fcPct !== null && x.fcPct !== undefined && Number(x.quantity) + Number(x.suggested || 0) > 0) h += x.pendingFcPct ? ` <span title="Đang tính theo số đã duyệt; mũi tên là FC nếu yêu cầu được duyệt">${UI.tag(`FC ${pct(x.fcPct)} → ${pct(x.pendingFcPct)}`, x.pendingFcPct > d.fcWarnPct ? 'red' : 'green')}</span>` : ` ${UI.tag('FC ' + pct(x.fcPct), x.fcPct > d.fcWarnPct ? 'red' : 'green')}`;
+    if (Number(x.suggested) > 0) h += `<small class="muted kh3-rs" title="Số gợi ý, chưa lưu – nhập hoặc xác nhận ở bước 2 rồi mới đổi menu được">${U.num(x.suggested)} suất gợi ý</small>`;
+    if (dd.reason && !Number(x.quantity)) h += `<small class="muted kh3-rs">${esc(dd.reason)}</small>`;
     return h;
   }
 

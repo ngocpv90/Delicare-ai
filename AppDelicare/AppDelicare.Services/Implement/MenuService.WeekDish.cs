@@ -165,7 +165,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuAutoDraftResultModel>.Fail(ConstantHelper.Message.MenuWeekModeInvalid);
                 }
-                // NLC-1 (D-229 d, o): bật Kế hoạch tuần → tuần lập mới dùng bảng nhiều lựa chọn (thay Theo menu / Từng món); chép tuần giữ kiểu của tuần nguồn.
+                // NLC-1 (D-229 d, o): bật Kế hoạch tuần → tuần lập mới dùng bảng nhiều lựa chọn (thay Theo menu / Từng món); chép tuần kiểu cũ → chuyển sang bảng nhiều lựa chọn (D-232 k).
                 bool lc = mode == ModeLc || (WeekPlanRules.On(_rules) && mode is "SUGGEST" or "BLANK" or "DISH");
                 bool lcSuggest = lc && mode == "SUGGEST";
                 if (lc)
@@ -188,7 +188,7 @@ namespace AppDelicare.Services.Implement
                         if (mode == "COPY")
                         {
                             source = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == request.SourceId);
-                            build = ModeOf(source);
+                            build = WeekPlanRules.On(_rules) ? ModeLc : ModeOf(source); // D-232 k: một kiểu lập cho mọi tuần mới
                         }
                         var entity = _unitOfWork.MenuRepository.GetSingle(m => m.Id == id && !m.IsDeleted)!;
                         entity.Note = WithStateLine((mode == "DISH" || lc) && entity.Note == "Khung trống" ? null : entity.Note, ModeMark, build);
@@ -196,7 +196,14 @@ namespace AppDelicare.Services.Implement
                         {
                             // D-229 f: lựa chọn của tuần (chép tuần → lựa chọn của tuần nguồn); không chép menu riêng của khách (6 – 9) sang tuần mới.
                             entity.Note = WithOptions(entity.Note, source != null ? OptionsOf(source) : DefaultOptions());
-                            if (source != null)
+                            if (source != null && !IsLc(source))
+                            {
+                                // D-232 k: tuần nguồn kiểu cũ → tuần mới vẫn là bảng nhiều lựa chọn (không chép menu riêng của khách).
+                                using var tran = await _unitOfWork.OpenTransaction();
+                                await LcConvertAsync(entity, true);
+                                _unitOfWork.CommitTransaction();
+                            }
+                            else if (source != null)
                             {
                                 foreach (var l in await _unitOfWork.DbContext.MenuLine.Where(l => l.MenuId == id && !l.IsDeleted && l.SequenceNo >= CustomerOptionMin).ToListAsync())
                                 {
@@ -265,7 +272,8 @@ namespace AppDelicare.Services.Implement
             try
             {
                 string mode = (request.Mode ?? string.Empty).Trim().ToUpperInvariant();
-                if (mode is not (ModeMenu or ModeDish))
+                // D-232 k: bật Kế hoạch tuần → chỉ còn bảng nhiều lựa chọn; hai kiểu cũ chỉ dùng khi tắt công tắc.
+                if (WeekPlanRules.On(_rules) ? mode != ModeLc : mode is not (ModeMenu or ModeDish))
                 {
                     return Result<MenuWeekModel>.Fail(ConstantHelper.Message.MenuWeekModeInvalid);
                 }
@@ -278,6 +286,10 @@ namespace AppDelicare.Services.Implement
                 if (ModeOf(menu) == mode)
                 {
                     return Result<MenuWeekModel>.Success(await BuildWeekAsync(monday), ConstantHelper.Message.SaveSuccess);
+                }
+                if (mode == ModeLc)
+                {
+                    return await ConvertToLcAsync(menu, monday);
                 }
                 int locked = LockedDaysOf(monday);
                 var lines = await _unitOfWork.DbContext.MenuLine.Where(l => l.MenuId == menu.Id && !l.IsDeleted && l.DayOfWeek > locked).ToListAsync();
@@ -500,6 +512,7 @@ namespace AppDelicare.Services.Implement
             model.BuildMode = ModeOf(menu);
             model.BuildModeName = ModeName(model.BuildMode);
             model.LcNewWeeks = WeekPlanRules.On(_rules);
+            model.NeedConvert = CanConvertToLc(menu);
             model.ListNoServe = [.. noServe.OrderBy(k => k, StringComparer.Ordinal)];
             model.LockedDays = model.IsPast ? 7 : LockedDaysOf(monday);
             if (menu == null)

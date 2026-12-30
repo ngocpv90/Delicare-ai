@@ -1,5 +1,90 @@
 # PROGRESS – Nhật ký tiến độ (Claude Code cập nhật sau mỗi task)
 
+<!-- DHN-1-START -->
+## ▶ DHN-1 – ĐƠN HÀNG THEO NGÀY (D-233) – `PARTIAL` (cập nhật 30/12/2026)
+
+Nhánh `feat/DHN-1`, tách từ `b5839e9d`. Commit mã cuối của DHN-1: `cb11e58e`. Đã gộp GYSD-1 (`55b8e2ec`), rồi gộp vào `main` cục bộ theo lệnh anh 30/12. Chưa gộp vào product, chưa triển khai.
+
+| Mục | Tình trạng | Bằng chứng |
+|---|---|---|
+| DHN1-0 → DHN1-5, mã | Xong | `fb80b11e`, `2567c6a1`, `e0ca2b09` và commit tối ưu, sửa ô số |
+| Số tính tay mục 5 A, B, C | Đạt | `OrderDayMealTests`, `MktWeekMealsTests` |
+| Cân số | Đạt | 54 tuần, 13.425 phép so, 0 lệch; Excel Ngày, Excel Tuần bằng màn |
+| 4 bước Kế hoạch tuần trước và sau | Đạt | 7.980.846 giá trị, 0 khác |
+| Gõ số đi tới mua, nấu, chia suất, giao, đối soát | Đạt | `week-full.mjs` 117/117 |
+| Mốc giờ, vai, đường dẫn, dữ liệu xấu, bàn phím | Đạt | Chi tiết ở báo cáo cuối |
+| Ảnh so mockup | Đạt, 44/44 phần tử | `D:\Duan\Delicare\DHN-1-anh\ghep` (57 ảnh), `THEM`; bảng ở `DHN_1_DOI_CHIEU.md` phần 2 |
+| Lỗi tìm thấy khi so ảnh, đã sửa | Đạt | Xác nhận hai điểm liền nhau mất nút Hoàn tác của điểm sau; ô xanh lệch khi xoay màn; người chỉ xem còn thấy nút Thêm đơn |
+| Bản gộp `55b8e2ec`: build, `ng build`, cú pháp JS, dotnet test | Đạt | 1.763 đạt, 0 hỏng, 3 bỏ qua. Lượt đầu nhóm A có 10 test hết giờ 100 giây do máy nghẽn; chạy lại trọn nhóm đạt 1.063/1.063 |
+| Bản gộp `55b8e2ec`: U1 – U31, full-flow, trọn tuần, cân số, nlc-6-flow, so 4 bước | Chưa chạy | Các số Đạt ở trên đo trước khi gộp GYSD-1 |
+| SQL Server 2022 thật | Chưa chạy | Máy không có Docker |
+
+**Việc kế tiếp:** chạy bộ kiểm luồng trên bản gộp; kiểm GYSD-1 bằng tài khoản bếp ở 1440 và 390.
+<!-- DHN-1-END -->
+
+## ▶ GYSD-1 – GỢI Ý MÓN SÁNG, ĐÊM VÀ TÊN LỰA CHỌN KHI CHIA SUẤT – `PARTIAL` (30/12/2026)
+
+Nhánh `feat/GYSD-1-goi-y-sang-dem`, tách từ `b5839e9d`. Không sửa file nào trong danh sách cấm (sales.js, order-week-table.js, OrderService*, ProductionRules, WeekPlan*).
+
+| Mục | Làm gì | File |
+|---|---|---|
+| 1. Gợi ý xoay món | Tránh món đúng bữa, đúng thứ tuần trước; rồi món ít dùng trong tuần; rồi món lâu chưa dùng nhất trong 26 tuần | `MenuService.OptionsSuggest.cs` |
+| 2. Món kèm | Không gợi ý làm món chính; hộp chọn món xếp xuống cuối. 3 cách ở GAP-NLC-01 | `MenuService.OptionsSuggest.cs`, `MenuService.Week.cs`, `BusinessRulesOptions.cs` |
+| 3. Tên lựa chọn | Bảng chia, Theo món, Phiếu chia, phiếu in, tem | `PackingOrderService.Board.cs`, `.Serve.cs`, hai model, `log-dispatch.js` |
+
+**Kiểm:** 141 test liên quan đạt (Gysd, Nlc, Tdm, MenuWeekSet, KhtWeekPlan, MealSpecialRequestDlm, DishPortionDlm, FlowGapDelivery, PackingCreateBlocked, cú pháp JS, SQL Server 2022). Có test so toàn bộ phản hồi bảng chia khi có và không có tên lựa chọn: mọi con số giống hệt. Màn chia suất đã xem bằng dữ liệu giả.
+
+**Chưa làm, còn rủi ro**
+- Chưa chạy full-flow, U1 – U31, responsive-audit, dotnet test toàn bộ, `ng build` (chờ anh báo DHN-1 xong).
+- Chưa kiểm trên DB dev: instance mặc định không chạy, SQLEXPRESS không có database AppDelicare. Danh sách tên món kèm lấy từ khảo sát 27/12, cần đối chiếu lại với danh mục thật.
+- Chưa kiểm ở khổ điện thoại 390 và bằng tài khoản bếp thật.
+- Tên trong cấu hình chỉ nối thêm vào danh sách mặc định; muốn bỏ một tên mặc định phải sửa mã.
+
+<!-- KHT-FIX-3-START -->
+## ▶ KHT-FIX-3 – KẾ HOẠCH TUẦN ĐÚNG MOCKUP, CHIA SUẤT SÁNG VÀ ĐÊM, MỘT NGUỒN SỐ Ở BƯỚC 4 (D-232) – `PARTIAL` (cập nhật 30/12/2026)
+
+Nhánh `feat/KHT-FIX-3`, mã ứng dụng cuối `305ed161`. Chưa đẩy, chưa gộp, chưa triển khai. Còn một mục: chạy trên SQL Server 2022 thật.
+
+| Mục | Kết quả | Bằng chứng |
+|---|---|---|
+| FIX3-0 Rà 4 bước | Đạt | `KHT_FIX_3_DOI_CHIEU.md`: 151 phần tử đạt, 0 không đạt. `YCD_DOI_CHIEU.md`: 120 dòng đã đóng |
+| FIX3-1 Bước 1 | Đạt | `b805b74b`, `1fd3f3c3`, `7613ae6b` |
+| FIX3-2 Bước 2, chia suất, lưu một giao dịch | Đạt | `b805b74b`, `1fd3f3c3`, `305ed161` |
+| FIX3-3 Phiếu Excel, tin Zalo | Đạt | `b805b74b`, `7ff66cc4` |
+| FIX3-4 Bước 4 | Đạt | `b805b74b`, `a71c3573`, `3ae9aa90`, `7303846d` |
+| FIX3-5 Đơn tuần trùng | Đạt | `b805b74b`: khóa theo điểm giao × ngày khi tạo đơn |
+
+**Lượt cuối, cùng mã `305ed161`**
+
+| Kiểm | Kết quả |
+|---|---|
+| `dotnet test` | 1.734 đạt, 0 hỏng, 3 bỏ qua |
+| `ng build`, cú pháp JS | Đạt; 114 tệp, 0 lỗi |
+| U1 → U31 | 61/61 phép so, 0 dòng trượt |
+| Trọn một tuần đúng vai | 110/110; tuần có chia lựa chọn 62/62 |
+| full-flow | 260/260 (ngày 15/08/2028) |
+| nlc-6-flow | 40/40 |
+| Cân số | 56 tuần lệch 0; bước 3 với bước 4: 1.397 ô lệch 0; chi tiết điểm giao với bước 3: 178 ô lệch 0 |
+| responsive-audit | 0 lỗi ở mọi lượt đo; bốn vai × 40 lượt, chi tiết điểm giao 2 × 16 lượt |
+| net-audit | 27 + 30 lượt, 0 lỗi |
+| SQL Server 2022 | **Chưa chạy.** Máy không có Docker, chạy trên GitHub phải đẩy nhánh. Task không đổi script SQL; test `SqlServer2022CompatibilityTests` đạt |
+
+**Lỗi có từ trước, tìm thấy và đã sửa**
+- Suất bị nhân đôi: nhập số khi tuần chưa có thực đơn, công bố xong nhập lại ở trang chi tiết điểm giao thì ra hai dòng (100 thành 200). Bản sao DB dev có 0 đơn bị; **dữ liệu trên server chưa kiểm**.
+- Thẻ duyệt Đổi menu luôn ghi chi phí thêm 0 ₫, FC không đổi.
+- Kịch bản `week-full.mjs` coi thẻ Đổi menu là 0 ₫: nay kiểm riêng tăng định lượng (+750.000) và đổi menu (−700.000), số tính tay.
+
+**Chưa làm, còn rủi ro**
+- Hai người duyệt công bố hai tuần cùng một lúc: một lệnh có thể báo lỗi do khóa chéo (`ApprovalRequestService.Decide`), làm lại thì được.
+- Chậm: `PurchasePlan/GetMaterialShortage` khoảng 7 giây; `WeekPlan/GetDetail` khoảng 2,5 giây ở tuần 55.450 suất.
+- Món đã duyệt đổi chưa áp ở: chi tiết đơn, bản in, đối soát (các chỗ gọi thực đơn không có `applyChanges`). Màn Ngày, bảng Tuần làm ở DHN-1.
+- Tab Nguyên liệu chỉ tính 31 ngày tới, màn có ghi rõ.
+- Công cụ rà giao diện có một ngoại lệ hẹp cho hàng 5 thẻ của bước 4 (D-232 m).
+- Kỳ vọng U19, U20 đổi theo D-232 (n): 800 suất = 28.000.000 ₫, nguyên liệu 68.421.070 ₫; thêm 20 suất = 28.700.000 ₫, 73.009.112,8 ₫.
+
+Ảnh: `D:\Duan\Delicare\KHT-FIX-3-anh\ghep` (38 ảnh, mockup cạnh màn thật), `…\co-man-hinh` (1366, 820, 390).
+<!-- KHT-FIX-3-END -->
+
 <!-- KHT-FINAL-START -->
 ## ▶ KHT-FINAL – ĐƯA KẾ HOẠCH TUẦN VÀ MỌI NÂNG CẤP TRÊN `product` VÀO CHẠY Ở admin.delicare.vn – ĐÃ TRIỂN KHAI, CÒN THEO DÕI (cập nhật 29/12/2026 16:55)
 
@@ -61,6 +146,8 @@
 **Trước đó server như bản cũ vì sao:** bản b98f11f9 đã có mã Kế hoạch tuần nhưng hai công tắc mặc định tắt. Bản b2456963 bật mặc định.
 
 **Quay lui:** về `b98f11f9`, chỉ cần quay lui mã vì không đổi cấu trúc DB.
+
+**Sau triển khai – ô lọc Tình trạng hiện mã (anh báo 29/12/2026):** ô lọc chỉ lấy tên từ các tuần đang có, tình trạng chưa có tuần nào thì hiện mã (`MENU_BACK`, `PLAN_WAIT`…). Đã đặt tên cố định cho đủ 11 tình trạng (`STATE_NAME` trong `week-plan.js`). Kiểm: test `WeekPlanStateNameTests` đạt; ng build đạt; Chrome 1440 + 390 với `uat.sal-sales` hiện đủ 11 tên, lọc "Đã qua" đúng; responsive-audit 4 lượt, 0 lỗi. Chưa làm: chưa gộp, chưa triển khai; chưa chạy lại toàn bộ `dotnet test`.
 <!-- KHT-FINAL-END -->
 
 <!-- TDM-START -->

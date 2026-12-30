@@ -56,8 +56,11 @@ namespace AppDelicare.Model.Model
         public decimal? Cost { get; set; }
         public decimal? FcPct { get; set; }
         public decimal? Profit { get; set; }
-        /// <summary>KHT-ALL U19: số suất có đơn thật mà tiền (doanh thu, nguyên liệu) đang tính – khác <see cref="Portions"/> (đăng ký suất tuần) thì có cảnh báo. Chỉ vai trò xem tiền.</summary>
-        public decimal? MoneyPortions { get; set; }
+        /// <summary>KHT-FIX-3 (D-232 m, n): suất chưa có món (không tính tiền) và số món chưa có giá của tuần.</summary>
+        public decimal NoDish { get; set; }
+        public int MissingCost { get; set; }
+        /// <summary>D-232 (o): tuần đang chạy mà kế hoạch chưa được duyệt – ghi đỏ, không có dấu ✓, không trình duyệt nữa.</summary>
+        public bool RunUnapproved { get; set; }
         public Guid? PlanRequestId { get; set; }
         public string? PlanRequestNo { get; set; }
         public int? PlanApprovalStep { get; set; }
@@ -121,6 +124,17 @@ namespace AppDelicare.Model.Model
         public List<WeekPlanDiffModel> ListDiff { get; set; } = [];
         /// <summary>Bản so sánh: SUBMITTED (đang chờ, đổi sau khi trình) / APPROVED (đã duyệt, đổi sau duyệt) / null.</summary>
         public string? DiffBase { get; set; }
+        /// <summary>KHT-FIX-3 (D-232 m): số của bản đã trình / đã duyệt để so "Lãi a → b". Tiền = null khi không có quyền.</summary>
+        public WeekMoneyModel? Basis { get; set; }
+        /// <summary>D-232 (m, n): số liệu bước 4.</summary>
+        public WeekBoardModel? Board { get; set; }
+        /// <summary>Số ghi vào nội dung trình (đủ tiền) – chỉ dùng trong máy chủ.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public WeekMoneyModel? PlanMoney { get; set; }
+        /// <summary>D-232 (k): thực đơn tuần còn Nháp kiểu cũ và người xem có quyền sửa → giao diện chuyển sang nhiều lựa chọn trước khi vẽ các bước.</summary>
+        public bool NeedConvert { get; set; }
+        /// <summary>Ba chặng của lần trình gần nhất: Kinh doanh trình → COO → Tổng giám đốc.</summary>
+        public List<WeekPlanStageModel> ListStage { get; set; } = [];
         public List<string> ListWarn { get; set; } = [];
         public List<WeekPlanHistoryModel> ListHistory { get; set; } = [];
         public bool CanSeeMoney { get; set; }
@@ -135,6 +149,19 @@ namespace AppDelicare.Model.Model
         public int SpecialApproved { get; set; }
         /// <summary>YCD-4 [w3]: định lượng khác chuẩn TGĐ đã duyệt, gộp theo bữa × món × định lượng.</summary>
         public List<WeekPlanPortionModel> ListPortion { get; set; } = [];
+    }
+
+    /// <summary>KHT-FIX-3 (D-232 m): một chặng của dải duyệt bước 4.</summary>
+    public class WeekPlanStageModel
+    {
+        public string? Name { get; set; }
+        /// <summary>done / doing / wait / back.</summary>
+        public string State { get; set; } = "wait";
+        public string? Who { get; set; }
+        public DateTime? At { get; set; }
+        public DateTime? DueAt { get; set; }
+        public string? Text { get; set; }
+        public string? Note { get; set; }
     }
 
     public class WeekPlanWeekRequest

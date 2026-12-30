@@ -176,7 +176,7 @@ namespace AppDelicare.Services.Implement
                 return [];
             }
             var list = await special.GetList(new MealSpecialRequestSearchRequest { WeekStart = monday, Status = MealSpecialRequestStatus.Approved });
-            return (list.ListData ?? []).GroupBy(c => c.CustomerId).ToDictionary(g => g.Key, g => g.Sum(c => c.ExtraCost));
+            return (list.ListData ?? []).GroupBy(c => c.CustomerId).ToDictionary(g => g.Key, g => g.SelectMany(c => c.ListLine).Where(l => l.RequestType == MealSpecialRequestType.Portion).Sum(l => l.ExtraCost));
         }
 
         public async Task<IResult<MenuWeekMarginModel>> GetWeekMargin(MenuWeekRequest request)

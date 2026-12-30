@@ -36,10 +36,25 @@ namespace AppDelicare.Model.Model
         /// <summary>DNG-1.1 (D-170 e): tổng suất đơn tuần (không tính phát sinh) cùng thứ tuần trước của các điểm đang hiện + % lệch của đơn tuần ngày này so với nó.</summary>
         public decimal? LastWeekTotal { get; set; }
         public decimal? LastWeekDeviationPct { get; set; }
+        /// <summary>DHN-1 (D-233 b): giờ máy chủ lúc trả lời – đồng hồ giờ chốt trên màn đếm theo giờ này, không theo giờ máy người dùng.</summary>
+        public DateTime Now { get; set; }
+        /// <summary>DHN-1 (D-233 e): tuần chứa ngày đã qua mốc chốt tuần → gõ số ở màn Ngày; chưa qua → chỉ xem, sửa ở Kế hoạch tuần.</summary>
+        public bool WeekLocked { get; set; }
+        public DateTime? WeekLockAt { get; set; }
+        /// <summary>DHN-1 (D-233 b): 7 ngày của tuần – tổng suất (mọi đơn chưa hủy), ngày Không phục vụ.</summary>
+        public List<OrderDayWeekDayModel> ListWeekDay { get; set; } = [];
         /// <summary>Buổi có trong hợp đồng hiệu lực của ngày (SANG / TRUA / TOI / DEM) – cột của bảng.</summary>
         public List<string> ListMealType { get; set; } = [];
         public Dictionary<string, decimal> MealTotal { get; set; } = [];
         public List<OrderDayCustomerModel> ListCustomer { get; set; } = [];
+    }
+
+    public class OrderDayWeekDayModel
+    {
+        public DateTime Date { get; set; }
+        public decimal Quantity { get; set; }
+        /// <summary>Bếp không phục vụ bữa nào trong ngày.</summary>
+        public bool NoServe { get; set; }
     }
 
     public class OrderDayCustomerModel
@@ -84,12 +99,31 @@ namespace AppDelicare.Model.Model
         /// <summary>MENU-SET-3 (D-207 g): "Trưa: Gà nấu nấm 440 · Thịt luộc mắm tép 10" – cột Menu trong ngày; có menu thêm (lọc).</summary>
         public string? MenuText { get; set; }
         public bool HasExtra { get; set; }
+        /// <summary>DHN-1 (D-233 d, e): gõ số ngay trong bảng được (đơn tuần đầu tiên của điểm, trước 20:00 hôm trước, tuần đã qua mốc chốt, không chờ duyệt).</summary>
+        public bool Editable { get; set; }
+        /// <summary>DHN-1: bữa có trong hợp đồng mà đơn chưa có suất (điểm chưa có đơn = mọi bữa) – ô nhập trống.</summary>
+        public List<OrderDayMealModel> ListEmptyMeal { get; set; } = [];
+        /// <summary>DHN-1 (D-233 i): số đang chờ duyệt – bữa, số đang lưu, số đề nghị.</summary>
+        public List<OrderDayPendingModel> ListPending { get; set; } = [];
+    }
+
+    public class OrderDayPendingModel
+    {
+        public string MealType { get; set; } = string.Empty;
+        public decimal OldQuantity { get; set; }
+        public decimal NewQuantity { get; set; }
     }
 
     public class OrderDayMealModel
     {
         public string MealType { get; set; } = string.Empty;
         public decimal Quantity { get; set; }
+        /// <summary>DHN-1: suất hợp đồng để lưu tại ô; null = bữa có nhiều suất hợp đồng (giá khác nhau) → sửa bằng khung Đổi số.</summary>
+        public Guid? ContractMealId { get; set; }
+        /// <summary>DHN-1: số của bữa này cùng thứ tuần trước (đơn tuần).</summary>
+        public decimal? LastWeek { get; set; }
+        /// <summary>DHN-1: số gợi ý của bữa (Kế hoạch tuần đang tính) khi điểm chưa có đơn.</summary>
+        public decimal? Suggestion { get; set; }
         /// <summary>Chia theo lựa chọn (rê chuột).</summary>
         public List<OrderDayOptionModel> ListOption { get; set; } = [];
     }
@@ -108,6 +142,12 @@ namespace AppDelicare.Model.Model
         public string? MainText { get; set; }
         public string? DishText { get; set; }
         public bool NoDish { get; set; }
+        /// <summary>DHN-1 (D-233 h): khác thực đơn chính – cùng điều kiện phải duyệt đổi menu; lựa chọn 1 – 5 Sáng, Đêm của tuần không tính.</summary>
+        public bool OtherMenu { get; set; }
+        /// <summary>DHN-1 (D-233 c): tên một món chính, cùng cách chọn với Kế hoạch tuần.</summary>
+        public string? MainName { get; set; }
+        /// <summary>"Menu chính", "Lựa chọn 2"… (rê chuột).</summary>
+        public string? OptionName { get; set; }
     }
 
     public class OrderDayAttentionModel
