@@ -43,8 +43,8 @@
     const fcCard = (v, sub, color) => UI.kpi('Lệch gợi ý 4 tuần', v, sub, 'calc', color).replace('<article class="card kpi', '<article data-fcdev role="button" tabindex="0" style="cursor:pointer" class="card kpi');
     el.innerHTML = head + `
     <div class="kpis compact hm-kpis" data-help="dash-cards">
-      ${UI.kpi('Suất ăn kế hoạch', U.num(k.plannedMeals || 0), `${okOrders} đơn`, 'utensils', 'green', 'crm-order')}
-      ${UI.kpi('Đơn hàng trong ngày', U.num(od.total || 0), (od.listStatus || []).map(s => s.count + ' ' + esc(String(s.statusName || s.status).toLowerCase())).join(' · ') || 'Chưa có đơn', 'clipboard', 'orange', 'crm-order')}
+      ${UI.kpi('Suất ăn kế hoạch', U.num(k.plannedMeals || 0), `${okOrders} đơn`, 'utensils', 'green', 'crm-order?date=' + date)}
+      ${UI.kpi('Đơn hàng trong ngày', U.num(od.total || 0), (od.listStatus || []).map(s => s.count + ' ' + esc(String(s.statusName || s.status).toLowerCase())).join(' · ') || 'Chưa có đơn', 'clipboard', 'orange', 'crm-order?date=' + date)}
       ${UI.kpi('Tiến độ sản xuất', pp.percent === null || pp.percent === undefined ? '–' : U.pct(pp.percent, 0), `${U.num(pp.donePortions || 0)} / ${U.num(pp.plannedPortions || 0)} phần` + (pp.unbatchedPortions ? ` · chưa tạo mẻ ${U.num(pp.unbatchedPortions)}` : ''), 'factory', 'blue', 'prod-batch')}
       ${UI.kpi('Giao hàng hoàn tất', `${dl.delivered || 0}/${dl.total || 0}`, '', 'truck', 'purple', 'log-execution')}
       ${UI.kpi('Cảnh báo tồn kho', pad2(k.stockAlerts), k.stockAlerts ? '<span class="warn">Cần xử lý</span>' : '', 'alert', 'red', 'scm-inv-balance')}
@@ -61,7 +61,7 @@
         <div class="panel-title mt">Chỉ số theo ngày</div>${(d.kpiSnapshot || []).map(m => `<div class="spread small" style="padding:5px 0;border-bottom:1px solid #F0F2ED"><span>${esc(m.name || m.metricCode)}${m.target !== null && m.target !== undefined ? ` <span class="muted">· mục tiêu ${m.lowerIsBetter ? '≤' : '≥'} ${U.num(m.target, 1)}${m.unitCode === '%' ? '%' : ''}</span>` : ''}</span><b class="${m.met === false ? 'warn' : m.met === true ? 'up' : 'muted'}">${m.value === null || m.value === undefined ? '–' : U.num(m.value, 1) + (m.unitCode === '%' ? '%' : '')}</b></div>`).join('')}
       </article></div>
     <div class="grid g-main">
-      <article class="card panel"><div class="panel-head"><div><div class="panel-title">Tình hình đơn hàng & giao nhận</div><div class="panel-desc">Đơn hàng ngày ${U.date(date)}${d.ordersTotal > (d.orders || []).length ? ` · hiện ${(d.orders || []).length} / ${d.ordersTotal} đơn` : ''}</div></div><a class="btn" href="#/crm-order">Xem tất cả →</a></div><div id="dOrders"></div></article>
+      <article class="card panel"><div class="panel-head"><div><div class="panel-title">Tình hình đơn hàng & giao nhận</div><div class="panel-desc">Đơn hàng ngày ${U.date(date)}${d.ordersTotal > (d.orders || []).length ? ` · hiện ${(d.orders || []).length} / ${d.ordersTotal} đơn` : ''}</div></div><a class="btn" href="${APP.href('crm-order?date=' + date)}">Xem tất cả →</a></div><div id="dOrders"></div></article>
       <article class="card panel"><div class="panel-head"><div><div class="panel-title">Cảnh báo & công việc</div><div class="panel-desc">Theo quyền của tài khoản đang đăng nhập</div></div><span class="badge orange">${alerts.length} việc</span></div><div class="alert-list">${alerts.slice(0, 7).map(a => `<div class="alert"><div class="alert-ico ${a.c}">${I('alert')}</div><div class="alert-copy"><b>${esc(a.t)}</b><small>${esc(a.s)}</small></div><a class="btn xs" href="#/${a.go}">Mở</a></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div></article>
     </div>`;
     bindFilters(el);
@@ -118,8 +118,8 @@
     const kpiDef = Store.rows('KpiMetricDefinition');
     el.innerHTML = APP.header(f, `<select class="select" id="dDate">${Array.from({ length: 10 }, (_, i) => U.addDays(Store.ctx.date, i - 6)).map(d => `<option value="${d}" ${d === date ? 'selected' : ''}>${d === Store.ctx.date ? 'Hôm nay, ' : ''}${U.date(d)}</option>`).join('')}</select><select class="select" id="dShift"><option value="">Tất cả ca</option>${shifts.map(s => `<option value="${s.Id}" ${s.Id === sh ? 'selected' : ''}>${esc(s.Name)}</option>`).join('')}</select><a class="btn" href="#/flow-e2e">${I('flow')} 9 luồng nghiệp vụ</a>`, { sub: 'Theo dõi toàn bộ hoạt động bếp trung tâm, kho, QC, giao nhận và nhân sự theo ngày / ca / đơn vị. Bộ lọc thay đổi toàn bộ số liệu (DỮ LIỆU DEMO).' }) + `
     <div class="kpis compact hm-kpis">
-      ${UI.kpi('Suất ăn kế hoạch', U.num(meals), `${okOrders.length} đơn`, 'utensils', 'green', 'crm-order')}
-      ${UI.kpi('Đơn hàng trong ngày', U.num(orders.length), Object.entries(U.group(orders, 'Status')).map(([k, v]) => v.length + ' ' + UI.statusVi('Order', 'Status', k).toLowerCase()).join(' · '), 'clipboard', 'orange', 'crm-order')}
+      ${UI.kpi('Suất ăn kế hoạch', U.num(meals), `${okOrders.length} đơn`, 'utensils', 'green', 'crm-order?date=' + date)}
+      ${UI.kpi('Đơn hàng trong ngày', U.num(orders.length), Object.entries(U.group(orders, 'Status')).map(([k, v]) => v.length + ' ' + UI.statusVi('Order', 'Status', k).toLowerCase()).join(' · '), 'clipboard', 'orange', 'crm-order?date=' + date)}
       ${UI.kpi('Tiến độ sản xuất', U.pct(prog, 0), `${U.num(doneQ)} / ${U.num(planQ)} phần`, 'factory', 'blue', 'prod-batch')}
       ${UI.kpi('Giao hàng hoàn tất', `${delivered}/${exe.length || dvs.length}`, '', 'truck', 'purple', 'log-execution')}
       ${UI.kpi('Cảnh báo tồn kho', pad2(under), '<span class="warn">Cần xử lý</span>', 'alert', 'red', 'scm-inv-balance')}
@@ -135,7 +135,7 @@
         <div class="panel-title mt">Chỉ số theo ngày (KpiDailySnapshot)</div>${['PROD_ACHIEVEMENT', 'DEL_ONTIME', 'INV_ACCURACY', 'FIN_FOOD_COST'].map(c => { const v = kpiAvg(c), d = kpiDef.find(k => k.MetricCode === c); const r = kpiRows.find(k => k.MetricCode === c); return `<div class="spread small" style="padding:5px 0;border-bottom:1px solid #F0F2ED"><span>${esc(d ? d.MetricName : c)}</span><b class="${r && v !== null && ((c === 'FIN_FOOD_COST' && v > r.TargetValue) || (c !== 'FIN_FOOD_COST' && v < r.TargetValue)) ? 'warn' : 'up'}">${v === null ? '–' : U.num(v, 1) + (d && d.UnitCode === '%' ? '%' : '')}</b></div>`; }).join('')}
       </article></div>
     <div class="grid g-main">
-      <article class="card panel"><div class="panel-head"><div><div class="panel-title">Tình hình đơn hàng & giao nhận</div><div class="panel-desc">Đơn hàng ngày ${U.date(date)} · trạng thái giao từ DeliveryExecution</div></div><a class="btn" href="#/crm-order">Xem tất cả →</a></div><div id="dOrders"></div></article>
+      <article class="card panel"><div class="panel-head"><div><div class="panel-title">Tình hình đơn hàng & giao nhận</div><div class="panel-desc">Đơn hàng ngày ${U.date(date)} · trạng thái giao từ DeliveryExecution</div></div><a class="btn" href="${APP.href('crm-order?date=' + date)}">Xem tất cả →</a></div><div id="dOrders"></div></article>
       <article class="card panel"><div class="panel-head"><div><div class="panel-title">Cảnh báo & công việc</div><div class="panel-desc">Tính trực tiếp từ dữ liệu demo</div></div><span class="badge orange">${APP.alerts().length} việc</span></div><div class="alert-list">${APP.alerts().slice(0, 7).map(a => `<div class="alert"><div class="alert-ico ${a.c}">${I(a.i)}</div><div class="alert-copy"><b>${esc(a.t)}</b><small>${esc(a.s)}</small></div><a class="btn xs" href="#/${a.go}">Mở</a></div>`).join('')}</div></article>
     </div>`;
     el.querySelector('#dDate').onchange = e => { st.date = e.target.value; APP.refresh(); };

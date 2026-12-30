@@ -145,6 +145,7 @@ namespace AppDelicare.Services.Implement
             model.ListDay = [.. days.Select((d, i) => new OrderWeekMealsDayModel
             {
                 Date = d, CutoffAt = CutoffOf(d), Quantity = facts.Where(f => f.Day == i).Sum(f => f.Quantity), NoServe = MenuSetRules.Meals.All(noServe[i].Contains),
+                Delivered = withOrders.Any(o => o.Day == i && o.Status != OrderStatus.Cancelled) && withOrders.Where(o => o.Day == i && o.Status != OrderStatus.Cancelled).All(o => o.Status is OrderStatus.Delivered or OrderStatus.Reconciled),
             })];
             model.ListFilter = [.. WmFilters.Select(w => new OrderWeekMealsFilterModel { Code = w.Code, Name = w.Name, PointCount = facts.Where(f => f.Is(w.Code)).Select(f => (f.CustomerId, f.LocationId)).Distinct().Count() })];
             model.ListMealType = [.. facts.Select(f => f.Meal).Distinct().OrderBy(MealRank).Select(m => new OrderWeekMealTypeModel { Code = m, Name = MenuService.MealName(m) })];
@@ -197,7 +198,7 @@ namespace AppDelicare.Services.Implement
                 model.ListMeal.Add(mm);
             }
 
-            foreach (var g in dishRows.GroupBy(d => dishInfo.GetValueOrDefault(d.DishId)?.DishCategoryId).OrderBy(g => g.Min(d => dishOrder.GetValueOrDefault(d.DishId))))
+            foreach (var g in dishRows.GroupBy(d => dishInfo.GetValueOrDefault(d.DishId)?.DishCategoryId).OrderBy(g => GroupRank(g.Key is { } k ? cats.GetValueOrDefault(k) : null)).ThenBy(g => g.Min(d => dishOrder.GetValueOrDefault(d.DishId))))
             {
                 var dg = new OrderWeekMealsDishGroupModel { Name = g.Key is { } c ? cats.GetValueOrDefault(c) ?? "Món khác" : "Món khác" };
                 foreach (var d in g.GroupBy(x => x.DishId))
@@ -410,5 +411,14 @@ namespace AppDelicare.Services.Implement
         }
 
         private static int MealRank(string meal) => Array.IndexOf(MealOrder, meal) is var i && i >= 0 ? i : MealOrder.Length;
+
+        /// <summary>Thứ tự nhóm món của tab Theo món (D-233 k); nhóm khác xếp sau, theo thứ tự món trong thực đơn.</summary>
+        private static readonly string[] WmGroupOrder = ["món ăn sáng", "món ăn đêm", "món chính", "món phụ", "món rau", "món canh", "món cơm", "món tráng miệng", "đồ uống"];
+
+        private static int GroupRank(string? name)
+        {
+            int i = Array.IndexOf(WmGroupOrder, (name ?? string.Empty).Trim().ToLowerInvariant());
+            return i < 0 ? WmGroupOrder.Length : i;
+        }
     }
 }

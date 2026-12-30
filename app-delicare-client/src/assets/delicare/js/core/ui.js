@@ -1107,7 +1107,7 @@
     if (h.dataset.rc === sig) return;
     const all = out.concat(inMenu), vis = all.filter(shown);
     const prim = vis.filter(b => b.matches('.primary, .orange, .btn-primary')), sec = vis.filter(b => !prim.includes(b));
-    const keep = sec.slice(0, Math.max(0, HEAD_MAX - prim.length)), over = sec.slice(keep.length);
+    const keep = sec.slice(0, Math.max(0, (Number(h.dataset.max) || HEAD_MAX) - prim.length)), over = sec.slice(keep.length);
     if (sec.length < 2 && !over.length) {
       // không cần ⋯: trả nút về hàng, bỏ ⋯ nếu có
       if (menu) { inMenu.forEach(b => h.insertBefore(b, menu)); menu.remove(); }

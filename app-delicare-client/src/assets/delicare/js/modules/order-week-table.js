@@ -1,176 +1,166 @@
-/* MKT-4 (D-227 k, l, m) – Đơn hàng theo ngày, chế độ Tuần: một API cả tuần (Order/GetWeekMeals – món dùng chung hàm "món sau đổi" của kế hoạch sản xuất).
- * 3 tab: Bữa và món · Theo món · Theo khách hàng; 4 ô chỉ số; lọc (tìm, tuần ‹ ›, bữa, khách) + "Hiển thị" (Chỉ menu khác mặc định · Gồm suất chưa xác nhận · Hiện đủ món – nhớ trên máy);
- * bấm số suất → khách / điểm giao của ô; bấm tên ngày → chi tiết ngày; Excel 3 trang (Order/ExportWeekMeals), in A3 ngang. Chỉ xem – không có thành tiền.
- * Địa chỉ giữ chế độ / tuần / tab: #/crm-order?mode=week&week=yyyy-MM-dd&tab=bua|mon|kh. Mô phỏng: docs/frontend-handoff/assets/doi-menu-va-don-tuan. */
+/* DHN-1 (D-233 h – m) – Đơn hàng theo ngày, chế độ Tuần: chỉ xem, một lần gọi cho cả tuần (Order/GetWeekMeals – cùng hàm món sau đổi của kế hoạch sản xuất).
+ * Thanh tuần cùng kiểu thanh ngày (tổng suất, ngoài đăng ký, so tuần trước, biểu đồ 7 ngày) → tab Theo khách hàng (tổng cả tuần đầu bảng, khách gập) · Theo món → một nút Lọc (bữa + tình trạng).
+ * Bấm số điểm giao / tên ngày → màn Ngày; bấm số hàng tổng → khách, điểm giao của ô. Excel 2 trang (Order/ExportWeekMeals), in A3 ngang đủ mọi khách.
+ * Địa chỉ: #/crm-order?mode=week&week=yyyy-MM-dd&tab=kh|mon (tab=bua cũ mở Theo khách hàng). Mô phỏng: docs/frontend-handoff/assets/don-hang-theo-ngay-v4. */
 (function () {
-  const U = UTIL, I = U.icon, esc = U.esc;
-  const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const TABS = [['bua', 'Bữa và món'], ['mon', 'Theo món'], ['kh', 'Theo khách hàng']];
-  const SHOW_KEY = 'dc.orderWeek.show';
+  const U = UTIL, esc = U.esc, K = APP.orderDayKit, OI = K.I;
+  const TW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'], D7 = [0, 1, 2, 3, 4, 5, 6], MEALS = [['', 'Tất cả'], ['SANG', 'Sáng'], ['TRUA', 'Trưa'], ['TOI', 'Tối'], ['DEM', 'Đêm']];
   const mondayOf = iso => { const d = new Date(iso + 'T00:00'), wd = d.getDay(); return U.addDays(iso, wd === 0 ? -6 : 1 - wd); };
   const dm = d => U.date(U.day(d)).slice(0, 5);
   const isoWeek = ymd => { const d = new Date(ymd + 'T00:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const y = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - y) / 864e5 - 3 + ((y.getDay() + 6) % 7)) / 7); };
-  const ot = { week: '', tab: 'bua', q: '', cus: '', meal: '', data: null, key: '', mob: 0, show: null, op: false, wo: false, el: null, f: null };
-  // MKT-FIX-1.1 (D-227 o): hộp chọn tuần / hộp Hiển thị – Esc hoặc bấm ra ngoài thì đóng (gắn một lần cho cả màn).
-  let docWired = false;
-  function wireDoc() {
-    if (docWired) return; docWired = true;
-    document.addEventListener('click', e => {
-      if (!ot.el || !ot.el.isConnected || !e.target.isConnected) return;
-      let ch = false;
-      if (ot.wo && !e.target.closest('.otw-wk')) { ot.wo = false; ch = true; }
-      if (ot.op && !e.target.closest('.otw-opw')) { ot.op = false; ch = true; }
-      if (ch) tool(ot.el, ot.f);
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape' || !ot.el || !ot.el.isConnected) return;
-      const id = ot.wo ? '#otWk' : ot.op ? '#otOp' : null; if (!id) return;
-      ot.wo = false; ot.op = false; tool(ot.el, ot.f); const b = ot.el.querySelector(id); if (b) b.focus();
-    });
+  const hm = v => { const x = new Date(v); return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+  const N = v => U.num(Number(v) || 0), num = v => Number(v) ? N(v) : '<span class="wz">–</span>', low = s => s.charAt(0).toLowerCase() + s.slice(1);
+  const ot = { week: '', tab: 'kh', q: '', meal: '', filter: '', data: null, key: '', day: null, open: new Set(), all: false, shut: new Set(), pop: '', px: null, kd: 0, seq: 0, el: null, f: null, printing: false };
+  let wired = false;
+  function wire() {
+    if (wired) return; wired = true;
+    try { localStorage.removeItem('dc.orderWeek.show'); } catch (_) { } // hộp Hiển thị cũ (D-227 l) đã bỏ
+    const on = () => ot.el && ot.el.isConnected && ot.el.querySelector('#otV') && ot.pop;
+    document.addEventListener('click', e => { if (on() && e.target.isConnected && !e.target.closest('.odn .ppw, .odn .dtw')) { ot.pop = ''; draw(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && on()) { const id = ot.pop === 'w' ? '#otDt' : '#otFb'; ot.pop = ''; draw(); const b = ot.el.querySelector(id); if (b) b.focus(); } });
   }
-  const loadShow = () => { try { const v = JSON.parse(localStorage.getItem(SHOW_KEY) || 'null'); if (v && typeof v === 'object') return { only: !!v.only, sug: v.sug !== false, dish: v.dish !== false }; } catch (_) { } return { only: false, sug: true, dish: true }; };
-  const saveShow = () => { try { localStorage.setItem(SHOW_KEY, JSON.stringify(ot.show)); } catch (_) { } };
-  const href = () => APP.href(`crm-order?mode=week&week=${ot.week}${ot.tab !== 'bua' ? '&tab=' + ot.tab : ''}`);
-  const setUrl = () => { try { history.replaceState(history.state, '', href()); } catch (_) { } };
-  const num = v => Number(v) ? U.num(v) : '<span class="muted">–</span>';
-  const menuName = x => x.name ? esc(String(x.name)) : (x.listDish || []).length ? esc(x.listDish.slice(0, 3).join(' · ')) : 'Thực đơn tuần';
-  const shortName = x => x.name ? esc(String(x.name).replace(/^Menu\s+/i, '')) : (x.listDish || []).length ? esc(x.listDish[0]) : 'Thực đơn tuần';
+  const href = () => APP.href(`crm-order?mode=week&week=${ot.week}${ot.tab !== 'kh' ? '&tab=' + ot.tab : ''}`);
+  const setUrl = push => { try { history[push ? 'pushState' : 'replaceState'](push ? null : history.state, '', href()); } catch (_) { } };
+  const today = () => ot.data ? U.day(ot.data.now) : Store.ctx.date;
 
   APP.orderWeekTable = function (el, f) {
     const hp = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
     const wk = /^\d{4}-\d{2}-\d{2}$/.test(hp.week || '') ? mondayOf(hp.week) : mondayOf(Store.ctx.date);
-    if (wk !== ot.week) { ot.week = wk; ot.data = null; ot.key = ''; }
-    ot.tab = TABS.some(t => t[0] === hp.tab) ? hp.tab : 'bua';
-    if (!ot.show) ot.show = loadShow();
-    ot.el = el; ot.f = f; ot.wo = false; ot.op = false; wireDoc();
+    if (wk !== ot.week) { ot.week = wk; ot.data = null; ot.key = ''; ot.day = null; }
+    ot.tab = hp.tab === 'mon' ? 'mon' : 'kh';
+    ot.el = el; ot.f = f; ot.pop = ''; ot.px = null; wire();
     const perm = Store.perm(f.id);
-    el.innerHTML = APP.header(f, `<button class="btn" id="otWeek">Mở Đăng ký suất tuần</button><button class="btn" id="otXls" ${perm.exp === false ? 'disabled title="Tài khoản không có quyền Xuất"' : ''}>${I('export')} Xuất Excel</button><button class="btn" id="otPrint">${I('down')} In bảng tuần</button>`, { noNote: true, noSub: true })
-      + `<div id="otKpi"></div><div class="card panel dl-card dl-in otw-card"><div class="tabs dl-tabs" id="otTabs" role="tablist"></div><div id="otTool"></div><div id="otBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
-    const h1 = el.querySelector('.page-heading h1');
-    if (h1) h1.insertAdjacentHTML('beforeend', `<span class="od-mode" role="group" aria-label="Chế độ xem"><button type="button" class="btn sm" data-odm="day" aria-pressed="false">Ngày</button><button type="button" class="btn sm on" data-odm="week" aria-pressed="true">Tuần</button></span>`);
-    el.querySelectorAll('[data-odm="day"]').forEach(b => b.onclick = () => { location.hash = APP.href('crm-order?date=' + (Store.ctx.date >= ot.week && Store.ctx.date <= U.addDays(ot.week, 6) ? Store.ctx.date : ot.week)); });
+    el.innerHTML = APP.header(f, `<button class="btn" id="otXls" ${perm.exp === false ? 'disabled title="Tài khoản không có quyền Xuất"' : ''}>Xuất Excel</button><button class="btn" id="otPrint">In bảng tuần</button><button class="btn" id="otWeek">Mở Kế hoạch tuần</button>`, { noNote: true, noSub: true }) + '<div class="odn" id="otV"></div>';
+    K.head(el, true, () => { const t = U.addDays(today(), 1), d = t >= ot.week && t <= U.addDays(ot.week, 6) ? t : ot.week; location.hash = APP.href('crm-order?date=' + d); });
     el.querySelector('#otWeek').onclick = () => APP.go('crm-order-week?week=' + ot.week);
     el.querySelector('#otXls').onclick = () => Store.download('Order/ExportWeekMeals', params());
-    el.querySelector('#otPrint').onclick = () => printWeek();
-    tool(el, f);
-    load(el, f);
+    el.querySelector('#otPrint').onclick = printWeek;
+    draw(); load();
   };
-
-  const params = () => ({ WeekStart: ot.week, CustomerId: ot.cus || null, MealType: ot.meal || null, Search: ot.q || null, OnlyExtra: ot.show.only, WithUnconfirmed: ot.show.sug, BranchId: Store.ctx.branch || null });
-  function load(el, f) {
-    const p = params(), key = JSON.stringify(p);
-    if (ot.key === key && ot.data) return draw(el, f);
-    ot.key = key;
-    const body = el.querySelector('#otBody'); if (body && !ot.data) body.innerHTML = '<div class="muted small ow4-pad">Đang tải…</div>';
-    Store.query('Order/GetWeekMeals', p).then(x => {
-      if (ot.key !== key || !el.isConnected) return;
-      if (!x.ok || !x.data) { const b = el.querySelector('#otBody'); if (b) b.innerHTML = `<div class="notice warn">${I('alert')}<div>${esc(x.message || 'Không tải được bảng tuần')}</div></div>`; return; }
-      ot.data = x.data; draw(el, f);
+  const params = () => ({ WeekStart: ot.week, MealType: ot.meal || null, Search: ot.q.trim() || null, Filter: ot.filter || null, BranchId: Store.ctx.branch || null });
+  function load() {
+    const my = ++ot.seq, el = ot.el, key = JSON.stringify(params());
+    if (ot.key !== key) ot.busy = true;
+    Store.query('Order/GetWeekMeals', params()).then(x => {
+      if (my !== ot.seq || !el.isConnected || !el.querySelector('#otV')) return;
+      ot.busy = false;
+      if (!x.ok || !x.data) { if (ot.data) { draw(); return K.toast(x.message || 'Không tải được bảng tuần', null, { bad: 1 }); } const b = el.querySelector('#otMain'); if (b) b.innerHTML = `<div class="em" role="alert">${esc(x.message || 'Không tải được bảng tuần')} <button type="button" class="lk" id="otRe">Thử lại</button></div>`; const r = el.querySelector('#otRe'); if (r) r.onclick = load; return; }
+      ot.data = x.data; ot.key = key; draw();
     });
   }
-  function tool(el, f) {
-    const box = el.querySelector('#otTool'); if (!box) return;
-    const d = ot.data || {}, sh = ot.show, n = (sh.only ? 1 : 0) + (sh.sug ? 1 : 0) + (ot.tab === 'bua' && sh.dish ? 1 : 0);
-    const cus = (d.listCustomerOption || []), meals = (d.listMealType || []);
-    box.innerHTML = `<div class="dl-toolbar otw-tool"><input class="input" id="otQ" placeholder="Tìm khách, điểm giao…" aria-label="Tìm khách, điểm giao" value="${esc(ot.q)}">
-      <span class="otw-wk"><button class="btn icon" id="otPrev" aria-label="Tuần trước" title="Tuần trước">‹</button><button type="button" class="btn otw-wkb" id="otWk" aria-haspopup="dialog" aria-expanded="${ot.wo}" title="Chọn tuần bất kỳ"><span class="wk">Tuần ${isoWeek(ot.week)} · ${dm(ot.week)} – ${dm(U.addDays(ot.week, 6))}</span> ▾</button><button class="btn icon" id="otNext" aria-label="Tuần sau" title="Tuần sau">›</button>${ot.wo ? '<div class="otw-wkp" id="otWkp" role="dialog" aria-label="Chọn tuần"></div>' : ''}</span>
-      <select class="select" id="otMeal" aria-label="Lọc bữa"><option value="">Mọi bữa</option>${meals.map(m => `<option value="${esc(m.code)}" ${ot.meal === m.code ? 'selected' : ''}>${esc(m.name || m.code)}</option>`).join('')}${ot.meal && !meals.some(m => m.code === ot.meal) ? `<option value="${esc(ot.meal)}" selected>${esc(ot.meal)}</option>` : ''}</select>
-      <select class="select" id="otCus" aria-label="Lọc khách hàng" title="${esc((cus.find(c => c.customerId === ot.cus) || {}).name || 'Mọi khách hàng')}"><option value="">Mọi khách hàng</option>${cus.map(c => `<option value="${c.customerId}" ${ot.cus === c.customerId ? 'selected' : ''} title="${esc(c.name || '')}">${esc(c.name || '')}</option>`).join('')}</select>
-      <span class="otw-opw"><button type="button" class="btn" id="otOp" aria-haspopup="true" aria-expanded="${ot.op}">Hiển thị <span class="tag ok">${n}</span> ▾</button>${ot.op ? `<div class="otw-opp" role="group" aria-label="Tùy chọn hiển thị">
-        <label><input type="checkbox" id="otOnly" ${sh.only ? 'checked' : ''}><span>Chỉ menu khác mặc định<small>Ẩn suất ăn menu mặc định</small></span></label>
-        <label><input type="checkbox" id="otSug" ${sh.sug ? 'checked' : ''}><span>Gồm suất chưa xác nhận<small>Bỏ tích để xem số đã xác nhận trở đi</small></span></label>
-        ${ot.tab === 'bua' ? `<label><input type="checkbox" id="otDish" ${sh.dish ? 'checked' : ''}><span>Hiện đủ món<small>Bỏ tích chỉ còn tên menu</small></span></label>` : ''}
-        <div class="otw-opf"><button type="button" class="btn sm" id="otOpR">Về mặc định</button><button type="button" class="btn sm primary" id="otOpX">Xong</button></div></div>` : ''}</span></div>
-      <div class="otw-chip" role="group" aria-label="Chọn ngày">${DOW.map((x, i) => `<button type="button" class="${ot.mob === i ? 'on' : ''}" data-otmob="${i}">${x}<br>${dm(U.addDays(ot.week, i))}</button>`).join('')}</div>`;
-    const g = s => box.querySelector(s);
-    let tm = null;
-    g('#otQ').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { ot.q = e.target.value.trim(); load(el, f); }, 400); };
-    g('#otPrev').onclick = () => goWeek(el, f, U.addDays(ot.week, -7));
-    g('#otNext').onclick = () => goWeek(el, f, U.addDays(ot.week, 7));
-    g('#otMeal').onchange = e => { ot.meal = e.target.value; load(el, f); };
-    g('#otCus').onchange = e => { ot.cus = e.target.value; load(el, f); };
-    g('#otOp').onclick = () => { ot.wo = false; ot.op = !ot.op; tool(el, f); };
-    g('#otWk').onclick = () => { ot.op = false; ot.wo = !ot.wo; tool(el, f); const b = el.querySelector(ot.wo ? '#otWkp button.sel, #otWkp button' : '#otWk'); if (b) b.focus(); };
-    if (ot.wo) UI.weekPick(g('#otWkp'), { allowPast: true, thisWeek: true, start: ot.week, pick: ot.week, legend: '',
-      onChange: p => { if (!p) return; ot.wo = false; goWeek(el, f, p); const b = el.querySelector('#otWk'); if (b) b.focus(); } });
-    // Hộp rộng 520 px: nhóm tuần nằm giữa thanh lọc (máy tính bảng) → dịch sang trái cho khỏi lòi mép phải màn.
-    const wp = g('#otWkp'); if (wp) { const r = wp.getBoundingClientRect(), over = r.right - (window.innerWidth - 12); if (over > 0) wp.style.left = -Math.min(over, Math.max(r.left - 12, 0)) + 'px'; }
-    const opt = (id, k, reload) => { const c = g(id); if (c) c.onchange = () => { ot.show[k] = c.checked; saveShow(); tool(el, f); if (reload) load(el, f); else draw(el, f); }; };
-    opt('#otOnly', 'only', 1); opt('#otSug', 'sug', 1); opt('#otDish', 'dish', 0);
-    if (g('#otOpR')) g('#otOpR').onclick = () => { const re = ot.show.only || !ot.show.sug; ot.show = { only: false, sug: true, dish: true }; saveShow(); tool(el, f); if (re) load(el, f); else draw(el, f); };
-    if (g('#otOpX')) g('#otOpX').onclick = () => { ot.op = false; tool(el, f); };
-    box.querySelectorAll('[data-otmob]').forEach(b => b.onclick = () => { ot.mob = +b.dataset.otmob; tool(el, f); const w = el.querySelector('.otw-wrap'); if (w) w.className = 'table-wrap otw-wrap m' + ot.mob; });
-  }
-  function goWeek(el, f, wk) { ot.week = wk; ot.data = null; ot.key = ''; setUrl(); tool(el, f); load(el, f); }
+  function goWeek(wk) { if (!wk || wk === ot.week) return; ot.week = wk; ot.data = null; ot.key = ''; ot.day = null; ot.pop = ''; setUrl(true); draw(); load(); }
+  // Lọc, tìm → bảng tự mở; bỏ lọc → khách gập lại (D-233 f, k).
+  function refilter() { ot.all = !!(ot.q.trim() || ot.filter || ot.meal); ot.open.clear(); ot.shut.clear(); load(); }
+  const isOpen = id => ot.printing || (ot.all ? !ot.shut.has(id) : ot.open.has(id));
 
-  function draw(el, f) {
-    const d = ot.data; if (!d) return;
-    // 4 ô chỉ số (D-227 k): tổng suất · khách · điểm giao · bữa có suất nhưng chưa có món · suất chưa xác nhận.
-    el.querySelector('#otKpi').innerHTML = UI.kpis([
-      UI.kpi(ot.show.only ? 'Suất ăn menu khác' : 'Tổng suất tuần', U.num(d.totalPortions), ot.show.only ? 'không tính menu mặc định' : [d.previousWeekTotal != null ? `tuần trước ${U.num(d.previousWeekTotal)}` : '', Number(d.extraOrderPortions) ? `gồm ${U.num(d.extraOrderPortions)} phát sinh` : (ot.show.sug ? '' : 'chỉ suất đã xác nhận')].filter(Boolean).join(' · ')),
-      UI.kpi('Khách · điểm giao', `${U.num(d.customerCount)} · ${U.num(d.pointCount)}`, 'có trong bảng đang lọc'),
-      UI.kpi('Bữa có suất nhưng chưa có món', U.num(d.noDishMeals) + ' bữa', d.noDishMeals ? esc(d.noDishText || '') + ' · ' + U.num(d.noDishPortions) + ' suất' : 'đủ món', 'alert', d.noDishMeals ? 'red' : 'gray'),
-      UI.kpi('Suất chưa xác nhận', U.num(d.unconfirmedPortions), `${U.num(d.unconfirmedPoints)} điểm giao${ot.show.sug ? '' : ' · đang ẩn khỏi bảng'}`),
-    ]);
-    el.querySelector('#otTabs').innerHTML = TABS.map(([k, t]) => `<button type="button" class="tab ${ot.tab === k ? 'active' : ''}" data-ott="${k}" role="tab" aria-selected="${ot.tab === k}">${t}</button>`).join('');
-    el.querySelectorAll('[data-ott]').forEach(b => b.onclick = () => { ot.tab = b.dataset.ott; setUrl(); tool(el, f); draw(el, f); });
-    tool(el, f);
-    const days = d.listDate.map(U.day);
-    const th = days.map((k, i) => `<th data-d="${i}"><a href="javascript:void 0" data-otday="${k}" title="Mở chi tiết ngày ${dm(k)}">${DOW[i]} ${dm(k)}</a>${(d.listDayLocked || [])[i] != null ? `<div class="otw-ds${d.listDayLocked[i] ? ' x' : ''}">${d.listDayLocked[i] ? 'Đã chốt' : 'Còn sửa được'}</div>` : ''}</th>`).join('');
-    const body = ot.tab === 'mon' ? tabDish(d, th) : ot.tab === 'kh' ? tabCus(d, th) : tabMeal(d, th);
-    const box = el.querySelector('#otBody');
-    box.innerHTML = `<div class="table-wrap otw-wrap m${ot.mob}">${body}</div><div class="otw-leg small muted"><span><span class="otw-mn">Vạch xanh</span> menu mặc định của thực đơn tuần</span><span><span class="otw-mn x">Vạch cam</span> menu khác do khách chọn</span><span><span class="otw-bad">Đỏ</span> có suất nhưng chưa có món</span><span>Bấm số suất: xem khách, điểm giao · Bấm tên ngày: mở chi tiết ngày</span></div>`;
-    box.querySelectorAll('[data-otday]').forEach(a => a.onclick = () => { location.hash = APP.href('crm-order?date=' + a.dataset.otday); });
-    box.querySelectorAll('[data-otc]').forEach(b => b.onclick = () => { const [m, i] = b.dataset.otc.split('|'); cellDetail(m, +i); });
+  // Nhãn ngày theo giờ máy chủ.
+  function state(d, i) {
+    const x = d.listDay[i], k = U.day(x.date), t = U.day(d.now);
+    if (x.noServe && !Number(x.quantity)) return ['Không phục vụ', ''];
+    if (k < t) return [x.delivered ? 'Đã giao' : 'Đã qua', ''];
+    if (k === t) return ['Đã khóa số', ''];
+    if (new Date(d.now) >= new Date(x.cutoffAt)) return ['Đã chốt', 'a'];
+    return U.day(x.cutoffAt) === t ? [`Chốt ${hm(x.cutoffAt)} tối nay`, 'a'] : ['Đang mở', 'g'];
   }
-  const empty = (n) => `<tr><td colspan="${n}" class="empty">Tuần này không có suất nào khớp bộ lọc.</td></tr>`;
-  function tabMeal(d, th) {
-    const rows = d.listMeal.map(m => `<tr><td class="l"><b>${esc(m.mealName || m.mealType)}</b></td>${m.listDay.map((x, i) => {
-      if (x.noServe && !Number(x.total)) return `<td data-d="${i}"><span class="tag gray">Không phục vụ</span></td>`;
-      if (!Number(x.total)) return `<td data-d="${i}"><span class="muted">–</span></td>`;
-      const menus = x.listMenu || [];
-      return `<td data-d="${i}" class="${x.noDish ? 'otw-nd' : ''}"><button type="button" class="otw-cl" data-otc="${esc(m.mealType)}|${i}" title="Xem khách và điểm giao"><span class="q">${U.num(x.total)}</span> <small>suất</small></button>`
-        + (Number(x.extraOrder) ? `<div class="otw-ex">gồm ${U.num(x.extraOrder)} phát sinh</div>` : '')
-        + (x.noDish ? `<div class="otw-bad">Chưa có món · ${U.num(x.noDishQuantity)} suất</div>` : '')
-        + menus.slice(0, 3).map(y => `<div class="otw-mn ${y.isDefault ? '' : 'x'}"><div class="n" title="${menuName(y)} · ${U.num(y.quantity)} suất"><b>${menuName(y)}</b> · ${U.num(y.quantity)}</div>${ot.show.dish && y.name && (y.listDish || []).length ? `<div class="d">${y.listDish.map((z, j) => j ? esc(z) : `<em>${esc(z)}</em>`).join(' · ')}</div>` : ''}</div>`).join('')
-        + (menus.length > 3 ? `<button type="button" class="otw-cl otw-more" data-otc="${esc(m.mealType)}|${i}">+${menus.length - 3} menu khác · ${U.num(menus.slice(3).reduce((a, y) => a + Number(y.quantity), 0))} suất</button>` : '') + '</td>';
-    }).join('')}<td class="num"><b>${U.num(m.total)}</b></td></tr>`).join('');
-    const tot = i => d.listMeal.reduce((a, m) => a + Number(m.listDay[i].total || 0), 0);
-    return `<table class="table otw-t"><colgroup><col class="a">${d.listDate.map(() => '<col>').join('')}<col class="t"></colgroup><thead><tr><th class="l">Bữa</th>${th}<th class="num">Cả tuần</th></tr></thead><tbody>${rows || empty(9)}</tbody>`
-      + `<tfoot><tr><td class="l">Tổng suất</td>${d.listDate.map((_, i) => `<td data-d="${i}">${num(tot(i))}</td>`).join('')}<td class="num">${U.num(d.totalPortions)}</td></tr></tfoot></table>`;
+  function bar() {
+    const d = ot.data, t0 = mondayOf(today()), diff = Math.round((new Date(ot.week + 'T00:00') - new Date(t0 + 'T00:00')) / 6048e5), from = diff >= -3 && diff <= 2 ? -3 : diff - 3;
+    const nm = diff === 0 ? 'Tuần này' : diff === 1 ? 'Tuần sau' : diff === -1 ? 'Tuần trước' : 'Tuần ' + isoWeek(ot.week), end = U.addDays(ot.week, 6);
+    let sum = '';
+    if (d) {
+      const tt = Number(d.weekTotal) || 0, pv = Number(d.previousWeekTotal) || 0, df = pv && tt ? Math.round((tt - pv) / pv * 100) : 0, mx = Math.max(1, ...d.listDay.map(x => Number(x.quantity) || 0));
+      sum = tt ? `<span class="wbar" role="img" aria-label="${esc(d.listDay.map((x, i) => TW[i] + ' ' + N(x.quantity)).join(', '))}">${d.listDay.map((x, i) => { const v = Number(x.quantity) || 0; return `<i style="height:${Math.max(2, Math.round(v / mx * 28))}px" class="${!v ? 'z' : /Đã/.test(state(d, i)[0]) ? 'k' : ''}" title="${TW[i]} ${dm(x.date)}: ${N(v)} suất"></i>`; }).join('')}</span><div><b>${N(tt)} suất</b><span>${Number(d.offPortions) ? `Gồm ${N(d.offPortions)} ngoài đăng ký<br>` : ''}${df ? `${df > 0 ? 'Tăng' : 'Giảm'} ${Math.abs(df)} % so tuần trước` : pv ? 'Bằng tuần trước' : ''}</span></div>` : '<div><b>Chưa có số</b></div>';
+    }
+    return `<div class="dy"><span class="dtw"><button type="button" class="dt" id="otDt" aria-haspopup="dialog" aria-expanded="${ot.pop === 'w'}" title="Chọn tuần bất kỳ" aria-label="${nm}, ${dm(ot.week)} – ${dm(end)}. Chọn tuần khác"><b>${nm}</b><span>${dm(ot.week)} – ${dm(end)}${end.slice(0, 4) !== today().slice(0, 4) ? '/' + end.slice(0, 4) : ''}</span></button>${ot.pop === 'w' ? '<div class="otw-wkp" id="otWkp" role="dialog" aria-label="Chọn tuần"></div>' : ''}</span>
+      <div class="wk"><button type="button" class="ar" data-ww="-7" title="Tuần trước" aria-label="Tuần trước">${OI.go}</button><div class="ds ws" role="tablist" aria-label="Chọn tuần"><i class="pl"></i>${[0, 1, 2, 3, 4, 5].map(j => { const o = from + j, w = U.addDays(t0, o * 7), on = w === ot.week; return `<button type="button" role="tab" tabindex="${on ? 0 : -1}" aria-selected="${on}" aria-label="Tuần ${isoWeek(w)}, từ ${dm(w)}${o === 0 ? ', tuần này' : ''}" title="${dm(w)} – ${dm(U.addDays(w, 6))}" class="${on ? 'on' : ''}${o < 0 ? ' dm' : ''}${o === 0 ? ' td' : ''}" data-w="${w}"><small>Tuần ${isoWeek(w)}</small><b>${dm(w)}</b></button>`; }).join('')}</div><button type="button" class="ar nx" data-ww="7" title="Tuần sau" aria-label="Tuần sau">${OI.go}</button></div><div class="ck wsum" role="status">${sum}</div></div>`;
   }
-  function tabDish(d, th) {
-    const rows = d.listDishGroup.map(g => `<tr class="otw-gr"><td class="l">${esc(g.name || '')} <span class="small muted">· ${g.listDish.length} món</span></td>${d.listDate.map((_, i) => `<td data-d="${i}"></td>`).join('')}<td></td></tr>`
-      + g.listDish.map(x => `<tr><td class="l">${esc(x.name || '')}</td>${x.listQuantity.map((v, i) => `<td class="num" data-d="${i}">${num(v)}</td>`).join('')}<td class="num"><b>${U.num(x.total)}</b></td></tr>`).join('')).join('');
-    return `<table class="table otw-t"><colgroup><col class="a2">${d.listDate.map(() => '<col>').join('')}<col class="t"></colgroup><thead><tr><th class="l">Món ăn</th>${th}<th class="num">Cả tuần</th></tr></thead><tbody>${rows || empty(9)}</tbody></table>`
-      + '<div class="small muted ow4-pad">Số phần món = số suất × số phần món của suất, sau đổi món / đổi menu đã duyệt – cùng cách tính của kế hoạch sản xuất.</div>';
+  function draw() {
+    const el = ot.el, box = el && el.querySelector('#otV'); if (!box) return;
+    const d = ot.data, ae = document.activeElement, keep = box.contains(ae) ? { id: ae.id, wg: ae.dataset.wg, ds: !!ae.closest('.ds'), a: ae.selectionStart } : null, sy = window.scrollY;
+    if (d && ot.day === null) { const t = d.listDay.findIndex(x => U.day(x.date) === U.addDays(U.day(d.now), 1)); ot.day = t >= 0 ? t : 0; }
+    const tt = d && Number(d.weekTotal), lab = [(MEALS.find(m => m[0] === ot.meal) || [])[0] ? (MEALS.find(m => m[0] === ot.meal) || [])[1] : '', ot.filter && d ? (d.listFilter.find(x => x.code === ot.filter) || {}).name || '' : ''].filter(Boolean).join(', ');
+    let main = '<div class="em" role="status">Đang tải…</div>';
+    if (d && !tt) main = `<div class="em">Tuần này chưa có số suất. <button type="button" class="lk" id="otPlan">Mở Kế hoạch tuần</button></div>`;
+    else if (d) {
+      const any = d.listMeal.length || d.listCustomer.length, shown = d.listCustomer.some(c => isOpen(c.customerId)), sg = Number(d.suggestedPortions);
+      main = `<div class="tlb"><span class="wtab" role="tablist">${[['kh', 'Theo khách hàng'], ['mon', 'Theo món']].map(x => `<button type="button" role="tab" data-wt="${x[0]}" aria-selected="${ot.tab === x[0]}" class="${ot.tab === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</span><label class="sr">${OI.se}<input id="otQ" placeholder="Tìm khách, điểm giao" value="${esc(ot.q)}" aria-label="Tìm khách, điểm giao"></label><span class="ppw"><button type="button" class="btn${lab ? ' act' : ''}" id="otFb" aria-haspopup="true" aria-expanded="${ot.pop === 'f'}">Lọc${lab ? ': ' + esc(lab) : ''} ▾</button>${ot.pop === 'f' ? `<span class="pp"><em>Bữa</em><span class="wmc">${MEALS.concat((d.listMealType || []).filter(m => !MEALS.some(x => x[0] === m.code)).map(m => [m.code, m.name || m.code])).map(x => `<button type="button" data-wm="${esc(x[0])}" class="${ot.meal === x[0] ? 'on' : ''}" aria-pressed="${ot.meal === x[0]}">${esc(x[1])}</button>`).join('')}</span><em>Tình trạng</em>${d.listFilter.filter(x => !x.code || x.pointCount || x.code === ot.filter).map(x => `<button type="button" data-wf="${esc(x.code)}" class="${ot.filter === x.code ? 'on' : ''}" aria-pressed="${ot.filter === x.code}">${esc(x.name)}<i>${N(x.pointCount)} điểm</i></button>`).join('')}</span>` : ''}</span><span class="gr"></span>${sg ? `<span class="rs wsg" title="Kế hoạch tuần tính cả số gợi ý của điểm chưa có đơn; bảng này chỉ gồm đơn đã có">Chưa gồm ${N(sg)} suất gợi ý của điểm chưa có đơn</span>` : ''}${ot.tab === 'kh' && d.listCustomer.length ? `<button type="button" class="lk" id="otAll">${shown ? 'Thu gọn tất cả' : 'Mở tất cả'}</button>` : ''}</div>
+      <div class="wdc" role="group" aria-label="Chọn ngày">${D7.map(i => `<button type="button" data-wx="${i}" class="${ot.day === i ? 'on' : ''}" aria-pressed="${ot.day === i}" aria-label="${TW[i]} ${dm(d.listDay[i].date)}">${TW[i]}<b>${+U.day(d.listDay[i].date).slice(8)}</b></button>`).join('')}</div>
+      <div class="wwr m${ot.day}">${any ? (ot.tab === 'kh' ? byCustomer(d, lab) : byDish(d)) : '<p class="em">Không có suất nào khớp.</p>'}</div>
+      ${ot.tab === 'mon' && Number(d.noDishPortions) ? `<div class="wleg"><span class="wn">Chưa tính ${N(d.noDishPortions)} suất vì bữa chưa có món: ${esc(d.listNoDish.map(low).map(s => s.replace(/ (t\d|cn)$/i, m => m.toUpperCase())).join(', '))}</span></div>` : ''}${any && ot.tab === 'kh' ? '<div class="wleg"><span><b class="ot">Chữ cam</b>: khác thực đơn chính</span><span><b class="a">Số nghiêng xám</b>: chưa xác nhận</span><span>Bấm số để mở đơn ngày đó</span></div>' : ''}`;
+    }
+    box.innerHTML = `<section class="ls wks">${bar()}<div id="otMain">${main}</div></section>`;
+    bind(box); K.pill(box, ot);
+    if (ot.kd) { ot.kd = 0; const b = box.querySelector('.ds .on'); if (b) b.focus({ preventScroll: true }); }
+    else if (keep) { const n = keep.ds ? box.querySelector('.ds .on') : keep.id ? box.querySelector('#' + CSS.escape(keep.id)) : keep.wg ? box.querySelector(`[data-wg="${CSS.escape(keep.wg)}"]`) : null; if (n) { n.focus({ preventScroll: true }); if (n.tagName === 'INPUT') try { n.setSelectionRange(keep.a, keep.a); } catch (_) { } } }
+    if (Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy);
   }
-  function tabCus(d, th) {
-    const rows = d.listCustomer.map(c => `<tr class="otw-cu"><td class="l"><b>${esc(c.name || '')}</b> <span class="small muted">· ${c.listPoint.length} điểm</span></td>${c.listQuantity.map((v, i) => `<td data-d="${i}">${num(v)}</td>`).join('')}<td class="num"><b>${U.num(c.total)}</b></td></tr>`
-      + c.listPoint.map(p => p.listMeal.map((m, mi) => `<tr><td class="l">${mi ? '' : `<b class="otw-pt">${esc(p.name || '')}</b>${p.unconfirmed ? ' <span class="tag warn">Chưa xác nhận</span>' : ''}<br>`}<span class="small muted">${esc(m.mealName || m.mealType)}</span></td>${m.listCell.map((x, i) => {
-        if (!Number(x.quantity)) return `<td data-d="${i}"><span class="muted">–</span></td>`;
-        const menus = (x.listMenu || []).filter(y => !y.isDefault || x.listMenu.length > 1);
-        return `<td data-d="${i}" class="${x.noDish ? 'otw-nd' : ''}"><b class="${x.unconfirmed ? 'otw-sug' : ''}">${U.num(x.quantity)}</b>${x.noDish ? '<div class="otw-bad">Chưa có món</div>' : ''}${menus.map(y => `<div class="${y.isDefault ? 'small muted' : 'otw-nx'}">${shortName(y)}${(x.listMenu || []).length > 1 ? ' ' + U.num(y.quantity) : ''}</div>`).join('')}${Number(x.extraOrder) ? `<div class="otw-ex">+${U.num(x.extraOrder)} phát sinh</div>` : ''}</td>`;
-      }).join('')}<td class="num">${U.num(m.total)}</td></tr>`).join('')).join('')).join('');
-    return `<table class="table otw-t"><colgroup><col class="a2">${d.listDate.map(() => '<col>').join('')}<col class="t"></colgroup><thead><tr><th class="l">Khách hàng / điểm giao</th>${th}<th class="num">Cả tuần</th></tr></thead><tbody>${rows || empty(9)}</tbody></table>`;
+  const isTd = (d, i) => U.day(d.listDay[i].date) === U.day(d.now);
+  const td = (d, i, h, c = '') => `<td data-wd="${i}" class="${c}${isTd(d, i) ? ' tdy' : ''}">${h}</td>`;
+  const hdr = (d, a, two, tip) => `<colgroup><col class="${two ? 'c1' : 'c0'}">${two ? '<col class="c2">' : ''}${d.listDay.map(x => `<col class="cd${Number(x.quantity) || !x.noServe ? '' : ' cz'}">`).join('')}<col class="ct"></colgroup><thead><tr><th class="l" colspan="${two ? 2 : 1}"${tip ? ` title="${esc(tip)}"` : ''}>${a}</th>${d.listDay.map((x, i) => { const s = state(d, i); return `<th data-wd="${i}" class="${isTd(d, i) ? 'tdy' : ''}"><button type="button" data-wgo="${U.day(x.date)}" title="Mở ngày ${dm(x.date)}"><b>${TW[i]} ${dm(x.date)}</b><small class="${s[1]}">${s[0]}</small></button></th>`; }).join('')}<th class="wt">Cả tuần</th></tr></thead>`;
+  const menuNm = m => m.mainName || m.name || 'Lựa chọn ' + m.optionNo;
+  const wm = (m, v, all) => { const nd = !(m.listDish || []).length; return `<div class="wm${m.otherMenu ? ' ot' : ''}${nd ? ' nd' : ''}" title="${esc((m.name || 'Lựa chọn ' + m.optionNo) + ': ' + ((m.listDish || []).join(', ') || 'chưa có món') + ', ' + N(v) + ' suất' + (m.otherMenu ? '. Khác thực đơn chính' : ''))}">${nd ? 'Chưa có món' : esc(menuNm(m))}${all ? ` <b>${N(v)}</b>` : ''}</div>`; };
+  function byCustomer(d, lab) {
+    const mealN = m => esc(m.mealName || m.mealType);
+    const total = d.listMeal.map((m, j) => `<tr class="tr0${j ? ' in' : ' st1'}">${j ? '' : `<td class="l pn" rowspan="${d.listMeal.length + 1}"><b>${lab || ot.q.trim() ? 'Tổng đang lọc' : 'Tổng cả tuần'}</b></td>`}<td class="l mb">${mealN(m)}</td>${m.listDay.map((x, i) => !Number(x.total) ? td(d, i, num(0)) : td(d, i, `<button type="button" class="wv" data-otc="${esc(m.mealType)}|${i}" title="Xem khách, điểm giao" aria-label="${mealN(m)} ${TW[i]}: ${N(x.total)} suất. Xem khách, điểm giao">${N(x.total)}</button>${(x.listMenu || []).map(y => wm(y, y.quantity, true)).join('')}${x.noDish && !(x.listMenu || []).some(y => !(y.listDish || []).length) ? `<div class="wn">Chưa có món${Number(x.noDishQuantity) ? ' ' + N(x.noDishQuantity) : ''}</div>` : ''}${Number(x.extraOrder) ? `<div class="wx">gồm ${N(x.extraOrder)} phát sinh</div>` : ''}`)).join('')}<td class="wt">${N(m.total)}</td></tr>`).join('');
+    const sumDay = D7.map(i => d.listMeal.reduce((a, m) => a + Number(m.listDay[i].total || 0), 0));
+    const pts = d.listCustomer.reduce((a, c) => a + c.listPoint.length, 0);
+    const head = `<tbody>${total}<tr class="tr0 sumr"><td class="l mb" title="${N(d.listCustomer.length)} khách, ${N(pts)} điểm giao">Cộng</td>${sumDay.map((v, i) => td(d, i, `<b>${num(v)}</b>`)).join('')}<td class="wt"><b>${N(d.totalPortions)}</b></td></tr></tbody>`;
+    return `<table class="wtb">${hdr(d, 'Khách hàng, điểm giao', 1)}${d.listMeal.length ? head : ''}${d.listCustomer.map(c => { const op = isOpen(c.customerId);
+      return `<tbody><tr class="wg"><td class="l" colspan="2"><button type="button" class="gt" data-wg="${esc(c.customerId)}" aria-expanded="${op}">${OI.go}<div title="${esc(c.name || '')}"><b>${esc(c.name || '')}</b> <span>${N(c.listPoint.length)} điểm giao</span></div></button></td>${c.listDay.map((x, i) => td(d, i, x.noNumber && !Number(x.quantity) ? '<span class="wn">Chưa có số</span>' : `${x.pending ? '<span class="wap">Chờ duyệt</span>' : ''}<b${x.unconfirmed ? ' class="a" title="Có điểm chưa xác nhận"' : ''}>${num(x.quantity)}</b>${x.noNumber ? '<div class="wn">Có điểm chưa có số</div>' : ''}`)).join('')}<td class="wt"><b>${N(c.total)}</b></td></tr>${op ? c.listPoint.map(p => point(d, c, p)).join('') : ''}</tbody>`; }).join('')}</table>`;
   }
-  // Bấm số suất của bữa × ngày → khách / điểm giao / menu của ô (lấy từ dữ liệu tab Theo khách hàng – không gọi thêm API).
+  function point(d, c, p) {
+    const loc = String(p.deliveryLocationId || ''), first = `<span class="pnn" title="${esc(p.name || '')}">${esc(p.name || '')}</span><small>${N(p.total)} suất</small>${p.unconfirmedDays ? `<small class="a">${N(p.unconfirmedDays)} ngày chưa xác nhận</small>` : ''}`;
+    return p.listMeal.map((m, j) => `<tr class="${j ? 'in' : 'st1'}">${j ? '' : `<td class="l pn" rowspan="${p.listMeal.length}">${first}</td>`}<td class="l mb">${esc(m.mealName || m.mealType)}</td>${m.listCell.map((x, i) => {
+      if (!x) return td(d, i, num(0));
+      const open = (h, tip) => `<button type="button" class="wv${x.unconfirmed ? ' w' : ''}" data-pt="${U.day(d.listDay[i].date)}|${esc(loc)}" title="${tip}" aria-label="${esc(p.name || '')}, ${esc(m.mealName || '')} ${TW[i]}: ${h} suất. ${tip}">${h}</button>`;
+      const ap = x.pending ? `<div class="wap">Chờ duyệt${x.pendingQuantity != null ? ' ' + N(x.pendingQuantity) : ''}</div>` : '';
+      if (!Number(x.quantity)) return td(d, i, ap || (x.noNumber ? `<button type="button" class="wv wn" data-pt="${U.day(d.listDay[i].date)}|${esc(loc)}" title="Mở đơn ngày này">Chưa có số</button>` : num(0)));
+      const full = ((d.listMeal.find(y => y.mealType === m.mealType) || { listDay: [] }).listDay[i] || {}).listMenu || [], ms = (x.listMenu || []).map(y => [full[y.index], y.quantity]).filter(y => y[0]);
+      return td(d, i, open(N(x.quantity), (x.unconfirmed ? 'Chưa xác nhận. ' : '') + 'Mở đơn ngày này') + ms.map(([y, v]) => wm(y, v, ms.length > 1)).join('') + (x.noDish && !ms.some(([y]) => !(y.listDish || []).length) ? '<div class="wn">Chưa có món</div>' : '') + ap + (Number(x.extraOrder) ? `<div class="wx">${Number(x.extraOrder) === Number(x.quantity) ? 'Đơn phát sinh' : `gồm ${N(x.extraOrder)} phát sinh`}</div>` : ''));
+    }).join('')}<td class="wt">${num(m.total)}</td></tr>`).join('');
+  }
+  function byDish(d) {
+    if (!d.listDishGroup.length) return '<p class="em">Chưa có món nào để tính.</p>';
+    return `<table class="wtb mon">${hdr(d, 'Món ăn', 0, 'Số phần món = số suất × số phần món của suất, sau đổi món, đổi menu đã duyệt. Cùng cách tính của kế hoạch sản xuất.')}${d.listDishGroup.map((g, k) => { const op = ot.printing || !ot.shut.has('#' + g.name);
+      return `<tbody><tr class="wg"><td class="l"><button type="button" class="gt" data-wg="#${esc(g.name || '')}" aria-expanded="${op}">${OI.go}<div><b>${esc(g.name || 'Khác')}</b> <span>${N(g.listDish.length)} món</span></div></button></td>${D7.map(i => td(d, i, '')).join('')}<td></td></tr>${op ? g.listDish.map(x => `<tr class="st1"><td class="l">${esc(x.name || '')}</td>${x.listQuantity.map((v, i) => td(d, i, num(v))).join('')}<td class="wt"><b>${N(x.total)}</b></td></tr>`).join('') : ''}</tbody>`; }).join('')}</table>`;
+  }
+  function bind(box) {
+    const g = s => box.querySelector(s), on = (s, fn) => box.querySelectorAll(s).forEach(b => b.onclick = e => { e.stopPropagation(); fn(b); });
+    on('[data-w]', b => { ot.kd = 1; goWeek(b.dataset.w); }); on('[data-ww]', b => goWeek(U.addDays(ot.week, +b.dataset.ww)));
+    g('.ds').onkeydown = e => { const k = { ArrowLeft: -7, ArrowRight: 7 }[e.key]; if (!k) return; e.preventDefault(); ot.kd = 1; goWeek(U.addDays(ot.week, k)); };
+    g('#otDt').onclick = e => { e.stopPropagation(); ot.pop = ot.pop === 'w' ? '' : 'w'; draw(); const b = ot.el.querySelector('#otWkp button.sel, #otWkp button'); if (b) b.focus(); };
+    if (g('#otWkp')) UI.weekPick(g('#otWkp'), { allowPast: true, thisWeek: true, start: ot.week, pick: ot.week, legend: '', onChange: p => { if (!p) return; ot.pop = ''; if (p === ot.week) return draw(); goWeek(p); const b = ot.el.querySelector('#otDt'); if (b) b.focus(); } });
+    if (g('#otPlan')) g('#otPlan').onclick = () => APP.go('crm-order-week?week=' + ot.week);
+    if (!g('#otQ')) return;
+    on('[data-wt]', b => { ot.tab = b.dataset.wt; ot.pop = ''; setUrl(); draw(); const n = ot.el.querySelector(`[data-wt="${ot.tab}"]`); if (n) n.focus({ preventScroll: true }); });
+    let tm; g('#otQ').oninput = e => { ot.q = e.target.value; clearTimeout(ot.tq); tm = ot.tq = setTimeout(refilter, 350); void tm; };
+    g('#otFb').onclick = e => { e.stopPropagation(); ot.pop = ot.pop === 'f' ? '' : 'f'; draw(); };
+    on('[data-wm]', b => { ot.meal = b.dataset.wm; refilter(); draw(); }); on('[data-wf]', b => { ot.filter = b.dataset.wf; ot.pop = ''; refilter(); draw(); const n = ot.el.querySelector('#otFb'); if (n) n.focus({ preventScroll: true }); });
+    on('[data-wx]', b => { ot.day = +b.dataset.wx; draw(); const n = ot.el.querySelector(`[data-wx="${ot.day}"]`); if (n) n.focus({ preventScroll: true }); });
+    on('[data-wg]', b => { const c = b.dataset.wg, s = c[0] === '#' || ot.all ? ot.shut : ot.open; s.has(c) ? s.delete(c) : s.add(c); draw(); });
+    if (g('#otAll')) g('#otAll').onclick = () => { const sh = ot.data.listCustomer.some(c => isOpen(c.customerId)); ot.all = !sh; ot.open.clear(); ot.shut = new Set([...ot.shut].filter(x => x[0] === '#')); draw(); };
+    on('[data-wgo]', b => { location.hash = APP.href('crm-order?date=' + b.dataset.wgo); });
+    on('[data-pt]', b => { const [k, loc] = b.dataset.pt.split('|'); location.hash = APP.href(`crm-order?date=${k}${loc ? '&at=' + loc : ''}`); });
+    on('[data-otc]', b => { const [m, i] = b.dataset.otc.split('|'); cellDetail(m, +i); });
+  }
+  // Bấm số ở hàng tổng → khách / điểm giao / menu của ô (từ dữ liệu đang có – không gọi thêm API).
   function cellDetail(meal, i) {
     const d = ot.data, mm = d.listMeal.find(m => m.mealType === meal); if (!mm) return;
-    const x = mm.listDay[i], day = U.day(d.listDate[i]);
-    const rows = [];
-    d.listCustomer.forEach(c => c.listPoint.forEach(p => p.listMeal.filter(m => m.mealType === meal).forEach(m => { const cl = m.listCell[i]; if (!Number(cl.quantity)) return; const ms = cl.listMenu.length ? cl.listMenu : [{ name: null, quantity: cl.quantity, isDefault: true, noDish: true }]; ms.forEach((y, j) => rows.push(`<tr><td>${j ? '' : esc(c.name || '') + ' · ' + esc(p.name || '')}${!j && cl.unconfirmed ? ' <span class="tag warn">Chưa xác nhận</span>' : ''}</td><td>${cl.noDish && !cl.listMenu.length ? '<span class="otw-bad">Chưa có món</span>' : `<span class="${y.isDefault ? '' : 'otw-nx'}">${menuName(y)}</span>`}</td><td class="num">${U.num(y.quantity)}</td></tr>`)); })));
-    UI.modal({ title: `${esc(mm.mealName || meal)} ${DOW[i]} ${dm(day)} – ${U.num(x.total)} suất`, size: 'md',
-      body: (x.noDish ? `<div class="notice danger mb">${I('alert')}<div>Bữa này đã có suất nhưng thực đơn tuần chưa có món. Kinh doanh cần bổ sung món trước 18:00 hôm trước.</div></div>` : '')
-        + `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng · điểm giao</th><th>Menu</th><th class="num">Suất</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="3" class="empty">Không có suất</td></tr>'}</tbody></table></div>`,
+    const x = mm.listDay[i], day = U.day(x.date), rows = [];
+    d.listCustomer.forEach(c => c.listPoint.forEach(p => p.listMeal.filter(m => m.mealType === meal).forEach(m => { const cl = m.listCell[i]; if (!cl || !Number(cl.quantity)) return;
+      const ms = (cl.listMenu || []).map(y => [x.listMenu[y.index], y.quantity]).filter(y => y[0]), all = ms.length ? ms : [[null, cl.quantity]];
+      all.forEach(([y, v], j) => { const nd = !y || !(y.listDish || []).length; rows.push(`<tr><td>${esc(c.name || '')} · ${esc(p.name || '')}${!j && cl.unconfirmed ? ' <span class="tag warn">Chưa xác nhận</span>' : ''}${!j && Number(cl.extraOrder) ? ` <span class="tag purple">${N(cl.extraOrder)} phát sinh</span>` : ''}</td><td>${nd ? '<span class="otw-bad">Chưa có món</span>' : `<span class="${y.otherMenu ? 'otw-nx' : ''}" title="${esc((y.listDish || []).join(', '))}">${esc((y.name && y.name !== menuNm(y) ? y.name + ': ' : '') + menuNm(y))}</span>`}</td><td class="num">${N(v)}</td></tr>`); }); })));
+    UI.modal({ title: `${esc(mm.mealName || meal)} ${TW[i]} ${dm(day)} – ${N(x.total)} suất`, size: 'md',
+      body: (x.noDish ? `<div class="notice danger mb">${U.icon('alert')}<div>Bữa này đã có suất nhưng thực đơn tuần chưa có món. Kinh doanh cần bổ sung món trước 18:00 hôm trước.</div></div>` : '')
+        + `<div class="table-wrap"><table class="table dc-table otw-dl"><thead><tr><th>Khách hàng · điểm giao</th><th>Menu</th><th class="num">Suất</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="3" class="empty">Không có suất</td></tr>'}</tbody></table></div>`,
       foot: `<button class="btn" data-close>Đóng</button><button class="btn primary" id="otOpenDay">Mở chi tiết ngày</button>`,
       onMount: (m, close) => { m.querySelector('#otOpenDay').onclick = () => { close(); location.hash = APP.href('crm-order?date=' + day); }; } });
   }
-  // In A3 ngang: khổ giấy chỉ đặt lúc in bảng tuần (không ảnh hưởng bản in khác).
+  // In A3 ngang: mở đủ mọi khách rồi in, xong trả lại như cũ; khổ giấy chỉ đặt lúc in bảng tuần.
   function printWeek() {
+    if (!ot.data) return K.toast('Bảng đang tải, thử lại sau giây lát');
     const st = document.createElement('style'); st.id = 'otwPage'; st.textContent = '@page{size:A3 landscape;margin:10mm}';
-    document.head.appendChild(st); document.body.classList.add('otw-printing');
-    const done = () => { st.remove(); document.body.classList.remove('otw-printing'); window.removeEventListener('afterprint', done); };
+    document.head.appendChild(st); document.body.classList.add('otw-printing'); ot.printing = true; draw();
+    let end = false; const done = () => { if (end) return; end = true; st.remove(); document.body.classList.remove('otw-printing'); window.removeEventListener('afterprint', done); ot.printing = false; draw(); };
     window.addEventListener('afterprint', done);
     window.print();
     setTimeout(done, 60000);

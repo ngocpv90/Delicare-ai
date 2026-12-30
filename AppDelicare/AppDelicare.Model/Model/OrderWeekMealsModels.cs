@@ -66,6 +66,8 @@ namespace AppDelicare.Model.Model
         public DateTime CutoffAt { get; set; }
         /// <summary>Bếp không phục vụ bữa nào trong ngày.</summary>
         public bool NoServe { get; set; }
+        /// <summary>Mọi đơn của ngày đã giao.</summary>
+        public bool Delivered { get; set; }
     }
 
     public class OrderWeekMealsMealModel
